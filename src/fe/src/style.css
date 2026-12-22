@@ -1,0 +1,130 @@
+body {
+  margin: 0;
+  background: #234842;
+  color: white;
+  font: 16px system-ui;
+}
+#root {
+  height: 100dvh;
+}
+header,
+output {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: #143a33ef;
+  border: 1px solid #ffffff38;
+  padding: 12px 18px;
+  border-radius: 22px;
+}
+header {
+  top: 20px;
+  left: 20px;
+}
+button {
+  font: inherit;
+  background: #ffe1a4;
+  border: 0;
+  padding: 6px 14px;
+  border-radius: 50px;
+  color: #203631;
+  cursor: pointer;
+}
+output {
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: pre;
+  font-weight: 600;
+  font-size: clamp(12px, 3vw, 18px);
+}
+aside {
+  position: fixed;
+  z-index: 3;
+  right: 18px;
+  top: 18px;
+  max-width: min(360px, calc(100vw - 36px));
+  box-sizing: border-box;
+}
+.taxi,
+.hail small {
+  padding: 18px;
+  background: #13352ff5;
+  border: 1px solid #ffffff36;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px #152c2836;
+}
+.hail {
+  text-align: right;
+}
+aside small {
+  display: block;
+  margin-top: 8px;
+  color: #d0e8de;
+}
+.taxi {
+  top: auto;
+  bottom: 20px;
+  width: 360px;
+  max-height: 70dvh;
+  overflow: auto;
+}
+.line,
+form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.taxi button,
+select {
+  border-radius: 14px;
+  border: 0;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+.taxi input {
+  min-width: 0;
+  flex: 1;
+  border-radius: 12px;
+  padding: 10px;
+  font: inherit;
+  border: none;
+}
+form {
+  margin-bottom: 10px;
+}
+.taxi span {
+  font-size: 13px;
+  color: #ffe1a4;
+}
+.taxi p {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+button:disabled {
+  opacity: 0.65;
+}
+button[aria-pressed="true"] {
+  background: white;
+}
+body:has(.taxi) output {
+  display: none;
+}
+@media (max-width: 540px) {
+  header {
+    top: 12px;
+    left: 10px;
+    gap: 5px;
+    font-size: 12px;
+    padding: 7px;
+  }
+  .hail {
+    right: 10px;
+    top: 12px;
+  }
+  .hail button {
+    font-size: 13px;
+  }
+}

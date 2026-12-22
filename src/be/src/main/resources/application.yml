@@ -1,0 +1,21 @@
+server:
+  address: ${SERVER_ADDRESS}
+  port: ${SERVER_PORT}
+
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:src/be/.env[.properties]
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+taxi:
+  map: ${TAXI_MAP}
+  ai: ${TAXI_AI}
+  model: ${TAXI_MODEL}
