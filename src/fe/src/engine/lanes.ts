@@ -60,6 +60,7 @@ export const drivers = kinds.map((kind, i) => {
     ...start,
     yaw: lane.b.x > lane.a.x ? 0 : Math.PI,
     goal: lane,
+    blockedFor: 0,
     plan: [] as Point[],
     trip: i,
     turn: 0,
@@ -96,18 +97,38 @@ export function plan(car: Driver) {
     }
   } while (goal === start);
   car.goal = goal;
-  const route = shortest(start, goal);
+  trace(car, shortest(start, goal));
+}
+const approaches = new WeakMap<Point, { incoming: Lane; outgoing: Lane }>();
+function trace(car: Driver, route: Lane[]) {
+  const goal = car.goal,
+    service = car.kind === "bus" || car.kind === "van";
   for (let i = 1; i < route.length; i++) {
     const prev = route[i - 1],
       next = route[i];
     const a = lanePoint(prev, distance(prev.a, prev.b) - 5),
       b = lanePoint(next, 5);
+    approaches.set(a, { incoming: prev, outgoing: next });
     car.plan.push(a);
     const u = lanePoint(prev, distance(prev.a, prev.b)),
       v = lanePoint(next, 0);
     const bend = (x: number, y: number, p: number, q: number, t: number) =>
       x * (1 - t) ** 2 + (p + q) * 2 * t * (1 - t) + y * t * t;
-    if (prev.a.x !== next.b.x && prev.a.z !== next.b.z) {
+    if (prev.a === next.b) {
+      // A blocked through lane may require a protected turn back on the two-way avenue.
+      const dx = Math.sign(prev.b.x - prev.a.x),
+        dz = Math.sign(prev.b.z - prev.a.z);
+      const r = grid.radius / 2;
+      for (let k = 0; k <= 12; k++) {
+        const theta = (k * Math.PI) / 12,
+          along = r * Math.sin(theta),
+          side = r * Math.cos(theta);
+        car.plan.push({
+          x: prev.b.x + dx * along - dz * side,
+          z: prev.b.z + dz * along + dx * side,
+        });
+      }
+    } else if (prev.a.x !== next.b.x && prev.a.z !== next.b.z) {
       for (let k = 1; k < 10; k++) {
         const t = k / 10;
         car.plan.push({
@@ -189,4 +210,66 @@ export function advance(car: Driver, dt: number, gap: number) {
       car.brake = true;
     }
   } else car.station = false;
+}
+
+type Vehicle = Point;
+const stopLine = grid.crossing + 3.6;
+function exitBlocked(lane: Lane, fleet: Vehicle[], car: Vehicle) {
+  const dx = Math.sign(lane.b.x - lane.a.x),
+    dz = Math.sign(lane.b.z - lane.a.z);
+  return fleet.some((other) => {
+    if (car === other) return false;
+    const x = other.x - lane.a.x,
+      z = other.z - lane.a.z;
+    const along = x * dx + z * dz;
+    return (
+      along > 0 &&
+      along < stopLine + 5.2 &&
+      Math.abs(z * dx - x * dz - grid.radius / 2) < 2
+    );
+  });
+}
+function detour(car: Driver, incoming: Lane, outgoing: Lane, fleet: Vehicle[]) {
+  const alternative = lanes.find(
+    (l) =>
+      l.a === incoming.b &&
+      l !== outgoing &&
+      (streets.includes(l) || l.a.x === l.b.x) &&
+      !exitBlocked(l, fleet, car),
+  );
+  if (!alternative) return;
+  car.plan.length = 0;
+  trace(car, [incoming, ...shortest(alternative, car.goal)]);
+  car.blockedFor = 0;
+}
+
+export function junctionGap(
+  car: Driver,
+  dt: number,
+  taxi: Point & { speed: number },
+) {
+  if (car.dwell > 0) return 0;
+  if (!car.plan.length) plan(car);
+  const approach = approaches.get(car.plan[0]);
+  if (!approach) return Infinity;
+  const { incoming, outgoing } = approach;
+  const left = distance(
+    car,
+    lanePoint(incoming, distance(incoming.a, incoming.b) - stopLine),
+  );
+  const forward = distance(car, incoming.b);
+  if (
+    forward < stopLine - 0.001 ||
+    left > 12 ||
+    taxi.speed > 0.05 ||
+    !exitBlocked(outgoing, [taxi], car)
+  ) {
+    car.blockedFor = 0;
+    return Infinity;
+  }
+  if (left < 0.1) {
+    car.blockedFor += dt;
+    if (car.blockedFor > 6) detour(car, incoming, outgoing, [taxi]);
+  }
+  return Math.max(0, left - 0.001);
 }

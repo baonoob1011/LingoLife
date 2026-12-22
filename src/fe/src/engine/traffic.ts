@@ -1,4 +1,4 @@
-import { drivers, advance, signalDistance, redAt } from "./lanes";
+import { drivers, advance, junctionGap, signalDistance, redAt } from "./lanes";
 import { people, walk } from "./people";
 import { markers } from "./world";
 import { grid, distance, meters, road, sites, type Point } from "./city";
@@ -183,7 +183,10 @@ export function step(
   const player = passenger ? { x: Infinity, z: Infinity } : { x, z };
   walk(dt, time, player, fleet);
   for (const driver of drivers) {
-    let gap = signalDistance(driver, time);
+    let gap = Math.min(
+      signalDistance(driver, time),
+      junctionGap(driver, dt, taxi),
+    );
     const c = Math.cos(driver.yaw),
       s = Math.sin(driver.yaw);
     function yieldTo(o: Point, width: number, space: number) {

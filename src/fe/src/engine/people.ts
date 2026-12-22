@@ -230,6 +230,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       if (p.state === "CrossingRoad") p.state = "Walking";
       continue;
     }
+
     if (
       !p.crossing &&
       crossings.has(next as Vertex) &&
