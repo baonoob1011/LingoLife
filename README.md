@@ -113,23 +113,7 @@ LingoLife/
 
 ### 1. Khởi chạy Backend (`src/be`)
 
-Tạo database `LingoLife` trên PostgreSQL local và cấu hình file `src/be/.env`:
-
-```dotenv
-SERVER_ADDRESS=127.0.0.1
-SERVER_PORT=8196
-
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/LingoLife
-SPRING_DATASOURCE_USERNAME=postgres
-SPRING_DATASOURCE_PASSWORD=your_password
-
-TAXI_JWT_SECRET=replace-with-at-least-32-byte-random-secret
-TAXI_MAP=../fe/public/assets/3d/worlds/maple.json
-TAXI_AI=http://127.0.0.1:11434
-TAXI_MODEL=qwen3:0.6b
-```
-
-Chạy kiểm thử và khởi động server (Flyway tự động tạo toàn bộ bảng):
+Cấu hình biến môi trường local cho backend, sau đó chạy kiểm thử và khởi động server (Flyway tự động tạo toàn bộ bảng):
 
 ```bash
 cd src/be
