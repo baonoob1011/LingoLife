@@ -32,7 +32,11 @@ export function Walk({
     };
   }, [onReady]);
   useFrame(({ camera }, delta) => {
-    if (cab.inside || document.activeElement instanceof HTMLInputElement) {
+    if (
+      cab.inside ||
+      document.querySelector('[role="dialog"]') ||
+      document.activeElement instanceof HTMLInputElement
+    ) {
       held.current.clear();
       return;
     }
@@ -43,7 +47,9 @@ export function Walk({
       key("KeyW") - key("KeyS") + key("ArrowUp") - key("ArrowDown");
     const side = key("KeyD") - key("KeyA");
     if (!forward && !side) return;
-    const speed = (dt * 3.6) / Math.max(1, Math.hypot(forward, side));
+    const speed =
+      (dt * (key("ShiftLeft") ? 7.2 : 3.6)) /
+      Math.max(1, Math.hypot(forward, side));
     const angle = camera.rotation.y;
     const p = camera.position;
     const x =

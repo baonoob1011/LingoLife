@@ -1,0 +1,141 @@
+{
+  "width": 960,
+  "height": 600,
+  "frames": 301,
+  "elapsed": 5011.5,
+  "fps": 60.06185772722738,
+  "ms": 16.64950166112957,
+  "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "stats": "60.0 FPS · 16.7 ms · 112 calls · 71084 tris · 8 cells · 0 staff · 6 vehicles",
+  "heap": 25498798,
+  "assets": [
+    {
+      "file": "Avenue.glb",
+      "ms": 24.800000000046566
+    },
+    {
+      "file": "Facade0.glb",
+      "ms": 17.399999999906868
+    },
+    {
+      "file": "Facade3.glb",
+      "ms": 29.299999999813735
+    },
+    {
+      "file": "Facade6.glb",
+      "ms": 29.5999999998603
+    },
+    {
+      "file": "Facade9.glb",
+      "ms": 34.9000000001397
+    },
+    {
+      "file": "Elm0.glb",
+      "ms": 30
+    },
+    {
+      "file": "Light.glb",
+      "ms": 36
+    },
+    {
+      "file": "Bench.glb",
+      "ms": 57.300000000046566
+    },
+    {
+      "file": "BusStop.glb",
+      "ms": 56.89999999990687
+    },
+    {
+      "file": "Elm1.glb",
+      "ms": 57.700000000186265
+    },
+    {
+      "file": "Elm2.glb",
+      "ms": 57.300000000046566
+    },
+    {
+      "file": "Facade5.glb",
+      "ms": 66.4000000001397
+    },
+    {
+      "file": "Facade8.glb",
+      "ms": 62.60000000009313
+    },
+    {
+      "file": "Facade11.glb",
+      "ms": 69.19999999995343
+    },
+    {
+      "file": "Facade2.glb",
+      "ms": 75.29999999981374
+    },
+    {
+      "file": "Facade10.glb",
+      "ms": 79.9000000001397
+    },
+    {
+      "file": "Facade1.glb",
+      "ms": 76.10000000009313
+    },
+    {
+      "file": "Facade4.glb",
+      "ms": 79.4000000001397
+    },
+    {
+      "file": "Facade7.glb",
+      "ms": 79.89999999990687
+    },
+    {
+      "file": "maple.glb",
+      "ms": 65.39999999990687
+    },
+    {
+      "file": "home.glb",
+      "ms": 27.5
+    },
+    {
+      "file": "cafe.glb",
+      "ms": 27.4000000001397
+    },
+    {
+      "file": "market.glb",
+      "ms": 27.399999999906868
+    },
+    {
+      "file": "diner.glb",
+      "ms": 36.300000000046566
+    },
+    {
+      "file": "school.glb",
+      "ms": 37.199999999953434
+    },
+    {
+      "file": "library.glb",
+      "ms": 35
+    },
+    {
+      "file": "cafe.glb",
+      "ms": 43.300000000046566
+    },
+    {
+      "file": "market.glb",
+      "ms": 48
+    },
+    {
+      "file": "school.glb",
+      "ms": 43.0999999998603
+    },
+    {
+      "file": "home.glb",
+      "ms": 43.300000000046566
+    },
+    {
+      "file": "maple.glb",
+      "ms": 59.5
+    },
+    {
+      "file": "taxi.glb",
+      "ms": 48.800000000046566
+    }
+  ]
+}

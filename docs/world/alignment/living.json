@@ -1,0 +1,225 @@
+{
+  "width": 960,
+  "height": 600,
+  "frames": 278,
+  "elapsed": 5023.5,
+  "fps": 55.33990245844531,
+  "ms": 18.070143884892087,
+  "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "stats": "53.6 FPS · 18.7 ms · 154 calls · 91556 tris · 4 cells · 5 staff · 9/12 vehicles · 24 walkers · F3 paths",
+  "heap": 55408227,
+  "assets": [
+    {
+      "file": "Streets.glb",
+      "ms": 7.2000000001862645
+    },
+    {
+      "file": "Shop0.glb",
+      "ms": 71.5
+    },
+    {
+      "file": "Shop1.glb",
+      "ms": 61.09999999962747
+    },
+    {
+      "file": "Shop2.glb",
+      "ms": 71.79999999981374
+    },
+    {
+      "file": "Shop3.glb",
+      "ms": 66.29999999981374
+    },
+    {
+      "file": "Shop4.glb",
+      "ms": 65.6999999997206
+    },
+    {
+      "file": "Shop5.glb",
+      "ms": 72.20000000018626
+    },
+    {
+      "file": "Shop6.glb",
+      "ms": 96.70000000018626
+    },
+    {
+      "file": "Shop7.glb",
+      "ms": 79.79999999981374
+    },
+    {
+      "file": "Shop8.glb",
+      "ms": 75.29999999981374
+    },
+    {
+      "file": "Light.glb",
+      "ms": 70.39999999990687
+    },
+    {
+      "file": "Bench.glb",
+      "ms": 73.29999999981374
+    },
+    {
+      "file": "Shop9.glb",
+      "ms": 93.5
+    },
+    {
+      "file": "Shop10.glb",
+      "ms": 118.5
+    },
+    {
+      "file": "Shop11.glb",
+      "ms": 130.59999999962747
+    },
+    {
+      "file": "Shop22.glb",
+      "ms": 117.8000000002794
+    },
+    {
+      "file": "Shop13.glb",
+      "ms": 102.5
+    },
+    {
+      "file": "Shop12.glb",
+      "ms": 128.5
+    },
+    {
+      "file": "Shop14.glb",
+      "ms": 143.8000000002794
+    },
+    {
+      "file": "Shop15.glb",
+      "ms": 158
+    },
+    {
+      "file": "Shop16.glb",
+      "ms": 159
+    },
+    {
+      "file": "Shop21.glb",
+      "ms": 159.6999999997206
+    },
+    {
+      "file": "Shop28.glb",
+      "ms": 162.60000000009313
+    },
+    {
+      "file": "Shop25.glb",
+      "ms": 177.59999999962747
+    },
+    {
+      "file": "Shop17.glb",
+      "ms": 191.70000000018626
+    },
+    {
+      "file": "Shop26.glb",
+      "ms": 201.89999999990687
+    },
+    {
+      "file": "Shop27.glb",
+      "ms": 207.29999999981374
+    },
+    {
+      "file": "Shop18.glb",
+      "ms": 205.39999999990687
+    },
+    {
+      "file": "Shop19.glb",
+      "ms": 216.39999999990687
+    },
+    {
+      "file": "Shop20.glb",
+      "ms": 237
+    },
+    {
+      "file": "Shop23.glb",
+      "ms": 249.89999999990687
+    },
+    {
+      "file": "Shop24.glb",
+      "ms": 271.6999999997206
+    },
+    {
+      "file": "BusStop.glb",
+      "ms": 251.60000000009313
+    },
+    {
+      "file": "Lobby0.glb",
+      "ms": 264.89999999990687
+    },
+    {
+      "file": "Host0.glb",
+      "ms": 261.40000000037253
+    },
+    {
+      "file": "Lobby1.glb",
+      "ms": 278.90000000037253
+    },
+    {
+      "file": "Host1.glb",
+      "ms": 277.10000000009313
+    },
+    {
+      "file": "Lobby2.glb",
+      "ms": 277.70000000018626
+    },
+    {
+      "file": "Host2.glb",
+      "ms": 278.10000000009313
+    },
+    {
+      "file": "home.glb",
+      "ms": 10.399999999906868
+    },
+    {
+      "file": "cafe.glb",
+      "ms": 13.200000000186265
+    },
+    {
+      "file": "market.glb",
+      "ms": 10.900000000372529
+    },
+    {
+      "file": "diner.glb",
+      "ms": 15.899999999906868
+    },
+    {
+      "file": "school.glb",
+      "ms": 14.599999999627471
+    },
+    {
+      "file": "library.glb",
+      "ms": 7
+    },
+    {
+      "file": "cafe.glb",
+      "ms": 11.199999999720603
+    },
+    {
+      "file": "market.glb",
+      "ms": 35.299999999813735
+    },
+    {
+      "file": "diner.glb",
+      "ms": 14.5
+    },
+    {
+      "file": "school.glb",
+      "ms": 8.600000000093132
+    },
+    {
+      "file": "library.glb",
+      "ms": 36.39999999990687
+    },
+    {
+      "file": "home.glb",
+      "ms": 18.299999999813735
+    },
+    {
+      "file": "resident.glb",
+      "ms": 42.39999999990687
+    },
+    {
+      "file": "taxi.glb",
+      "ms": 30.5
+    }
+  ]
+}

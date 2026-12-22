@@ -48,7 +48,7 @@ try {
   await page.getByLabel("Message").fill("How is your day going?");
   await page.getByRole("button", { name: "Send" }).click();
   assert.equal((await (await chat).json()).ride.source, "ollama");
-  await say("Take me to the airport", "Which stop?");
+  await say("Take me to the spaceport", "Which stop?");
   await say("I want go to the supermarket", /Do you mean Maple Market/);
   await say("Yes", /fasten/);
   await say(

@@ -1,0 +1,13 @@
+{
+  "Junction -1:-1.001": 1,
+  "Junction 0:-1.001": 1,
+  "Junction 1:-1.001": 1,
+  "Junction -1:0.001": 1,
+  "Junction 0:0.001": 1,
+  "Junction 1:0.001": 1,
+  "Boulevard.001": 4,
+  "Paint.001": 154,
+  "Pavement.001": 32,
+  "Kerbs.001": 8,
+  "Avenue.114": 9
+}

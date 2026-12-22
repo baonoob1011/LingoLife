@@ -14,7 +14,9 @@ const { chunks, markers, clear, nearby } = await import(
     Buffer.from(output[0].code).toString("base64")
 );
 test("engine imports only technical modules", () => {
-  for (const file of readdirSync("src/engine"))
+  for (const file of readdirSync("src/engine", { recursive: true }).filter(
+    (name) => /\.tsx?$/.test(name),
+  ))
     assert.doesNotMatch(
       readFileSync("src/engine/" + file, "utf8"),
       /from ["'][^"']*(pages|features|app|infrastructure)\//,
@@ -29,9 +31,11 @@ test("doors clear and counter solid", () => {
     for (let d = -1; d <= 1; d += 0.1) assert.ok(clear(x, z + d));
     assert.ok(!clear(x + 2, z));
   }
-  assert.ok(!clear(0, -13));
-  assert.ok(!clear(19, 0));
-  assert.equal(nearby(0, -12), "Coffee machine");
+  const cafe = doors.find((m) => m.locationId === "cafe").position[0];
+  assert.ok(!clear(cafe, -13));
+  assert.ok(clear(19, 0));
+  assert.ok(!clear(264, 0));
+  assert.equal(nearby(cafe, -12), "Coffee machine");
   assert.equal(nearby(0, 0), "");
 });
 test("unique markers and valid chunk headers", () => {
@@ -48,5 +52,17 @@ test("unique markers and valid chunk headers", () => {
         .reduce((n, p) => n + g.accessors[p.indices].count / 3, 0),
       c.triangles,
     );
+  }
+});
+test("player and walker footprints can enter and leave all 35 addresses", () => {
+  const catalog = JSON.parse(
+    readFileSync("public/assets/3d/city/index.json", "utf8"),
+  );
+  for (const f of catalog.footprints) {
+    const center = catalog.cells.find((c) => c.id === f.cell);
+    const pavement = center.z + f.side * catalog.grid.crossing;
+    const inside = f.z + f.side;
+    for (let i = 0; i <= 50; i++)
+      assert.ok(clear(f.x, pavement + ((inside - pavement) * i) / 50), f.id);
   }
 });

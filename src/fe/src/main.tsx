@@ -1,3 +1,7 @@
+import { current } from "./engine/city";
+import { DebugPaths } from "./engine/DebugPaths";
+import { StreetTalk } from "./StreetTalk";
+import { Residents } from "./engine/Residents";
 import { Component, Suspense, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useLoader } from "@react-three/fiber";
@@ -7,6 +11,8 @@ import { chunks, spawn } from "./engine/world";
 import { Walk } from "./engine/Walk";
 import { Traffic } from "./engine/Vehicles";
 import { TaxiPanel, send } from "./features/taxi";
+import { Guide } from "./features/city";
+import { CityScene } from "./engine/CityScene";
 import "./style.css";
 const useGame = create<{ word: string; setWord: (word: string) => void }>(
   (set) => ({ word: "", setWord: (word) => set({ word }) }),
@@ -17,7 +23,16 @@ function Model({ path }: { path: string }) {
     child.castShadow = true;
     child.receiveShadow = true;
   });
-  return <primitive object={scene} dispose={null} />;
+  const asset = chunks.find((c) => c.assetPath === path)!;
+  return (
+    <group
+      position-x={asset.position[0]}
+      position-z={asset.position[2]}
+      scale-x={asset.scale[0]}
+    >
+      <primitive object={scene} dispose={null} />
+    </group>
+  );
 }
 class Boundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
@@ -42,25 +57,29 @@ function App() {
   const { word, setWord } = useGame();
   const [ready, setReady] = useState(false);
   const [hour, setHour] = useState(0);
+  const [quality, setQuality] = useState(1);
+  const range = [54, 80, 111, 149][quality];
   const [time, sky, power] = times[hour];
-  const [cell, setCell] = useState("0,-1");
+  const [cell, setCell] = useState(spawn[0] + "," + spawn[2]);
   const [x, z] = cell.split(",").map(Number);
   if (!chunks.length) return <p>No map available.</p>;
   return (
     <>
       <Boundary>
         <Canvas
-          shadows
+          shadows={quality > 0}
           camera={{
             rotation: [0, 0, 0],
             position: [spawn[0], 1.62, spawn[2]],
             fov: 70,
-            far: 80,
+            far: range + 36,
           }}
-          dpr={[1, 1.5]}
+          dpr={[0.8, 1, 1.25, 1.5][quality]}
           fallback={<p>WebGL required.</p>}
         >
           <color attach="background" args={[sky]} />
+          <fog attach="fog" args={[sky, range * 0.58, range + 10]} />
+          <CityScene x={x} z={z} range={range} />
           <hemisphereLight args={[sky, "#ffe3cb", power]} />
           <directionalLight
             castShadow
@@ -75,13 +94,16 @@ function App() {
             color="#fff1d5"
           />
           <Suspense fallback={null}>
-            {chunks.map(({ assetPath, boundingBox: [a, b] }) =>
-              assetPath.includes("/interiors/") &&
-              Math.hypot((a[0] + b[0]) / 2 - x, (a[2] + b[2]) / 2 - z) >
-                16 ? null : (
-                <Model key={assetPath} path={assetPath} />
-              ),
-            )}
+            {Math.hypot(x, z) < range + 33 &&
+              chunks.map(({ assetPath, boundingBox: [a, b] }) =>
+                assetPath.includes("/interiors/") &&
+                Math.hypot((a[0] + b[0]) / 2 - x, (a[2] + b[2]) / 2 - z) >
+                  31 ? null : (
+                  <Model key={assetPath} path={assetPath} />
+                ),
+              )}
+            <DebugPaths />
+            <Residents />
             <Traffic
               event={send}
               onMove={(x, z) => setCell(Math.round(x) + "," + Math.round(z))}
@@ -94,9 +116,11 @@ function App() {
           </Suspense>
         </Canvas>
       </Boundary>
+      <StreetTalk />
       <TaxiPanel />
+      <Guide x={x} z={z} quality={quality} change={setQuality} />
       <header>
-        <strong>Maple Street</strong>
+        <strong>{current(x, z)?.district ?? "Main Street"}</strong>
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}
         </button>

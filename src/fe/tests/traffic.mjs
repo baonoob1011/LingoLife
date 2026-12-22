@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+const { grid } = JSON.parse(readFileSync("public/assets/3d/city/index.json"));
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "vite";
@@ -8,7 +10,17 @@ const [{ output }] = await build({
     lib: { entry: "src/engine/traffic.ts", formats: ["es"] },
   },
 });
-const { fleet, taxi, step, ahead, stops, pose, stop, length } = await import(
+const {
+  fleet,
+  taxi,
+  step,
+  ahead,
+  mapleStops: stops,
+  pose,
+  stop,
+  length,
+  dispatchCity,
+} = await import(
   "data:text/javascript;base64," +
     Buffer.from(output[0].code).toString("base64")
 );
@@ -33,9 +45,27 @@ test("a pedestrian stops the taxi, then all six stops are reachable without over
       step(0.02, t, s.x, s.z, false, target);
       for (const c of fleet)
         for (const d of fleet)
-          if (c !== d) assert.ok(ahead(c.node, d.node) > 5.39);
+          if (c !== d && c.loop === d.loop)
+            assert.ok(ahead(c.node, d.node) > 5.39);
     }
     assert.ok(Math.abs(target - taxi.travel) < 0.01, s.id);
-    assert.ok(Math.abs(taxi.z) > 2.9);
+    assert.ok(Math.abs(Math.abs(taxi.z) - grid.berth) < 0.01);
+  }
+});
+test("street graph drives from Maple to the bakery and back through town", () => {
+  for (const id of ["bakery", "gym", "cafe"]) {
+    const goal = dispatchCity(id);
+    assert.ok(goal > taxi.travel);
+    for (let i = 0; i < 9000 && goal - taxi.travel > 0.00001; i++)
+      step(0.02, i * 0.02, 0, 0, true, goal);
+    const s = stop(id);
+    assert.ok(
+      Math.abs(taxi.x - s.x) < 0.01 &&
+        Math.abs(
+          taxi.z -
+            (Math.round(s.z / grid.depth) * grid.depth + s.side * grid.berth),
+        ) < 0.01,
+      id,
+    );
   }
 });

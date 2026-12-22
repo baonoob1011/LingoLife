@@ -1,0 +1,94 @@
+import data from "../../public/assets/3d/city/index.json";
+export const { cells, nodes, sites, bounds, grid, footprints } = data;
+export type Site = (typeof sites)[number];
+export const kit: Record<string, { triangles: number; url: string }> = data.kit;
+export const blocks = new Map(cells.map((c) => [c.id, c]));
+export const current = (x: number, z: number) =>
+  blocks.get(Math.round(x / grid.width) + ":" + Math.round(z / grid.depth));
+export function allowed(x: number, z: number, r: number) {
+  const cell = current(x, z);
+  return (
+    !!cell &&
+    x > bounds[0] + r &&
+    x < bounds[2] - r &&
+    z > bounds[1] + r &&
+    z < bounds[3] - r &&
+    !cell.walls.some(
+      ([a, b, c, d]) => x > a - r && x < c + r && z > b - r && z < d + r,
+    )
+  );
+}
+export type Point = { x: number; z: number };
+export const distance = (a: Point, b: Point) =>
+  Math.hypot(b.x - a.x, b.z - a.z);
+const graph = new Map(nodes.map((n) => [n.id, n]));
+export function path(start: string, finish: string) {
+  const queue = [start],
+    seen = new Map([[start, ""]]);
+  for (const id of queue) {
+    if (id === finish) break;
+    for (const link of graph.get(id)?.links ?? [])
+      if (!seen.has(link)) {
+        seen.set(link, id);
+        queue.push(link);
+      }
+  }
+  if (!seen.has(finish)) throw Error("Disconnected street");
+  const route: Point[] = [];
+  for (let id = finish; id; id = seen.get(id)!) route.unshift(graph.get(id)!);
+  return route;
+}
+export function route(from: Point, to: Point) {
+  const a = current(from.x, from.z)!,
+    b = current(to.x, to.z)!;
+  if (a.z === b.z)
+    return [from, { x: from.x, z: a.z }, { x: to.x, z: b.z }, to];
+  const choices = a.nodes.flatMap((i) =>
+    b.nodes.map((j) => [
+      from,
+      { x: from.x, z: a.z },
+      ...path(i, j),
+      { x: to.x, z: b.z },
+      to,
+    ]),
+  );
+  return choices.sort((a, b) => meters(a) - meters(b))[0];
+}
+export const meters = (p: Point[]) =>
+  p.slice(1).reduce((sum, node, i) => sum + distance(p[i], node), 0);
+export function road(
+  from: Point & { yaw: number },
+  to: Point & { side: number },
+) {
+  const a = current(from.x, from.z)!,
+    b = current(to.x, to.z)!;
+  const east = Math.cos(from.yaw) > 0;
+  const first = a.nodes[east ? 1 : 0],
+    last = b.nodes[to.side === 1 ? 0 : 1];
+  const dest = { x: to.x, z: b.z + to.side * grid.berth };
+  const start = { x: from.x, z: a.z };
+  const direct =
+    a.z === b.z && (to.x - from.x) * to.side > 6 && east === (to.side === 1);
+  const points = [
+    start,
+    ...(direct ? [] : path(first, last)),
+    { x: to.x, z: b.z },
+  ];
+  const way: Point[] = [from];
+  for (let i = 1; i < points.length; i++) {
+    const u = points[i - 1],
+      v = points[i],
+      len = distance(u, v);
+    if (len < 0.1) continue;
+    const dx = (v.x - u.x) / len,
+      dz = (v.z - u.z) / len;
+    const lane = (d: number) => ({
+      x: u.x + dx * d - (grid.radius / 2) * dz,
+      z: u.z + dz * d + (grid.radius / 2) * dx,
+    });
+    if (i > 1) way.push(lane(Math.min(3, len / 3)));
+    way.push(lane(len - Math.min(3, len / 3)));
+  }
+  way.push(dest);
+  return way.map(({ x, z }) => ({ x, z }));
+}

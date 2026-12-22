@@ -1,0 +1,221 @@
+{
+  "width": 960,
+  "height": 600,
+  "frames": 256,
+  "elapsed": 5014.799999999814,
+  "fps": 51.048895270002696,
+  "ms": 19.589062499999272,
+  "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "stats": "60.1 FPS · 16.6 ms · 174 calls · 122988 tris · 4 cells · 2 staff · 8/12 vehicles · 24 walkers · F3 paths",
+  "heap": 60352852,
+  "assets": [
+    {
+      "file": "Avenue.glb",
+      "ms": 68.29999999981374
+    },
+    {
+      "file": "Shop0.glb",
+      "ms": 85.70000000018626
+    },
+    {
+      "file": "Shop1.glb",
+      "ms": 84.79999999981374
+    },
+    {
+      "file": "Shop2.glb",
+      "ms": 88
+    },
+    {
+      "file": "Shop3.glb",
+      "ms": 84.59999999962747
+    },
+    {
+      "file": "Shop4.glb",
+      "ms": 86
+    },
+    {
+      "file": "Shop5.glb",
+      "ms": 103.40000000037253
+    },
+    {
+      "file": "Shop6.glb",
+      "ms": 131.1999999997206
+    },
+    {
+      "file": "Shop7.glb",
+      "ms": 136.60000000009313
+    },
+    {
+      "file": "Shop8.glb",
+      "ms": 129.10000000009313
+    },
+    {
+      "file": "Light.glb",
+      "ms": 124.79999999981374
+    },
+    {
+      "file": "Bench.glb",
+      "ms": 124.89999999990687
+    },
+    {
+      "file": "Shop9.glb",
+      "ms": 143.39999999990687
+    },
+    {
+      "file": "Shop10.glb",
+      "ms": 153.1999999997206
+    },
+    {
+      "file": "Shop11.glb",
+      "ms": 152.79999999981374
+    },
+    {
+      "file": "Shop22.glb",
+      "ms": 154.60000000009313
+    },
+    {
+      "file": "Shop13.glb",
+      "ms": 151.90000000037253
+    },
+    {
+      "file": "Shop12.glb",
+      "ms": 154.70000000018626
+    },
+    {
+      "file": "Shop14.glb",
+      "ms": 156.8000000002794
+    },
+    {
+      "file": "Shop15.glb",
+      "ms": 170.70000000018626
+    },
+    {
+      "file": "Shop16.glb",
+      "ms": 170.39999999990687
+    },
+    {
+      "file": "Shop21.glb",
+      "ms": 170.39999999990687
+    },
+    {
+      "file": "Shop28.glb",
+      "ms": 169.60000000009313
+    },
+    {
+      "file": "Shop25.glb",
+      "ms": 169.5
+    },
+    {
+      "file": "Shop17.glb",
+      "ms": 168.8000000002794
+    },
+    {
+      "file": "Shop26.glb",
+      "ms": 181.70000000018626
+    },
+    {
+      "file": "Shop27.glb",
+      "ms": 181.79999999981374
+    },
+    {
+      "file": "Shop18.glb",
+      "ms": 179.90000000037253
+    },
+    {
+      "file": "Shop19.glb",
+      "ms": 181.20000000018626
+    },
+    {
+      "file": "Shop20.glb",
+      "ms": 182.20000000018626
+    },
+    {
+      "file": "Shop23.glb",
+      "ms": 180
+    },
+    {
+      "file": "Shop24.glb",
+      "ms": 195
+    },
+    {
+      "file": "BusStop.glb",
+      "ms": 186.89999999990687
+    },
+    {
+      "file": "Lobby1.glb",
+      "ms": 191.79999999981374
+    },
+    {
+      "file": "Host1.glb",
+      "ms": 186.40000000037253
+    },
+    {
+      "file": "Lobby0.glb",
+      "ms": 188.1999999997206
+    },
+    {
+      "file": "Host0.glb",
+      "ms": 184.60000000009313
+    },
+    {
+      "file": "maple.glb",
+      "ms": 160.10000000009313
+    },
+    {
+      "file": "home.glb",
+      "ms": 42
+    },
+    {
+      "file": "cafe.glb",
+      "ms": 41.5
+    },
+    {
+      "file": "market.glb",
+      "ms": 41.3000000002794
+    },
+    {
+      "file": "diner.glb",
+      "ms": 41
+    },
+    {
+      "file": "school.glb",
+      "ms": 41.5
+    },
+    {
+      "file": "library.glb",
+      "ms": 40.5
+    },
+    {
+      "file": "cafe.glb",
+      "ms": 7.5
+    },
+    {
+      "file": "market.glb",
+      "ms": 25.100000000093132
+    },
+    {
+      "file": "diner.glb",
+      "ms": 20.5
+    },
+    {
+      "file": "school.glb",
+      "ms": 20.600000000093132
+    },
+    {
+      "file": "library.glb",
+      "ms": 24.600000000093132
+    },
+    {
+      "file": "home.glb",
+      "ms": 23.5
+    },
+    {
+      "file": "resident.glb",
+      "ms": 24.600000000093132
+    },
+    {
+      "file": "taxi.glb",
+      "ms": 6.5
+    }
+  ]
+}

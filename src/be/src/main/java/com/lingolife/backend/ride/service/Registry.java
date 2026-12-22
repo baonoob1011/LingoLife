@@ -17,6 +17,10 @@ public class Registry {
 
   final List<Stop> stops = new ArrayList<>();
 
+  record Counter(String name, String item, int price) {}
+
+  final Map<String, Counter> counters = new java.util.HashMap<>();
+
   Registry(ObjectMapper json, @Value("${taxi.map}") String file) throws IOException {
     var names =
         Map.of(
@@ -38,6 +42,27 @@ public class Registry {
       if (fromRepoRoot.exists()) {
         mapFile = fromRepoRoot;
       }
+    }
+    var catalog = new File(mapFile.getParentFile().getParentFile(), "city/index.json");
+    for (var site : json.readTree(catalog).path("sites")) {
+      String id = site.path("id").asText(), name = site.path("name").asText();
+      var point = site.path("curb");
+      var aliases = new ArrayList<>(List.of(name));
+      if (id.equals("international-airport")) {
+        aliases.add("airport");
+      }
+      if (id.equals("bus-terminal")) {
+        aliases.add("bus station");
+        aliases.add("bus stop");
+      }
+      if (id.equals("union-bank")) {
+        aliases.add("bank");
+      }
+      if (id.equals("central-park")) {
+        aliases.add("park");
+      }
+      stops.add(new Stop(id, name, aliases, point.get(0).asDouble(), point.get(1).asDouble()));
+      counters.put(id, new Counter(name, site.path("item").asText(), site.path("price").asInt()));
     }
     for (var marker : json.readTree(mapFile).path("markers")) {
       if (!marker.path("objectId").asText().startsWith("ENTRANCE_")) {

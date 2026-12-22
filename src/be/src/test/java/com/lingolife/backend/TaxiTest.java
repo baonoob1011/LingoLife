@@ -22,6 +22,19 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 class TaxiTest {
   @Autowired TaxiService service;
+  @Autowired com.lingolife.backend.ride.service.VisitService visits;
+
+  @Test
+  void purchase() {
+    var session = service.openSession(null);
+    var token = session.cookie().split(";")[0].split("=", 2)[1];
+    assertEquals(0, visits.request(token, "bakery", "No croissant please").reward());
+    assertEquals(10, visits.request(token, "bakery", "Could I get a croissant?").reward());
+    assertEquals(0, visits.request(token, "bakery", "A croissant please").reward());
+    assertEquals(9675, service.openSession(token).view().wallet());
+    assertThrows(ResponseStatusException.class, () -> visits.request(token, "unknown", "please"));
+  }
+
   @Autowired MockMvc mvc;
 
   @Test
@@ -48,7 +61,7 @@ class TaxiTest {
     assertEquals(
         "CLARIFY",
         service
-            .turn(id, new Turn(2, "SAY", "Take me to the airport", "A1", 0, ""))
+            .turn(id, new Turn(2, "SAY", "Take me to the spaceport", "A1", 0, ""))
             .ride()
             .action());
     service.turn(id, new Turn(3, "SAY", "Take me to school", "A1", 0, ""));

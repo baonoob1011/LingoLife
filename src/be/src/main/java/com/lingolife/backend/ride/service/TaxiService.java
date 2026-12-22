@@ -255,8 +255,8 @@ public class TaxiService {
       r.pending = "";
       r.say(
           "CLARIFY",
-          "Which stop? Home, coffee shop, supermarket, diner, school or library?",
-          "Chọn nhà, quán cà phê, siêu thị, nhà hàng, trường hoặc thư viện.");
+          "Which stop? Please use a name from the city map.",
+          "Bạn chọn điểm nào? Hãy dùng tên trên bản đồ thành phố.");
       return;
     }
     ai.chat(r, t);

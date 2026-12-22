@@ -22,6 +22,9 @@ export const useRide = create<State>(() => ({
   summary: false,
 }));
 const set = useRide.setState;
+export function syncWallet(ticket: Ticket) {
+  set({ ticket });
+}
 function apply(result: Ticket) {
   const r = result.ride;
   if (r.action === "HAIL") {

@@ -1,12 +1,15 @@
+import { drivers, advance, signalDistance, redAt } from "./lanes";
+import { people, walk } from "./people";
 import { markers } from "./world";
-const radius = 2.05,
-  end = 19.4,
+import { grid, distance, meters, road, sites, type Point } from "./city";
+const radius = grid.radius / 2,
+  end = grid.width / 2 - grid.crossing,
   straight = 2 * end,
   half = straight + Math.PI * radius;
 export const length = half * 2;
 export const ahead = (from: number, to: number) =>
   (to - from + length) % length;
-export const stops = markers
+export const mapleStops = markers
   .filter((m) => m.objectId.startsWith("ENTRANCE_"))
   .map((m) => {
     const [x, , z] = m.position,
@@ -14,11 +17,21 @@ export const stops = markers
     return {
       id: m.locationId,
       x,
-      z: side * 4.65,
+      z: side * grid.pickup,
       side,
       node: (side === 1 ? 0 : half) + end + x * side,
     };
   });
+export const stops = [
+  ...mapleStops,
+  ...sites.map((s) => ({
+    id: s.id,
+    x: s.curb[0],
+    z: s.curb[1],
+    side: s.side,
+    node: -1,
+  })),
+];
 export function stop(id: string) {
   const result = stops.find((s) => s.id === id);
   if (!result) throw Error("Unknown stop");
@@ -34,19 +47,112 @@ export function pose(node: number, offset = 0) {
     yaw: angle + (side === 1 ? 0 : Math.PI),
   };
 }
-export const fleet = [half + 10, 12, 36, half + 29, 24, half + 39].map(
-  (node, index) => ({
-    node,
-    speed: 0,
-    travel: 0,
-    offset: 0,
-    brake: false,
-    kind: ["taxi", "sedan", "van", "suv", "bus", "truck"][index],
-    ...pose(node),
-  }),
-);
-export const taxi = fleet[0];
-export const signals = [end + 16, half + end + 16];
+
+const taxiStart = half + end - 6.5;
+export const taxi = {
+  node: taxiStart,
+  speed: 0,
+  travel: 0,
+  offset: 0,
+  brake: false,
+  kind: "taxi",
+  ...pose(taxiStart),
+  loop: 0,
+  turn: 0,
+  dwell: 0,
+  plan: [] as Point[],
+};
+export const fleet = [taxi, ...drivers];
+let route: Point[] | null = null;
+export function dispatchCity(id: string) {
+  const destination = stop(id);
+  if (!route && destination.node >= 0) return null;
+  const points = road(taxi, destination);
+  route = taxi.plan = points.slice(1);
+  return taxi.travel + meters(points);
+}
+export function releaseCity() {
+  if (!route) return;
+  const home = stop("cafe");
+  route = road(taxi, home).slice(1);
+}
+function clearance() {
+  let free = Infinity;
+  for (const other of drivers) {
+    const dx = other.x - taxi.x,
+      dz = other.z - taxi.z,
+      c = Math.cos(taxi.yaw),
+      s = Math.sin(taxi.yaw);
+    const ahead = dx * c - dz * s;
+    if (ahead > 0 && Math.abs(dx * s + dz * c) < 1.95)
+      free = Math.min(free, Math.max(0, ahead - 4.7));
+  }
+  return free;
+}
+function driveCity(
+  time: number,
+  dt: number,
+  x: number,
+  z: number,
+  passenger: boolean,
+  target: number | null,
+) {
+  if (!route) return;
+  const point = route[0];
+  if (!point) {
+    taxi.brake = true;
+    taxi.speed = 0;
+    if (target === null) {
+      taxi.node = stop("cafe").node;
+      taxi.offset = grid.berth - radius;
+      route = null;
+    }
+    return;
+  }
+  const left = target === null ? Infinity : target - taxi.travel;
+  const gap = distance(taxi, point);
+  const desired = Math.min(gap < 4 ? 4 : 10, Math.sqrt(8 * Math.max(0, left)));
+  taxi.brake = desired < taxi.speed;
+  taxi.speed += Math.max(-dt * 5, Math.min(dt * 3, desired - taxi.speed));
+  const d = Math.min(
+    signalDistance(taxi, time),
+    clearance(),
+    gap,
+    taxi.speed * dt,
+  );
+  if (!d && gap > 0.001) {
+    taxi.speed = 0;
+    taxi.brake = true;
+    return;
+  }
+  const yaw = Math.atan2(taxi.z - point.z, point.x - taxi.x);
+  const p = {
+    ...taxi,
+    yaw,
+    x: taxi.x + Math.cos(yaw) * d,
+    z: taxi.z - Math.sin(yaw) * d,
+  };
+  if (
+    (!passenger && overlaps(p, x, z)) ||
+    people.some((q) => !q.riding && overlaps(p, q.x, q.z))
+  ) {
+    taxi.speed = 0;
+    return;
+  }
+  taxi.travel += d;
+  taxi.x = p.x;
+  taxi.z = p.z;
+  const angle = Math.atan2(Math.sin(yaw - taxi.yaw), Math.cos(yaw - taxi.yaw));
+  taxi.yaw += angle * Math.min(1, dt * 11);
+  if (gap - d < 0.00001) {
+    route.shift();
+    if (!route.length) {
+      taxi.yaw = Math.cos(yaw) > 0 ? 0 : Math.PI;
+      taxi.speed = 0;
+    }
+  }
+}
+export const signals = [end + end, half + end + end];
 export function overlaps(
   car: typeof taxi,
   x: number,
@@ -63,7 +169,8 @@ export function overlaps(
   );
 }
 export const free = (x: number, z: number) =>
-  !fleet.some((c) => overlaps(c, x, z));
+  !fleet.some((c) => overlaps(c, x, z)) &&
+  !people.some((p) => !p.riding && Math.hypot(x - p.x, z - p.z) < 0.57);
 export function step(
   dt: number,
   time: number,
@@ -72,16 +179,36 @@ export function step(
   passenger: boolean,
   target: number | null,
 ) {
-  const red = time % 12 < 3;
-  for (const car of fleet) {
+  const red = redAt(time);
+  const player = passenger ? { x: Infinity, z: Infinity } : { x, z };
+  walk(dt, time, player, fleet);
+  for (const driver of drivers) {
+    let gap = signalDistance(driver, time);
+    const c = Math.cos(driver.yaw),
+      s = Math.sin(driver.yaw);
+    function yieldTo(o: Point, width: number, space: number) {
+      const dx = o.x - driver.x,
+        dz = o.z - driver.z,
+        f = dx * c - dz * s;
+      if (f > 0 && Math.abs(dx * s + dz * c) < width)
+        gap = Math.min(gap, Math.max(0, f - space));
+    }
+    yieldTo(player, 1.5, 2.9);
+    for (const p of people) if (!p.riding) yieldTo(p, 1.5, 2.9);
+    for (const other of fleet) if (other !== driver) yieldTo(other, 1.98, 5.1);
+    advance(driver, dt, gap);
+  }
+
+  for (const car of [taxi]) {
+    if (car === taxi && route) {
+      driveCity(time, dt, x, z, passenger, target);
+      continue;
+    }
     const left =
       car === taxi && target !== null
         ? Math.max(0, target - car.travel)
         : Infinity;
-    let gap = left;
-    for (const other of fleet)
-      if (other !== car)
-        gap = Math.min(gap, Math.max(0, ahead(car.node, other.node) - 6.4));
+    let gap = Math.min(left, clearance());
     if (red)
       for (const signal of signals) {
         const distance = ahead(car.node, signal);
@@ -93,7 +220,9 @@ export function step(
         c = Math.cos(car.yaw),
         s = Math.sin(car.yaw);
       const forward = dx * c - dz * s;
-      const crossing = [-16, 5, 16].some((v) => Math.abs(v - x) < 1.3);
+      const crossing =
+        Math.abs(z) < grid.radius &&
+        [-end, end].some((v) => Math.abs(v - x) < 1.3);
       if (forward > 0 && Math.abs(dx * s + dz * c) < (crossing ? 2.3 : 1.5))
         gap = Math.min(gap, Math.max(0, forward - 2.65));
     }
@@ -107,10 +236,17 @@ export function step(
     const next = (car.node + move) % length;
     const offset =
       car === taxi
-        ? Math.min(0.91, Math.max(0, car.offset - dt * 0.65, (6 - left) * 0.16))
+        ? Math.min(
+            grid.berth - radius,
+            Math.max(0, car.offset - dt * 0.65, (6 - left) * 0.16),
+          )
         : 0;
     const p = pose(next, offset);
-    if (!passenger && overlaps({ ...car, ...p }, x, z, 0.26)) {
+
+    if (
+      (!passenger && overlaps({ ...car, ...p }, x, z, 0.26)) ||
+      people.some((q) => !q.riding && overlaps({ ...car, ...p }, q.x, q.z))
+    ) {
       car.speed = 0;
       continue;
     }
@@ -122,3 +258,5 @@ export function step(
   }
   return red;
 }
+
+export { people };

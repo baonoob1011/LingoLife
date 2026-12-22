@@ -1,7 +1,11 @@
+import { grid, distance } from "./city";
+import { Cycle } from "./Cycle";
+import { Sign } from "./CityScene";
 import { useEffect, useMemo, useRef } from "react";
 import { useLoader, useFrame } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Mesh, MeshStandardMaterial, Vector3, Camera, MathUtils } from "three";
+import { redAt, lanes, lanePoint } from "./lanes";
 import { fleet, taxi, step } from "./traffic";
 import { cab } from "./ride";
 import { motor, sound } from "./sound";
@@ -23,9 +27,20 @@ function Vehicle({ index }: { index: number }) {
           if (!materials.has(m)) {
             const paint = m.clone();
             paint.color.set(
-              ["gold", "#c44b40", "#f2ebe1", "#268b84", "#ffaf24", "#457493"][
-                index
-              ],
+              [
+                "gold",
+                "#c44b40",
+                "#f2ebe1",
+                "#268b84",
+                "#ffaf24",
+                "#457493",
+                "#ae7f98",
+                "#e6b5a2",
+                "#952b32",
+                "#468a70",
+                "#8fb6c4",
+                "#df9650",
+              ][index],
             );
             materials.set(m, paint);
           }
@@ -69,8 +84,9 @@ function Vehicle({ index }: { index: number }) {
     scene.visible = distance < 41;
     for (const piece of rig.details) piece.visible = distance < 19;
     scene.rotation.y = car.yaw;
-    const turn =
-      Math.abs(Math.sin(car.yaw)) > 0.03
+    const turn = index
+      ? car.turn
+      : Math.abs(Math.sin(car.yaw)) > 0.03
         ? 0.49
         : index === 0 &&
             cab.remaining < 6 &&
@@ -82,12 +98,16 @@ function Vehicle({ index }: { index: number }) {
       wheel.rotation.set(0, i < 2 ? turn : 0, -car.travel / 0.34, "YXZ"),
     );
     steer.rotation.x = turn * 2;
-    door.rotation.y = index === 0 ? cab.door * 1.14 : 0;
+    door.rotation.y =
+      index === 0
+        ? cab.door * 1.14
+        : index === 4 && car.dwell > 0
+          ? Math.min(1, car.dwell * 3, (4 - car.dwell) * 3)
+          : 0;
     lamps[0].emissiveIntensity = car.brake ? 3 : 0.12;
     lamps[1].emissiveIntensity =
-      !index &&
-      cab.remaining < 7 &&
-      cab.target !== null &&
+      (Math.abs(car.turn) > 0.05 ||
+        (!index && cab.remaining < 7 && cab.target !== null)) &&
       Math.sin(clock.elapsedTime * 9) > 0
         ? 4
         : 0;
@@ -95,6 +115,20 @@ function Vehicle({ index }: { index: number }) {
   });
   return (
     <primitive object={rig.scene} dispose={null}>
+      {(index === 6 || index === 7) && (
+        <group>
+          <mesh position={[0, 1.88, 0]}>
+            <boxGeometry args={[0.34, 0.18, 1.15]} />
+            <meshBasicMaterial color={index === 6 ? "#1364ff" : "#ff2838"} />
+          </mesh>
+          {index === 7 && (
+            <mesh position={[-0.84, 1.44, 0]}>
+              <boxGeometry args={[2.31, 1.68, 1.83]} />
+              <meshStandardMaterial color="#fff8ee" />
+            </mesh>
+          )}
+        </group>
+      )}
       {index === 2 && (
         <mesh position={[-1.02, 1.46, 0]}>
           <boxGeometry args={[1.96, 1.24, 1.81]} />
@@ -103,6 +137,9 @@ function Vehicle({ index }: { index: number }) {
       )}
       {index === 4 && (
         <group>
+          <group scale={0.53}>
+            <Sign x={0} z={1.78} y={3.89} side={-1} title="2  •  PUBLIC PARK" />
+          </group>
           <mesh position={[0, 1.55, 0]}>
             <boxGeometry args={[4.05, 1.25, 1.85]} />
             <meshStandardMaterial color="#f3a71b" />
@@ -144,18 +181,31 @@ function Vehicle({ index }: { index: number }) {
     </primitive>
   );
 }
-function Signal({ side }: { side: number }) {
+function Signal({ lane }: { lane: (typeof lanes)[number] }) {
+  const vertical = lane.a.x === lane.b.x;
+  const point = lanePoint(
+    lane,
+    distance(lane.a, lane.b) - grid.crossing - 1.55,
+    grid.radius + 0.32,
+  );
+  const yaw = Math.atan2(lane.a.z - lane.b.z, lane.b.x - lane.a.x);
   const red = useRef<MeshStandardMaterial>(null);
   useFrame(({ clock }) =>
-    red.current?.color.set(clock.elapsedTime % 12 < 3 ? "#ff3d24" : "#20de78"),
+    red.current?.color.set(
+      redAt(clock.elapsedTime, vertical) ? "#ff3d24" : "#20de78",
+    ),
   );
   return (
-    <group position={[side * 17, 0, side * 4.5]}>
+    <group rotation-y={yaw} position={[point.x, 0, point.z]}>
+      <mesh position={[0, 1.2, 0]}>
+        <cylinderGeometry args={[0.055, 0.08, 2.4, 7]} />
+        <meshStandardMaterial color="#294454" />
+      </mesh>
       <mesh position={[0, 2.72, 0]}>
         <boxGeometry args={[0.46, 0.86, 0.47]} />
         <meshStandardMaterial color="#142632" />
       </mesh>
-      <mesh position={[-side * 0.245, 2.78, 0]}>
+      <mesh position={[-0.245, 2.78, 0]}>
         <sphereGeometry args={[0.18, 10, 8]} />
         <meshBasicMaterial ref={red} />
       </mesh>
@@ -189,7 +239,7 @@ function passenger(camera: Camera, dt: number) {
     : exit
       ? 1 - ease((t - 0.6) / 1.3)
       : 1;
-  const streetYaw = taxi.z < 0 ? 0 : Math.PI;
+  const streetYaw = Math.cos(taxi.yaw) < 0 ? 0 : Math.PI;
   const seatYaw = taxi.yaw - Math.PI / 2 + cab.look;
   const from = board ? yaw : streetYaw;
   camera.position.copy(board ? start : curb).lerp(seat, a);
@@ -212,6 +262,7 @@ export function Traffic({
   onMove: (x: number, z: number) => void;
 }) {
   const last = useRef("");
+  const accumulator = useRef(0);
   useEffect(() => {
     function drag(e: PointerEvent) {
       if (!cab.inside || !e.buttons || !(e.target instanceof HTMLCanvasElement))
@@ -229,7 +280,8 @@ export function Traffic({
       cab.x = camera.position.x;
       cab.z = camera.position.z;
       if (cab.phase === "PICKING_UP" && cab.anim < 1.35) {
-        const facing = cab.z < 0 ? Math.PI : 0;
+        const facing =
+          cab.z - Math.round(cab.z / grid.depth) * grid.depth < 0 ? Math.PI : 0;
         const deltaYaw = facing - camera.rotation.y;
         camera.rotation.y +=
           Math.atan2(Math.sin(deltaYaw), Math.cos(deltaYaw)) *
@@ -237,15 +289,9 @@ export function Traffic({
         cab.anim += dt;
       }
     }
-    for (let d = dt; d > 0; d -= 0.025)
-      step(
-        Math.min(0.025, d),
-        clock.elapsedTime,
-        cab.x,
-        cab.z,
-        inside,
-        cab.target,
-      );
+    accumulator.current += dt;
+    for (; accumulator.current >= 0.025; accumulator.current -= 0.025)
+      step(0.025, clock.elapsedTime, cab.x, cab.z, inside, cab.target);
     motor(taxi.speed, inside || Math.hypot(cab.x - taxi.x, cab.z - taxi.z) < 6);
     if (inside) {
       passenger(camera, dt);
@@ -289,11 +335,16 @@ export function Traffic({
   });
   return (
     <>
-      {fleet.map((c, i) => (
-        <Vehicle key={c.kind} index={i} />
+      {fleet.map((c, i) =>
+        i === 8 || i === 9 ? (
+          <Cycle key={c.kind} index={i} />
+        ) : (
+          <Vehicle key={c.kind} index={i} />
+        ),
+      )}
+      {lanes.map((lane) => (
+        <Signal key={lane.a.id + lane.b.id} lane={lane} />
       ))}
-      <Signal side={1} />
-      <Signal side={-1} />
     </>
   );
 }

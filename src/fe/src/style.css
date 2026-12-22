@@ -128,3 +128,158 @@ body:has(.taxi) output {
     font-size: 13px;
   }
 }
+.mini,
+.guide,
+.desk,
+.perf,
+.atlas {
+  position: fixed;
+  z-index: 4;
+  color: #fff9ec;
+  background: #153b34f5;
+  box-shadow: 0 4px 22px #142c3033;
+  border: 1px solid #ffffff45;
+  border-radius: 20px;
+  padding: 12px;
+}
+.mini {
+  left: 16px;
+  bottom: 18px;
+  display: grid;
+  gap: 7px;
+  width: 154px;
+  font-size: 12px;
+}
+.mini svg {
+  width: 100%;
+  border-radius: 10px;
+  background: #9acfd5;
+}
+.guide {
+  left: 16px;
+  top: 91px;
+  font-size: 14px;
+}
+.desk {
+  right: 18px;
+  bottom: 18px;
+  max-width: min(370px, 80vw);
+  padding: 20px;
+}
+.desk input,
+.atlas input {
+  padding: 10px;
+  border-radius: 10px;
+  border: 0;
+  min-width: 0;
+  flex: 1;
+}
+.desk h3,
+.atlas h2 {
+  margin: 4px 0;
+}
+.atlas {
+  inset: 6%;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: minmax(260px, 30%) 1fr;
+  gap: 18px;
+  overflow: auto;
+  padding: 24px;
+}
+.atlas svg {
+  width: 100%;
+  max-height: 70vh;
+}
+.legend,
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.legend input {
+  flex: none;
+}
+.results {
+  flex: 1;
+  overflow: auto;
+}
+.results button {
+  text-align: left;
+  background: #245048;
+  color: white;
+  border-radius: 10px;
+  padding: 10px;
+}
+.results button:hover,
+.results button:focus {
+  background: #34675b;
+}
+.results small {
+  display: block;
+  color: #ffe4b0;
+}
+.perf {
+  top: 10px;
+  left: 25%;
+  font-size: 12px;
+  z-index: 12;
+  pointer-events: none;
+}
+body:has(.desk) output {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mini {
+    width: 95px;
+    bottom: 65px;
+    font-size: 10px;
+  }
+  .atlas {
+    inset: 2%;
+    grid-template-columns: 1fr;
+    grid-template-rows: 60% 40%;
+    padding: 12px;
+  }
+  .atlas svg {
+    max-height: 26vh;
+  }
+  body:has(.desk, .taxi) .mini {
+    display: none;
+  }
+}
+.streetTalk,
+.talkHint {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: 90px;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  padding: 14px 20px;
+  background: #133e37f7;
+  box-shadow: 0 8px 20px #0003;
+}
+.streetTalk {
+  width: min(480px, 83vw);
+  max-height: 64vh;
+  overflow: auto;
+}
+.streetTalk button {
+  margin: 3px;
+  font-size: 14px;
+}
+.streetTalk p {
+  color: #ffe1a4;
+}
+@media (min-width: 840px) {
+  .streetTalk {
+    left: 4vw;
+    transform: none;
+    width: 44vw;
+  }
+}
+body:has(.streetTalk) .hail {
+  visibility: hidden;
+}
