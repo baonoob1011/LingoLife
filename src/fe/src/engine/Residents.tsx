@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from "react";
+import { memo, useMemo, useEffect } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -186,6 +186,6 @@ export function Resident({
   });
   return <primitive object={rig.scene} dispose={null} />;
 }
-export function Residents() {
+export const Residents = memo(function Residents() {
   return people.map((p) => <Resident key={p.id} p={p} />);
-}
+});

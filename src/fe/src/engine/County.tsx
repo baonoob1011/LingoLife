@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import { useLoader } from "@react-three/fiber";
 import { Color, InstancedMesh, Matrix4, Mesh, BackSide, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -115,59 +115,60 @@ function Grove({ model, points }: { model: Mesh; points: number[][] }) {
     />
   );
 }
-export function County({
-  x,
-  z,
-  night,
-}: {
-  x: number;
-  z: number;
-  night: boolean;
-}) {
-  const { scene } = useLoader(GLTFLoader, "/assets/3d/environment/County.glb");
-  const gx = Math.round(x / 10),
-    gz = Math.round(z / 10);
-  const groups = useMemo(() => {
-    const batches = new Map<string, { model: Mesh; points: number[][] }>();
-    for (const tree of belt.trees) {
-      const d = Math.hypot(tree[0] - gx * 10, tree[1] - gz * 10);
-      if (d >= 221) continue;
-      const lod = d < 38 ? "Maple_near" : "Maple_distant";
-      const sector = Math.floor(
-        (Math.atan2(tree[1] - gz * 10, tree[0] - gx * 10) * 4) / Math.PI,
-      );
-      const id = lod + sector;
-      if (!batches.has(id))
-        batches.set(id, {
-          model: scene.getObjectByName(lod) as Mesh,
-          points: [],
-        });
-      batches.get(id)!.points.push(tree);
-    }
-    return [...batches];
-  }, [gx, gz, scene]);
-  return (
-    <>
-      {scene.children.map((o) =>
-        o instanceof Mesh &&
-        (o.name === "Office_lights" || o.name === "Lanterns") ? (
-          night || o.name === "Lanterns" ? (
-            <mesh key={o.name} geometry={o.geometry}>
-              <meshBasicMaterial vertexColors />
-            </mesh>
-          ) : null
-        ) : o instanceof Mesh && !o.name.startsWith("Maple_") ? (
-          <mesh
-            key={o.name}
-            geometry={o.geometry}
-            material={o.material}
-            dispose={null}
-          />
-        ) : null,
-      )}
-      {groups.map(([id, batch]) => (
-        <Grove key={id} {...batch} />
-      ))}
-    </>
-  );
-}
+export const County = memo(
+  function County({ x, z, night }: { x: number; z: number; night: boolean }) {
+    const { scene } = useLoader(
+      GLTFLoader,
+      "/assets/3d/environment/County.glb",
+    );
+    const gx = Math.round(x / 10),
+      gz = Math.round(z / 10);
+    const groups = useMemo(() => {
+      const batches = new Map<string, { model: Mesh; points: number[][] }>();
+      for (const tree of belt.trees) {
+        const d = Math.hypot(tree[0] - gx * 10, tree[1] - gz * 10);
+        if (d >= 221) continue;
+        const lod = d < 38 ? "Maple_near" : "Maple_distant";
+        const sector = Math.floor(
+          (Math.atan2(tree[1] - gz * 10, tree[0] - gx * 10) * 4) / Math.PI,
+        );
+        const id = lod + sector;
+        if (!batches.has(id))
+          batches.set(id, {
+            model: scene.getObjectByName(lod) as Mesh,
+            points: [],
+          });
+        batches.get(id)!.points.push(tree);
+      }
+      return [...batches];
+    }, [gx, gz, scene]);
+    return (
+      <>
+        {scene.children.map((o) =>
+          o instanceof Mesh &&
+          (o.name === "Office_lights" || o.name === "Lanterns") ? (
+            night || o.name === "Lanterns" ? (
+              <mesh key={o.name} geometry={o.geometry}>
+                <meshBasicMaterial vertexColors />
+              </mesh>
+            ) : null
+          ) : o instanceof Mesh && !o.name.startsWith("Maple_") ? (
+            <mesh
+              key={o.name}
+              geometry={o.geometry}
+              material={o.material}
+              dispose={null}
+            />
+          ) : null,
+        )}
+        {groups.map(([id, batch]) => (
+          <Grove key={id} {...batch} />
+        ))}
+      </>
+    );
+  },
+  (a, b) =>
+    a.night === b.night &&
+    Math.round(a.x / 10) === Math.round(b.x / 10) &&
+    Math.round(a.z / 10) === Math.round(b.z / 10),
+);

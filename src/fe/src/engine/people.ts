@@ -298,7 +298,12 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       p.stuck = 0;
     }
     const crowdedTarget = people.some(
-      (q) => q !== p && !q.riding && distance(q, next) < 1.05,
+      (q) =>
+        q !== p &&
+        !q.riding &&
+        Math.abs(q.x - next.x) < 1.05 &&
+        Math.abs(q.z - next.z) < 1.05 &&
+        distance(q, next) < 1.05,
     );
     if (
       d < (p.state === "ExitingBuilding" ? 0.48 : 0.09) ||
@@ -387,9 +392,13 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
     for (const turn of [0, 0.95, -0.95, 1.57, -1.57, 2.2, -2.2]) {
       const x = p.x + Math.sin(yaw + turn) * move,
         z = p.z + Math.cos(yaw + turn) * move;
-      const blocked = (other: Point, r: number) =>
-        Math.hypot(other.x - x, other.z - z) < r &&
-        distance(other, p) >= Math.hypot(other.x - x, other.z - z);
+      const blocked = (other: Point, r: number) => {
+        const dx = other.x - x,
+          dz = other.z - z;
+        if (Math.abs(dx) >= r || Math.abs(dz) >= r) return false;
+        const gap = Math.hypot(dx, dz);
+        return gap < r && distance(other, p) >= gap;
+      };
       if (
         !clear(x, z) ||
         blocked(player, 0.78) ||

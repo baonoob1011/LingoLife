@@ -64,7 +64,16 @@ export function Entrances({ night }: { night: boolean }) {
   const glass = useRef<InstancedMesh>(null),
     frames = useRef<InstancedMesh>(null);
   const slides = useRef(fronts.map(() => 0));
+  const last = useRef({ x: Infinity, z: Infinity, animating: false });
   useFrame(({ camera }, dt) => {
+    const prev = last.current;
+    const loading = usePortal.getState().loading;
+    // Instance transforms only depend on proximity and the door animation.
+    if (!loading && !prev.animating && distance(camera.position, prev) < 0.4)
+      return;
+    prev.x = camera.position.x;
+    prev.z = camera.position.z;
+    prev.animating = false;
     const panes = glass.current!,
       trim = frames.current!;
     let labels = 0,
@@ -91,13 +100,14 @@ export function Entrances({ night }: { night: boolean }) {
             .setPosition(f.x + face * 1.63, 2.386, f.z + face * 0.09),
         );
       }
-      const active = usePortal.getState().loading && dist < 2;
+      const active = loading && dist < 2;
       const slide = (slides.current[index] = MathUtils.damp(
         slides.current[index],
         active ? 1 : 0,
         14,
         dt,
       ));
+      if (slide > 0.001) prev.animating = true;
       for (const t of [-1, 1]) {
         const half = f.opening / 2;
         const x = f.x + t * half * (0.5 + slide);

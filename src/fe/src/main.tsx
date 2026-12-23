@@ -23,7 +23,7 @@ import { current } from "./engine/city";
 import { DebugPaths } from "./engine/DebugPaths";
 import { StreetTalk } from "./StreetTalk";
 import { Residents } from "./engine/Residents";
-import { Component, Suspense, useState, type ReactNode } from "react";
+import { memo, Component, Suspense, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useLoader } from "@react-three/fiber";
 import { ACESFilmicToneMapping } from "three";
@@ -33,13 +33,13 @@ import { chunks, spawn } from "./engine/world";
 import { Walk } from "./engine/Walk";
 import { Traffic } from "./engine/Vehicles";
 import { TaxiPanel, send } from "./features/taxi";
-import { CityScene } from "./engine/CityScene";
+import { CityScene, Streets, qualityDpr } from "./engine/CityScene";
 import { MapCaptureService } from "./engine/map/MapCaptureService";
 import "./style.css";
 const useGame = create<{ word: string; setWord: (word: string) => void }>(
   (set) => ({ word: "", setWord: (word) => set({ word }) }),
 );
-function Model({ path }: { path: string }) {
+const Model = memo(function Model({ path }: { path: string }) {
   const { scene } = useLoader(GLTFLoader, path);
   scene.traverse((child) => {
     child.castShadow = true;
@@ -55,7 +55,7 @@ function Model({ path }: { path: string }) {
       <primitive object={scene} dispose={null} />
     </group>
   );
-}
+});
 class Boundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -95,6 +95,7 @@ function App() {
   const [lofiOn, setLofiOn] = useState(() => isCafeLofiEnabled());
   const [ambientOn, setAmbientOn] = useState(true);
   const [quality, setQuality] = useState(1);
+  const [renderScale, setRenderScale] = useState(1);
   const range = [54, 80, 111, 149][quality];
   const light = times[hour];
   const { time, horizon: sky, power } = light;
@@ -118,7 +119,7 @@ function App() {
             toneMapping: ACESFilmicToneMapping,
             toneMappingExposure: 1.0,
           }}
-          dpr={[0.8, 1, 1.25, 1.5][quality]}
+          dpr={qualityDpr[quality] * (visit ? 1 : renderScale)}
           fallback={<p>WebGL required.</p>}
         >
           <color attach="background" args={[sky]} />
@@ -131,6 +132,7 @@ function App() {
             </>
           )}
           <Portals />
+          <Streets visible={!visit} />
           <Suspense fallback={null}>
             {visit ? (
               visit.building.id === "cinema" ? (
@@ -142,7 +144,14 @@ function App() {
               <>
                 {Math.hypot(x - 34, z + 6) < 40 && <Marquee />}
                 <County x={x} z={z} night={time === "Night"} />
-                <CityScene night={time === "Night"} x={x} z={z} range={range} />
+                <CityScene
+                  onScale={setRenderScale}
+                  quality={quality}
+                  night={time === "Night"}
+                  x={x}
+                  z={z}
+                  range={range}
+                />
                 <hemisphereLight args={[sky, "#ffe3cb", power]} />
                 <directionalLight
                   castShadow

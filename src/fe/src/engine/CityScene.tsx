@@ -1,15 +1,23 @@
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { registry } from "./buildings";
 import { ShopWindow } from "./ShopWindow";
 import { Entrances } from "./Entrances";
-import { Suspense, useLayoutEffect, useMemo, useRef, useEffect } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
 import {
+  memo,
+  Suspense,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useEffect,
+} from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import {
+  DoubleSide,
   CanvasTexture,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   SRGBColorSpace,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -108,7 +116,37 @@ export const stats = {
   loaded: 0,
   geometries: 0,
 };
-function Meter() {
+export const qualityDpr = [0.8, 1, 1.25, 1.5];
+type RenderScale = (scale: number) => void;
+function Meter({
+  quality,
+  onScale,
+}: {
+  quality: number;
+  onScale: RenderScale;
+}) {
+  const shadows = useRef(0);
+  const renderer = useThree((s) => s.gl);
+  const ceiling = qualityDpr[quality];
+  const slow = useRef(0);
+  useEffect(() => {
+    onScale(1);
+    const previous = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = quality >= 2;
+    renderer.shadowMap.needsUpdate = true;
+    slow.current = 0;
+    return () => {
+      renderer.shadowMap.autoUpdate = previous;
+      renderer.shadowMap.needsUpdate = true;
+    };
+  }, [renderer, quality, onScale]);
+  useFrame(({ gl }, dt) => {
+    shadows.current += dt;
+    if (quality === 1 && shadows.current >= 1 / 18) {
+      gl.shadowMap.needsUpdate = true;
+      shadows.current = 0;
+    }
+  });
   const sample = useRef({ seconds: 0, frames: 0 });
   useFrame(({ gl, camera }, dt) => {
     const timer = sample.current;
@@ -117,6 +155,21 @@ function Meter() {
     if (timer.seconds > 0.8) {
       stats.ms = (timer.seconds * 1000) / timer.frames;
       stats.fps = 1000 / stats.ms;
+      // Ignore individual loading spikes. Require sustained headroom to restore resolution.
+      const dpr = gl.getPixelRatio();
+      slow.current =
+        stats.fps < 36
+          ? Math.max(0, slow.current) + 1
+          : stats.fps > 56
+            ? Math.min(0, slow.current) - 1
+            : 0;
+      if (slow.current >= 2 && dpr > ceiling * 0.75) {
+        onScale(Math.max(0.75, dpr / ceiling - 0.125));
+        slow.current = 0;
+      } else if (slow.current <= -8 && dpr < ceiling) {
+        onScale(Math.min(1, dpr / ceiling + 0.125));
+        slow.current = 0;
+      }
       stats.calls = gl.info.render.calls;
       stats.triangles = gl.info.render.triangles;
       stats.geometries = gl.info.memory.geometries;
@@ -129,94 +182,134 @@ function Meter() {
   });
   return null;
 }
-function Streets() {
-  const { scene } = useLoader(GLTFLoader, "/assets/3d/city/Streets.glb");
-  scene.traverse((o) => {
-    o.receiveShadow = true;
-    if (o instanceof Mesh && o.material instanceof MeshStandardMaterial)
-      o.material.roughness = 0.97;
-  });
-  return <primitive object={scene} dispose={null} />;
-}
-export function CityScene({
-  x,
-  z,
-  range,
-  night,
+// Keep the static street layer independent of streamed shops and indoor scenes.
+// The exporter bakes vertices in city coordinates and shares one vertex-color material.
+export const Streets = memo(function Streets({
+  visible,
 }: {
-  x: number;
-  z: number;
-  range: number;
-  night: boolean;
+  visible: boolean;
 }) {
-  const gx = Math.round(x / 8) * 8,
-    gz = Math.round(z / 8) * 8;
-  const content = useMemo(() => {
-    const batches = new Map<string, Instance[]>();
-    function add(asset: string, x: number, z: number, side: number, scale = 1) {
-      if (!batches.has(asset)) batches.set(asset, []);
-      batches.get(asset)!.push([x, z, side, scale]);
-    }
-    const visible = cells.filter(
-      (c) => Math.hypot(gx - c.x, gz - c.z) < range + 34,
-    );
-    for (const c of visible) {
-      for (const lot of c.lots) add(lot.asset, lot.x, lot.z, lot.side);
-      for (const [key, px, pz, side] of c.props)
-        if (
-          Math.hypot(gx - Number(px), gz - Number(pz)) < range ||
-          key === "Harbor" ||
-          key === "Parking"
-        )
-          add(String(key), Number(px), Number(pz), Number(side));
-    }
-    const windows = registry.filter(
-      (b) =>
-        (gz - b.z) * b.side < 5 &&
-        Math.hypot(gx - b.x, gz - b.z) < b.previewVisibilityDistance + 5,
-    );
-    for (const b of windows) {
-      const npc = b.npcDefinitions[0];
-      add(
-        "Host" + npc.variant,
-        b.x + b.side * 0.51,
-        b.z + b.side * npc.previewDepth,
-        b.side,
-      );
-    }
-    return { visible, batches, windows };
-  }, [gx, gz, range]);
-  useEffect(() => {
-    stats.active = content.windows.length;
-    stats.neighbors = content.visible.length;
-    stats.loaded = content.batches.size;
-  }, [content]);
-  return (
-    <>
-      <Meter />
-      <Streets />
-      <Entrances night={night} />
-      {content.windows.map((b) => (
-        <Suspense key={b.id} fallback={null}>
-          <ShopWindow building={b} night={night} />
-        </Suspense>
-      ))}
-      {[...content.batches].map(([key, items]) => (
-        <Suspense key={key} fallback={null}>
-          <Batch asset={key} items={items} />
-        </Suspense>
-      ))}
-      {sites
-        .filter((s) => Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58)
-        .map((s) => (
-          <Sign
-            key={s.id}
-            title={s.name.toUpperCase()}
-            x={s.entrance[0]}
-            z={s.entrance[1] + s.side * 0.625}
-            side={s.side}
-          />
-        ))}
-    </>
+  const { scene } = useLoader(GLTFLoader, "/assets/3d/city/Streets.glb");
+  const geometry = useMemo(
+    () =>
+      mergeGeometries(
+        scene.children
+          .filter((o): o is Mesh => o instanceof Mesh)
+          .map((o) => o.geometry),
+      ),
+    [scene],
   );
-}
+  return (
+    <mesh
+      name="StreetSurface"
+      visible={visible}
+      geometry={geometry}
+      receiveShadow
+      frustumCulled={false}
+    >
+      <meshStandardMaterial vertexColors side={DoubleSide} roughness={0.97} />
+    </mesh>
+  );
+});
+export const CityScene = memo(
+  function CityScene({
+    onScale,
+    quality,
+    x,
+    z,
+    range,
+    night,
+  }: {
+    x: number;
+    z: number;
+    range: number;
+    onScale: RenderScale;
+    quality: number;
+    night: boolean;
+  }) {
+    const gx = Math.round(x / 8) * 8,
+      gz = Math.round(z / 8) * 8;
+    const content = useMemo(() => {
+      const batches = new Map<string, Instance[]>();
+      function add(
+        asset: string,
+        x: number,
+        z: number,
+        side: number,
+        scale = 1,
+      ) {
+        if (!batches.has(asset)) batches.set(asset, []);
+        batches.get(asset)!.push([x, z, side, scale]);
+      }
+      const visible = cells.filter(
+        (c) => Math.hypot(gx - c.x, gz - c.z) < range + 34,
+      );
+      for (const c of visible) {
+        for (const lot of c.lots) add(lot.asset, lot.x, lot.z, lot.side);
+        for (const [key, px, pz, side] of c.props)
+          if (
+            Math.hypot(gx - Number(px), gz - Number(pz)) < range ||
+            key === "Harbor" ||
+            key === "Parking"
+          )
+            add(String(key), Number(px), Number(pz), Number(side));
+      }
+      const windows = registry.filter(
+        (b) =>
+          (gz - b.z) * b.side < 5 &&
+          Math.hypot(gx - b.x, gz - b.z) < b.previewVisibilityDistance + 5,
+      );
+      for (const b of windows) {
+        const npc = b.npcDefinitions[0];
+        add(
+          "Host" + npc.variant,
+          b.x + b.side * 0.51,
+          b.z + b.side * npc.previewDepth,
+          b.side,
+        );
+      }
+      return { visible, batches, windows };
+    }, [gx, gz, range]);
+    useEffect(() => {
+      stats.active = content.windows.length;
+      stats.neighbors = content.visible.length;
+      stats.loaded = content.batches.size;
+    }, [content]);
+    return (
+      <>
+        <Meter quality={quality} onScale={onScale} />
+        <Entrances night={night} />
+        {content.windows.map((b) => (
+          <Suspense key={b.id} fallback={null}>
+            <ShopWindow building={b} night={night} />
+          </Suspense>
+        ))}
+        {[...content.batches].map(([key, items]) => (
+          <Suspense key={key} fallback={null}>
+            <Batch asset={key} items={items} />
+          </Suspense>
+        ))}
+        {sites
+          .filter(
+            (s) => Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58,
+          )
+          .map((s) => (
+            <Sign
+              key={s.id}
+              title={s.name.toUpperCase()}
+              x={s.entrance[0]}
+              z={s.entrance[1] + s.side * 0.625}
+              side={s.side}
+            />
+          ))}
+      </>
+    );
+  },
+  (a, b) =>
+    a.onScale === b.onScale &&
+    a.quality === b.quality &&
+    a.night === b.night &&
+    a.range === b.range &&
+    Math.round(a.x / 8) === Math.round(b.x / 8) &&
+    Math.round(a.z / 8) === Math.round(b.z / 8),
+);

@@ -37,7 +37,7 @@ export function MapCaptureService({ active }: { active: boolean }) {
 
       const wb = getWorldBounds();
       const maxTex = gl.capabilities.maxTextureSize || 1024;
-      const size = maxTex >= 2048 ? 2048 : 1024;
+      const size = Math.min(maxTex, 1280);
 
       const ortho = new OrthographicCamera(
         -wb.halfSpan,
@@ -129,20 +129,17 @@ export function MapCaptureService({ active }: { active: boolean }) {
       }
     }
 
+    let timer: number | undefined;
     const unsubscribe = subscribeRecaptureRequest(() => {
-      window.setTimeout(captureNow, 120);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(captureNow, 120);
     });
 
-    // Capture once after initial 3D GLB assets settle, then one refresh pass once all cells finish streaming
-    const timers: number[] = [];
-    if (!getCapturedMap()) {
-      timers.push(window.setTimeout(captureNow, 650));
-      timers.push(window.setTimeout(captureNow, 2400));
-    }
-
+    // One readback after streaming settles; manual refresh supersedes it.
+    if (!getCapturedMap()) timer = window.setTimeout(captureNow, 2400);
     return () => {
       unsubscribe();
-      for (const id of timers) window.clearTimeout(id);
+      window.clearTimeout(timer);
     };
   }, [active, gl, scene]);
 

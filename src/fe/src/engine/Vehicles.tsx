@@ -82,7 +82,8 @@ function Vehicle({ index }: { index: number }) {
     scene.position.set(car.x, -0.02, car.z);
     const distance = camera.position.distanceTo(scene.position);
     scene.visible = distance < 41;
-    for (const piece of rig.details) piece.visible = distance < 19;
+    if (!scene.visible) return;
+    for (const piece of rig.details) piece.visible = distance < 12;
     scene.rotation.y = car.yaw;
     const turn = index
       ? car.turn

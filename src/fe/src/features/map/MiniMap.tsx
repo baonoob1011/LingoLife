@@ -74,13 +74,29 @@ export function MiniMap({
     [x, z, destinationId, bounds],
   );
 
-  // Smooth 60 FPS DOM transform sync to playerPose without React re-renders
+  // Only update the minimap while the player moves or turns.
   useEffect(() => {
     let raf = 0;
     // Scale: at miniZoom=1, ~96m spans the 200px viewport
     const pxPerMapUnit = ((MINI_PX / 96) * bounds.span * miniZoom) / MAP_SPACE;
 
-    const tick = () => {
+    let lastX = Infinity,
+      lastZ = Infinity,
+      lastYaw = Infinity,
+      lastTime = 0;
+    const tick = (time: number) => {
+      raf = window.requestAnimationFrame(tick);
+      if (
+        time - lastTime < 32 ||
+        (lastX === playerPose.x &&
+          lastZ === playerPose.z &&
+          lastYaw === playerPose.yaw)
+      )
+        return;
+      lastTime = time;
+      lastX = playerPose.x;
+      lastZ = playerPose.z;
+      lastYaw = playerPose.yaw;
       const { u, v, headingDeg } = getPlayerMapPosition(
         playerPose.x,
         playerPose.z,
@@ -104,7 +120,6 @@ export function MiniMap({
       if (compass) {
         compass.style.transform = `rotate(${mapRotate}deg)`;
       }
-      raf = window.requestAnimationFrame(tick);
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
