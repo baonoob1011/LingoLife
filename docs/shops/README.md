@@ -1,0 +1,39 @@
+# LingoLife 3D — Bộ SRS Gian hàng MVP (Wave 1: 11 Gian hàng + Mẫu #0 Coffee)
+
+Thư mục này chứa **bộ tài liệu SRS chuẩn BA chi tiết cho từng gian hàng MVP** để các thành viên (3D Art · Frontend · Backend · QA) dựa vào làm đồng bộ, không cần đoán nghiệp vụ.
+Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc thuộc từ vựng, XP, Exit Summary, hiệu năng WebGL và ranh giới bàn giao 3D) được quy định tập trung tại:
+- **SRS Tổng (Đọc đầu tiên)**: [`../LINGOLIFE_SHOPS_SRS.md`](../LINGOLIFE_SHOPS_SRS.md)
+- **Gian hàng mẫu #0 — Juniper Coffee (Đã làm FE v2.8)**: [`../COFFEE_SHOP_SRS.md`](../COFFEE_SHOP_SRS.md)
+
+---
+
+## Nguyên tắc bàn giao theo từng bộ phận
+- **Team 3D Art**: Đọc **Mục 2 (Khu vực, Đồ vật bắt buộc, Biển báo & Gợi ý không khí)** trong từng file SRS. Hình ảnh, phong cách, màu sắc, chất liệu và model 3D **hoàn toàn tự do sáng tạo**, chỉ cần đảm bảo đủ khu vực, vật thể/điểm neo tương tác, collider kín và biển chữ tiếng Anh.
+- **Team Frontend**: Đọc **Mục 3 (Luồng tương tác)**, **Mục 4 (NPC State Machine)** và **Mục 6–7 (Passive & Active Learning)** để triển khai theo 3 khuôn mẫu dùng chung (`FNB_SHOP`, `RETAIL_SHOP`, `SERVICE_DESK`).
+- **Team Backend & AI**: Đọc **Mục 4 (NPC Persona & Business Rules)**, **Mục 5 (Catalog & Modifiers)** và **Mục 8/9 (Data Contract)** để nạp vào `Shared NPC Conversation Engine` & PostgreSQL.
+- **Team QA**: Nghiệm thu theo mã truy vết **`FR` / `BR` / `AC (Given-When-Then)`** và checklist **Definition of Done**.
+
+---
+
+## Bảng Tổng hợp Toàn bộ Gian hàng đã có SRS (`#0` + Wave 1)
+
+| # | File SRS | Building ID | Tên gian hàng | Khu vực | Khuôn mẫu | CEFR | Nhân vật chính | Trạng thái triển khai |
+| :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- | :--- |
+| **00** | [`../COFFEE_SHOP_SRS.md`](../COFFEE_SHOP_SRS.md) | `cafe` | **Juniper Coffee** | Maple Street | `FNB_SHOP` | `A1–B2` | Leo (Barista) + Maya (Server) | **Đã làm (FE v2.8)** · SRS v2.8 |
+| **01** | [`01-bakery-srs.md`](./01-bakery-srs.md) | `bakery` | **Maple Hearth Bakery** | Food | `FNB_SHOP` | `A1–B2` | Avery Clark (Baker/Cashier) | **SRS v1.0 Ready** |
+| **02** | [`02-ice-cream-shop-srs.md`](./02-ice-cream-shop-srs.md) | `ice-cream-shop` | **Scoop & Cone Creamery** | Food | `FNB_SHOP` | `A1–B1` | Avery Miller (Server) | **SRS v1.0 Ready** |
+| **03** | [`03-fast-food-srs.md`](./03-fast-food-srs.md) | `fast-food` | **Maple Burger Co.** | Food | `FNB_SHOP` | `A1–B2` | Avery Davis (Cashier) | **Đã làm nền** · SRS v1.0 Ready |
+| **04** | [`04-pizza-house-srs.md`](./04-pizza-house-srs.md) | `pizza-house` | **Brick Oven Pizza House** | Food | `FNB_SHOP` | `A1–B2` | Avery Wells (Chef) + Server | **SRS v1.0 Ready** |
+| **05** | [`05-sunny-diner-srs.md`](./05-sunny-diner-srs.md) | `diner` | **Sunny Diner** | Maple Street | `FNB_SHOP` | `A2–B2` | Sam Morales (Waiter) + Host | **SRS v1.0 Ready** |
+| **06** | [`06-convenience-store-srs.md`](./06-convenience-store-srs.md) | `convenience-store` | **Corner Mart 24/7** | Food | `RETAIL_SHOP` | `A1–B1` | Rowan Clark (Cashier) | **SRS v1.0 Ready** |
+| **07** | [`07-bookstore-srs.md`](./07-bookstore-srs.md) | `bookstore` | **Oakleaf Bookstore** | Food | `RETAIL_SHOP` | `A2–B2` | Rowan Miller (Bookseller) | **SRS v1.0 Ready** |
+| **08** | [`08-flower-shop-srs.md`](./08-flower-shop-srs.md) | `flower-shop` | **Bloom & Stem Florist** | Market | `RETAIL_SHOP` | `A1–B2` | Jordan Clark (Florist) | **SRS v1.0 Ready** |
+| **09** | [`09-public-library-srs.md`](./09-public-library-srs.md) | `library` | **Maple Public Library** | Maple Street | `SERVICE_DESK` | `A1–B2` | Claire Bennett (Librarian) | **SRS v1.0 Ready** |
+| **10** | [`10-information-center-srs.md`](./10-information-center-srs.md) | `information-center` | **Maple Visitor Center** | Market | `SERVICE_DESK` | `A1–B2` | Riley Miller (Guide) | **SRS v1.0 Ready** |
+| **11** | [`11-cinema-srs.md`](./11-cinema-srs.md) | `cinema` | **Maple Cinema** | Garden | `SERVICE_DESK` + `FNB` | `A1–B2` | Sky Clark (Usher/Clerk) | **Đã làm nền** · SRS v1.0 Ready |
+
+---
+
+## Quy ước cập nhật cho người làm sau
+- Khi triển khai xong một hạng mục hoặc thay đổi luật nghiệp vụ của gian hàng nào, cập nhật trực tiếp bảng **Changelog** ở cuối file SRS của gian hàng đó.
+- Khi thay đổi quy chuẩn dùng chung (CEFR, XP, Vocabulary Mastery, 3D Anchor Contract, Backend API chung), chỉ sửa tập trung tại [`../LINGOLIFE_SHOPS_SRS.md`](../LINGOLIFE_SHOPS_SRS.md).
