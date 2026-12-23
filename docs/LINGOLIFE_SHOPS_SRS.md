@@ -2,11 +2,11 @@
 
 - **Dự án**: LingoLife 3D — Interactive English Immersion City
 - **Loại tài liệu**: Master Platform SRS (Tài liệu đặc tả nền tảng dùng chung cho toàn bộ 35 gian hàng)
-- **Phiên bản**: `v1.1`
+- **Phiên bản**: `v1.2`
 - **Ngày cập nhật**: `2026-12-23`
 - **Tài liệu liên quan**:
   - Gian hàng mẫu #0 (Vertical Slice đã triển khai `v2.8`): `docs/COFFEE_SHOP_SRS.md`
-  - Danh mục 11 gian hàng MVP (Wave 1): `docs/shops/README.md`
+  - Danh mục 12 gian hàng MVP (Wave 1): `docs/shops/README.md`
   - Kiến trúc tổng thể hệ thống: `docs/ARCHITECTURE.md`
 
 ---
@@ -79,6 +79,14 @@ Mọi yêu cầu trong SRS Tổng và SRS gian hàng được đánh mã thống
 | **`AC-SYS-03`** | Given người học không cấp quyền mic, When bắt đầu hoạt động có đầu vào hội thoại, Then có thể gõ chữ và hoàn thành mục tiêu học tương đương, không xuất hiện điểm phát âm giả. |
 | **`AC-SYS-04`** | Given người học chỉ đến cửa hoặc vào rồi ra mà chưa đạt mục tiêu kịch bản, When xem tiến độ, Then không thấy kịch bản được đánh dấu hoàn thành hoặc nhận XP của kịch bản. |
 | **`AC-SYS-05`** | Given một kết quả học đã lưu, When tải lại ứng dụng và mở lại tiến độ của cùng tài khoản, Then kết quả vẫn hiện và phần thưởng không được cộng lần nữa. |
+| **`AC-SYS-06`** | Given người học mua 1 vật phẩm mang đi (ly nước, túi bánh, bình gas mini, bó hoa) đang cầm trên tay trong gian hàng, When bấm `[E] Exit Building` bước ra thành phố, Then vật phẩm **vẫn hiển thị trên tay người học** ngoài phố và không bị reset biến mất. |
+| **`AC-SYS-07`** | Given một đơn giao hàng có phương tiện/vật phẩm ngoài cửa (ví dụ xe máy đã chất bình gas lớn tại `Maple Gas & Cylinder Delivery`), When người học bước ra ngoài cửa hàng, Then thấy đúng phương tiện/vật phẩm mang trạng thái đơn đó ngoài phố thay vì biến mất khi chuyển scene. |
+
+### 2.4 Giữ Vật phẩm & Đơn Giao hàng xuyên cảnh (Cross-Scene Persistence)
+Khắc phục nhược điểm cục bộ của scene nội thất (ra khỏi cửa bị reset mất đồ), toàn bộ gian hàng kế thừa 2 cơ chế trạng thái dùng chung không bị xóa khi chuyển giữa **Interior ↔ City**:
+- **`FR-SYS-11` — Global Carried Item (`useInventoryStore`)**: Vật phẩm mang đi cầm tay (`cup`, `pastry-bag`, `mini-gas-canister`, `book`, `bouquet`, `popcorn-bucket`...) phải được lưu trong global store và render ở lớp người chơi dùng chung (`main.tsx`), giữ nguyên khi bước ra thành phố cho đến khi dùng hết (`[F]`/`[G]`), bỏ thùng rác hoặc chủ động cất.
+- **`FR-SYS-12` — Global Outdoor Delivery Sync (`useDeliveryStore`)**: Các đơn giao hàng có hoạt ảnh chất hàng lên phương tiện (như xe máy chở bình gas lớn) phải ghi trạng thái (`LOADING` / `LOADED_ON_BIKE` / `ON_THE_WAY` / `DELIVERED`) vào store toàn cục để **City Scene ngoài cửa hàng** hiển thị đồng bộ đúng phương tiện & hàng hóa khi người chơi bước ra phố.
+- **`BR-SYS-10` — Không tự ý wipe đồ khi đổi cổng**: Hàm xử lý thoát phòng (`Exit Building`) chỉ dọn tài nguyên GPU của phòng (`dispose`) và âm thanh nội bộ, **không được xóa `useInventoryStore` hoặc `useDeliveryStore` đang hoạt động**.
 
 ---
 
@@ -181,6 +189,8 @@ Mỗi gian hàng trong `docs/shops/` đều ánh xạ trực tiếp sang cấu t
 | **`AmbientDialogue`** | `id`, `zone`, `sourcePos`, `lines[{speaker, gender, en, vi}]`, `keyExpressions[]` | Static Cached Content (0 LLM call) |
 | **`ScenarioDefinition`** | `id`, `level`, `title`, `objectiveEn`, `objectiveVi`, `requiredNpc`, `steps[]`, `ideaCards[]`, `successConditions`, `recoveryFlow`, `naturalUpgrades[]` | Shop Curriculum Data |
 | **`LearningProgress`** | `playerId`, `locationId`, `vocabStages{}`, `completedScenarios[]`, `xp`, `walletCents`, `mistakes[]`, `reviewQueue[]` | PostgreSQL (Flyway) |
+| **`CarriedItemState`** | `itemId`, `sourceShopId`, `propType`, `label`, `usesLeft`, `handSlot` | Global FE Store (`useInventoryStore`) |
+| **`ActiveDeliveryState`** | `orderId`, `shopId`, `itemId`, `vehicleType`, `cargoPropType`, `status`, `targetLocationId` | Global FE Store (`useDeliveryStore`) + BE Order |
 
 ---
 
@@ -202,11 +212,21 @@ Mỗi gian hàng trong `docs/shops/` đều ánh xạ trực tiếp sang cấu t
 
 ## 7. Ma trận Lộ trình 35 Gian hàng toàn Thành phố
 
-> **Cập nhật hiện trạng team (`2026-12-23`)**: Hiện đã triển khai 3 gian hàng trọng tâm là **`cafe` (Juniper Coffee)**, **`fast-food` (Maple Burger Co.)** và **`cinema` (Maple Cinema)**. Bộ SRS Wave 1 (`docs/shops/01` → `11`) đã được viết đầy đủ để chuẩn hóa cả 3 gian hàng đang làm và làm bản thiết kế chuẩn cho 8 gian hàng dễ tiếp theo trước khi mở rộng sang Wave 2 & 3.
+> **Cập nhật hiện trạng team (`2026-12-23`)**: Hiện đã triển khai 3 gian hàng trọng tâm là **`cafe` (Juniper Coffee)**, **`fast-food` (Maple Burger Co.)** và **`cinema` (Maple Cinema)**. Bộ SRS Wave 1 (`docs/shops/01` → `12`) đã được viết đầy đủ — bao gồm việc chuyển đổi mặt bằng `gas-station` lên Wave 1 (`#12`) thành **Maple Gas & Cylinder Delivery** (bán & giao bình gas nấu ăn bằng xe máy).
 
 | Đợt (Wave) | Số lượng | Danh sách gian hàng | Trạng thái |
 | :--- | :---: | :--- | :--- |
 | **Mẫu #0 (Vertical Slice)** | **1** | `cafe` (Juniper Coffee) — [`COFFEE_SHOP_SRS.md`](./COFFEE_SHOP_SRS.md) | **Đã làm FE v2.8** · BE AI/DB (Stage 4) Pending |
-| **Wave 1 — 11 Gian hàng MVP đã có SRS chi tiết** | **11** | **`fast-food`** *(Đã triển khai nền)*, **`cinema`** *(Đã triển khai nền)*, `bakery`, `ice-cream-shop`, `pizza-house`, `diner`, `convenience-store`, `bookstore`, `flower-shop`, `library`, `information-center` | **11/11 SRS v1.0 Hoàn tất (`docs/shops/`)** |
+| **Wave 1 — 12 Gian hàng MVP đã có SRS chi tiết** | **12** | **`fast-food`** *(Đã triển khai nền)*, **`cinema`** *(Đã triển khai nền)*, `bakery`, `ice-cream-shop`, `pizza-house`, `diner`, `convenience-store`, `bookstore`, `flower-shop`, `library`, `information-center`, **`gas-station`** *(Maple Gas & Cylinder Delivery)* | **12/12 SRS v1.0 Hoàn tất (`docs/shops/`)** |
 | **Wave 2 — Mở rộng vừa** | **12** | `market`, `home`, `school`, `gift-shop`, `pet-shop`, `clothing-store`, `shoe-store`, `electronics-store`, `post-office`, `laundry`, `pharmacy`, `hotel` | Backlog (Chờ hoàn tất Wave 1) |
-| **Wave 3 — Đặc thù nâng cao** | **11** | `union-bank`, `police-station`, `public-park`, `taxi-stand`, `bus-stop`, `gym`, `barber-shop`, `medical-clinic`, `dental-clinic`, `auto-repair`, `gas-station` | Backlog |
+| **Wave 3 — Đặc thù nâng cao** | **10** | `union-bank`, `police-station`, `public-park`, `taxi-stand`, `bus-stop`, `gym`, `barber-shop`, `medical-clinic`, `dental-clinic`, `auto-repair` | Backlog |
+
+---
+
+## 8. Changelog
+
+| Phiên bản | Ngày | Nội dung |
+| :--- | :--- | :--- |
+| `v1.0` | `2026-12-23` | Khởi tạo SRS Tổng cho nền tảng 35 gian hàng (3 archetypes, CEFR, 4-stage vocab, 3D handoff contract). |
+| `v1.1` | `2026-12-23` | Bổ sung Vòng trải nghiệm học cốt lõi (`FR-SYS-05..10`, `BR-SYS-07..09`, `AC-SYS-01..05`) và bỏ khung văn hóa vùng miền. |
+| `v1.2` | `2026-12-23` | Bổ sung quy chuẩn **Cross-Scene Item & Delivery Persistence** (`FR-SYS-11`, `FR-SYS-12`, `BR-SYS-10`, `AC-SYS-06`, `AC-SYS-07`) để ra ngoài cửa không bị mất vật phẩm/xe giao hàng; đưa `gas-station` (Maple Gas & Cylinder Delivery) lên Wave 1 (`#12`). |

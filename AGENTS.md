@@ -2,7 +2,7 @@
 
 ## Current scope & Mandatory SRS Gate
 
-Active implementation focuses on **Wave 1 MVP shops** tracked in `docs/shops/README.md` (active baseline: `cafe` Juniper Coffee v2.8, `fast-food`, `cinema`; Wave 1 SRS targets `#01`–`#11`). Do not expand to Wave 2+ locations unless explicitly authorized.
+Active implementation focuses on **Wave 1 MVP shops** tracked in `docs/shops/README.md` (active baseline: `cafe` Juniper Coffee v2.8, `fast-food`, `cinema`; Wave 1 SRS targets `#01`–`#12`). Do not expand to Wave 2+ locations unless explicitly authorized.
 
 Read this file and the applicable `src/fe/AGENTS.md` or `src/be/AGENTS.md` before editing. Keep one Git repository with independently buildable applications under `src/fe` and `src/be`.
 
