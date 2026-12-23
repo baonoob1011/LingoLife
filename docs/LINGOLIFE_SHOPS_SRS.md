@@ -2,11 +2,11 @@
 
 - **Dự án**: LingoLife 3D — Interactive English Immersion City
 - **Loại tài liệu**: Master Platform SRS (Tài liệu đặc tả nền tảng dùng chung cho toàn bộ 35 gian hàng)
-- **Phiên bản**: `v1.0`
+- **Phiên bản**: `v1.2`
 - **Ngày cập nhật**: `2026-12-23`
 - **Tài liệu liên quan**:
   - Gian hàng mẫu #0 (Vertical Slice đã triển khai `v2.8`): `docs/COFFEE_SHOP_SRS.md`
-  - Danh mục Top 10 gian hàng MVP (Wave 1): `docs/shops/README.md`
+  - Danh mục 12 gian hàng MVP (Wave 1): `docs/shops/README.md`
   - Kiến trúc tổng thể hệ thống: `docs/ARCHITECTURE.md`
 
 ---
@@ -44,7 +44,7 @@ Mọi yêu cầu trong SRS Tổng và SRS gian hàng được đánh mã thống
 - `FR-SYS-XX` / `FR-<SHOP>-XX`: **Functional Requirement** (Yêu cầu chức năng).
 - `BR-SYS-XX` / `BR-<SHOP>-XX`: **Business Rule** (Luật nghiệp vụ bắt buộc — ví dụ: không bịa giá, không chấm thuộc ảo).
 - `NFR-SYS-XX`: **Non-Functional Requirement** (Hiệu năng, bảo mật, đồ họa, kiến trúc).
-- `AC-<SHOP>-XX`: **Acceptance Criteria** viết theo chuẩn **`Given / When / Then`**.
+- `AC-SYS-XX` / `AC-<SHOP>-XX`: **Acceptance Criteria** viết theo chuẩn **`Given / When / Then`**.
 
 ### 2.2 Hai chế độ học tập (Learning Modes)
 - **`FR-SYS-01` — Free Exploration Mode (Khám phá tự do)**:
@@ -53,6 +53,40 @@ Mọi yêu cầu trong SRS Tổng và SRS gian hàng được đánh mã thống
   - Hiển thị 1 thẻ mục tiêu nhỏ gọn ở góc màn hình (Current Objective), gợi ý tình huống phù hợp trình độ CEFR, mở khóa **Idea Cards** (gợi ý ý tưởng cho người hay bí ý) + **Speak Card**, và chấm hoàn thành kịch bản.
 - **`FR-SYS-03` — HUD Tối giản & Nhập vai**:
   - Không biến màn hình thành app trắc nghiệm nhiều popup. Tại 1 thời điểm chỉ hiển thị tối đa **1 prompt tương tác** (`[E] ...`), **1 phụ đề nghe lỏm tùy chọn**, và thanh điều khiển nhẹ ở góc trên.
+
+### 2.3 Vòng trải nghiệm học cốt lõi
+**Vòng học chính** là `khám phá thành phố → chọn địa điểm đang mở → quan sát/nghe/tương tác → giao tiếp hoặc thực hành tình huống → xem phản hồi → lưu tiến độ → tiếp tục khám phá`. Người học có thể bắt đầu từ khám phá tự do hoặc chọn một kịch bản trong Guided Learning; nhiệm vụ hằng ngày, nếu có, chỉ là cách gợi ý địa điểm và mục tiêu, không phải điều kiện để vào quán hoặc học.
+
+| Bước | Yêu cầu hệ thống | Kết quả người học nhận được |
+| :--- | :--- | :--- |
+| 1. Khám phá | **`FR-SYS-05`**: Cho di chuyển trên phố, nhận biết địa điểm và xem nơi nào có thể vào học. | Tìm được một địa điểm đang mở mà không cần nhận nhiệm vụ. |
+| 2. Vào địa điểm | **`FR-SYS-06`**: Chỉ cho vào nơi có trải nghiệm khả dụng; đưa người học tới điểm `spawn` và cho trở lại đúng vị trí ngoài phố khi ra. | Chuyển cảnh rõ ràng, không mất phương hướng. |
+| 3. Học thụ động | **`FR-SYS-07`**: Cho đọc biển báo, xem từ vựng đồ vật và nghe hội thoại nền theo nội dung của địa điểm. | Có thể học qua quan sát ngay cả khi chưa nói chuyện với NPC. |
+| 4. Học chủ động | **`FR-SYS-08`**: Cho chọn kịch bản hoặc giao tiếp tự do theo khả năng của địa điểm; nhận câu bằng mic hoặc gõ chữ; áp dụng quy tắc CEFR, hội thoại và phản hồi tại Mục 3. | Thực hành một tình huống giao tiếp có mục tiêu rõ ràng. |
+| 5. Kết thúc phiên | **`FR-SYS-09`**: Khi rời nơi đã phát sinh hoạt động học, hiển thị Exit Learning Summary theo `FR-SYS-04`. | Thấy điều đã học, góp ý và kết quả thực tế của phiên. |
+| 6. Tiếp tục | **`FR-SYS-10`**: Lưu tiến độ có định danh người học để xem lại và tiếp tục ở phiên sau; chỉ ghi nhận thành tích khi điều kiện học tương ứng đã đạt. | Bài, từ vựng và kết quả đã lưu không mất khi quay lại. |
+
+**`BR-SYS-07` — Trạng thái địa điểm:** Khung 3D của 35 địa điểm không đồng nghĩa cả 35 đã mở. Mỗi địa điểm có trạng thái `CLOSED` (thấy công trình nhưng không vào), `TESTING` (chỉ phục vụ kiểm thử) hoặc `OPEN` (người học có thể vào). Chỉ chuyển sang `OPEN` khi có lối vào/ra, nội dung tương tác, ít nhất một hoạt động học hoàn thành được, phản hồi và lưu tiến độ đã qua nghiệm thu. Địa điểm `CLOSED` phải có dấu hiệu đóng cửa dễ hiểu tại cửa và trên bản đồ; không hiển thị lời mời vào hoặc gợi ý học tại đó.
+
+**`BR-SYS-08` — Ghi nhận kết quả:** Đi tới địa điểm hoặc bước qua cửa chỉ xác nhận việc khám phá/di chuyển. Hoàn thành kịch bản và nhận XP học tập phải dựa trên điều kiện học được định nghĩa trong SRS của địa điểm; cùng một kết quả không được cộng thưởng lặp khi tải lại trang hoặc gửi lại thao tác.
+
+**`BR-SYS-09` — Quyền chọn cách học:** Khám phá tự do và học có hướng dẫn cùng sử dụng nội dung học của địa điểm. Người học có thể bỏ gợi ý/nhiệm vụ để khám phá; từ chối quyền mic không được chặn hoạt động có thể thực hiện bằng gõ chữ. Không tạo điểm phát âm khi không có dữ liệu đánh giá đáng tin cậy (`BR-SYS-05`).
+
+| Mã | Tiêu chí nghiệm thu cấp hệ thống |
+| :--- | :--- |
+| **`AC-SYS-01`** | Given người học đang ở thành phố và một địa điểm có trạng thái `CLOSED`, When tới cửa hoặc chọn trên bản đồ, Then thấy trạng thái đóng và không được dẫn vào hoặc giao hoạt động học ở đó. |
+| **`AC-SYS-02`** | Given một địa điểm `OPEN`, When người học vào, học một hoạt động rồi rời đi, Then được trả về phố và thấy tổng kết chỉ gồm dữ liệu phát sinh trong phiên đó. |
+| **`AC-SYS-03`** | Given người học không cấp quyền mic, When bắt đầu hoạt động có đầu vào hội thoại, Then có thể gõ chữ và hoàn thành mục tiêu học tương đương, không xuất hiện điểm phát âm giả. |
+| **`AC-SYS-04`** | Given người học chỉ đến cửa hoặc vào rồi ra mà chưa đạt mục tiêu kịch bản, When xem tiến độ, Then không thấy kịch bản được đánh dấu hoàn thành hoặc nhận XP của kịch bản. |
+| **`AC-SYS-05`** | Given một kết quả học đã lưu, When tải lại ứng dụng và mở lại tiến độ của cùng tài khoản, Then kết quả vẫn hiện và phần thưởng không được cộng lần nữa. |
+| **`AC-SYS-06`** | Given người học mua 1 vật phẩm mang đi (ly nước, túi bánh, bình gas mini, bó hoa) đang cầm trên tay trong gian hàng, When bấm `[E] Exit Building` bước ra thành phố, Then vật phẩm **vẫn hiển thị trên tay người học** ngoài phố và không bị reset biến mất. |
+| **`AC-SYS-07`** | Given một đơn giao hàng có phương tiện/vật phẩm ngoài cửa (ví dụ xe máy đã chất bình gas lớn tại `Maple Gas & Cylinder Delivery`), When người học bước ra ngoài cửa hàng, Then thấy đúng phương tiện/vật phẩm mang trạng thái đơn đó ngoài phố thay vì biến mất khi chuyển scene. |
+
+### 2.4 Giữ Vật phẩm & Đơn Giao hàng xuyên cảnh (Cross-Scene Persistence)
+Khắc phục nhược điểm cục bộ của scene nội thất (ra khỏi cửa bị reset mất đồ), toàn bộ gian hàng kế thừa 2 cơ chế trạng thái dùng chung không bị xóa khi chuyển giữa **Interior ↔ City**:
+- **`FR-SYS-11` — Global Carried Item (`useInventoryStore`)**: Vật phẩm mang đi cầm tay (`cup`, `pastry-bag`, `mini-gas-canister`, `book`, `bouquet`, `popcorn-bucket`...) phải được lưu trong global store và render ở lớp người chơi dùng chung (`main.tsx`), giữ nguyên khi bước ra thành phố cho đến khi dùng hết (`[F]`/`[G]`), bỏ thùng rác hoặc chủ động cất.
+- **`FR-SYS-12` — Global Outdoor Delivery Sync (`useDeliveryStore`)**: Các đơn giao hàng có hoạt ảnh chất hàng lên phương tiện (như xe máy chở bình gas lớn) phải ghi trạng thái (`LOADING` / `LOADED_ON_BIKE` / `ON_THE_WAY` / `DELIVERED`) vào store toàn cục để **City Scene ngoài cửa hàng** hiển thị đồng bộ đúng phương tiện & hàng hóa khi người chơi bước ra phố.
+- **`BR-SYS-10` — Không tự ý wipe đồ khi đổi cổng**: Hàm xử lý thoát phòng (`Exit Building`) chỉ dọn tài nguyên GPU của phòng (`dispose`) và âm thanh nội bộ, **không được xóa `useInventoryStore` hoặc `useDeliveryStore` đang hoạt động**.
 
 ---
 
@@ -155,6 +189,8 @@ Mỗi gian hàng trong `docs/shops/` đều ánh xạ trực tiếp sang cấu t
 | **`AmbientDialogue`** | `id`, `zone`, `sourcePos`, `lines[{speaker, gender, en, vi}]`, `keyExpressions[]` | Static Cached Content (0 LLM call) |
 | **`ScenarioDefinition`** | `id`, `level`, `title`, `objectiveEn`, `objectiveVi`, `requiredNpc`, `steps[]`, `ideaCards[]`, `successConditions`, `recoveryFlow`, `naturalUpgrades[]` | Shop Curriculum Data |
 | **`LearningProgress`** | `playerId`, `locationId`, `vocabStages{}`, `completedScenarios[]`, `xp`, `walletCents`, `mistakes[]`, `reviewQueue[]` | PostgreSQL (Flyway) |
+| **`CarriedItemState`** | `itemId`, `sourceShopId`, `propType`, `label`, `usesLeft`, `handSlot` | Global FE Store (`useInventoryStore`) |
+| **`ActiveDeliveryState`** | `orderId`, `shopId`, `itemId`, `vehicleType`, `cargoPropType`, `status`, `targetLocationId` | Global FE Store (`useDeliveryStore`) + BE Order |
 
 ---
 
@@ -176,11 +212,21 @@ Mỗi gian hàng trong `docs/shops/` đều ánh xạ trực tiếp sang cấu t
 
 ## 7. Ma trận Lộ trình 35 Gian hàng toàn Thành phố
 
-> **Cập nhật hiện trạng team (`2026-12-23`)**: Hiện đã triển khai 3 gian hàng trọng tâm là **`cafe` (Juniper Coffee)**, **`fast-food` (Maple Burger Co.)** và **`cinema` (Maple Cinema)**. Bộ SRS Wave 1 (`docs/shops/01` → `11`) đã được viết đầy đủ để chuẩn hóa cả 3 gian hàng đang làm và làm bản thiết kế chuẩn cho 8 gian hàng dễ tiếp theo trước khi mở rộng sang Wave 2 & 3.
+> **Cập nhật hiện trạng team (`2026-12-23`)**: Hiện đã triển khai 3 gian hàng trọng tâm là **`cafe` (Juniper Coffee)**, **`fast-food` (Maple Burger Co.)** và **`cinema` (Maple Cinema)**. Bộ SRS Wave 1 (`docs/shops/01` → `12`) đã được viết đầy đủ — bao gồm việc chuyển đổi mặt bằng `gas-station` lên Wave 1 (`#12`) thành **Maple Gas & Cylinder Delivery** (bán & giao bình gas nấu ăn bằng xe máy).
 
 | Đợt (Wave) | Số lượng | Danh sách gian hàng | Trạng thái |
 | :--- | :---: | :--- | :--- |
 | **Mẫu #0 (Vertical Slice)** | **1** | `cafe` (Juniper Coffee) — [`COFFEE_SHOP_SRS.md`](./COFFEE_SHOP_SRS.md) | **Đã làm FE v2.8** · BE AI/DB (Stage 4) Pending |
-| **Wave 1 — 11 Gian hàng MVP đã có SRS chi tiết** | **11** | **`fast-food`** *(Đã triển khai nền)*, **`cinema`** *(Đã triển khai nền)*, `bakery`, `ice-cream-shop`, `pizza-house`, `diner`, `convenience-store`, `bookstore`, `flower-shop`, `library`, `information-center` | **11/11 SRS v1.0 Hoàn tất (`docs/shops/`)** |
+| **Wave 1 — 12 Gian hàng MVP đã có SRS chi tiết** | **12** | **`fast-food`** *(Đã triển khai nền)*, **`cinema`** *(Đã triển khai nền)*, `bakery`, `ice-cream-shop`, `pizza-house`, `diner`, `convenience-store`, `bookstore`, `flower-shop`, `library`, `information-center`, **`gas-station`** *(Maple Gas & Cylinder Delivery)* | **12/12 SRS v1.0 Hoàn tất (`docs/shops/`)** |
 | **Wave 2 — Mở rộng vừa** | **12** | `market`, `home`, `school`, `gift-shop`, `pet-shop`, `clothing-store`, `shoe-store`, `electronics-store`, `post-office`, `laundry`, `pharmacy`, `hotel` | Backlog (Chờ hoàn tất Wave 1) |
-| **Wave 3 — Đặc thù nâng cao** | **11** | `union-bank`, `police-station`, `public-park`, `taxi-stand`, `bus-stop`, `gym`, `barber-shop`, `medical-clinic`, `dental-clinic`, `auto-repair`, `gas-station` | Backlog |
+| **Wave 3 — Đặc thù nâng cao** | **10** | `union-bank`, `police-station`, `public-park`, `taxi-stand`, `bus-stop`, `gym`, `barber-shop`, `medical-clinic`, `dental-clinic`, `auto-repair` | Backlog |
+
+---
+
+## 8. Changelog
+
+| Phiên bản | Ngày | Nội dung |
+| :--- | :--- | :--- |
+| `v1.0` | `2026-12-23` | Khởi tạo SRS Tổng cho nền tảng 35 gian hàng (3 archetypes, CEFR, 4-stage vocab, 3D handoff contract). |
+| `v1.1` | `2026-12-23` | Bổ sung Vòng trải nghiệm học cốt lõi (`FR-SYS-05..10`, `BR-SYS-07..09`, `AC-SYS-01..05`) và bỏ khung văn hóa vùng miền. |
+| `v1.2` | `2026-12-23` | Bổ sung quy chuẩn **Cross-Scene Item & Delivery Persistence** (`FR-SYS-11`, `FR-SYS-12`, `BR-SYS-10`, `AC-SYS-06`, `AC-SYS-07`) để ra ngoài cửa không bị mất vật phẩm/xe giao hàng; đưa `gas-station` (Maple Gas & Cylinder Delivery) lên Wave 1 (`#12`). |
