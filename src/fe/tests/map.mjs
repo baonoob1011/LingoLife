@@ -9,7 +9,7 @@ const [{ output }] = await build({
     lib: { entry: "src/engine/world.ts", formats: ["es"] },
   },
 });
-const { chunks, markers, clear, nearby } = await import(
+const { chunks, markers, clear, nearby, onMap } = await import(
   "data:text/javascript;base64," +
     Buffer.from(output[0].code).toString("base64")
 );
@@ -65,4 +65,43 @@ test("player and walker footprints can enter and leave all 35 addresses", () => 
     for (let i = 0; i <= 50; i++)
       assert.ok(clear(f.x, pavement + ((inside - pavement) * i) / 50), f.id);
   }
+});
+test("Each outward street has a continuation beyond the playable collider", () => {
+  const load = (path) => JSON.parse(readFileSync("public/assets/3d/" + path));
+  const county = load("environment/county.json"),
+    city = load("city/index.json");
+  assert.deepEqual(county.bounds, city.bounds);
+  const [l, n, r, s] = city.bounds;
+  const exits = new Set(
+    county.connections.map(({ origin, direction, length }) => {
+      const [x, z] = origin,
+        [dx, dz] = direction;
+      assert.ok(length > city.grid.width);
+      assert.ok(!onMap(x + dx, z + dz) && !clear(x + dx, z + dz));
+      return [x, z, dx, dz].join();
+    }),
+  );
+  for (const { x, z } of city.nodes) {
+    if (x === l || x === r)
+      assert.ok(exits.has([x, z, x === l ? -1 : 1, 0].join()));
+    if (z === 0 || z === n + city.grid.depth / 2)
+      assert.ok(exits.has([x, z === 0 ? s : n, 0, z === 0 ? 1 : -1].join()));
+  }
+  assert.equal(exits.size, 10);
+  for (const x of [l, l + 0.27, r - 0.27, r, NaN, Infinity])
+    assert.ok(!onMap(x, 0));
+  assert.ok(onMap(0, 0));
+  const bytes = readFileSync("public/assets/3d/environment/County.glb");
+  const gltf = JSON.parse(
+    bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)),
+  );
+  for (const name of [
+    "Extensions",
+    "Foothills",
+    "Maple near",
+    "Maple distant",
+    "Office lights",
+    "Lanterns",
+  ])
+    assert.ok(gltf.nodes.some((node) => node.name === name));
 });

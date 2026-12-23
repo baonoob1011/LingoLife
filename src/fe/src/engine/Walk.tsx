@@ -2,7 +2,7 @@ import { usePortal } from "./Portals";
 import { roomClear, outside } from "./buildings";
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { clear, nearby } from "./world";
+import { clear, nearby, spawn, onMap } from "./world";
 import { cab } from "./ride";
 import { free } from "./traffic";
 export function Walk({
@@ -14,6 +14,7 @@ export function Walk({
   onWord: (s: string) => void;
   onMove: (x: number, z: number) => void;
 }) {
+  const safe = useRef([spawn[0], spawn[2]]);
   const vertical = useRef({ height: 0, speed: 0 });
   const held = useRef(new Set<string>());
   const last = useRef("");
@@ -61,6 +62,20 @@ export function Walk({
       }
       held.current.clear();
       return;
+    }
+    if (!visit) {
+      const p = camera.position;
+      if (!onMap(p.x, p.z) || !Number.isFinite(p.y) || p.y < 0) {
+        const [a, b] = safe.current;
+        if (clear(a, b) && free(a, b)) p.set(a, 1.62, b);
+        else p.set(spawn[0], 1.62, spawn[2]);
+        held.current.clear();
+        vertical.current = { height: 0, speed: 0 };
+        onMove(p.x, p.z);
+      } else if (clear(p.x, p.z) && outside(p.x, p.z) && free(p.x, p.z)) {
+        safe.current[0] = p.x;
+        safe.current[1] = p.z;
+      }
     }
     const dt = Math.min(delta, 0.05);
     const motion = vertical.current;

@@ -1,3 +1,4 @@
+import { County, Sky, daylight as times } from "./engine/County";
 import { Portals, Interior, usePortal } from "./engine/Portals";
 import { Practice } from "./features/city";
 import { current } from "./engine/city";
@@ -49,12 +50,6 @@ class Boundary extends Component<{ children: ReactNode }> {
     );
   }
 }
-const times = [
-  ["Morning", "#ffe6bc", 1.6],
-  ["Noon", "#abdfff", 2.3],
-  ["Sunset", "#ffb684", 1.1],
-  ["Night", "#152343", 0.24],
-] as const;
 function App() {
   const { visit, prompt, loading, error, talking } = usePortal();
   const { word, setWord } = useGame();
@@ -62,7 +57,8 @@ function App() {
   const [hour, setHour] = useState(0);
   const [quality, setQuality] = useState(1);
   const range = [54, 80, 111, 149][quality];
-  const [time, sky, power] = times[hour];
+  const light = times[hour];
+  const { time, horizon: sky, power } = light;
   const [cell, setCell] = useState(spawn[0] + "," + spawn[2]);
   const [x, z] = cell.split(",").map(Number);
   if (!chunks.length) return <p>No map available.</p>;
@@ -75,19 +71,26 @@ function App() {
             rotation: [0, 0, 0],
             position: [spawn[0], 1.62, spawn[2]],
             fov: 70,
-            far: range + 36,
+            near: 0.08,
+            far: 380,
           }}
           dpr={[0.8, 1, 1.25, 1.5][quality]}
           fallback={<p>WebGL required.</p>}
         >
           <color attach="background" args={[sky]} />
-          <fog attach="fog" args={[sky, range * 0.58, range + 10]} />
-          <Portals />{" "}
+          {!visit && (
+            <>
+              <Sky light={light} />
+              <fog attach="fog" args={[sky, 31, 228]} />
+            </>
+          )}
+          <Portals />
           <Suspense fallback={null}>
             {visit ? (
               <Interior visit={visit} />
             ) : (
               <>
+                <County x={x} z={z} night={time === "Night"} />
                 <CityScene night={time === "Night"} x={x} z={z} range={range} />
                 <hemisphereLight args={[sky, "#ffe3cb", power]} />
                 <directionalLight
@@ -98,9 +101,13 @@ function App() {
                   shadow-camera-top={22}
                   shadow-camera-bottom={-22}
                   shadow-normalBias={0.025}
-                  position={[13, 25, 10]}
+                  position={
+                    light.sun.map((v, i) =>
+                      i === 1 ? Math.max(0.69, v) * 36 : v * 36,
+                    ) as [number, number, number]
+                  }
                   intensity={power}
-                  color="#fff1d5"
+                  color={time === "Night" ? "#aabfff" : "#fff1d5"}
                 />
                 {Math.hypot(x, z) < range + 33 &&
                   chunks.map(({ assetPath }) =>

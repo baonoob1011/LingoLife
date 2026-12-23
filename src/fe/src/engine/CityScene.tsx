@@ -9,6 +9,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   SRGBColorSpace,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -132,6 +133,8 @@ function Streets() {
   const { scene } = useLoader(GLTFLoader, "/assets/3d/city/Streets.glb");
   scene.traverse((o) => {
     o.receiveShadow = true;
+    if (o instanceof Mesh && o.material instanceof MeshStandardMaterial)
+      o.material.roughness = 0.97;
   });
   return <primitive object={scene} dispose={null} />;
 }

@@ -1,5 +1,5 @@
 import map from "../../public/assets/3d/worlds/maple.json";
-import { allowed } from "./city";
+import { allowed, bounds } from "./city";
 export const markers = map.markers;
 export const chunks = map.chunks.filter(
   (c) => !c.assetPath.includes("/vehicles/"),
@@ -22,5 +22,13 @@ export function nearby(x: number, z: number) {
   return (
     words.find((m) => Math.hypot(x - m.position[0], z - m.position[2]) < 2.1)
       ?.englishName ?? ""
+  );
+}
+export function onMap(x: number, z: number) {
+  return (
+    x > bounds[0] + 0.28 &&
+    x < bounds[2] - 0.28 &&
+    z > bounds[1] + 0.28 &&
+    z < bounds[3] - 0.28
   );
 }
