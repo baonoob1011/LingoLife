@@ -91,7 +91,13 @@ export function Entrances({ night }: { night: boolean }) {
             .setPosition(f.x, 1.35, f.z + f.side * 0.42),
         );
       }
-      if (f.id !== "home" && f.openingHours === "24h") {
+      if (
+        f.id !== "home" &&
+        f.id !== "cinema" &&
+        f.id !== "pharmacy" &&
+        f.id !== "taxi-stand" &&
+        f.openingHours === "24h"
+      ) {
         const face = -f.side;
         signs.current!.setMatrixAt(
           labels++,

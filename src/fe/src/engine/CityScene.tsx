@@ -19,6 +19,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   SRGBColorSpace,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -42,10 +43,30 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
     GLTFLoader,
     exteriors.get(asset) ?? kit[asset].url,
   );
-  const mesh = scene.children[0] as Mesh;
+  const multiMesh =
+    scene.children.length > 1 || !(scene.children[0] instanceof Mesh);
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
-    const group = ref.current!;
+    if (multiMesh) {
+      scene.traverse((child) => {
+        if (child instanceof Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          const mats = Array.isArray(child.material)
+            ? child.material
+            : [child.material];
+          for (const mat of mats) {
+            if (mat instanceof MeshStandardMaterial) {
+              if (mat.map) mat.map.anisotropy = 8;
+              if (mat.emissiveMap) mat.emissiveMap.anisotropy = 8;
+            }
+          }
+        }
+      });
+      return;
+    }
+    const group = ref.current;
+    if (!group) return;
     const matrix = new Matrix4();
     items.forEach(([x, z, side, scale = 1], i) =>
       group.setMatrixAt(
@@ -55,7 +76,19 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
     );
     group.instanceMatrix.needsUpdate = true;
     group.computeBoundingSphere();
-  }, [items]);
+  }, [items, multiMesh, scene]);
+  if (multiMesh) {
+    return (
+      <>
+        {items.map(([x, z, side, scale = 1], i) => (
+          <group key={i} position={[x, 0, z]} scale={[-side * scale, 1, -side]}>
+            <primitive object={scene} dispose={null} />
+          </group>
+        ))}
+      </>
+    );
+  }
+  const mesh = scene.children[0] as Mesh;
   return (
     <instancedMesh
       ref={ref}
@@ -294,7 +327,11 @@ export const CityScene = memo(
         ))}
         {sites
           .filter(
-            (s) => Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58,
+            (s) =>
+              s.id !== "cinema" &&
+              s.id !== "pharmacy" &&
+              s.id !== "taxi-stand" &&
+              Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58,
           )
           .map((s) => (
             <Sign

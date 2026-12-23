@@ -94,6 +94,24 @@ export const TABLE_DRINKS: DrinkOption[] = [
     pattern: /\b(chai)\b/i,
   },
   {
+    id: "frappuccino",
+    name: "Caramel Frappuccino",
+    vi: "Caramel Frappuccino đá xay",
+    price: 5.75,
+    color: "#c7935b",
+    defaultIced: true,
+    pattern: /\b(frappuccino|frap|java chip|mocha frap)\b/i,
+  },
+  {
+    id: "refresher",
+    name: "Strawberry Açaí Refresher",
+    vi: "Trà trái cây Strawberry Açaí",
+    price: 4.75,
+    color: "#d95b72",
+    defaultIced: true,
+    pattern: /\b(refresher|strawberry|acai|açaí)\b/i,
+  },
+  {
     id: "tea",
     name: "Jasmine Tea",
     vi: "Trà hoa nhài",
@@ -321,6 +339,8 @@ export function parseFreeformTableOrder(
     !TABLE_FOODS.some((f) => f.pattern.test(text));
 
   const matchOrder = [
+    "frappuccino",
+    "refresher",
     "matcha",
     "chai",
     "macchiato",
@@ -355,7 +375,7 @@ export function parseFreeformTableOrder(
         ? `${drinkName} and a ${foodName}`
         : drinkName || `a ${foodName}`;
     const wifiAddon = wantsWifi
-      ? " Also, our Wi-Fi is JuniperGuest (password: coffee2026)!"
+      ? " Also, our Wi-Fi is StarbucksGuest (password: coffee2026)!"
       : "";
     return {
       kind: "order",
@@ -396,9 +416,9 @@ export function parseFreeformTableOrder(
     return {
       kind: "info",
       replyEn:
-        "Sure thing! Connect to JuniperGuest—the password is coffee2026. Let me know if you'd like any coffee or pastries while you work!",
+        "Sure thing! Connect to StarbucksGuest—the password is coffee2026. Let me know if you'd like any coffee or pastries while you work!",
       replyVi:
-        "Dạ được chứ! Bạn vào mạng JuniperGuest, mật khẩu là coffee2026 nhé. Cần gọi nước hay bánh lúc làm việc cứ bảo mình!",
+        "Dạ được chứ! Bạn vào mạng StarbucksGuest, mật khẩu là coffee2026 nhé. Cần gọi nước hay bánh lúc làm việc cứ bảo mình!",
     };
   }
 

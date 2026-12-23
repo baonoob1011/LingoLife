@@ -271,7 +271,7 @@ function CafePractice() {
             {baristaPersona.name} · {baristaPersona.role}
           </strong>
           <small>
-            Juniper Coffee · {progress.completed.length}/
+            Starbucks Coffee · {progress.completed.length}/
             {coffeeScenarios.length} done
           </small>
         </div>
@@ -415,7 +415,7 @@ function CafePractice() {
       {tab === "vocab" && (
         <div className="vocabDrawer">
           <div className="cafeMissionTop">
-            <span>Sổ từ vựng Juniper Coffee</span>
+            <span>Sổ từ vựng Starbucks Coffee</span>
             <button type="button" onClick={() => setTab("talk")}>
               Quay lại
             </button>
@@ -833,7 +833,7 @@ function CafePractice() {
           ) : (
             <div className="recapCard">
               <div className="recapHead">
-                <strong>🧾 Juniper Receipt · +{earnedXp} XP</strong>
+                <strong>🧾 Starbucks Receipt · +{earnedXp} XP</strong>
                 <small>
                   {progress.completed.length}/{coffeeScenarios.length} bài xong
                 </small>

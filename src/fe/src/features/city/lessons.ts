@@ -135,19 +135,19 @@ export function cafeGreeting(time: string) {
   const lower = time.toLowerCase();
   if (lower.includes("morning")) {
     return {
-      en: "Good morning! Welcome to Juniper Coffee. Come up when you're ready.",
-      vi: "Chào buổi sáng! Chào mừng tới Juniper Coffee. Cứ lại quầy nhé.",
+      en: "Good morning! Welcome to Starbucks! What can I get started for you?",
+      vi: "Chào buổi sáng! Chào mừng tới Starbucks! Mình có thể pha gì cho bạn?",
     };
   }
   if (lower.includes("noon") || lower.includes("afternoon")) {
     return {
-      en: "Good afternoon! Welcome to Juniper Coffee. What can I get you?",
-      vi: "Chào buổi chiều! Chào mừng đến Juniper Coffee. Bạn muốn dùng gì?",
+      en: "Good afternoon! Welcome to Starbucks! What can I get started for you?",
+      vi: "Chào buổi chiều! Chào mừng đến Starbucks! Bạn muốn dùng gì hôm nay?",
     };
   }
   return {
-    en: "Good evening! Welcome to Juniper Coffee. Come up when you're ready.",
-    vi: "Chào buổi tối! Chào mừng tới Juniper Coffee. Cứ lại quầy nhé.",
+    en: "Good evening! Welcome to Starbucks! What can I get started for you?",
+    vi: "Chào buổi tối! Chào mừng tới Starbucks! Bạn muốn gọi đồ uống gì?",
   };
 }
 

@@ -101,65 +101,95 @@ export function Sign({
   );
 }
 const facade = registry.find((b) => b.id === "cinema")!;
+
+function DigitalBoard({
+  p,
+  w,
+  h,
+  lines,
+  accent = "#EE2E24",
+}: {
+  p: Vec;
+  w: number;
+  h: number;
+  lines: string[];
+  accent?: string;
+}) {
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    const width = 1024;
+    const height = Math.max(128, Math.round((width * h) / w));
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#111216";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, width, Math.max(6, Math.round(height * 0.08)));
+    ctx.fillRect(
+      0,
+      height - Math.max(4, Math.round(height * 0.06)),
+      width,
+      Math.max(4, Math.round(height * 0.06)),
+    );
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const rowH = height / lines.length;
+    lines.forEach((line, i) => {
+      ctx.fillStyle = i === 0 ? "#FFFFFF" : "#F5D7C8";
+      const size = Math.min(
+        Math.round(rowH * (i === 0 ? 0.56 : 0.44)),
+        i === 0 ? 54 : 38,
+      );
+      ctx.font = `800 ${size}px "Segoe UI", Arial, sans-serif`;
+      ctx.fillText(line, width / 2, rowH * (i + 0.5) + 2, width - 48);
+    });
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
+  }, [lines, w, h, accent]);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <mesh position={p}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={map} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/**
+ * Exterior-only CGV Cinemas digital showtime & box-office displays synchronized
+ * with the live cinema movie catalog (replaces the legacy generic marquee).
+ */
 export function Marquee() {
   const shows = useCinema((s) => s.movies);
+  const tickerLine = useMemo(
+    () =>
+      "NOW SHOWING  •  " +
+      shows
+        .map((m) => `${m.time} ${m.title.toUpperCase()} (${m.format})`)
+        .join("   |   ") +
+      "  •  TICKETS $9",
+    [shows],
+  );
+  const entranceLines = useMemo(
+    () => ["BOX OFFICE · TICKETS · ENTRANCE", "OPEN DAILY 08:30 – 23:30"],
+    [],
+  );
   return (
-    <group position={[facade.x, 0, facade.z + 0.28]}>
-      <Box p={[0, 3.56, 0.22]} d={[8.65, 1.25, 1.22]} c="#921f39" />
-      <Sign
-        p={[0, 3.72, 0.84]}
-        w={5.3}
-        h={0.96}
-        text="C I N E M A"
-        bg="#801433"
+    <group position={[facade.x, 0, facade.z]}>
+      <DigitalBoard
+        p={[0, 2.86, 0.452]}
+        w={2.48}
+        h={0.32}
+        lines={entranceLines}
       />
-      <Sign
-        p={[0, 3.06, 0.85]}
-        w={8.6}
-        h={0.35}
-        text={
-          "NOW SHOWING    •    " +
-          shows
-            .map((m) => m.time + " " + m.title.slice(0, 20))
-            .join("   /   ") +
-          "    •    $9"
-        }
-      />
-      {[-1, 1].map((s, i) => (
-        <group key={s}>
-          <Sign
-            p={[s * 3.16, 1.42, 0.12]}
-            w={1.46}
-            h={2.12}
-            poster={i + 1}
-            text={shows[i].title + "|" + (i ? "COMING SOON" : "NOW SHOWING")}
-          />
-          {[0, 1, 2, 3].map((j) => (
-            <Box
-              key={j}
-              p={[s * (2.9 + j * 0.38), 3.72, 0.86]}
-              d={[0.14, 0.14, 0.07]}
-              c="#fff198"
-              lit
-            />
-          ))}
-          <mesh position={[s * 0.55, 1.3, 0.04]}>
-            <boxGeometry args={[1.08, 2.5, 0.05]} />
-            <meshStandardMaterial transparent opacity={0.25} color="#88bacf" />
-          </mesh>
-          <Box
-            p={[s * 0.13, 1.17, 0.105]}
-            d={[0.055, 0.58, 0.06]}
-            c="#ffce71"
-            lit
-          />
-        </group>
-      ))}
-      <pointLight
-        position={[0, 2.45, 0.6]}
-        intensity={5}
-        distance={5}
-        color="#ffab57"
+      <DigitalBoard
+        p={[0, 3.16, 1.078]}
+        w={8.48}
+        h={0.21}
+        lines={[tickerLine]}
       />
     </group>
   );
