@@ -1,6 +1,7 @@
 import previews from "../../public/assets/3d/previews/index.json";
 import rooms from "../../public/assets/3d/rooms/index.json";
 import { cells, kit, footprints, sites } from "./city";
+import { CAFE_EXTRA_WALLS } from "./cafeObjects";
 
 export type Room = typeof rooms.cafe;
 export const registry = footprints.map((f) => {
@@ -60,12 +61,16 @@ export function outside(x: number, z: number) {
 }
 export function roomClear(room: Room, x: number, z: number) {
   const r = 0.29;
+  const extra = room.asset.endsWith("/cafe.glb") ? CAFE_EXTRA_WALLS : [];
   return (
     Math.abs(x) < 6 - r &&
     z < -0.26 - r &&
     z > -12 + r &&
     Math.hypot(x - room.staff[0], z - room.staff[1]) > 0.65 &&
     !room.walls.some(
+      ([a, b, c, d]) => x > a - r && x < c + r && z > b - r && z < d + r,
+    ) &&
+    !extra.some(
       ([a, b, c, d]) => x > a - r && x < c + r && z > b - r && z < d + r,
     )
   );

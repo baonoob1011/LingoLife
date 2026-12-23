@@ -5,7 +5,20 @@ const CinemaUI = lazy(() => import("./features/cinema"));
 
 import { County, Sky, daylight as times } from "./engine/County";
 import { Portals, Interior, usePortal } from "./engine/Portals";
-import { Practice } from "./features/city";
+import { isCafeLofiEnabled, setCafeLofiEnabled } from "./engine/lofi";
+import {
+  eatTableFood,
+  sipPlayerDrink,
+  sipTableDrink,
+  useCafeSim,
+} from "./engine/cafeSimulation";
+import {
+  AmbientListener,
+  GreetingBanner,
+  Guide,
+  ObjectVocabCard,
+  Practice,
+} from "./features/city";
 import { current } from "./engine/city";
 import { DebugPaths } from "./engine/DebugPaths";
 import { StreetTalk } from "./StreetTalk";
@@ -13,13 +26,13 @@ import { Residents } from "./engine/Residents";
 import { Component, Suspense, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas, useLoader } from "@react-three/fiber";
+import { ACESFilmicToneMapping } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { create } from "zustand";
 import { chunks, spawn } from "./engine/world";
 import { Walk } from "./engine/Walk";
 import { Traffic } from "./engine/Vehicles";
 import { TaxiPanel, send } from "./features/taxi";
-import { Guide } from "./features/city";
 import { CityScene } from "./engine/CityScene";
 import { MapCaptureService } from "./engine/map/MapCaptureService";
 import "./style.css";
@@ -57,10 +70,30 @@ class Boundary extends Component<{ children: ReactNode }> {
   }
 }
 function App() {
-  const { visit, prompt, loading, error, talking } = usePortal();
+  const {
+    visit,
+    prompt,
+    loading,
+    error,
+    talking,
+    talkTarget,
+    inspectingId,
+    seated,
+  } = usePortal();
+  const cafeNotice = useCafeSim((s) => s.notice);
+  const playerOrderPhase = useCafeSim((s) => s.playerOrderPhase);
+  const playerDrinkName = useCafeSim((s) => s.playerDrinkName);
+  const playerSipsLeft = useCafeSim((s) => s.playerSipsLeft);
+  const tableServed = useCafeSim((s) => s.tableServed);
+  const tableOrder = useCafeSim((s) => s.tableOrder);
+  const tableDrinkSips = useCafeSim((s) => s.tableDrinkSips);
+  const tableFoodBites = useCafeSim((s) => s.tableFoodBites);
+  const serverPhase = useCafeSim((s) => s.serverPhase);
   const { word, setWord } = useGame();
   const [ready, setReady] = useState(false);
   const [hour, setHour] = useState(0);
+  const [lofiOn, setLofiOn] = useState(() => isCafeLofiEnabled());
+  const [ambientOn, setAmbientOn] = useState(true);
   const [quality, setQuality] = useState(1);
   const range = [54, 80, 111, 149][quality];
   const light = times[hour];
@@ -80,6 +113,11 @@ function App() {
             near: 0.08,
             far: 380,
           }}
+          gl={{
+            antialias: true,
+            toneMapping: ACESFilmicToneMapping,
+            toneMappingExposure: 1.0,
+          }}
           dpr={[0.8, 1, 1.25, 1.5][quality]}
           fallback={<p>WebGL required.</p>}
         >
@@ -98,7 +136,7 @@ function App() {
               visit.building.id === "cinema" ? (
                 <Theater />
               ) : (
-                <Interior visit={visit} />
+                <Interior visit={visit} time={time} />
               )
             ) : (
               <>
@@ -165,7 +203,78 @@ function App() {
           <CinemaUI />
         </Suspense>
       )}
-      {visit && talking && <Practice building={visit.building} />}
+      {visit && !loading && (
+        <GreetingBanner
+          key={visit.building.id}
+          buildingId={visit.building.id}
+          time={time}
+        />
+      )}
+      {visit?.building.id === "cafe" && !loading && (
+        <AmbientListener enabled={ambientOn} />
+      )}
+      {visit?.building.id === "cafe" &&
+        !loading &&
+        !talking &&
+        !inspectingId &&
+        (cafeNotice ||
+          playerOrderPhase !== "NONE" ||
+          Boolean(seated) ||
+          (tableServed && (tableDrinkSips > 0 || tableFoodBites > 0))) && (
+          <div className="orderHud" role="status" aria-live="polite">
+            <span>
+              {cafeNotice ||
+                (seated && serverPhase === "APPROACHING_PLAYER"
+                  ? "🚶‍♀️ Maya (Server) is walking to your table…"
+                  : seated && serverPhase === "DELIVERING_TO_TABLE"
+                    ? "🍽️ Maya is bringing your tray to the table…"
+                    : seated && tableServed && tableOrder
+                      ? `🍽️ ${tableOrder.drinkName || tableOrder.foodName}`
+                      : seated
+                        ? `🪑 Seated at ${seated.label}`
+                        : playerOrderPhase === "BREWING"
+                          ? `☕ Leo is making your ${playerDrinkName}…`
+                          : playerOrderPhase === "READY_AT_PICKUP"
+                            ? `✨ ${playerDrinkName} ready at PICK UP counter`
+                            : playerOrderPhase === "HOLDING"
+                              ? `☕ ${playerDrinkName} (${playerSipsLeft}/3 sips)`
+                              : "♻️ Empty cup · Toss at Trash Bin")}
+            </span>
+            {seated && (
+              <button
+                type="button"
+                onClick={() =>
+                  usePortal.setState({
+                    talking: true,
+                    talkTarget: "server",
+                    greeting: false,
+                  })
+                }
+              >
+                🍽️ Order · E
+              </button>
+            )}
+            {seated && tableServed && tableDrinkSips > 0 && (
+              <button type="button" onClick={() => sipTableDrink()}>
+                ☕ Sip ({tableDrinkSips}) · F
+              </button>
+            )}
+            {seated && tableServed && tableFoodBites > 0 && (
+              <button type="button" onClick={() => eatTableFood()}>
+                🥐 Eat ({tableFoodBites}) · G
+              </button>
+            )}
+            {!seated && playerOrderPhase === "HOLDING" && (
+              <button type="button" onClick={() => sipPlayerDrink()}>
+                ☕ Sip · F
+              </button>
+            )}
+          </div>
+        )}
+      {visit && talking && (
+        <Practice building={visit.building} target={talkTarget} />
+      )}
+      {visit && inspectingId && <ObjectVocabCard objectId={inspectingId} />}
       <div className={"transition" + (loading ? " active" : "")}>
         {loading ? "Loading…" : ""}
       </div>
@@ -176,6 +285,28 @@ function App() {
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}
         </button>
+        {visit?.building.id === "cafe" && (
+          <>
+            <button
+              type="button"
+              aria-pressed={lofiOn}
+              onClick={() => {
+                const next = !lofiOn;
+                setLofiOn(next);
+                setCafeLofiEnabled(next);
+              }}
+            >
+              {lofiOn ? "🎵 Lo-Fi" : "🔇 Lo-Fi"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={ambientOn}
+              onClick={() => setAmbientOn((a) => !a)}
+            >
+              {ambientOn ? "🎧 Overhear" : "🎧 Off"}
+            </button>
+          </>
+        )}
       </header>
       <output>
         {!ready
@@ -183,7 +314,11 @@ function App() {
           : error ||
             (prompt ? "[E] " + prompt : "") ||
             (!visit && word) ||
-            "W A S D   ·   Walk      ← →   ·   Turn"}
+            (seated
+              ? "[E] Order with Maya      Drag · Look      [Space / Esc] Stand Up"
+              : visit?.building.id === "cafe"
+                ? "W A S D · Walk    Drag · Look    [E] Inspect / Sit / Talk"
+                : "W A S D   ·   Walk      ← →   ·   Turn")}
       </output>
     </>
   );
