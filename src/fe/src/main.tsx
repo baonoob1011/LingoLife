@@ -3,6 +3,9 @@ const StoreScene = lazy(() => import("./engine/store/StoreScene"));
 const StorePanel = lazy(() => import("./features/store"));
 const PharmacyScene = lazy(() => import("./engine/pharmacy/PharmacyScene"));
 const PharmacyPanel = lazy(() => import("./features/pharmacy"));
+const GasScene = lazy(() =>
+  import("./engine/gas/GasScene").then((m) => ({ default: m.GasScene })),
+);
 
 import { Marquee } from "./engine/cinema/Decor";
 const Theater = lazy(() => import("./engine/cinema/Theater"));
@@ -40,6 +43,16 @@ import { Traffic } from "./engine/Vehicles";
 import { TaxiPanel, send } from "./features/taxi";
 import { CityScene, Streets, qualityDpr } from "./engine/CityScene";
 import { MapCaptureService } from "./engine/map/MapCaptureService";
+import { CarriedItemLayer } from "./engine/CarriedItemLayer";
+import { OutdoorGasDelivery } from "./engine/gas/OutdoorGasDelivery";
+import {
+  GasAmbientListener,
+  GasExitSummary,
+  GasGreetingBanner,
+  GasHud,
+  GasObjectVocabCard,
+  GasPanel,
+} from "./features/gas";
 import "./style.css";
 const useGame = create<{ word: string; setWord: (word: string) => void }>(
   (set) => ({ word: "", setWord: (word) => set({ word }) }),
@@ -137,6 +150,7 @@ function App() {
             </>
           )}
           <Portals />
+          <CarriedItemLayer />
           <Streets />
           <Suspense fallback={null}>
             {visit ? (
@@ -146,6 +160,8 @@ function App() {
                 <StoreScene />
               ) : visit.building.id === "pharmacy" ? (
                 <PharmacyScene />
+              ) : visit.building.id === "gas-station" ? (
+                <GasScene time={time} />
               ) : (
                 <Interior visit={visit} time={time} />
               )
@@ -161,6 +177,7 @@ function App() {
                   z={z}
                   range={range}
                 />
+                <OutdoorGasDelivery playerX={x} playerZ={z} />
                 <hemisphereLight args={[sky, "#ffe3cb", power]} />
                 <directionalLight
                   castShadow
@@ -230,6 +247,7 @@ function App() {
       {visit &&
         visit.building.id !== "market" &&
         visit.building.id !== "pharmacy" &&
+        visit.building.id !== "gas-station" &&
         !loading && (
           <GreetingBanner
             key={visit.building.id}
@@ -237,6 +255,12 @@ function App() {
             time={time}
           />
         )}
+      {visit?.building.id === "gas-station" && !loading && (
+        <>
+          <GasGreetingBanner time={time} />
+          <GasAmbientListener enabled={ambientOn} />
+        </>
+      )}
       {visit?.building.id === "cafe" && !loading && (
         <AmbientListener enabled={ambientOn} />
       )}
@@ -298,10 +322,30 @@ function App() {
             )}
           </div>
         )}
-      {visit && talking && (
-        <Practice building={visit.building} target={talkTarget} />
-      )}
-      {visit && inspectingId && <ObjectVocabCard objectId={inspectingId} />}
+      {visit &&
+        talking &&
+        (visit.building.id === "gas-station" ? (
+          <GasPanel />
+        ) : (
+          <Practice building={visit.building} target={talkTarget} />
+        ))}
+      {visit &&
+        inspectingId &&
+        (visit.building.id === "gas-station" ? (
+          <GasObjectVocabCard objectId={inspectingId} />
+        ) : (
+          <ObjectVocabCard objectId={inspectingId} />
+        ))}
+      <GasHud
+        location={
+          visit
+            ? visit.building.id === "gas-station"
+              ? "gas"
+              : "other"
+            : "city"
+        }
+      />
+      <GasExitSummary />
       <div className={"transition" + (loading ? " active" : "")}>
         {loading ? "Loading…" : ""}
       </div>
@@ -312,19 +356,22 @@ function App() {
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}
         </button>
-        {visit?.building.id === "cafe" && (
+        {(visit?.building.id === "cafe" ||
+          visit?.building.id === "gas-station") && (
           <>
-            <button
-              type="button"
-              aria-pressed={lofiOn}
-              onClick={() => {
-                const next = !lofiOn;
-                setLofiOn(next);
-                setCafeLofiEnabled(next);
-              }}
-            >
-              {lofiOn ? "🎵 Lo-Fi" : "🔇 Lo-Fi"}
-            </button>
+            {visit.building.id === "cafe" && (
+              <button
+                type="button"
+                aria-pressed={lofiOn}
+                onClick={() => {
+                  const next = !lofiOn;
+                  setLofiOn(next);
+                  setCafeLofiEnabled(next);
+                }}
+              >
+                {lofiOn ? "🎵 Lo-Fi" : "🔇 Lo-Fi"}
+              </button>
+            )}
             <button
               type="button"
               aria-pressed={ambientOn}
@@ -343,8 +390,9 @@ function App() {
             (!visit && word) ||
             (seated
               ? "[E] Order with Maya      Drag · Look      [Space / Esc] Stand Up"
-              : visit?.building.id === "cafe"
-                ? "W A S D · Walk    Drag · Look    [E] Inspect / Sit / Talk"
+              : visit?.building.id === "cafe" ||
+                  visit?.building.id === "gas-station"
+                ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
                 : "W A S D   ·   Walk      ← →   ·   Turn")}
       </output>
     </>

@@ -331,6 +331,7 @@ export const CityScene = memo(
               s.id !== "cinema" &&
               s.id !== "pharmacy" &&
               s.id !== "taxi-stand" &&
+              s.id !== "gas-station" &&
               Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58,
           )
           .map((s) => (

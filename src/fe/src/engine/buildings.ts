@@ -1,5 +1,12 @@
 import { walls } from "./store/layout";
 import { pharmacyWalls } from "./pharmacy/layout";
+import {
+  GAS_CLERK_POS,
+  GAS_EXIT,
+  GAS_SPAWN,
+  GAS_TALK_POS,
+  GAS_WALLS,
+} from "./gas/layout";
 import previews from "../../public/assets/3d/previews/index.json";
 import rooms from "../../public/assets/3d/rooms/index.json";
 import { cells, kit, footprints, sites } from "./city";
@@ -19,6 +26,16 @@ export const registry = footprints.map((f) => {
       staff: [-2.2, -21.45],
       talk: [-2.2, -19.2],
     });
+  if (room && f.id === "gas-station")
+    Object.assign(room, {
+      name: "Station Gas Bá Dơ",
+      role: "Attendant",
+      walls: GAS_WALLS,
+      spawn: GAS_SPAWN,
+      exit: GAS_EXIT,
+      staff: GAS_CLERK_POS,
+      talk: GAS_TALK_POS,
+    });
   const display = previews[f.id as keyof typeof previews];
   const lot = cells.flatMap((c) => c.lots).find((l) => l.site === f.id);
   if (!display || !room) throw Error("Incomplete storefront: " + f.id);
@@ -26,7 +43,8 @@ export const registry = footprints.map((f) => {
     ...f,
     site,
     room,
-    name: site?.name ?? room.name,
+    name:
+      f.id === "gas-station" ? "Station Gas Bá Dơ" : (site?.name ?? room.name),
     buildingId: f.id,
     buildingType: f.id,
     exteriorAsset:

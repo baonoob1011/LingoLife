@@ -2,6 +2,8 @@ import { action, store, seats } from "./store/layout";
 import { presence } from "./store/presence";
 import { pharmacyAction, pharmacySeats, usePharmacy } from "./pharmacy/layout";
 import { pharmacyPresence } from "./pharmacy/presence";
+import { focusedGasObject } from "./gas/layout";
+import { useGasSim } from "./gas/state";
 import { cinemaAction, interact, useCinema, setCinema } from "./cinema/state";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -132,6 +134,7 @@ type ActionTarget =
   | { kind: "grab-straw"; label: string }
   | { kind: "toss-cup"; label: string }
   | { kind: "inspect"; label: string; object: CafeObjectAnchor }
+  | { kind: "inspect-gas"; label: string; objectId: string }
   | { kind: "cinema"; label: string };
 
 function resolveAction(camera: Camera): ActionTarget {
@@ -228,6 +231,15 @@ function resolveAction(camera: Camera): ActionTarget {
     if (obj)
       return { kind: "inspect", label: obj.label + " · Inspect", object: obj };
   }
+  if (visit.building.id === "gas-station") {
+    const gasObj = focusedGasObject(camera);
+    if (gasObj)
+      return {
+        kind: "inspect-gas",
+        label: gasObj.label + " · Inspect",
+        objectId: gasObj.id,
+      };
+  }
   return { kind: "none", label: "" };
 }
 
@@ -286,6 +298,10 @@ export function Portals() {
         }
       }
       if (e.code === "Escape") {
+        if (useGasSim.getState().showExitSummary) {
+          useGasSim.getState().dismissExitSummary();
+          return;
+        }
         if (inspectingId) {
           update({ inspectingId: null });
           return;
@@ -388,6 +404,11 @@ export function Portals() {
         next = performance.now() + 250;
         return;
       }
+      if (target.kind === "inspect-gas") {
+        update({ inspectingId: target.objectId, greeting: false });
+        next = performance.now() + 250;
+        return;
+      }
       if (target.kind === "talk") {
         update({ talking: true, talkTarget: "barista", greeting: false });
         return;
@@ -410,10 +431,14 @@ export function Portals() {
         if (!enteringCafe) await new Promise((r) => setTimeout(r, 190));
         if (visit) {
           const [a, b, yaw] = visit.back;
+          const leavingGas = visit.building.id === "gas-station";
           camera.position.set(a, 1.62, b);
           camera.rotation.set(0, yaw, 0);
           usePharmacy.setState({ panel: "" });
           update({ visit: undefined, greeting: false, cafeReady: false });
+          if (leavingGas) {
+            useGasSim.getState().triggerExitSummaryIfNeeded();
+          }
         } else if (building?.room) {
           if (building.id === "cinema") {
             setCinema({ room: -1, panel: "", status: "", playing: false });
@@ -435,6 +460,7 @@ export function Portals() {
             const scene =
               building.id === "market" ||
               building.id === "pharmacy" ||
+              building.id === "gas-station" ||
               enteringCafe
                 ? new Group()
                 : await load(building.fullInteriorAsset);
