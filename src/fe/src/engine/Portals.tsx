@@ -1,3 +1,5 @@
+import { action, store, seats } from "./store/layout";
+import { presence } from "./store/presence";
 import { cinemaAction, interact, useCinema, setCinema } from "./cinema/state";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -100,6 +102,7 @@ const close = (x: number, z: number, [a, b]: number[], r: number) =>
   Math.hypot(x - a, z - b) < r;
 
 type ActionTarget =
+  | { kind: "store"; label: string }
   | { kind: "none"; label: "" }
   | { kind: "enter"; label: string }
   | { kind: "exit"; label: "Exit Building" }
@@ -146,6 +149,15 @@ function resolveAction(camera: Camera): ActionTarget {
     return { kind: "cinema", label };
   }
   const room = visit.building.room!;
+  if (visit.building.id === "market") {
+    const seat = seats.find((s) => close(x, z, s.trigger, 0.77));
+    if (seat) return { kind: "sit", label: "Sit down", seat };
+    const label = action(x, z);
+    if (label) return { kind: "store", label };
+    return close(x, z, room.exit, 1.5)
+      ? { kind: "exit", label: "Exit Building" }
+      : { kind: "none", label: "" };
+  }
   if (close(x, z, room.exit, 1.5))
     return { kind: "exit", label: "Exit Building" };
   if (visit.building.id === "cafe") {
@@ -199,6 +211,12 @@ export function Portals() {
   useFrame(() => {
     const { visit, prompt, error, focusedObject } = usePortal.getState();
     if (visit) {
+      if (visit.building.id === "market")
+        Object.assign(presence.getState(), {
+          x: camera.position.x,
+          z: camera.position.z,
+          yaw: camera.rotation.y,
+        });
       playerRoomPos.x = camera.position.x;
       playerRoomPos.z = camera.position.z;
     }
@@ -279,6 +297,10 @@ export function Portals() {
       if (target.kind === "none") return;
       e.stopImmediatePropagation();
       if (performance.now() < next) return;
+      if (target.kind === "store") {
+        store.setState({ panel: target.label });
+        return;
+      }
       if (target.kind === "cinema") {
         interact(target.label, camera);
         return;
@@ -363,9 +385,12 @@ export function Portals() {
           } else {
             if (enteringCafe) preloadRealCafeAssets();
             const room = building.room;
-            const scene = await (enteringCafe ? loadCafeShell : load)(
-              building.fullInteriorAsset,
-            );
+            const scene =
+              building.id === "market"
+                ? new Group()
+                : await (enteringCafe ? loadCafeShell : load)(
+                    building.fullInteriorAsset,
+                  );
             const [a, b] = room.spawn;
             if (!roomClear(room, a, b)) throw Error("Blocked entrance");
             update({

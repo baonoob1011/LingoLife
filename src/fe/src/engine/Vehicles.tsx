@@ -24,7 +24,7 @@ function Vehicle({ index }: { index: number }) {
           m.depthWrite = false;
           o.castShadow = false;
         }
-        if (index && m.name.startsWith("TaxiPaint")) {
+        if (car.kind !== "taxi" && m.name.startsWith("TaxiPaint")) {
           if (!materials.has(m)) {
             const paint = m.clone();
             paint.color.set(
@@ -50,7 +50,7 @@ function Vehicle({ index }: { index: number }) {
       }
     });
     const get = (key: string) => scene.getObjectByName(key)!;
-    get("Taxi_Sign").visible = index === 0;
+    get("Taxi_Sign").visible = car.kind === "taxi";
     const wheels = ["FL", "FR", "RL", "RR"].map((n) => get("Wheel_" + n));
     const lamps = ["Brake_Lights", "Indicator_R", "Headlights"].map((key) => {
       const mesh = get(key) as Mesh;
@@ -69,7 +69,7 @@ function Vehicle({ index }: { index: number }) {
       details: ["Steering_Wheel", "Cabin"].map(get),
       materials,
     };
-  }, [model, index]);
+  }, [model, index, car.kind]);
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
     const { scene, door, lamps, wheels, steer } = rig;
@@ -303,7 +303,7 @@ export function Traffic({
         i === 8 || i === 9 ? (
           <Cycle key={c.kind} index={i} />
         ) : (
-          <Vehicle key={c.kind} index={i} />
+          <Vehicle key={i} index={i} />
         ),
       )}
       <Signals />

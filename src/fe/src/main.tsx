@@ -1,4 +1,7 @@
 import { lazy } from "react";
+const StoreScene = lazy(() => import("./engine/store/StoreScene"));
+const StorePanel = lazy(() => import("./features/store"));
+
 import { Marquee } from "./engine/cinema/Decor";
 const Theater = lazy(() => import("./engine/cinema/Theater"));
 const CinemaUI = lazy(() => import("./features/cinema"));
@@ -137,6 +140,8 @@ function App() {
             {visit ? (
               visit.building.id === "cinema" ? (
                 <Theater />
+              ) : visit.building.id === "market" ? (
+                <StoreScene />
               ) : (
                 <Interior visit={visit} time={time} />
               )
@@ -212,7 +217,8 @@ function App() {
           <CinemaUI />
         </Suspense>
       )}
-      {visit && !loading && (
+      {visit?.building.id === "market" && <StorePanel />}
+      {visit && visit.building.id !== "market" && !loading && (
         <GreetingBanner
           key={visit.building.id}
           buildingId={visit.building.id}

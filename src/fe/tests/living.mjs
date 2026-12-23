@@ -18,7 +18,7 @@ const spawn = JSON.parse(
     "utf8",
   ),
 ).markers.find((m) => m.objectId === "SPAWN_PLAYER").position;
-assert.equal(fleet.length, 12);
+assert.equal(fleet.length, 14);
 for (const [i, a] of fleet.entries())
   for (const b of fleet.slice(i + 1))
     assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 3.9, a.kind + " " + b.kind);

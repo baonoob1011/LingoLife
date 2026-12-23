@@ -54,6 +54,10 @@ try {
   await move(12, 2, -Math.PI / 2);
   await wait(1800);
   await page.screenshot({ path: "signal-driver.jpg" });
+  await move(20.26, 4.76, Math.PI / 2);
+  await page.keyboard.down("w");
+  await page.waitForFunction(() => window.testCamera.position.x < 19.04);
+  await page.keyboard.up("w");
   await move(19.04, 4.42, 0);
   for (const sec of [2, 15]) {
     await page.waitForFunction(

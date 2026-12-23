@@ -21,3 +21,12 @@ Stop the local cluster after stopping the API with:
 & 'C:/Program Files/PostgreSQL/17/bin/pg_ctl.exe' stop -D "$env:LOCALAPPDATA/LingoLife/MapleTaxi/pg"
 ```
 
+
+## Maple Market prototype
+
+Use the guest cookie from POST /api/taxi/session and the X-Maple header set to 1 for both JSON endpoints.
+
+- POST /api/taxi/store takes revision, method (Cash or Card) and items (1–60 numeric product IDs, 0–103). Repeated IDs represent quantities. Prices are cents per item in groups of eight. Returns the new revision, total, items and method. A stale revision or active ride returns 409. Insufficient funds returns 422. The debit uses the existing taxi_player wallet and optimistic revision. Inventory and receipts are held by the browser for the running session.
+- POST /api/taxi/store/room takes x, z, yaw and seat (0–3 seated, -1 standing, -2 leaving). The response contains accepted and others. The single application process expires visitors after five seconds. Seat claims and poses are transient. No schema changes.
+
+Run node tests/store-api.js from src/fe against the local test server for guest isolation, seating and duplicate checkout checks. Run node tests/store.js for the browser walkthrough.
