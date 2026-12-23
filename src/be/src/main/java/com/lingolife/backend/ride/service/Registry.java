@@ -27,15 +27,15 @@ public class Registry {
             "home",
             "Maple House|home|house|residential area",
             "market",
-            "Maple Market|market|supermarket|grocery store",
+            "GS25|Maple Market|gs25|market|supermarket|grocery store|convenience store",
             "diner",
             "Sunny Diner|diner|restaurant",
             "cafe",
-            "Juniper Coffee|café|cafe|coffee shop|coffee|juniper",
+            "Starbucks Coffee|starbucks|café|cafe|coffee shop|coffee",
             "library",
-            "Public Library|library",
+            "FPT University Library|fpt library|fpt university library|public library|library",
             "school",
-            "English School|school");
+            "IIG Vietnam|English School|iig|iig vietnam|school|testing center");
     File mapFile = new File(file);
     if (!mapFile.exists() && file.startsWith("../")) {
       File fromRepoRoot = new File("src/" + file.substring(3));
@@ -60,6 +60,18 @@ public class Registry {
       }
       if (id.equals("central-park")) {
         aliases.add("park");
+      }
+      if (id.equals("pharmacy")) {
+        aliases.add("pharmacy");
+        aliases.add("long chau");
+        aliases.add("long chau pharmacy");
+        aliases.add("fpt long chau");
+      }
+      if (id.equals("taxi-stand")) {
+        aliases.add("taxi stand");
+        aliases.add("taxi station");
+        aliases.add("xanh sm");
+        aliases.add("xanh sm taxi station");
       }
       stops.add(new Stop(id, name, aliases, point.get(0).asDouble(), point.get(1).asDouble()));
       counters.put(id, new Counter(name, site.path("item").asText(), site.path("price").asInt()));

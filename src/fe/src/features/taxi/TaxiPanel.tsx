@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { cab } from "../../engine/ride";
 import { taxi } from "../../engine/traffic";
+import { TAXI_BRAND } from "../../engine/taxiBrand";
 import { useRide, interact, send } from "./service";
 import { listen } from "./voice";
 function snapshot() {
@@ -59,21 +60,21 @@ export function TaxiPanel() {
           </button>
         )}
         <button onClick={interact} disabled={busy}>
-          E · {cab.pickup ? "Hail taxi" : "Taxi"}
+          E · {cab.pickup ? TAXI_BRAND.hailLabel : TAXI_BRAND.displayName}
         </button>
         {(notice || mic) && <small>{notice || mic}</small>}
       </aside>
     );
   return (
-    <aside className="taxi" aria-label="Taxi">
+    <aside className="taxi" aria-label={TAXI_BRAND.displayName}>
       <div className="line">
         <strong>
           {summary
             ? "Ride complete"
             : "Maya • " +
               (cab.phase === "WAITING_FOR_DESTINATION"
-                ? "Maple Taxi"
-                : cab.destination || "Maple Taxi")}
+                ? TAXI_BRAND.displayName
+                : cab.destination || TAXI_BRAND.displayName)}
         </strong>
         <span>
           ${ticket ? (ticket.wallet / 100).toFixed(2) : "—"} · {ticket?.xp} XP
@@ -113,7 +114,7 @@ export function TaxiPanel() {
           </p>
           {phase === "WAITING_FOR_PASSENGER" && (
             <button onClick={interact} disabled={!cab.atDoor}>
-              E · {cab.atDoor ? "Get in" : "Approach rear door"}
+              E · {cab.atDoor ? TAXI_BRAND.enterLabel : "Approach rear door"}
             </button>
           )}
           {!cab.inside &&

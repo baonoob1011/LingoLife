@@ -9,6 +9,11 @@ import { useFrame } from "@react-three/fiber";
 import { InstancedMesh, Matrix4, CanvasTexture, SRGBColorSpace } from "three";
 import { signalAt, signalCorners as corners } from "./signals";
 
+const walkWidth = 0.44;
+const walkHeight = 0.5;
+const walkCenter = 2.21;
+const walkFace = walkWidth / 2 + 0.003;
+
 function panel(height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 192;
@@ -108,8 +113,8 @@ function Axis({ vertical }: { vertical: boolean }) {
           yaw,
         })),
       walkers: corners.map(({ x, z, sx, sz }) => ({
-        x: vertical ? x : x - sx * 0.392,
-        z: vertical ? z - sz * 0.392 : z,
+        x: vertical ? x : x - sx * walkFace,
+        z: vertical ? z - sz * walkFace : z,
         yaw: vertical ? Math.atan2(0, -sz) : Math.atan2(-sx, 0),
       })),
     }),
@@ -121,8 +126,8 @@ function Axis({ vertical }: { vertical: boolean }) {
         <planeGeometry args={[0.76, 1.995]} />
         <meshBasicMaterial map={traffic.texture} toneMapped={false} />
       </Copies>
-      <Copies points={faces.walkers} y={2.06}>
-        <planeGeometry args={[0.73, 0.82]} />
+      <Copies points={faces.walkers} y={walkCenter}>
+        <planeGeometry args={[walkWidth - 0.03, walkHeight - 0.04]} />
         <meshBasicMaterial map={foot.texture} toneMapped={false} />
       </Copies>
     </>
@@ -132,15 +137,15 @@ export function Signals() {
   return (
     <>
       <Copies points={corners} y={1.78}>
-        <cylinderGeometry args={[0.06, 0.075, 3.56, 6]} />
+        <cylinderGeometry args={[0.045, 0.055, 3.56, 8]} />
         <meshStandardMaterial color="#29394a" />
       </Copies>
       <Copies points={corners} y={3.55}>
         <boxGeometry args={[0.84, 2.075, 0.22]} />
         <meshStandardMaterial color="#18232f" />
       </Copies>
-      <Copies points={corners} y={2.06}>
-        <boxGeometry args={[0.78, 0.87, 0.78]} />
+      <Copies points={corners} y={walkCenter}>
+        <boxGeometry args={[walkWidth, walkHeight, walkWidth]} />
         <meshStandardMaterial color="#18232f" />
       </Copies>
       <Axis vertical={false} />

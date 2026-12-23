@@ -1,0 +1,33 @@
+{
+  "brandId": "starbucks",
+  "buildingId": "cafe",
+  "displayName": "Starbucks Coffee",
+  "shortName": "STARBUCKS",
+  "tagline": "FRESHLY BREWED COFFEE · MAPLE ST.",
+  "colors": {
+    "primary": "#00754A",
+    "secondary": "#1E3932",
+    "cream": "#F7F3EA",
+    "matteBlack": "#1A1E1D",
+    "wood": "#AB774C",
+    "white": "#FFFFFF"
+  },
+  "assets": {
+    "logoSvg": "/assets/brands/starbucks/logo/siren.svg",
+    "logoPng": "/assets/brands/starbucks/logo/siren-1024.png",
+    "wordmarkSvg": "/assets/brands/starbucks/logo/wordmark.svg",
+    "storefrontSign": "/assets/brands/starbucks/textures/storefront-sign.png",
+    "outdoorMenu": "/assets/brands/starbucks/textures/outdoor-menu.png",
+    "promoPoster": "/assets/brands/starbucks/textures/promo-poster.png",
+    "windowGlass": "/assets/brands/starbucks/textures/upper-window-glass.png"
+  },
+  "fallback": {
+    "brandId": "maple-roastery",
+    "displayName": "Maple Roastery",
+    "shortName": "MAPLE ROASTERY",
+    "primaryColor": "#00754A",
+    "secondaryColor": "#1E3932",
+    "logoSvg": "/assets/brands/starbucks/logo/fallback-emblem.svg"
+  },
+  "licenseStatus": "PENDING_TRADEMARK_AUTHORIZATION"
+}

@@ -10,55 +10,79 @@ import { Signals } from "./TrafficLights";
 import { fleet, taxi, step } from "./traffic";
 import { cab } from "./ride";
 import { motor, sound } from "./sound";
+import { TAXI_BRAND } from "./taxiBrand";
 function Vehicle({ index }: { index: number }) {
-  const model = useLoader(GLTFLoader, "/assets/3d/vehicles/taxi.glb");
   const car = fleet[index];
+  const isTaxi = car.kind === "taxi";
+  const model = useLoader(
+    GLTFLoader,
+    isTaxi ? TAXI_BRAND.vehicleAsset : "/assets/3d/vehicles/taxi.glb",
+  );
   const rig = useMemo(() => {
-    const scene = vehicleModel(model.scene).clone(true);
+    const scene = isTaxi
+      ? model.scene.clone(true)
+      : vehicleModel(model.scene).clone(true);
     const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
     scene.traverse((o) => {
       if (o instanceof Mesh) {
         o.castShadow = true;
-        const m = o.material as MeshStandardMaterial;
-        if (m.name.startsWith("Glass")) {
-          m.depthWrite = false;
-          o.castShadow = false;
-        }
-        if (index && m.name.startsWith("TaxiPaint")) {
-          if (!materials.has(m)) {
-            const paint = m.clone();
-            paint.color.set(
-              [
-                "gold",
-                "#c44b40",
-                "#f2ebe1",
-                "#268b84",
-                "#ffaf24",
-                "#457493",
-                "#ae7f98",
-                "#e6b5a2",
-                "#952b32",
-                "#468a70",
-                "#8fb6c4",
-                "#df9650",
-              ][index],
-            );
-            materials.set(m, paint);
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const mat of mats) {
+          if (!(mat instanceof MeshStandardMaterial)) continue;
+          if (mat.name.startsWith("Glass")) {
+            mat.depthWrite = false;
+            o.castShadow = false;
           }
-          o.material = materials.get(m);
+          if (isTaxi) {
+            if (mat.map) mat.map.anisotropy = 8;
+            if (mat.emissiveMap) mat.emissiveMap.anisotropy = 8;
+          }
+        }
+        if (!isTaxi && o.material instanceof MeshStandardMaterial) {
+          const m = o.material;
+          if (m.name.startsWith("TaxiPaint")) {
+            if (!materials.has(m)) {
+              const paint = m.clone();
+              paint.color.set(
+                [
+                  "gold",
+                  "#c44b40",
+                  "#f2ebe1",
+                  "#268b84",
+                  "#ffaf24",
+                  "#457493",
+                  "#ae7f98",
+                  "#e6b5a2",
+                  "#952b32",
+                  "#468a70",
+                  "#8fb6c4",
+                  "#df9650",
+                ][index],
+              );
+              materials.set(m, paint);
+            }
+            o.material = materials.get(m)!;
+          }
         }
       }
     });
     const get = (key: string) => scene.getObjectByName(key)!;
-    get("Taxi_Sign").visible = index === 0;
+    const taxiSign = get("Taxi_Sign");
+    if (taxiSign) taxiSign.visible = isTaxi;
     const wheels = ["FL", "FR", "RL", "RR"].map((n) => get("Wheel_" + n));
     const lamps = ["Brake_Lights", "Indicator_R", "Headlights"].map((key) => {
-      const mesh = get(key) as Mesh;
-      const m = (mesh.material as MeshStandardMaterial).clone();
-      mesh.material = m;
-      materials.set(m, m);
-      m.emissive.copy(m.color);
-      return m;
+      const obj = get(key);
+      let firstMat: MeshStandardMaterial | null = null;
+      obj.traverse((child) => {
+        if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
+          const m = child.material.clone();
+          child.material = m;
+          materials.set(m, m);
+          m.emissive.copy(m.color);
+          if (!firstMat) firstMat = m;
+        }
+      });
+      return firstMat!;
     });
     return {
       scene,
@@ -66,10 +90,10 @@ function Vehicle({ index }: { index: number }) {
       lamps,
       door: get("Door_RR"),
       steer: get("Steering_Wheel"),
-      details: ["Steering_Wheel", "Cabin"].map(get),
+      details: ["Steering_Wheel", "Cabin"].map(get).filter(Boolean),
       materials,
     };
-  }, [model, index]);
+  }, [model, index, isTaxi]);
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
     const { scene, door, lamps, wheels, steer } = rig;
@@ -303,7 +327,7 @@ export function Traffic({
         i === 8 || i === 9 ? (
           <Cycle key={c.kind} index={i} />
         ) : (
-          <Vehicle key={c.kind} index={i} />
+          <Vehicle key={i} index={i} />
         ),
       )}
       <Signals />

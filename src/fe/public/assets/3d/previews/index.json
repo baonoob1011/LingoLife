@@ -3,13 +3,13 @@
     "exterior": null,
     "asset": "/assets/3d/previews/cafe.glb",
     "staffDepth": 6.509625,
-    "triangles": 5518
+    "triangles": 2956
   },
   "market": {
     "exterior": null,
     "asset": "/assets/3d/previews/market.glb",
     "staffDepth": 6.986208333333333,
-    "triangles": 10335
+    "triangles": 5520
   },
   "diner": {
     "exterior": null,
@@ -27,7 +27,7 @@
     "exterior": null,
     "asset": "/assets/3d/previews/school.glb",
     "staffDepth": 7.530875,
-    "triangles": 5675
+    "triangles": 2268
   },
   "home": {
     "exterior": null,

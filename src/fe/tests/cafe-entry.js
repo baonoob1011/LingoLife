@@ -34,7 +34,7 @@ try {
       .waitFor({ timeout: 60000 });
   await prompt("Walk");
   await page.keyboard.down("w");
-  await prompt("Enter Juniper Coffee");
+  await prompt(/Enter (Starbucks Coffee|Juniper Coffee)/);
   await page.keyboard.up("w");
   const before = Date.now();
 
@@ -55,7 +55,7 @@ try {
   release();
   await page.waitForTimeout(3500);
   await page.screenshot({ path: "dist/cafe-detail.png" });
-  assert.equal(rooms, 1);
+  assert.equal(rooms, 0);
   assert.deepEqual(errors, []);
 } finally {
   release();

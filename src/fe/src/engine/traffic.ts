@@ -1,5 +1,12 @@
 import { redAt, stopLine } from "./signals";
-import { drivers, advance, junctionGap, signalDistance } from "./lanes";
+import {
+  drivers,
+  advance,
+  junctionGap,
+  signalDistance,
+  lanes,
+  patrolStreets,
+} from "./lanes";
 import { people, walk } from "./people";
 import { markers } from "./world";
 import { grid, distance, meters, road, sites, type Point } from "./city";
@@ -65,17 +72,43 @@ export const taxi = {
 };
 export const fleet = [taxi, ...drivers];
 let route: Point[] | null = null;
+let trip = 0;
+function cruise() {
+  const east = Math.cos(taxi.yaw) > 0;
+  const goal = lanes.find(
+    ({ a, b }) =>
+      a.z === b.z &&
+      Math.abs(a.z - taxi.z) < grid.radius &&
+      b.x > a.x === east &&
+      (taxi.x - a.x) * (taxi.x - b.x) < 0,
+  );
+  if (!goal) return;
+  patrolStreets(goal, trip++, taxi.plan);
+}
+
+// The curb router starts on a horizontal street. Finish a turn or a
+// north/south connector before switching from patrol to a passenger route.
+function pickupRoute(destination: ReturnType<typeof stop>) {
+  const prefix: Point[] = [taxi];
+  for (const next of taxi.plan) {
+    const from = prefix.at(-1)!;
+    if (Math.abs(next.z - from.z) < 0.001 && Math.abs(next.x - from.x) > 1) {
+      const yaw = next.x > from.x ? 0 : Math.PI;
+      return [...prefix, ...road({ ...from, yaw }, destination).slice(1)];
+    }
+    prefix.push(next);
+  }
+  return road(taxi, destination);
+}
 export function dispatchCity(id: string) {
   const destination = stop(id);
-  if (!route && destination.node >= 0) return null;
-  const points = road(taxi, destination);
+  const points = pickupRoute(destination);
   route = taxi.plan = points.slice(1);
   return taxi.travel + meters(points);
 }
 export function releaseCity() {
-  if (!route) return;
-  const home = stop("cafe");
-  route = road(taxi, home).slice(1);
+  route = null;
+  taxi.plan.length = 0;
 }
 function clearance(heading = taxi.yaw) {
   let free = Infinity;
@@ -98,23 +131,27 @@ function driveCity(
   passenger: boolean,
   target: number | null,
 ) {
-  if (!route) return;
-  const point = route[0];
+  const points = route ?? taxi.plan;
+  const point = points[0];
   if (!point) {
     taxi.brake = true;
     taxi.speed = 0;
-    if (target === null) {
-      taxi.node = stop("cafe").node;
-      taxi.offset = grid.berth - radius;
-      route = null;
-    }
     return;
   }
   const left = target === null ? Infinity : target - taxi.travel;
   const gap = distance(taxi, point);
   // Use the actual route leg even while the body is rotating.
   const yaw = Math.atan2(taxi.z - point.z, point.x - taxi.x);
+  const playerForward =
+    (x - taxi.x) * Math.cos(yaw) - (z - taxi.z) * Math.sin(yaw);
+  const playerSide =
+    (x - taxi.x) * Math.sin(yaw) + (z - taxi.z) * Math.cos(yaw);
+  const playerGap =
+    !passenger && playerForward > 0 && Math.abs(playerSide) < 1.5
+      ? Math.max(0, playerForward - 2.65)
+      : Infinity;
   const available = Math.min(
+    playerGap,
     signalDistance({ x: taxi.x, z: taxi.z, yaw }, time),
     clearance(yaw),
     Math.max(0, left),
@@ -148,8 +185,8 @@ function driveCity(
   const angle = Math.atan2(Math.sin(yaw - taxi.yaw), Math.cos(yaw - taxi.yaw));
   taxi.yaw += angle * Math.min(1, dt * 11);
   if (gap - d < 0.00001) {
-    route.shift();
-    if (!route.length) {
+    points.shift();
+    if (route && !points.length) {
       taxi.yaw = Math.cos(yaw) > 0 ? 0 : Math.PI;
       taxi.speed = 0;
     }
@@ -207,7 +244,8 @@ export function step(
   }
 
   for (const car of [taxi]) {
-    if (car === taxi && route) {
+    if (target === null && !route && !taxi.plan.length) cruise();
+    if (route || (target === null && taxi.plan.length)) {
       driveCity(time, dt, x, z, passenger, target);
       continue;
     }

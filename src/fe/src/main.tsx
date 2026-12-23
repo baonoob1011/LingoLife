@@ -1,4 +1,9 @@
 import { lazy } from "react";
+const StoreScene = lazy(() => import("./engine/store/StoreScene"));
+const StorePanel = lazy(() => import("./features/store"));
+const PharmacyScene = lazy(() => import("./engine/pharmacy/PharmacyScene"));
+const PharmacyPanel = lazy(() => import("./features/pharmacy"));
+
 import { Marquee } from "./engine/cinema/Decor";
 const Theater = lazy(() => import("./engine/cinema/Theater"));
 const CinemaUI = lazy(() => import("./features/cinema"));
@@ -137,6 +142,10 @@ function App() {
             {visit ? (
               visit.building.id === "cinema" ? (
                 <Theater />
+              ) : visit.building.id === "market" ? (
+                <StoreScene />
+              ) : visit.building.id === "pharmacy" ? (
+                <PharmacyScene />
               ) : (
                 <Interior visit={visit} time={time} />
               )
@@ -212,13 +221,22 @@ function App() {
           <CinemaUI />
         </Suspense>
       )}
-      {visit && !loading && (
-        <GreetingBanner
-          key={visit.building.id}
-          buildingId={visit.building.id}
-          time={time}
-        />
+      {visit?.building.id === "market" && <StorePanel />}
+      {visit?.building.id === "pharmacy" && (
+        <Suspense fallback={null}>
+          <PharmacyPanel />
+        </Suspense>
       )}
+      {visit &&
+        visit.building.id !== "market" &&
+        visit.building.id !== "pharmacy" &&
+        !loading && (
+          <GreetingBanner
+            key={visit.building.id}
+            buildingId={visit.building.id}
+            time={time}
+          />
+        )}
       {visit?.building.id === "cafe" && !loading && (
         <AmbientListener enabled={ambientOn} />
       )}

@@ -31,7 +31,7 @@ for (const b of portals)
     assert.ok(roomClear(r, ...r.spawn));
     assert.ok(!roomClear(r, ...r.staff));
     assert.ok(!roomClear(r, 0, 0));
-    assert.ok(!roomClear(r, 6, -4));
+    assert.ok(!roomClear(r, b.id === "market" ? 10 : 6, -4));
     for (const [a, c, d, e] of r.walls)
       assert.ok(!roomClear(r, (a + d) / 2, (c + e) / 2));
     for (let i = 0; i <= 100; i++)

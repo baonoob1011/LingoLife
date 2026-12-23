@@ -1,0 +1,27 @@
+{
+  "brandId": "fpt-university-library",
+  "buildingId": "library",
+  "displayName": "FPT University Library",
+  "vietnameseName": "Thư Viện Đại Học FPT",
+  "colors": {
+    "primaryOrange": "#F27125",
+    "darkOrange": "#D95B16",
+    "fptBlue": "#0066B3",
+    "fptGreen": "#0DB14B",
+    "architecturalWhite": "#F5F6F8",
+    "charcoal": "#20242A",
+    "warmWood": "#B87D4B"
+  },
+  "assets": {
+    "logoPng": "/assets/brands/fpt-university/logo/fpt-university-logo.png",
+    "storefrontSign": "/assets/brands/fpt-university/textures/storefront-sign.png",
+    "hoursBoard": "/assets/brands/fpt-university/textures/library-hours-board.png",
+    "infoBoard": "/assets/brands/fpt-university/textures/university-info-board.png",
+    "bookDisplay": "/assets/brands/fpt-university/textures/book-display-shelf.png",
+    "bookReturn": "/assets/brands/fpt-university/textures/book-return-box.png",
+    "upperWindowGlass": "/assets/brands/fpt-university/textures/upper-window-glass.png"
+  },
+  "logoAspectRatio": 3.5484,
+  "sourceUrl": "https://daihoc.fpt.edu.vn/wp-content/themes/fpt-university/assets/images/logo.png",
+  "disclaimer": "LifeLingo is an independent educational 3D language-learning simulation and is not officially affiliated with FPT University."
+}

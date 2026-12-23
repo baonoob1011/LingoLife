@@ -1,11 +1,4 @@
-import {
-  startTransition,
-  Suspense,
-  useState,
-  useEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh, Texture } from "three";
 import {
@@ -22,6 +15,7 @@ import {
   createWindowGlassTexture,
   createWovenRugTexture,
 } from "./cafeDecor";
+import { CAFE_BRAND } from "./cafeBrand";
 import {
   CafeHdriEnvironment,
   ModelClone,
@@ -859,30 +853,40 @@ function BaristaWorkstationBack({
   );
 }
 
-function RealCafeContent({ time }: { time: string }) {
+function RealCafeContent({
+  time,
+  onReady,
+}: {
+  time: string;
+  onReady?: () => void;
+}) {
   const mood = cafeMood(time);
   const isNight = time.toLowerCase().includes("night");
   const pbr = useRealCafeTextures();
   const models = useRealCafeModels();
 
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
+
   const signs = useMemo(
     () => ({
       header: createSignTexture(
-        "JUNIPER COFFEE",
-        "RESERVE ROASTERY · MAPLE ST.",
-        "#1e3932",
-        "#f9eed9",
-        "#d8aa60",
+        CAFE_BRAND.signage.mainHeaderTitle,
+        CAFE_BRAND.signage.mainHeaderSubtitle,
+        CAFE_BRAND.colors.darkGreen,
+        CAFE_BRAND.colors.white,
+        CAFE_BRAND.colors.primary,
         1024,
         160,
       ),
       medallion: createReserveMedallionTexture(),
       pickup: createSignTexture(
-        "PICK UP",
-        "",
-        "#1e3932",
-        "#f9eed9",
-        "#d8aa60",
+        CAFE_BRAND.signage.pickup,
+        CAFE_BRAND.signage.mobilePickup,
+        CAFE_BRAND.colors.darkGreen,
+        CAFE_BRAND.colors.white,
+        CAFE_BRAND.colors.primary,
         512,
         128,
       ),
@@ -891,16 +895,34 @@ function RealCafeContent({ time }: { time: string }) {
       chalkboard: createChalkboardTexture(),
       art0: createArtTexture(0),
       art1: createArtTexture(1),
-      orderHere: createSignTexture("ORDER HERE", "FREE WI-FI · CASH & CARD"),
+      orderHere: createSignTexture(
+        CAFE_BRAND.signage.orderHere,
+        CAFE_BRAND.signage.orderSub,
+        CAFE_BRAND.colors.primary,
+        CAFE_BRAND.colors.white,
+        "#d9f2e6",
+      ),
       waitHere: createSignTexture(
         "PLEASE WAIT HERE",
         "LINE STARTS HERE",
-        "#1b3831",
-        "#ffe7b8",
-        "#e2b262",
+        CAFE_BRAND.colors.darkGreen,
+        CAFE_BRAND.colors.white,
+        CAFE_BRAND.colors.primary,
       ),
-      condiments: createSignTexture("CONDIMENTS", "STRAWS · NAPKINS · SUGAR"),
-      trash: createSignTexture("TRASH / RECYCLE", "", "#232a28", "#e8f3ee"),
+      condiments: createSignTexture(
+        CAFE_BRAND.signage.condimentStation,
+        CAFE_BRAND.signage.condimentSub,
+        CAFE_BRAND.colors.darkGreen,
+        CAFE_BRAND.colors.white,
+        CAFE_BRAND.colors.primary,
+      ),
+      trash: createSignTexture(
+        CAFE_BRAND.signage.returnTray,
+        "TRASH / RECYCLE",
+        "#1f2926",
+        "#e8f3ee",
+        CAFE_BRAND.colors.primary,
+      ),
       restroom: createSignTexture("RESTROOM →", "GUESTS ONLY"),
       employees: createSignTexture(
         "EMPLOYEES ONLY",
@@ -952,8 +974,10 @@ function RealCafeContent({ time }: { time: string }) {
 
   return (
     <group>
-      {/* Authentic Poly Haven CC0 Comfy Café HDRI Lighting */}
-      <CafeHdriEnvironment intensity={isNight ? 0.55 : 0.92} />
+      {/* Authentic Poly Haven CC0 Comfy Café HDRI Lighting (non-blocking) */}
+      <Suspense fallback={null}>
+        <CafeHdriEnvironment intensity={isNight ? 0.55 : 0.92} />
+      </Suspense>
 
       <hemisphereLight
         args={[mood.hemiSky, mood.hemiGround, mood.hemiIntensity * 0.8]}
@@ -2076,32 +2100,14 @@ function RealCafeContent({ time }: { time: string }) {
 
 export function CafeInterior({
   time,
-  roomScene,
+  onReady,
 }: {
   time: string;
-  roomScene: Group;
+  onReady?: () => void;
 }) {
-  const [showDetails, setShowDetails] = useState(false);
-  useEffect(() => {
-    // Let movement and the door prompt render even when all assets are cached.
-    let remaining = 6;
-    function advance() {
-      if (--remaining > 0) frame = requestAnimationFrame(advance);
-      else startTransition(() => setShowDetails(true));
-    }
-    let frame = requestAnimationFrame(advance);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  const shell = (
-    <>
-      <primitive object={roomScene} dispose={null} />
-      <hemisphereLight args={["#ffebd0", "#755137", 1.35]} />
-    </>
-  );
-  if (!showDetails) return shell;
   return (
-    <Suspense fallback={shell}>
-      <RealCafeContent time={time} />
+    <Suspense fallback={null}>
+      <RealCafeContent time={time} onReady={onReady} />
     </Suspense>
   );
 }

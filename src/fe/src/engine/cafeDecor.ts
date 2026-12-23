@@ -1,4 +1,5 @@
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, SRGBColorSpace, TextureLoader } from "three";
+import { CAFE_BRAND } from "./cafeBrand";
 
 export type CafeMood = {
   hemiSky: string;
@@ -93,67 +94,90 @@ function toTexture(canvas: HTMLCanvasElement) {
 }
 
 export function createMenuTexture() {
-  const { canvas, ctx } = makeCanvas(512, 256);
-  ctx.fillStyle = "#192622";
-  ctx.fillRect(0, 0, 512, 256);
-  ctx.strokeStyle = "#d9a962";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(12, 12, 488, 232);
+  const { canvas, ctx } = makeCanvas(1024, 512);
+  ctx.fillStyle = CAFE_BRAND.colors.darkGreen;
+  ctx.fillRect(0, 0, 1024, 512);
+  ctx.strokeStyle = CAFE_BRAND.colors.primary;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, 1000, 488);
 
-  ctx.fillStyle = "#f7d48b";
-  ctx.font = "bold 24px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SPECIALTY ESPRESSO BAR", 256, 52);
+  // Header bar
+  ctx.fillStyle = CAFE_BRAND.colors.primary;
+  ctx.fillRect(22, 22, 980, 62);
+  ctx.fillStyle = CAFE_BRAND.colors.white;
+  ctx.font = "bold 30px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(CAFE_BRAND.signage.mainHeaderTitle, 44, 62);
+  ctx.textAlign = "right";
+  ctx.font = "600 18px system-ui, sans-serif";
+  ctx.fillStyle = "#d9f2e6";
+  ctx.fillText("TALL  ·  GRANDE  ·  VENTI", 978, 60);
 
-  ctx.strokeStyle = "#d9a96266";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(46, 68);
-  ctx.lineTo(466, 68);
-  ctx.stroke();
-
-  const items = [
-    ["Oat / House Latte", "Hot · Iced", "$4.00"],
-    ["Dark Cocoa Mocha", "Single Origin", "$5.00"],
-    ["Botanical Tea", "Jasmine · Earl Grey", "$3.00"],
-    ["Butter Croissant", "Baked Fresh", "$3.50"],
+  const columns: Array<{
+    x: number;
+    w: number;
+    categories: Array<
+      | "HOT COFFEE"
+      | "COLD COFFEE"
+      | "FRAPPUCCINO"
+      | "TEA & REFRESHERS"
+      | "FOOD & BAKERY"
+    >;
+  }> = [
+    { x: 40, w: 450, categories: ["HOT COFFEE", "COLD COFFEE"] },
+    {
+      x: 530,
+      w: 454,
+      categories: ["FRAPPUCCINO", "TEA & REFRESHERS", "FOOD & BAKERY"],
+    },
   ];
 
-  items.forEach(([name, sub, price], i) => {
-    const y = 104 + i * 36;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#fff6e5";
-    ctx.font = "bold 20px system-ui, sans-serif";
-    ctx.fillText(name, 42, y);
+  for (const col of columns) {
+    let y = 114;
+    for (const cat of col.categories) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#8ce0b8";
+      ctx.font = "bold 17px system-ui, sans-serif";
+      ctx.fillText(cat, col.x, y);
+      y += 8;
+      ctx.fillStyle = "#ffffff28";
+      ctx.fillRect(col.x, y, col.w, 2);
+      y += 22;
 
-    ctx.fillStyle = "#a8c7bc";
-    ctx.font = "14px system-ui, sans-serif";
-    ctx.fillText(sub, 245, y);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#ffd98a";
-    ctx.font = "bold 20px system-ui, sans-serif";
-    ctx.fillText(price, 470, y);
-  });
+      const items = CAFE_BRAND.menu.filter((m) => m.category === cat);
+      for (const item of items) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = CAFE_BRAND.colors.cream;
+        ctx.font = "600 16px system-ui, sans-serif";
+        ctx.fillText(item.name, col.x, y);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffe1a4";
+        ctx.font = "bold 16px system-ui, sans-serif";
+        ctx.fillText(`$${item.price.toFixed(2)}`, col.x + col.w, y);
+        y += 24;
+      }
+      y += 12;
+    }
+  }
 
   return toTexture(canvas);
 }
 
 export function createPosTexture() {
   const { canvas, ctx } = makeCanvas(256, 160);
-  ctx.fillStyle = "#12211e";
+  ctx.fillStyle = "#111e1a";
   ctx.fillRect(0, 0, 256, 160);
-  ctx.fillStyle = "#1e3d35";
+  ctx.fillStyle = CAFE_BRAND.colors.primary;
   ctx.fillRect(10, 10, 236, 30);
-  ctx.fillStyle = "#ffe1a4";
-  ctx.font = "bold 14px system-ui, sans-serif";
-  ctx.fillText("JUNIPER POS · READY", 20, 30);
+  ctx.fillStyle = CAFE_BRAND.colors.white;
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.fillText("STARBUCKS POS · READY", 18, 30);
 
   const tiles = [
-    ["LATTE", "$4", "#d9884f"],
-    ["MOCHA", "$5", "#7a4b32"],
-    ["TEA", "$3", "#498f6f"],
-    ["PASTRY", "$3.5", "#c9963e"],
+    ["LATTE", "$4.75", "#00754A"],
+    ["FRAP", "$5.75", "#1E3932"],
+    ["MATCHA", "$5.25", "#2d6a4f"],
+    ["BAKERY", "$3.75", "#b07d3b"],
   ];
   tiles.forEach(([label, price, color], i) => {
     const col = i % 2;
@@ -174,162 +198,110 @@ export function createPosTexture() {
 
 export function createChalkboardTexture() {
   const { canvas, ctx } = makeCanvas(256, 320);
-  ctx.fillStyle = "#182420";
+  ctx.fillStyle = CAFE_BRAND.colors.darkGreen;
   ctx.fillRect(0, 0, 256, 320);
-  ctx.strokeStyle = "#e6be7a";
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = CAFE_BRAND.colors.primary;
+  ctx.lineWidth = 7;
   ctx.strokeRect(12, 12, 232, 296);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#f7d48b";
-  ctx.font = "italic 22px Georgia, serif";
-  ctx.fillText("Freshly Roasted", 128, 64);
+  ctx.fillStyle = "#8ce0b8";
+  ctx.font = "600 16px system-ui, sans-serif";
+  ctx.fillText("FRESHLY BREWED COFFEE", 128, 56);
 
-  ctx.fillStyle = "#fff7e8";
-  ctx.font = "bold 28px Georgia, serif";
-  ctx.fillText("JUNIPER", 128, 108);
-  ctx.fillText("COFFEE", 128, 142);
+  ctx.fillStyle = CAFE_BRAND.colors.white;
+  ctx.font = "bold 26px system-ui, sans-serif";
+  ctx.fillText("STARBUCKS", 128, 102);
+  ctx.font = "bold 20px system-ui, sans-serif";
+  ctx.fillText("COFFEE", 128, 132);
 
-  ctx.strokeStyle = "#f7d48b88";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#00754A";
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(44, 166);
-  ctx.lineTo(212, 166);
+  ctx.moveTo(44, 154);
+  ctx.lineTo(212, 154);
   ctx.stroke();
 
   ctx.fillStyle = "#cfe5dc";
-  ctx.font = "18px system-ui, sans-serif";
-  ctx.fillText("Today's Pick:", 128, 204);
-  ctx.fillStyle = "#ffd98a";
-  ctx.font = "bold 20px system-ui, sans-serif";
-  ctx.fillText("Iced Oat Latte", 128, 234);
+  ctx.font = "15px system-ui, sans-serif";
+  ctx.fillText("COFFEE OF THE DAY", 128, 190);
+  ctx.fillStyle = "#ffe1a4";
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.fillText("Caramel Macchiato", 128, 220);
   ctx.fillStyle = "#fff7e8";
-  ctx.font = "16px system-ui, sans-serif";
-  ctx.fillText("Wi-Fi · Cozy Seats", 128, 278);
+  ctx.font = "14px system-ui, sans-serif";
+  ctx.fillText("Free Wi-Fi · Enjoy Your Coffee", 128, 264);
+  ctx.fillStyle = "#8ce0b8";
+  ctx.font = "600 12px system-ui, sans-serif";
+  ctx.fillText("TALL · GRANDE · VENTI", 128, 288);
 
   return toTexture(canvas);
 }
 
+/**
+ * Loads the single shared high-resolution brand emblem texture from local brand assets
+ * (no procedural Canvas approximation of trademarked logos).
+ */
 export function createReserveMedallionTexture() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.clearRect(0, 0, 512, 512);
-
-  // Iconic deep Starbucks-style Siren green circular medallion
-  ctx.fillStyle = "#006241";
-  ctx.beginPath();
-  ctx.arc(256, 256, 244, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Outer & inner brushed-gold rings
-  ctx.strokeStyle = "#e3be74";
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.arc(256, 256, 232, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = "#f7eedb";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(256, 256, 174, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Deep forest inner core
-  ctx.fillStyle = "#1e3932";
-  ctx.beginPath();
-  ctx.arc(256, 256, 168, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Stylized botanical star & coffee leaf crest
-  ctx.fillStyle = "#f7eedb";
-  ctx.beginPath();
-  ctx.moveTo(256, 134);
-  ctx.lineTo(276, 198);
-  ctx.lineTo(340, 198);
-  ctx.lineTo(288, 236);
-  ctx.lineTo(308, 298);
-  ctx.lineTo(256, 260);
-  ctx.lineTo(204, 298);
-  ctx.lineTo(224, 236);
-  ctx.lineTo(172, 198);
-  ctx.lineTo(236, 198);
-  ctx.closePath();
-  ctx.fill();
-
-  // Center golden coffee bean mark
-  ctx.fillStyle = "#e3be74";
-  ctx.beginPath();
-  ctx.ellipse(256, 224, 22, 30, 0.25, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#1e3932";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(250, 198);
-  ctx.quadraticCurveTo(264, 224, 258, 250);
-  ctx.stroke();
-
-  // Top & bottom emblem typography
-  ctx.fillStyle = "#fff8eb";
-  ctx.textAlign = "center";
-  ctx.font = "bold 28px Georgia, serif";
-  ctx.fillText("JUNIPER", 256, 74);
-  ctx.font = "bold 24px system-ui, sans-serif";
-  ctx.fillText("RESERVE", 256, 456);
-
-  // Side accent stars
-  ctx.fillStyle = "#e3be74";
-  ctx.font = "bold 26px system-ui, sans-serif";
-  ctx.fillText("★", 56, 266);
-  ctx.fillText("★", 456, 266);
-
-  return toTexture(canvas);
+  const loader = new TextureLoader();
+  const tex = loader.load(CAFE_BRAND.assets.logoPng);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
 }
 
 export function createArtTexture(variant: 0 | 1) {
   const { canvas, ctx } = makeCanvas(256, 320);
-  ctx.fillStyle = variant === 0 ? "#1e3932" : "#f3eadb";
+  ctx.fillStyle =
+    variant === 0 ? CAFE_BRAND.colors.darkGreen : CAFE_BRAND.colors.cream;
   ctx.fillRect(0, 0, 256, 320);
 
-  ctx.strokeStyle = "#d9ad62";
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = CAFE_BRAND.colors.primary;
+  ctx.lineWidth = 6;
   ctx.strokeRect(12, 12, 232, 296);
 
   if (variant === 0) {
-    ctx.fillStyle = "#006241";
+    ctx.fillStyle = CAFE_BRAND.colors.primary;
     ctx.beginPath();
     ctx.arc(128, 126, 62, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#e3be74";
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.ellipse(112, 144, 24, 48, -0.42, 0, Math.PI * 2);
+    ctx.ellipse(112, 140, 22, 42, -0.42, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#f4ead5";
+    ctx.fillStyle = "#ccead9";
     ctx.beginPath();
-    ctx.ellipse(146, 134, 22, 44, 0.42, 0, Math.PI * 2);
+    ctx.ellipse(146, 132, 20, 38, 0.42, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#f7eedb";
-    ctx.font = "bold 17px Georgia, serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 17px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("ETHIOPIA RESERVE", 128, 246);
-    ctx.fillStyle = "#d9ad62";
+    ctx.fillText("STARBUCKS COFFEE", 128, 240);
+    ctx.fillStyle = "#8ce0b8";
     ctx.font = "600 12px system-ui, sans-serif";
-    ctx.fillText("FLORAL · JASMINE · CITRUS", 128, 272);
+    ctx.fillText("FRESHLY BREWED DAILY", 128, 268);
   } else {
-    ctx.fillStyle = "#1e3932";
+    ctx.fillStyle = CAFE_BRAND.colors.darkGreen;
     ctx.fillRect(36, 44, 184, 168);
-    ctx.fillStyle = "#f7eedb";
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.arc(128, 138, 40, 0, Math.PI);
     ctx.fill();
     ctx.fillRect(88, 108, 80, 32);
-    ctx.strokeStyle = "#f7eedb";
+    ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.arc(174, 130, 14, -Math.PI / 2, Math.PI / 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "#e3be74";
+    ctx.fillStyle = CAFE_BRAND.colors.primary;
+    ctx.beginPath();
+    ctx.arc(128, 132, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#8ce0b8";
     ctx.lineWidth = 4;
     for (const x of [112, 128, 144]) {
       ctx.beginPath();
@@ -338,13 +310,13 @@ export function createArtTexture(variant: 0 | 1) {
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#1e3932";
-    ctx.font = "bold 17px Georgia, serif";
+    ctx.fillStyle = CAFE_BRAND.colors.darkGreen;
+    ctx.font = "bold 17px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("COLOMBIA ROAST", 128, 248);
-    ctx.fillStyle = "#006241";
+    ctx.fillText("ENJOY YOUR COFFEE", 128, 248);
+    ctx.fillStyle = CAFE_BRAND.colors.primary;
     ctx.font = "600 12px system-ui, sans-serif";
-    ctx.fillText("TOASTED WALNUT · COCOA", 128, 272);
+    ctx.fillText("HOT · ICED · FRAPPUCCINO", 128, 272);
   }
 
   return toTexture(canvas);

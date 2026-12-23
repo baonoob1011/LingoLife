@@ -43,3 +43,12 @@ Swagger UI nằm ở `/swagger-ui.html`; tài liệu OpenAPI nằm ở `/v3/api-
 Các API quản trị nằm dưới `/api/admin/users`, gồm danh sách phân trang, danh sách chờ duyệt, xem chi tiết, duyệt, từ chối và đổi trạng thái. Cần JWT của `ADMIN` đang hoạt động và đã được duyệt; POST/PATCH cần thêm CSRF token. Flyway V4 tự bổ sung trường ghi nhận người thực hiện vào nhật ký bảo mật.
 
 PATCH `/api/auth/me` cập nhật tên đăng nhập và tên hiển thị của tài khoản đã xác thực, dùng JWT và CSRF. Giữ nguyên giá trị vẫn được chấp nhận; kiểm tra trùng tên đăng nhập không phân biệt hoa/thường và loại chính tài khoản hiện tại.
+
+## Maple Market prototype
+
+Use the guest cookie from POST /api/taxi/session and the X-Maple header set to 1 for both JSON endpoints.
+
+- POST /api/taxi/store takes revision, method (Cash or Card) and items (1–60 numeric product IDs, 0–103). Repeated IDs represent quantities. Prices are cents per item in groups of eight. Returns the new revision, total, items and method. A stale revision or active ride returns 409. Insufficient funds returns 422. The debit uses the existing taxi_player wallet and optimistic revision. Inventory and receipts are held by the browser for the running session.
+- POST /api/taxi/store/room takes x, z, yaw and seat (0–3 seated, -1 standing, -2 leaving). The response contains accepted and others. The single application process expires visitors after five seconds. Seat claims and poses are transient. No schema changes.
+
+Run node tests/store-api.js from src/fe against the local test server for guest isolation, seating and duplicate checkout checks. Run node tests/store.js for the browser walkthrough.

@@ -1,12 +1,4 @@
-import {
-  ahead,
-  stops,
-  stop,
-  taxi,
-  length,
-  dispatchCity,
-  releaseCity,
-} from "./traffic";
+import { stops, taxi, dispatchCity, releaseCity } from "./traffic";
 import { grid, distance } from "./city";
 export type Phase =
   | "IDLE"
@@ -85,10 +77,7 @@ export class Cab {
     return stops
       .map((s) => ({
         ...s,
-        d:
-          Math.abs(taxi.x) < 21 && Math.abs(taxi.z) < 4 && s.node >= 0
-            ? ahead(taxi.node, s.node)
-            : distance(taxi, s),
+        d: distance(taxi, s),
       }))
       .filter((s) => s.d > 6)
       .sort((a, b) => a.d - b.d)[0];
@@ -108,18 +97,8 @@ export class Cab {
     this.stalled = 0;
   }
   dispatch(id: string) {
-    const cityTarget = dispatchCity(id);
-    if (cityTarget !== null) {
-      this.target = cityTarget;
-      this.destination = id;
-      return;
-    }
-    const distance = ahead(taxi.node, stop(id).node);
+    this.target = dispatchCity(id);
     this.destination = id;
-    this.target =
-      taxi.travel +
-      distance +
-      (distance < Math.max(0.5, (taxi.speed * taxi.speed) / 5) ? length : 0);
   }
   release() {
     releaseCity();
