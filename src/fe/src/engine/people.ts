@@ -120,6 +120,9 @@ export const people = Array.from({ length: 24 }, (_, i) => {
     crossing: false,
     returning: false,
     stuck: 0,
+    target: null as Point | null,
+    best: Infinity,
+    bypass: null as Point | null,
   };
 });
 export type Person = (typeof people)[number];
@@ -165,7 +168,7 @@ function itinerary(p: Person) {
     return;
   }
   if (distance(p, goal) > 0.85) {
-    p.route = path(nearest(p), goal);
+    p.route = nearest(p) === goal ? [goal] : path(nearest(p), goal);
     p.state = "Walking";
     return;
   }
@@ -196,6 +199,68 @@ function itinerary(p: Person) {
   p.state = "EnteringBuilding";
   p.route = [{ x: current.exit[0], z: current.exit[1] }];
 }
+function openSegment(a: Point, b: Point) {
+  const steps = Math.ceil(distance(a, b) / 0.09);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (!clear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+  }
+  return true;
+}
+
+// Keep the scheduled waypoint, even when a corner requires backing up first.
+function aroundCorner(p: Person, goal: Point, player: Point, cars: Point[]) {
+  const options = [
+    { x: p.x, z: goal.z },
+    { x: goal.x, z: p.z },
+    ...walks.filter((v) => distance(p, v) < 3),
+  ];
+  for (const radius of [0.65, 1.2, 2, 3]) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8;
+      options.push({
+        x: p.x + radius * Math.sin(a),
+        z: p.z + radius * Math.cos(a),
+      });
+    }
+  }
+  const obstacles = [
+    player,
+    ...people.filter((q) => q !== p && !q.riding),
+    ...cars,
+  ];
+  function freePath(v: Point) {
+    return obstacles.every((q) => {
+      const r = q === player ? 0.78 : cars.includes(q) ? 2.39 : 0.54;
+      const dx = v.x - p.x,
+        dz = v.z - p.z;
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          ((q.x - p.x) * dx + (q.z - p.z) * dz) / (dx * dx + dz * dz),
+        ),
+      );
+      return (
+        Math.hypot(q.x - p.x - t * dx, q.z - p.z - t * dz) >=
+        Math.min(r, distance(q, p))
+      );
+    });
+  }
+  const cost = (v: Point) => distance(p, v) + distance(v, goal);
+  return (
+    options
+      .filter(
+        (v) =>
+          distance(p, v) > 0.25 &&
+          distance(p, v) < 4 &&
+          distance(v, goal) > 0.12,
+      )
+      .sort((a, b) => cost(a) - cost(b))
+      .find((v) => freePath(v) && openSegment(p, v) && openSegment(v, goal)) ??
+    null
+  );
+}
 export function walk(dt: number, time: number, player: Point, cars: Point[]) {
   for (const p of people) {
     p.moving = false;
@@ -219,19 +284,26 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       continue;
     }
     if (!p.route.length) {
+      p.target = null;
       p.stuck = 0;
       itinerary(p);
       continue;
     }
     const next = p.route[0],
       d = distance(p, next);
+    if (p.target !== next) {
+      p.target = next;
+      p.best = d;
+      p.bypass = null;
+      p.stuck = 0;
+    }
     const crowdedTarget = people.some(
       (q) => q !== p && !q.riding && distance(q, next) < 1.05,
     );
     if (
-      d < 0.04 ||
+      d < (p.state === "ExitingBuilding" ? 0.48 : 0.09) ||
       (d < (p.crossing ? 1.1 : 0.85) &&
-        (p.route.length > 1 || p.stuck > 1.5) &&
+        (p.route.length > 1 || p.stuck > 0.6) &&
         crowdedTarget)
     ) {
       p.route.shift();
@@ -244,6 +316,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
     if (
       !p.crossing &&
       crossings.has(next as Vertex) &&
+      nearest(p).links.includes(next as Vertex) &&
       Math.abs(d - 2 * grid.crossing) < 0.8 &&
       (Math.abs(p.x - next.x) < 1 || Math.abs(p.z - next.z) < 1)
     ) {
@@ -288,16 +361,30 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
     }
     if (p.state === "Waiting" || p.crossing)
       p.state = p.crossing ? "CrossingRoad" : "Walking";
-    const yaw = Math.atan2(next.x - p.x, next.z - p.z);
+    if (p.bypass && distance(p, p.bypass) < 0.09) {
+      p.bypass = null;
+      p.best = d;
+      p.stuck = 0;
+    }
+    const remaining = p.bypass ? distance(p, p.bypass) : d;
+    if (remaining < p.best - 0.08) {
+      p.best = remaining;
+      p.stuck = 0;
+    } else p.stuck += dt;
+    if (p.stuck > 1.15) {
+      p.bypass = aroundCorner(p, next, player, cars);
+      p.best = p.bypass ? distance(p, p.bypass) : d;
+      p.stuck = 0;
+    }
+    const aim = p.bypass ?? next;
+    const yaw = Math.atan2(aim.x - p.x, aim.z - p.z);
     const angle = yaw - p.yaw;
     p.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 9);
     const move = Math.min(
-      d,
+      distance(p, aim),
       dt * (p.role === "Runner" ? 2.7 : p.crossing ? 2 : 1.43),
     );
-    const softPass = p.stuck > 1.2;
-    const turns = softPass ? [0] : [0, 0.95, -0.95, 1.65, -1.65];
-    for (const turn of turns) {
+    for (const turn of [0, 0.95, -0.95, 1.57, -1.57, 2.2, -2.2]) {
       const x = p.x + Math.sin(yaw + turn) * move,
         z = p.z + Math.cos(yaw + turn) * move;
       const blocked = (other: Point, r: number) =>
@@ -306,8 +393,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       if (
         !clear(x, z) ||
         blocked(player, 0.78) ||
-        (!softPass &&
-          people.some((q) => q !== p && !q.riding && blocked(q, 0.54))) ||
+        people.some((q) => q !== p && !q.riding && blocked(q, 0.54)) ||
         cars.some((c) => blocked(c, 2.39))
       )
         continue;
@@ -315,21 +401,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       p.z = z;
       p.phase += move * 4.8;
       p.moving = true;
-      p.stuck = 0;
       break;
-    }
-    if (!p.moving) {
-      p.stuck += dt;
-      if (p.stuck > 3.5) {
-        p.route.length = 0;
-        p.crossing = false;
-        p.seating = false;
-        p.stuck = 0;
-        if (p.state === "EnteringBuilding" || p.state === "ExitingBuilding") {
-          p.stage++;
-          p.state = "Idle";
-        }
-      }
     }
   }
 }

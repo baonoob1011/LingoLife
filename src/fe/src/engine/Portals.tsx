@@ -1,7 +1,8 @@
+import { cinemaAction, interact, useCinema, setCinema } from "./cinema/state";
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { BufferGeometry, Material, type Group } from "three";
+import { BufferGeometry, Material, Group } from "three";
 import { create } from "zustand";
 import { entrance, roomClear, type Building } from "./buildings";
 import { cab } from "./ride";
@@ -68,6 +69,7 @@ function action(x: number, z: number) {
     const entry = entrance(x, z);
     return entry ? "Enter " + entry.name : "";
   }
+  if (visit.building.id === "cinema") return cinemaAction(x, z);
   const room = visit.building.room!;
   if (close(x, z, room.exit, 1.5)) return "Exit Building";
   return close(x, z, room.talk, 1.65) ? "Talk to " + room.role : "";
@@ -83,6 +85,22 @@ export function Portals() {
     let next = 0;
     async function key(e: KeyboardEvent) {
       const { visit, talking } = usePortal.getState();
+      const cinema = visit?.building.id === "cinema";
+      if (cinema && !e.repeat) {
+        const { panel, room } = useCinema.getState();
+        if (e.code === "Escape" && panel) {
+          setCinema({ panel: "" });
+          return;
+        }
+        if (
+          e.code === "KeyP" &&
+          room >= 0 &&
+          !(e.target instanceof HTMLInputElement)
+        ) {
+          setCinema({ panel: panel ? "" : "Remote" });
+          return;
+        }
+      }
       if (e.code === "Escape" && talking) {
         update({ talking: false });
         return;
@@ -94,6 +112,7 @@ export function Portals() {
       e.stopImmediatePropagation();
       if (performance.now() < next) return;
       if (visit && label !== "Exit Building") {
+        if (cinema) return interact(label, camera);
         update({ talking: true });
         return;
       }
@@ -110,15 +129,28 @@ export function Portals() {
           camera.rotation.set(0, yaw, 0);
           update({ visit: undefined });
         } else if (building?.room) {
-          const room = building.room;
-          const scene = await load(building.fullInteriorAsset);
-          const [a, b] = room.spawn;
-          if (!roomClear(room, a, b)) throw Error("Blocked entrance");
-          update({
-            visit: { building, scene, back: [x, z, camera.rotation.y] },
-          });
-          camera.position.set(a, 1.62, b);
-          camera.rotation.set(0, 0, 0);
+          if (building.id === "cinema") {
+            setCinema({ room: -1, panel: "", status: "", playing: false });
+            update({
+              visit: {
+                building,
+                scene: new Group(),
+                back: [x, z, camera.rotation.y],
+              },
+            });
+            camera.position.set(0, 1.62, 7.6);
+            camera.rotation.set(0, 0, 0);
+          } else {
+            const room = building.room;
+            const scene = await load(building.fullInteriorAsset);
+            const [a, b] = room.spawn;
+            if (!roomClear(room, a, b)) throw Error("Blocked entrance");
+            update({
+              visit: { building, scene, back: [x, z, camera.rotation.y] },
+            });
+            camera.position.set(a, 1.62, b);
+            camera.rotation.set(0, 0, 0);
+          }
         }
         await new Promise((r) => setTimeout(r, 160));
       } catch {
