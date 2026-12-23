@@ -48,7 +48,7 @@ const ICON_BY_ID: Record<string, { kind: ServiceIconKind; label: string }> = {
   "pizza-house": { kind: "restaurant", label: "Pizza Restaurant" },
   "ice-cream-shop": { kind: "coffee", label: "Ice Cream Shop" },
   bakery: { kind: "bakery", label: "Bakery" },
-  market: { kind: "supermarket", label: "Supermarket" },
+  market: { kind: "supermarket", label: "Convenience Store" },
   "convenience-store": { kind: "supermarket", label: "Convenience Store" },
   "clothing-store": { kind: "clothing", label: "Clothing Store" },
   "shoe-store": { kind: "shoe", label: "Shoe Store" },

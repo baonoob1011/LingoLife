@@ -30,7 +30,10 @@ export const registry = footprints.map((f) => {
     entrancePortal: [f.x, f.z],
     exitPortal: room.exit,
     previewVisibilityDistance: 21,
-    previewLightingProfile: { day: "#ffffff", night: "#efdfcc" },
+    previewLightingProfile:
+      f.id === "market"
+        ? { day: "#ffffff", night: "#f4faff" }
+        : { day: "#ffffff", night: "#efdfcc" },
     interiorLightingProfile: { color: "#ffe1b0", intensity: 29 },
     npcDefinitions: [
       {

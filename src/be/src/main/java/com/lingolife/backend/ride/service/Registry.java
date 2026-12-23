@@ -27,7 +27,7 @@ public class Registry {
             "home",
             "Maple House|home|house|residential area",
             "market",
-            "Maple Market|market|supermarket|grocery store",
+            "GS25|Maple Market|gs25|market|supermarket|grocery store|convenience store",
             "diner",
             "Sunny Diner|diner|restaurant",
             "cafe",
