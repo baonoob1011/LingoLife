@@ -1,8 +1,5 @@
 package com.lingolife.backend.auth.config;
 
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import java.nio.charset.StandardCharsets;
-import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,13 +9,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.jwt.JwtClaimValidator;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
@@ -32,38 +22,13 @@ public class AuthSecurityConfig {
   }
 
   @Bean
-  SecretKeySpec authSigningKey(@Value("${auth.jwt-secret}") String secret) {
-    byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
-    if (bytes.length < 32) {
-      throw new IllegalArgumentException("AUTH_JWT_SECRET requires at least 32 bytes");
-    }
-    return new SecretKeySpec(bytes, "HmacSHA256");
-  }
-
-  @Bean
-  JwtEncoder authJwtEncoder(SecretKeySpec key) {
-    return new NimbusJwtEncoder(new ImmutableSecret<>(key));
-  }
-
-  @Bean
-  JwtDecoder authJwtDecoder(SecretKeySpec key, @Value("${auth.issuer}") String issuer) {
-    var decoder = NimbusJwtDecoder.withSecretKey(key).build();
-    decoder.setJwtValidator(
-        new DelegatingOAuth2TokenValidator<>(
-            JwtValidators.createDefaultWithIssuer(issuer),
-            new JwtClaimValidator<java.util.List<String>>(
-                "aud", value -> value != null && value.contains("lingolife-api")),
-            new JwtClaimValidator<Object>("exp", value -> value != null)));
-    return decoder;
-  }
-
-  @Bean
   @Order(1)
   SecurityFilterChain authChain(
       HttpSecurity http,
       AccountJwtConverter converter,
       AuthSecurityErrors errors,
-      @Value("${auth.cookie-secure}") boolean secure)
+      @Value("${auth.cookie-secure}") boolean secure,
+      @Value("${auth.provider:local}") String provider)
       throws Exception {
     var csrf = new CookieCsrfTokenRepository();
     csrf.setCookieCustomizer(cookie -> cookie.path("/api").sameSite("Strict").secure(secure));
@@ -78,18 +43,18 @@ public class AuthSecurityConfig {
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                     .withObjectPostProcessor(requireCsrfOnUnsafeRequests()))
         .authorizeHttpRequests(
-            auth ->
-                auth.requestMatchers(
-                        "/api/auth/csrf",
-                        "/api/auth/register",
-                        "/api/auth/login",
-                        "/api/auth/refresh",
-                        "/api/auth/logout")
-                    .permitAll()
-                    .requestMatchers("/api/admin", "/api/admin/**")
-                    .hasRole("ADMIN")
-                    .anyRequest()
-                    .authenticated())
+            auth -> {
+              auth.requestMatchers("/api/auth/csrf", "/api/auth/config", "/api/auth/register")
+                  .permitAll();
+              if ("local".equals(provider)) {
+                auth.requestMatchers("/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
+                    .permitAll();
+              }
+              auth.requestMatchers("/api/admin", "/api/admin/**")
+                  .hasRole("ADMIN")
+                  .anyRequest()
+                  .authenticated();
+            })
         .exceptionHandling(
             config -> config.authenticationEntryPoint(errors).accessDeniedHandler(errors))
         .oauth2ResourceServer(

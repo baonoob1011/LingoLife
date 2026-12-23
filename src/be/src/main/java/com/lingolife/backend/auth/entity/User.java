@@ -12,7 +12,9 @@ public record User(
     String status,
     String approvalStatus,
     boolean emailVerified,
-    OffsetDateTime createdAt) {
+    OffsetDateTime createdAt,
+    String identityIssuer,
+    String identitySubject) {
   public boolean canAuthenticate() {
     return "ACTIVE".equals(status)
         && ("NOT_REQUIRED".equals(approvalStatus) || "APPROVED".equals(approvalStatus));

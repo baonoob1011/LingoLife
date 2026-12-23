@@ -27,6 +27,49 @@ public class AccountRepository {
         .optional();
   }
 
+  public Optional<User> findByIdentity(String issuer, String subject) {
+    return database
+        .sql("SELECT * FROM users WHERE identity_issuer = :issuer AND identity_subject = :subject")
+        .param("issuer", issuer)
+        .param("subject", subject)
+        .query(this::map)
+        .optional();
+  }
+
+  public boolean identityFieldsExist(String email, String username) {
+    return database
+        .sql(
+            "SELECT EXISTS(SELECT 1 FROM users WHERE lower(email) = lower(:email) OR lower(username) = lower(:username))")
+        .param("email", email)
+        .param("username", username)
+        .query(Boolean.class)
+        .single();
+  }
+
+  public void linkIdentity(UUID id, String issuer, String subject, OffsetDateTime now) {
+    database
+        .sql(
+            "UPDATE users SET identity_issuer = :issuer, identity_subject = :subject, password_hash = NULL, updated_at = :now, version = version + 1 WHERE id = :id AND identity_subject IS NULL")
+        .param("id", id)
+        .param("issuer", issuer)
+        .param("subject", subject)
+        .param("now", now)
+        .update();
+  }
+
+  public boolean hasLinkedApprovedAdmin(String issuer) {
+    return database
+        .sql(
+            """
+        SELECT EXISTS(SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id
+        JOIN roles r ON r.id = ur.role_id WHERE r.name = 'ADMIN'
+        AND u.approval_status = 'APPROVED' AND u.identity_subject IS NOT NULL AND u.identity_issuer = :issuer)
+        """)
+        .param("issuer", issuer)
+        .query(Boolean.class)
+        .single();
+  }
+
   public Optional<User> findById(UUID id) {
     return database
         .sql("SELECT * FROM users WHERE id = :id")
@@ -57,8 +100,8 @@ public class AccountRepository {
         .sql(
             """
         INSERT INTO users (id, email, username, password_hash, display_name, status,
-            approval_status, email_verified, password_changed_at, created_at, updated_at)
-        VALUES (:id, :email, :username, :hash, :name, :status, :approval, :verified, :now, :now, :now)
+            approval_status, email_verified, password_changed_at, created_at, updated_at, identity_issuer, identity_subject)
+        VALUES (:id, :email, :username, :hash, :name, :status, :approval, :verified, :now, :now, :now, :issuer, :subject)
         """)
         .param("id", user.id())
         .param("email", user.email())
@@ -68,6 +111,8 @@ public class AccountRepository {
         .param("status", user.status())
         .param("approval", user.approvalStatus())
         .param("verified", user.emailVerified())
+        .param("issuer", user.identityIssuer())
+        .param("subject", user.identitySubject())
         .param("now", now)
         .update();
   }
@@ -235,6 +280,8 @@ public class AccountRepository {
         row.getString("status"),
         row.getString("approval_status"),
         row.getBoolean("email_verified"),
-        row.getObject("created_at", OffsetDateTime.class));
+        row.getObject("created_at", OffsetDateTime.class),
+        row.getString("identity_issuer"),
+        row.getString("identity_subject"));
   }
 }

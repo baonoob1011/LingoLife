@@ -51,7 +51,7 @@ API dùng `/api/v1`, request/response DTO, phân trang và định dạng lỗi 
 
 PostgreSQL quản lý schema bằng Flyway migration. Dùng khóa chính, khóa ngoại, unique constraint, index và timestamp phù hợp. Hibernate chỉ validate schema trong môi trường triển khai. Tránh N+1 và truy vấn trong vòng lặp.
 
-Cấu hình môi trường frontend và backend được tách riêng. Frontend chỉ chứa cấu hình công khai. Secret và API key của AI provider thuộc backend. Khi triển khai xác thực, dùng BCrypt, JWT và RBAC theo quy tắc backend.
+Cấu hình môi trường frontend và backend được tách riêng. Frontend chỉ chứa cấu hình công khai. Secret và API key của AI provider thuộc backend. Authentication mặc định dùng Keycloak (OIDC Authorization Code + PKCE). Backend kiểm tra JWT và introspection, liên kết identity bằng issuer/sub; role và approval nằm trong PostgreSQL. BCrypt chỉ dùng cho chế độ local và xác minh chuyển đổi admin cũ. Xem [hướng dẫn auth](auth/README.md).
 
 ## Kiểm tra tự động khi triển khai
 

@@ -285,7 +285,7 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite hiển thị trong terminal (mặc định `http://localhost:5173`) để bước vào **Maple Street 3D**.  
+Mở địa chỉ Vite hiển thị trong terminal (mặc định `http://localhost:5173`) để bước vào **Maple Street 3D**.<br>
 *(Chế độ đi dạo, bản đồ, quán cà phê và rạp chiếu phim hoạt động ngay cả khi chưa bật Backend.)*
 
 ---
