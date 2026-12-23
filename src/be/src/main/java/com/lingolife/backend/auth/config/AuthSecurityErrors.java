@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,14 @@ public class AuthSecurityErrors implements AuthenticationEntryPoint, AccessDenie
   public void commence(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException error)
       throws IOException {
+    if (error instanceof OAuth2AuthenticationException oauth
+        && "identity_provider_unavailable".equals(oauth.getError().getErrorCode())) {
+      write(
+          response,
+          503,
+          new AuthError("IDENTITY_PROVIDER_UNAVAILABLE", "Identity provider is unavailable"));
+      return;
+    }
     write(response, 401, new AuthError("UNAUTHORIZED", "Invalid credentials or session"));
   }
 

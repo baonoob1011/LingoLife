@@ -99,3 +99,8 @@ Lỗi dùng định dạng JSON của phần xác thực. Tham số tìm kiếm/
 Trong Swagger, trước tiên gọi GET `/api/auth/csrf` rồi nhập token vào **Authorize → csrfToken**. Sau đó đăng nhập bằng tài khoản admin đã được duyệt và nhập access token vào **Authorize → bearerAuth**. API quản trị GET cần `bearerAuth`; POST/PATCH khai báo cần đồng thời cả hai loại thông tin. Dùng nhóm **Admin accounts** để liệt kê, xem chi tiết, duyệt, từ chối và đổi trạng thái.
 
 Chạy `mvn verify` với cơ sở dữ liệu PostgreSQL riêng cho kiểm thử. Kiểm thử tích hợp bao gồm bộ lọc, tài khoản nhiều vai trò, thứ tự phân trang ổn định, kiểm tra đầu vào, xem chi tiết, giới hạn quyền, đổi phạm vi lưu CSRF, quyền ngang nhau giữa các quản trị viên, quyết định duyệt và xung đột, ghi nhận người thực hiện, thu hồi phiên, kích hoạt lại, bảo vệ bản thân/quản trị viên cuối cùng và thao tác đồng thời.
+
+
+## Khi dùng Keycloak
+
+API quản trị và phân quyền vẫn theo role/status/approval trong database LingoLife. Sau khi duyệt, backend bật identity Keycloak nếu tài khoản ACTIVE; từ chối hoặc khóa sẽ disable identity và thu hồi session. Gọi Swagger bằng OAuth2 Authorization Code + PKCE như [hướng dẫn Keycloak](README.md), không gọi API login local. PostgreSQL và Keycloak không có transaction chung; xem giới hạn đối soát trong hướng dẫn. Cookie refresh local nêu trên chỉ áp dụng provider local.

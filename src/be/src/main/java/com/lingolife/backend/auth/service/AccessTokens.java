@@ -4,6 +4,7 @@ import com.lingolife.backend.auth.dto.response.TokenResponse;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -12,6 +13,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 @Service
+@ConditionalOnProperty(name = "auth.provider", havingValue = "local", matchIfMissing = true)
 public class AccessTokens {
   private static final long LIFETIME_SECONDS = 900;
   private final JwtEncoder encoder;
