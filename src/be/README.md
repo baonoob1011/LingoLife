@@ -1,23 +1,45 @@
-# Maple Taxi • local English practice
+# Maple Taxi • luyện tiếng Anh trên máy cá nhân
 
-Run PowerShell 7 in src/be. Java 21, Maven 3, PostgreSQL 17 and optional Ollama are used. The local script creates a separate password-protected loopback cluster in %LOCALAPPDATA%/LingoLife/MapleTaxi on port 55476. It does not use the system service.
+Chạy PowerShell 7 trong `src/be`. Dự án dùng Java 21, Maven 3, PostgreSQL 17 và Ollama tùy chọn. Script local tạo một PostgreSQL cluster riêng có mật khẩu, chỉ lắng nghe trên loopback, tại `%LOCALAPPDATA%/LingoLife/MapleTaxi`, cổng 55476. Cluster này không dùng PostgreSQL service của hệ thống.
 
 ```powershell
 . ./local.ps1
-mvn verify
-java -jar target/backend-1.0.jar
+# Cấu hình AUTH_JWT_SECRET và AUTH_COOKIE_SECURE trong .env trước khi chạy.
+mvn spring-boot:run
 ```
 
-For managed PostgreSQL set SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD and an independent random TAXI_JWT_SECRET (at least 32 bytes) instead of sourcing the script. TAXI_MAP points to the exported world manifest. TAXI_AI and TAXI_MODEL select a local Ollama instance and model. Warm the configured model before playing. A cold start can exceed the 20 second response timeout. Speech recognition is a separate browser service and may send audio to the browser vendor.
+Nếu dùng PostgreSQL được quản lý riêng, đặt `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` và khóa ngẫu nhiên độc lập `TAXI_JWT_SECRET` dài ít nhất 32 byte, thay vì nạp script khởi tạo. `TAXI_MAP` trỏ tới world manifest đã export. `TAXI_AI` và `TAXI_MODEL` chọn dịch vụ Ollama trên máy và mô hình sử dụng.
 
-## API
+Nạp sẵn model đã cấu hình trước khi chơi. Cold start có thể vượt quá response timeout 20 giây. Nhận dạng giọng nói là dịch vụ riêng của trình duyệt và có thể gửi âm thanh tới nhà cung cấp trình duyệt.
 
-POST /api/taxi/session with X-Maple: 1 creates or reads a guest via a 30 day same-site HttpOnly signed cookie. POST /api/taxi/turn requires that cookie and header and JSON containing revision, event, text, level, meters and next. Events are HAIL, BOARD, SAY, ARRIVE, EXIT, CANCEL. The API rejects stale revision and invalid transitions with 409. A guest wallet starts at 100 virtual dollars. The meter uses 250 cents + 1.5 cents/m + 2 cents/s (up to 900 s), capped at available credit. Cash and card are lesson choices only.
+## API Taxi
 
-Flyway creates taxi_player (latest trip, wallet in cents and cumulative XP) and taxi_turn (per-revision history, including text and feedback). No audio is stored by the application. Turns are persisted locally until removed by the database owner. Trip updates and history use the same transaction. Ollama handles conversational replies and grammar outside the transaction. The server handles destination and payment commands with deterministic rules. Physics and traveled distance are reported by the client. This local simulator does not provide anti-cheat or real payments.
+POST `/api/taxi/session` với header `X-Maple: 1` tạo hoặc đọc guest session qua signed cookie có hạn 30 ngày, với `HttpOnly` và `SameSite=Strict`. POST `/api/taxi/turn` yêu cầu cookie đó, header trên và JSON gồm `revision`, `event`, `text`, `level`, `meters`, `next`.
 
-Stop the local cluster after stopping the API with:
+Sự kiện gồm `HAIL`, `BOARD`, `SAY`, `ARRIVE`, `EXIT`, `CANCEL`. API trả 409 khi revision đã cũ hoặc chuyển trạng thái không hợp lệ. Ví khách bắt đầu với 100 đô la ảo. Đồng hồ tính cước bằng 250 xu + 1,5 xu/mét + 2 xu/giây, tối đa 900 giây, và không vượt số dư. Tiền mặt và thẻ chỉ là lựa chọn trong bài học.
+
+Flyway tạo `taxi_player` để lưu chuyến đi mới nhất, ví tính bằng xu, tổng điểm kinh nghiệm; và `taxi_turn` để lưu lịch sử từng phiên bản, gồm văn bản và phản hồi. Ứng dụng không lưu âm thanh. Lượt tương tác được giữ trên máy cho đến khi chủ cơ sở dữ liệu xóa. Cập nhật chuyến đi và lịch sử dùng cùng transaction.
+
+Ollama xử lý hội thoại và ngữ pháp bên ngoài transaction. Backend xử lý lệnh điểm đến, thanh toán bằng quy tắc xác định. Client báo dữ liệu vật lý và quãng đường đã đi. Bản mô phỏng trên máy này không cung cấp cơ chế chống gian lận hoặc thanh toán thật.
+
+Sau khi dừng API, dừng PostgreSQL cluster bằng:
+
 ```powershell
 & 'C:/Program Files/PostgreSQL/17/bin/pg_ctl.exe' stop -D "$env:LOCALAPPDATA/LingoLife/MapleTaxi/pg"
 ```
 
+## Xác thực tài khoản
+
+Các API đăng ký, đăng nhập, làm mới access token, đăng xuất và tài khoản hiện tại nằm dưới `/api/auth`. Cấu hình khóa `AUTH_JWT_SECRET` độc lập và cấu hình bảo mật cookie trước khi chạy; xem [.env.example](.env.example) và [tài liệu API xác thực](../../docs/auth/README.md).
+
+Kiểm thử tích hợp dùng `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD` để kết nối tới PostgreSQL database riêng dành cho test.
+
+Swagger UI nằm ở `/swagger-ui.html`; tài liệu OpenAPI nằm ở `/v3/api-docs`. Tài liệu xác thực hướng dẫn cách cấp quyền bằng CSRF và JWT trong header `Authorization`. Đặt `API_DOCS_ENABLED=false` để tắt cả hai địa chỉ tài liệu.
+
+Để tự tạo quản trị viên đầu tiên, cấu hình `AUTH_BOOTSTRAP_ADMIN_*` trong `.env` và bật chức năng khởi tạo khi chạy ứng dụng. Hệ thống bỏ qua nếu đã có tài khoản `ADMIN` với `approvalStatus=APPROVED`, kể cả tài khoản đang khóa hoặc ngừng hoạt động. Đơn đăng ký chờ duyệt không ngăn khởi tạo. Xem tài liệu xác thực để biết cấu hình và cách xử lý thông tin trùng.
+
+Đăng ký yêu cầu trường `role` nhận `USER`, `ADMIN` hoặc `MODERATOR`. `USER` nhận `approvalStatus=NOT_REQUIRED`; `ADMIN`/`MODERATOR` nhận `PENDING` và chưa được đăng nhập. V2 được sửa để dùng với cơ sở dữ liệu phát triển trống; cần tạo lại cơ sở dữ liệu đã chạy V2 cũ trước khi dùng phiên bản này. Quản trị viên đã được duyệt có thể quản lý tài khoản qua [API quản trị tài khoản](../../docs/auth/ADMIN_API.md).
+
+Các API quản trị nằm dưới `/api/admin/users`, gồm danh sách phân trang, danh sách chờ duyệt, xem chi tiết, duyệt, từ chối và đổi trạng thái. Cần JWT của `ADMIN` đang hoạt động và đã được duyệt; POST/PATCH cần thêm CSRF token. Flyway V4 tự bổ sung trường ghi nhận người thực hiện vào nhật ký bảo mật.
+
+PATCH `/api/auth/me` cập nhật tên đăng nhập và tên hiển thị của tài khoản đã xác thực, dùng JWT và CSRF. Giữ nguyên giá trị vẫn được chấp nhận; kiểm tra trùng tên đăng nhập không phân biệt hoa/thường và loại chính tài khoản hiện tại.
