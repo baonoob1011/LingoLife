@@ -1,3 +1,8 @@
+import { lazy } from "react";
+import { Marquee } from "./engine/cinema/Decor";
+const Theater = lazy(() => import("./engine/cinema/Theater"));
+const CinemaUI = lazy(() => import("./features/cinema"));
+
 import { County, Sky, daylight as times } from "./engine/County";
 import { Portals, Interior, usePortal } from "./engine/Portals";
 import { isCafeLofiEnabled, setCafeLofiEnabled } from "./engine/lofi";
@@ -29,6 +34,7 @@ import { Walk } from "./engine/Walk";
 import { Traffic } from "./engine/Vehicles";
 import { TaxiPanel, send } from "./features/taxi";
 import { CityScene } from "./engine/CityScene";
+import { MapCaptureService } from "./engine/map/MapCaptureService";
 import "./style.css";
 const useGame = create<{ word: string; setWord: (word: string) => void }>(
   (set) => ({ word: "", setWord: (word) => set({ word }) }),
@@ -118,16 +124,23 @@ function App() {
           <color attach="background" args={[sky]} />
           {!visit && (
             <>
-              <Sky light={light} />
+              <group userData={{ mapExclude: true }}>
+                <Sky light={light} />
+              </group>
               <fog attach="fog" args={[sky, 31, 228]} />
             </>
           )}
           <Portals />
           <Suspense fallback={null}>
             {visit ? (
-              <Interior visit={visit} time={time} />
+              visit.building.id === "cinema" ? (
+                <Theater />
+              ) : (
+                <Interior visit={visit} time={time} />
+              )
             ) : (
               <>
+                {Math.hypot(x - 34, z + 6) < 40 && <Marquee />}
                 <County x={x} z={z} night={time === "Night"} />
                 <CityScene night={time === "Night"} x={x} z={z} range={range} />
                 <hemisphereLight args={[sky, "#ffe3cb", power]} />
@@ -153,14 +166,17 @@ function App() {
                       <Model key={assetPath} path={assetPath} />
                     ),
                   )}
-                <DebugPaths />
-                <Residents />
-                <Traffic
-                  event={send}
-                  onMove={(x, z) =>
-                    setCell(Math.round(x) + "," + Math.round(z))
-                  }
-                />
+                <group userData={{ mapExclude: true }}>
+                  <DebugPaths />
+                  <Residents />
+                  <Traffic
+                    event={send}
+                    onMove={(x, z) =>
+                      setCell(Math.round(x) + "," + Math.round(z))
+                    }
+                  />
+                </group>
+                <MapCaptureService active={!visit} />
               </>
             )}
             <Walk
@@ -181,6 +197,11 @@ function App() {
           )}
           <Guide x={x} z={z} quality={quality} change={setQuality} />
         </>
+      )}
+      {visit?.building.id === "cinema" && (
+        <Suspense fallback={null}>
+          <CinemaUI />
+        </Suspense>
       )}
       {visit && !loading && (
         <GreetingBanner

@@ -1,3 +1,5 @@
+import { passable, tier } from "./cinema/layout";
+import { useCinema } from "./cinema/state";
 import { usePortal } from "./Portals";
 import { takeTableDrinkOnStandUp } from "./cafeSimulation";
 import { roomClear, outside } from "./buildings";
@@ -7,6 +9,7 @@ import { MathUtils } from "three";
 import { clear, nearby, spawn, onMap } from "./world";
 import { cab } from "./ride";
 import { free } from "./traffic";
+import { playerPose } from "./map/mapRuntime";
 export function Walk({
   onReady,
   onWord,
@@ -127,14 +130,45 @@ export function Walk({
         safe.current[1] = p.z;
       }
     }
+    const cinema = visit?.building.id === "cinema";
+    const { room, posture } = useCinema.getState();
     const motion = vertical.current;
+    if (cinema && posture === "SITTING") {
+      motion.height = motion.speed = 0;
+      camera.rotation.order = "YXZ";
+      camera.rotation.y +=
+        (Number(held.current.has("ArrowLeft")) -
+          Number(held.current.has("ArrowRight"))) *
+        dt *
+        1.5;
+      camera.rotation.x = Math.max(
+        -0.65,
+        Math.min(
+          0.85,
+          camera.rotation.x +
+            (Number(held.current.has("ArrowUp")) -
+              Number(held.current.has("ArrowDown"))) *
+              dt,
+        ),
+      );
+      held.current.delete("Space");
+      return;
+    }
     if (held.current.delete("Space") && motion.height === 0)
       motion.speed = 3.65;
     motion.speed -= 9.81 * dt;
     motion.height = Math.max(0, motion.height + motion.speed * dt);
     if (motion.height === 0) motion.speed = 0;
-    camera.position.y = 1.62 + motion.height;
+    camera.position.y =
+      1.62 +
+      motion.height +
+      (cinema && room >= 0 ? tier(camera.position.z) : 0);
     camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
+    if (!visit) {
+      playerPose.x = camera.position.x;
+      playerPose.z = camera.position.z;
+      playerPose.yaw = camera.rotation.y;
+    }
     const forward =
       key("KeyW") - key("KeyS") + key("ArrowUp") - key("ArrowDown");
     const side = key("KeyD") - key("KeyA");
@@ -149,18 +183,23 @@ export function Walk({
     const z =
       p.z - speed * (forward * Math.cos(angle) + side * Math.sin(angle));
     const valid = (a: number, b: number) =>
-      visit
-        ? roomClear(visit.building.room!, a, b)
-        : outside(a, b) && clear(a, b) && free(a, b);
+      cinema
+        ? passable(room, a, b)
+        : visit
+          ? roomClear(visit.building.room!, a, b)
+          : outside(a, b) && clear(a, b) && free(a, b);
     if (valid(x, p.z)) p.x = x;
     if (valid(p.x, z)) p.z = z;
     if (visit) return;
+    playerPose.x = p.x;
+    playerPose.z = p.z;
+    playerPose.yaw = camera.rotation.y;
     onMove(p.x, p.z);
     const word = nearby(p.x, p.z);
     if (last.current !== word) {
       onWord(word);
       last.current = word;
     }
-  });
+  }, -1);
   return null;
 }

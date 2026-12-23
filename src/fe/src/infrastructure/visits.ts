@@ -19,6 +19,7 @@ export async function counter(location?: string, text?: string) {
   )
     throw Error("Invalid response");
   return {
+    success: result.success === true,
     visited: visited as string[],
     line: location ? String(result.line) : "",
     reward: location ? Number(result.reward) : 0,

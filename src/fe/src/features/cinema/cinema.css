@@ -1,0 +1,66 @@
+.cinemaPanel,
+.bill,
+.remote {
+  position: fixed;
+  z-index: 6;
+  color: #fff1d2;
+  background: #1c1526f5;
+  border: 1px solid #ba8758;
+  border-radius: 16px;
+  padding: 12px 17px;
+}
+.cinemaPanel {
+  right: 2vw;
+  top: 13vh;
+  width: min(370px, 85vw);
+  max-height: 71vh;
+  overflow: auto;
+  box-shadow: 0 18px 50px #17051d66;
+}
+.cinemaPanel h2 {
+  font: bold 24px Georgia;
+  margin: 8px 0;
+  color: #ffcb88;
+}
+.cinemaPanel button,
+.cinemaPanel input,
+.cinemaPanel select {
+  margin: 4px 2px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 0;
+  font: inherit;
+  max-width: 95%;
+}
+.cinemaPanel input,
+.cinemaPanel select {
+  color: white;
+  background: #42344a;
+}
+.cinemaPanel button:hover,
+.remote:hover {
+  background: #ffb358;
+  color: #281326;
+}
+.bill {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 48vw;
+  font-size: 14px;
+}
+.remote {
+  right: 16px;
+  top: 16px;
+}
+body:has(.remote) header {
+  display: none;
+}
+body:has(.remote) output {
+  background: #140f1acc;
+  font-size: 14px;
+  padding: 7px 14px;
+}
+body:has(.cinemaPanel) output {
+  display: none;
+}

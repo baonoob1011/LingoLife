@@ -1,13 +1,8 @@
+import { cinemaAction, interact, useCinema, setCinema } from "./cinema/state";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import {
-  BufferGeometry,
-  Material,
-  MathUtils,
-  type Camera,
-  type Group,
-} from "three";
+import { BufferGeometry, Group, Material, MathUtils, type Camera } from "three";
 import { create } from "zustand";
 import { entrance, roomClear, type Building } from "./buildings";
 import { cab } from "./ride";
@@ -129,7 +124,8 @@ type ActionTarget =
   | { kind: "pickup-drink"; label: string }
   | { kind: "grab-straw"; label: string }
   | { kind: "toss-cup"; label: string }
-  | { kind: "inspect"; label: string; object: CafeObjectAnchor };
+  | { kind: "inspect"; label: string; object: CafeObjectAnchor }
+  | { kind: "cinema"; label: string };
 
 function resolveAction(camera: Camera): ActionTarget {
   const { visit, loading, talking, inspectingId, seated } =
@@ -155,6 +151,13 @@ function resolveAction(camera: Camera): ActionTarget {
       return { kind: "order-table", label: "Order with Maya (Server)" };
     }
     return { kind: "stand", label: "Stand Up" };
+  }
+  if (visit.building.id === "cinema") {
+    const label = cinemaAction(x, z);
+    if (!label) return { kind: "none", label: "" };
+    if (label === "Exit Building")
+      return { kind: "exit", label: "Exit Building" };
+    return { kind: "cinema", label };
   }
   const room = visit.building.room!;
   if (close(x, z, room.exit, 1.5))
@@ -222,6 +225,22 @@ export function Portals() {
     let next = 0;
     async function key(e: KeyboardEvent) {
       const { visit, talking, inspectingId, seated } = usePortal.getState();
+      const cinema = visit?.building.id === "cinema";
+      if (cinema && !e.repeat) {
+        const { panel, room } = useCinema.getState();
+        if (e.code === "Escape" && panel) {
+          setCinema({ panel: "" });
+          return;
+        }
+        if (
+          e.code === "KeyP" &&
+          room >= 0 &&
+          !(e.target instanceof HTMLInputElement)
+        ) {
+          setCinema({ panel: panel ? "" : "Remote" });
+          return;
+        }
+      }
       if (e.code === "Escape") {
         if (inspectingId) {
           update({ inspectingId: null });
@@ -269,6 +288,10 @@ export function Portals() {
       if (target.kind === "none") return;
       e.stopImmediatePropagation();
       if (performance.now() < next) return;
+      if (target.kind === "cinema") {
+        interact(target.label, camera);
+        return;
+      }
       if (target.kind === "pickup-drink") {
         pickupPlayerDrink();
         next = performance.now() + 250;
@@ -334,21 +357,34 @@ export function Portals() {
           camera.rotation.set(0, yaw, 0);
           update({ visit: undefined, greeting: false, cafeReady: false });
         } else if (building?.room) {
-          if (building.id === "cafe") {
-            preloadRealCafeAssets();
-            update({ cafeReady: false });
-          }
-          const room = building.room;
-          const scene = await load(building.fullInteriorAsset);
-          const [a, b] = room.spawn;
-          if (!roomClear(room, a, b)) throw Error("Blocked entrance");
-          update({
-            visit: { building, scene, back: [x, z, camera.rotation.y] },
-          });
-          camera.position.set(a, 1.62, b);
-          camera.rotation.set(0, 0, 0);
-          if (building.id === "cafe") {
-            await waitForCafeReady();
+          if (building.id === "cinema") {
+            setCinema({ room: -1, panel: "", status: "", playing: false });
+            update({
+              visit: {
+                building,
+                scene: new Group(),
+                back: [x, z, camera.rotation.y],
+              },
+            });
+            camera.position.set(0, 1.62, 7.6);
+            camera.rotation.set(0, 0, 0);
+          } else {
+            if (building.id === "cafe") {
+              preloadRealCafeAssets();
+              update({ cafeReady: false });
+            }
+            const room = building.room;
+            const scene = await load(building.fullInteriorAsset);
+            const [a, b] = room.spawn;
+            if (!roomClear(room, a, b)) throw Error("Blocked entrance");
+            update({
+              visit: { building, scene, back: [x, z, camera.rotation.y] },
+            });
+            camera.position.set(a, 1.62, b);
+            camera.rotation.set(0, 0, 0);
+            if (building.id === "cafe") {
+              await waitForCafeReady();
+            }
           }
         }
         await new Promise((r) => setTimeout(r, 160));
