@@ -5,6 +5,8 @@ CREATE TABLE users (
     password_hash varchar(255) NOT NULL,
     display_name varchar(120) NOT NULL,
     status varchar(20) NOT NULL CHECK (status IN ('ACTIVE', 'INACTIVE', 'LOCKED')),
+    approval_status varchar(20) NOT NULL
+        CHECK (approval_status IN ('NOT_REQUIRED', 'PENDING', 'APPROVED', 'REJECTED')),
     email_verified boolean NOT NULL DEFAULT false,
     password_changed_at timestamptz NOT NULL,
     created_at timestamptz NOT NULL,
