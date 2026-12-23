@@ -1,14 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Site } from "../../engine/city";
 import { counter } from "../../infrastructure/visits";
-import { syncWallet } from "../taxi";
-export function Desk({
-  site,
-  onVisit,
-}: {
-  site: Site;
-  onVisit: (ids: string[]) => void;
-}) {
+import { syncWallet, listen, speak } from "../taxi";
+export function Desk({ site }: { site: Site }) {
+  const [mic, status] = useState("");
   const [line, setLine] = useState("");
   const [busy, setBusy] = useState(false);
   const [text, input] = useState("");
@@ -35,7 +30,7 @@ export function Desk({
           try {
             const result = await counter(site.id, text);
             syncWallet(result.ticket);
-            onVisit(result.visited);
+
             setLine(
               result.line +
                 (result.reward ? " +10 XP" : "") +
@@ -62,6 +57,11 @@ export function Desk({
           {busy ? "…" : site.price ? "Buy" : "Ask"}
         </button>
       </form>
+      <button disabled={busy} onClick={() => listen(input, status)}>
+        Mic
+      </button>
+      <button onClick={() => speak(line || site.mission)}>Listen</button>
+      <small aria-live="polite">{mic}</small>
     </section>
   );
 }

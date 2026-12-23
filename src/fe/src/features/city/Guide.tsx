@@ -16,9 +16,7 @@ import {
 } from "../../engine/city";
 import { markers } from "../../engine/world";
 import { stats } from "../../engine/CityScene";
-import { cab } from "../../engine/ride";
 import { counter } from "../../infrastructure/visits";
-import { Desk } from "./Desk";
 const names: Record<string, string> = {
   home: "Maple House",
   cafe: "Juniper Coffee",
@@ -223,9 +221,6 @@ export function Guide({
   }, [meter]);
   const player = { x, z };
   const district = current(x, z)?.district;
-  const nearby = sites.find(
-    (s) => Math.hypot(x - s.desk[0], z - s.desk[1]) < 1.95,
-  );
   const path = target ? route(player, target) : [];
   const remaining = meters(path);
   const q = query
@@ -324,9 +319,6 @@ export function Guide({
             </small>
           </div>
         </section>
-      )}
-      {!open && nearby && cab.phase === "CRUISING" && (
-        <Desk site={nearby} onVisit={update} />
       )}
       {meter && (
         <div className="perf">

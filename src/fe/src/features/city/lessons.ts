@@ -1,0 +1,66 @@
+export type Lesson = [string, RegExp, string, RegExp, string];
+export const coffee: Record<string, Lesson> = {
+  "Sold out · B1": [
+    "We're out of oat milk. What else would work?",
+    /\b(almond|soy|regular|skim|whole|dairy)\b/i,
+    "Any preference for the temperature?",
+    /\b(hot|iced|cold|warm)\b/i,
+    "Thanks for being flexible. I'll make it now.",
+  ],
+  "Correct a mistake · A2": [
+    "One tea, right? You wanted a latte. What would you say?",
+    /\b(latte)\b/i,
+    "Sorry about that! What size?",
+    /\b(small|medium|large)\b/i,
+    "Got it. One latte in your size.",
+  ],
+  "Wrong drink · B2": [
+    "Is something wrong with your drink?",
+    /\b(wrong|ordered|mistake|mix.up|asked for)\b/i,
+    "How can I make this right?",
+    /\b(remake|replace|another|refund|exchange)\b/i,
+    "I'll take care of it. Sorry for the mix-up.",
+  ],
+  "Change your order · B1": [
+    "Your order hasn't gone through yet. Do you want to change it?",
+    /\b(change|switch|instead|actually)\b/i,
+    "What should I put down for you?",
+    /\b(tea|latte|coffee|mocha)\b/i,
+    "Thanks, I've updated the order.",
+  ],
+  "Stay on budget · B1": [
+    "Your total is five dollars. You only have three. What could you ask?",
+    /\b(less|cheaper|afford|budget|three|only)\b/i,
+    "Tea is three dollars. Would you like that or should I cancel?",
+    /\b(tea|cancel|yes|no|please)\b/i,
+    "Thanks for letting me know. We're all set.",
+  ],
+  "Declined card · B2": [
+    "The card didn't go through. How would you like to proceed?",
+    /\b(try|cash|another|different)\b/i,
+    "That worked. Would you like a receipt?",
+    /\b(yes|no|please|thanks)\b/i,
+    "You're all set. Have a good day!",
+  ],
+  "Refund · C1": [
+    "Could you explain the reason for requesting a refund?",
+    /\b(charged|twice|incorrect|wrong|duplicate|error)\b/i,
+    "I can return it to the original card or offer store credit. Which would you prefer?",
+    /\b(card|credit|original)\b/i,
+    "Thanks. I'll pass that on to the manager.",
+  ],
+  "Clarification · A2": [
+    "Would you like that half-caf? Ask what that means.",
+    /\b(mean|explain|what is|what's)\b/i,
+    "Half regular coffee and half decaf. Would you like to try it?",
+    /\b(yes|no|please|sure|regular)\b/i,
+    "Great, thanks for checking.",
+  ],
+  "Ask to slow down · A1": [
+    "Iced or hot, here or to go? Ask me to slow down.",
+    /\b(slow|slower|slowly|repeat|again)\b/i,
+    "Of course. Hot or cold?",
+    /\b(hot|cold|iced)\b/i,
+    "Thank you. I'll make that for you.",
+  ],
+};

@@ -1,3 +1,5 @@
+import { registry } from "./buildings";
+import { ShopWindow } from "./ShopWindow";
 import { Entrances } from "./Entrances";
 import { Suspense, useLayoutEffect, useMemo, useRef, useEffect } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
@@ -6,14 +8,30 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   SRGBColorSpace,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cells, kit, sites } from "./city";
 import { fleet } from "./traffic";
+const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
+const exteriors = new Map(
+  cells.flatMap((c) =>
+    c.lots.map(
+      (l) =>
+        [
+          l.asset,
+          registry.find((b) => b.id === l.site)!.exteriorAsset,
+        ] as const,
+    ),
+  ),
+);
 type Instance = [number, number, number, number?];
 function Batch({ asset, items }: { asset: string; items: Instance[] }) {
-  const { scene } = useLoader(GLTFLoader, kit[asset].url);
+  const { scene } = useLoader(
+    GLTFLoader,
+    exteriors.get(asset) ?? kit[asset].url,
+  );
   const mesh = scene.children[0] as Mesh;
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -31,7 +49,11 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
   return (
     <instancedMesh
       ref={ref}
-      args={[mesh.geometry, mesh.material, items.length]}
+      args={[
+        mesh.geometry,
+        asset.startsWith("Host") ? hostMaterial : mesh.material,
+        items.length,
+      ]}
       castShadow
       receiveShadow
       dispose={null}
@@ -117,10 +139,12 @@ export function CityScene({
   x,
   z,
   range,
+  night,
 }: {
   x: number;
   z: number;
   range: number;
+  night: boolean;
 }) {
   const gx = Math.round(x / 8) * 8,
     gz = Math.round(z / 8) * 8;
@@ -133,9 +157,6 @@ export function CityScene({
     const visible = cells.filter(
       (c) => Math.hypot(gx - c.x, gz - c.z) < range + 34,
     );
-    const hosts = sites.filter(
-      (s) => Math.hypot(gx - s.entrance[0], gz - s.entrance[1]) < 30,
-    );
     for (const c of visible) {
       for (const lot of c.lots) add(lot.asset, lot.x, lot.z, lot.side);
       for (const [key, px, pz, side] of c.props)
@@ -146,20 +167,24 @@ export function CityScene({
         )
           add(String(key), Number(px), Number(pz), Number(side));
     }
-    for (const s of hosts) {
+    const windows = registry.filter(
+      (b) =>
+        (gz - b.z) * b.side < 5 &&
+        Math.hypot(gx - b.x, gz - b.z) < b.previewVisibilityDistance + 5,
+    );
+    for (const b of windows) {
+      const npc = b.npcDefinitions[0];
       add(
-        s.interior,
-        s.entrance[0],
-        s.entrance[1] + s.side,
-        s.side,
-        s.bayScale,
+        "Host" + npc.variant,
+        b.x + b.side * 0.51,
+        b.z + b.side * npc.previewDepth,
+        b.side,
       );
-      add("Host" + s.variant, s.npc[0], s.npc[1], s.side);
     }
-    return { visible, hosts, batches };
+    return { visible, batches, windows };
   }, [gx, gz, range]);
   useEffect(() => {
-    stats.active = content.hosts.length;
+    stats.active = content.windows.length;
     stats.neighbors = content.visible.length;
     stats.loaded = content.batches.size;
   }, [content]);
@@ -167,7 +192,12 @@ export function CityScene({
     <>
       <Meter />
       <Streets />
-      <Entrances />
+      <Entrances night={night} />
+      {content.windows.map((b) => (
+        <Suspense key={b.id} fallback={null}>
+          <ShopWindow building={b} night={night} />
+        </Suspense>
+      ))}
       {[...content.batches].map(([key, items]) => (
         <Suspense key={key} fallback={null}>
           <Batch asset={key} items={items} />
@@ -184,20 +214,6 @@ export function CityScene({
             side={s.side}
           />
         ))}
-      {content.hosts.map((s) => (
-        <Sign
-          key={s.id}
-          title={
-            s.item +
-            "  " +
-            (s.price ? "$" + (s.price / 100).toFixed(2) : "FREE")
-          }
-          x={s.npc[0]}
-          z={s.npc[1] + s.side * 2.69}
-          side={s.side}
-          y={2.26}
-        />
-      ))}
     </>
   );
 }

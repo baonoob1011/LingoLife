@@ -1,0 +1,212 @@
+{
+  "cafe": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/cafe.glb",
+    "staffDepth": 6.509625,
+    "triangles": 5518
+  },
+  "market": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/market.glb",
+    "staffDepth": 6.986208333333333,
+    "triangles": 10335
+  },
+  "diner": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/diner.glb",
+    "staffDepth": 7.190458333333333,
+    "triangles": 5431
+  },
+  "library": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/library.glb",
+    "staffDepth": 5.828791666666667,
+    "triangles": 11181
+  },
+  "school": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/school.glb",
+    "staffDepth": 7.530875,
+    "triangles": 5675
+  },
+  "home": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/home.glb",
+    "staffDepth": 5.147958333333333,
+    "triangles": 2524
+  },
+  "union-bank": {
+    "exterior": "/assets/3d/previews/union-bank-exterior.glb",
+    "asset": "/assets/3d/previews/union-bank.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 4438
+  },
+  "medical-clinic": {
+    "exterior": "/assets/3d/previews/medical-clinic-exterior.glb",
+    "asset": "/assets/3d/previews/medical-clinic.glb",
+    "staffDepth": 6.207374999999999,
+    "triangles": 5281
+  },
+  "laundry": {
+    "exterior": "/assets/3d/previews/laundry-exterior.glb",
+    "asset": "/assets/3d/previews/laundry.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 5106
+  },
+  "gym": {
+    "exterior": "/assets/3d/previews/gym-exterior.glb",
+    "asset": "/assets/3d/previews/gym.glb",
+    "staffDepth": 6.556874999999999,
+    "triangles": 3989
+  },
+  "clothing-store": {
+    "exterior": "/assets/3d/previews/clothing-store-exterior.glb",
+    "asset": "/assets/3d/previews/clothing-store.glb",
+    "staffDepth": 7.255875,
+    "triangles": 5656
+  },
+  "pharmacy": {
+    "exterior": "/assets/3d/previews/pharmacy-exterior.glb",
+    "asset": "/assets/3d/previews/pharmacy.glb",
+    "staffDepth": 6.498625,
+    "triangles": 9991
+  },
+  "bakery": {
+    "exterior": "/assets/3d/previews/bakery-exterior.glb",
+    "asset": "/assets/3d/previews/bakery.glb",
+    "staffDepth": 6.207374999999999,
+    "triangles": 6492
+  },
+  "fast-food": {
+    "exterior": "/assets/3d/previews/fast-food-exterior.glb",
+    "asset": "/assets/3d/previews/fast-food.glb",
+    "staffDepth": 7.372374999999999,
+    "triangles": 4678
+  },
+  "pizza-house": {
+    "exterior": "/assets/3d/previews/pizza-house-exterior.glb",
+    "asset": "/assets/3d/previews/pizza-house.glb",
+    "staffDepth": 7.547124999999999,
+    "triangles": 4776
+  },
+  "ice-cream-shop": {
+    "exterior": "/assets/3d/previews/ice-cream-shop-exterior.glb",
+    "asset": "/assets/3d/previews/ice-cream-shop.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 6143
+  },
+  "convenience-store": {
+    "exterior": "/assets/3d/previews/convenience-store-exterior.glb",
+    "asset": "/assets/3d/previews/convenience-store.glb",
+    "staffDepth": 6.207374999999999,
+    "triangles": 4684
+  },
+  "shoe-store": {
+    "exterior": "/assets/3d/previews/shoe-store-exterior.glb",
+    "asset": "/assets/3d/previews/shoe-store.glb",
+    "staffDepth": 6.498625,
+    "triangles": 4605
+  },
+  "bookstore": {
+    "exterior": "/assets/3d/previews/bookstore-exterior.glb",
+    "asset": "/assets/3d/previews/bookstore.glb",
+    "staffDepth": 7.081124999999999,
+    "triangles": 8284
+  },
+  "electronics-store": {
+    "exterior": "/assets/3d/previews/electronics-store-exterior.glb",
+    "asset": "/assets/3d/previews/electronics-store.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 4341
+  },
+  "flower-shop": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/flower-shop.glb",
+    "staffDepth": 6.673374999999998,
+    "triangles": 6002
+  },
+  "pet-shop": {
+    "exterior": "/assets/3d/previews/pet-shop-exterior.glb",
+    "asset": "/assets/3d/previews/pet-shop.glb",
+    "staffDepth": 7.139374999999999,
+    "triangles": 3869
+  },
+  "gift-shop": {
+    "exterior": "/assets/3d/previews/gift-shop-exterior.glb",
+    "asset": "/assets/3d/previews/gift-shop.glb",
+    "staffDepth": 6.498625,
+    "triangles": 4277
+  },
+  "hotel": {
+    "exterior": "/assets/3d/previews/hotel-exterior.glb",
+    "asset": "/assets/3d/previews/hotel.glb",
+    "staffDepth": 6.323874999999999,
+    "triangles": 4261
+  },
+  "public-park": {
+    "exterior": null,
+    "asset": "/assets/3d/previews/public-park.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 4693
+  },
+  "post-office": {
+    "exterior": "/assets/3d/previews/post-office-exterior.glb",
+    "asset": "/assets/3d/previews/post-office.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 4224
+  },
+  "police-station": {
+    "exterior": "/assets/3d/previews/police-station-exterior.glb",
+    "asset": "/assets/3d/previews/police-station.glb",
+    "staffDepth": 6.556874999999999,
+    "triangles": 4594
+  },
+  "information-center": {
+    "exterior": "/assets/3d/previews/information-center-exterior.glb",
+    "asset": "/assets/3d/previews/information-center.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 3464
+  },
+  "taxi-stand": {
+    "exterior": "/assets/3d/previews/taxi-stand-exterior.glb",
+    "asset": "/assets/3d/previews/taxi-stand.glb",
+    "staffDepth": 6.207374999999999,
+    "triangles": 4736
+  },
+  "cinema": {
+    "exterior": "/assets/3d/previews/cinema-exterior.glb",
+    "asset": "/assets/3d/previews/cinema.glb",
+    "staffDepth": 6.789874999999999,
+    "triangles": 5784
+  },
+  "bus-stop": {
+    "exterior": "/assets/3d/previews/bus-stop-exterior.glb",
+    "asset": "/assets/3d/previews/bus-stop.glb",
+    "staffDepth": 7.372374999999999,
+    "triangles": 6693
+  },
+  "dental-clinic": {
+    "exterior": "/assets/3d/previews/dental-clinic-exterior.glb",
+    "asset": "/assets/3d/previews/dental-clinic.glb",
+    "staffDepth": 5.624874999999999,
+    "triangles": 4344
+  },
+  "barber-shop": {
+    "exterior": "/assets/3d/previews/barber-shop-exterior.glb",
+    "asset": "/assets/3d/previews/barber-shop.glb",
+    "staffDepth": 7.372374999999999,
+    "triangles": 3886
+  },
+  "auto-repair": {
+    "exterior": "/assets/3d/previews/auto-repair-exterior.glb",
+    "asset": "/assets/3d/previews/auto-repair.glb",
+    "staffDepth": 7.6053749999999996,
+    "triangles": 3862
+  },
+  "gas-station": {
+    "exterior": "/assets/3d/previews/gas-station-exterior.glb",
+    "asset": "/assets/3d/previews/gas-station.glb",
+    "staffDepth": 6.498625,
+    "triangles": 3888
+  }
+}

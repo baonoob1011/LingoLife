@@ -1,37 +1,97 @@
-import { useRef } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { InstancedMesh, Matrix4, MathUtils } from "three";
-import { cells, distance } from "./city";
-import { markers } from "./world";
-import { people } from "./people";
-const fronts = [
-  ...cells.flatMap((c) =>
-    c.lots.map((l) => ({ x: l.x, z: l.z, width: l.width, opening: 1.72 })),
-  ),
-  ...markers
-    .filter((m) => m.objectId.startsWith("DOOR_"))
-    .map((m) => ({
-      x: m.position[0],
-      z: m.position[2],
-      width: 8.4,
-      opening: 1.48,
-    })),
-];
+import {
+  CanvasTexture,
+  SRGBColorSpace,
+  InstancedMesh,
+  Matrix4,
+  MathUtils,
+} from "three";
+import { distance } from "./city";
+import { registry } from "./buildings";
+import { usePortal } from "./Portals";
+const fronts = registry.map((b) => ({ ...b, opening: b.site ? 1.72 : 1.48 }));
+function windowMap(decal: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 384;
+  canvas.height = 160;
+  const ctx = canvas.getContext("2d")!;
+  if (decal) {
+    ctx.fillStyle = "#133c36";
+    ctx.roundRect(0, 0, 384, 160, 24);
+    ctx.fill();
+    ctx.strokeStyle = "#ffe0a0";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(12, 12, 360, 136);
+    ctx.fillStyle = "#ffdf9c";
+    ctx.textAlign = "center";
+    ctx.font = "bold 78px system-ui";
+    ctx.fillText("OPEN", 192, 88);
+    ctx.font = "bold 36px system-ui";
+    ctx.fillText("24 HOURS", 192, 133);
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 110, 200);
+    for (const [t, c] of [
+      [0, "#abe5ff88"],
+      [0.33, "#dbf8ff36"],
+      [0.34, "#f4ffff55"],
+      [0.4, "#f4ffff55"],
+      [0.41, "#96cad722"],
+      [0.75, "#70a3a429"],
+      [1, "#37666955"],
+    ] as const)
+      g.addColorStop(t, c);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 384, 160);
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  return map;
+}
 const transform = new Matrix4();
-export function Entrances() {
+export function Entrances({ night }: { night: boolean }) {
+  const [shine, open] = useMemo(() => [windowMap(false), windowMap(true)], []);
+  useEffect(
+    () => () => {
+      shine.dispose();
+      open.dispose();
+    },
+    [shine, open],
+  );
+  const signs = useRef<InstancedMesh>(null),
+    back = useRef<InstancedMesh>(null);
+
   const glass = useRef<InstancedMesh>(null),
     frames = useRef<InstancedMesh>(null);
   const slides = useRef(fronts.map(() => 0));
   useFrame(({ camera }, dt) => {
     const panes = glass.current!,
       trim = frames.current!;
-    let i = 0,
+    let labels = 0,
+      far = 0,
+      i = 0,
       j = 0;
     for (const [index, f] of fronts.entries()) {
-      if (distance(camera.position, f) > 42) continue;
-      const active =
-        distance(camera.position, f) < 2.8 ||
-        people.some((p) => !p.riding && distance(p, f) < 2.2);
+      const dist = distance(camera.position, f);
+      if (dist > 42) continue;
+      if (dist > f.previewVisibilityDistance - 2) {
+        back.current!.setMatrixAt(
+          far++,
+          transform
+            .makeScale(f.width - 0.45, 2.7, 0.04)
+            .setPosition(f.x, 1.35, f.z + f.side * 0.42),
+        );
+      }
+      if (f.id !== "home" && f.openingHours === "24h") {
+        const face = -f.side;
+        signs.current!.setMatrixAt(
+          labels++,
+          transform
+            .makeScale(face * 0.65, 0.25, face)
+            .setPosition(f.x + face * 1.63, 2.386, f.z + face * 0.09),
+        );
+      }
+      const active = usePortal.getState().loading && dist < 2;
       const slide = (slides.current[index] = MathUtils.damp(
         slides.current[index],
         active ? 1 : 0,
@@ -45,7 +105,7 @@ export function Entrances() {
           i++,
           transform
             .makeScale(half, 2.57, 0.035)
-            .setPosition(x, 1.29, f.z + 0.15),
+            .setPosition(x, 1.29, f.z - f.side * 0.13),
         );
         panes.setMatrixAt(
           i++,
@@ -58,23 +118,31 @@ export function Entrances() {
             j++,
             transform
               .makeScale(0.045, 2.57, 0.072)
-              .setPosition(x + sign * (half / 2 - 0.022), 1.29, f.z + 0.15),
+              .setPosition(
+                x + sign * (half / 2 - 0.022),
+                1.29,
+                f.z - f.side * 0.13,
+              ),
           );
           trim.setMatrixAt(
             j++,
             transform
               .makeScale(half, 0.09, 0.072)
-              .setPosition(x, 1.29 + sign * 1.24, f.z + 0.15),
+              .setPosition(x, 1.29 + sign * 1.24, f.z - f.side * 0.13),
           );
         }
         trim.setMatrixAt(
           j++,
           transform
             .makeScale(0.05, 0.41, 0.18)
-            .setPosition(x - t * 0.13, 1.14, f.z + 0.15),
+            .setPosition(x - t * 0.13, 1.14, f.z - f.side * 0.13),
         );
       }
     }
+    signs.current!.count = labels;
+    back.current!.count = far;
+    signs.current!.instanceMatrix.needsUpdate = true;
+    back.current!.instanceMatrix.needsUpdate = true;
     panes.count = i;
     trim.count = j;
     panes.instanceMatrix.needsUpdate = true;
@@ -83,18 +151,32 @@ export function Entrances() {
   return (
     <>
       <instancedMesh
+        ref={signs}
+        args={[undefined, undefined, fronts.length]}
+        frustumCulled={false}
+      >
+        <planeGeometry />
+        <meshBasicMaterial map={open} alphaTest={0.5} />
+      </instancedMesh>
+      <instancedMesh
+        ref={back}
+        args={[undefined, undefined, fronts.length]}
+        frustumCulled={false}
+      >
+        <boxGeometry />
+        <meshBasicMaterial color={night ? "#ac8053" : "#4d7776"} />
+      </instancedMesh>
+      <instancedMesh
         ref={glass}
         args={[undefined, undefined, fronts.length * 4]}
         frustumCulled={false}
       >
         <boxGeometry />
-        <meshStandardMaterial
-          color="#91d3de"
-          metalness={0.15}
-          roughness={0.16}
+        <meshBasicMaterial
+          map={shine}
           transparent
-          opacity={0.19}
           depthWrite={false}
+          opacity={night ? 0.46 : 0.86}
         />
       </instancedMesh>
       <instancedMesh

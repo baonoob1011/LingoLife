@@ -76,13 +76,13 @@ export function releaseCity() {
   const home = stop("cafe");
   route = road(taxi, home).slice(1);
 }
-function clearance() {
+function clearance(heading = taxi.yaw) {
   let free = Infinity;
   for (const other of drivers) {
     const dx = other.x - taxi.x,
       dz = other.z - taxi.z,
-      c = Math.cos(taxi.yaw),
-      s = Math.sin(taxi.yaw);
+      c = Math.cos(heading),
+      s = Math.sin(heading);
     const ahead = dx * c - dz * s;
     if (ahead > 0 && Math.abs(dx * s + dz * c) < 1.95)
       free = Math.min(free, Math.max(0, ahead - 4.7));
@@ -114,9 +114,11 @@ function driveCity(
   const desired = Math.min(gap < 4 ? 4 : 10, Math.sqrt(8 * Math.max(0, left)));
   taxi.brake = desired < taxi.speed;
   taxi.speed += Math.max(-dt * 5, Math.min(dt * 3, desired - taxi.speed));
+  // Check the actual leg even when the visual body is still rotating.
+  const yaw = Math.atan2(taxi.z - point.z, point.x - taxi.x);
   const d = Math.min(
     signalDistance(taxi, time),
-    clearance(),
+    clearance(yaw),
     gap,
     taxi.speed * dt,
   );
@@ -125,7 +127,7 @@ function driveCity(
     taxi.brake = true;
     return;
   }
-  const yaw = Math.atan2(taxi.z - point.z, point.x - taxi.x);
+
   const p = {
     ...taxi,
     yaw,

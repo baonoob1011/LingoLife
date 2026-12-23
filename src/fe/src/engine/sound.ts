@@ -33,3 +33,21 @@ export function sound(horn = false) {
   osc.start();
   osc.stop(t + 0.3);
 }
+export function doorChime() {
+  if (!context) return;
+  for (const [delay, hz] of [
+    [0, 784],
+    [0.115, 1046],
+  ]) {
+    const tone = context.createOscillator(),
+      gain = context.createGain(),
+      start = context.currentTime + delay;
+    tone.frequency.value = hz;
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.exponentialRampToValueAtTime(0.045, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+    tone.connect(gain).connect(context.destination);
+    tone.start(start);
+    tone.stop(start + 0.43);
+  }
+}

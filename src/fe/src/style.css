@@ -283,3 +283,29 @@ body:has(.desk) output {
 body:has(.streetTalk) .hail {
   visibility: hidden;
 }
+.transition {
+  position: fixed;
+  inset: 0;
+  background: #112f2d;
+  opacity: 0;
+  transition: opacity 0.18s;
+  z-index: 30;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.transition.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.leave {
+  position: fixed;
+  right: 18px;
+  top: 18px;
+  z-index: 8;
+}
+.practice {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+}

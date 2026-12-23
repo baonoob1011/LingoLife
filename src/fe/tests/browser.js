@@ -19,13 +19,36 @@ try {
   await page.getByText(/Walk/).waitFor({ timeout: 60000 });
   await page.screenshot({ path: "dist/street.png" });
   await page.keyboard.down("w");
-  await page
-    .getByText("Coffee machine", { exact: true })
-    .waitFor({ timeout: 90000 });
+  const prompt = async (text) =>
+    page
+      .locator("output")
+      .filter({ hasText: text })
+      .waitFor({ timeout: 45000 });
+  await prompt("Enter Juniper Coffee");
   await page.keyboard.up("w");
+  await page.keyboard.press("e");
+  await prompt("Exit Building");
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator(".hail").count(), 0);
+  await page.keyboard.down("w");
+  await prompt("Talk to Barista");
+  await page.keyboard.up("w");
+  await page.keyboard.press("e");
+  for (const s of ["Could I have a latte, please?", "To go"]) {
+    await page.getByLabel("Reply").fill(s);
+    await page.getByText("Send", { exact: true }).click();
+  }
+  await page.getByText(/pickup counter/).waitFor();
+  await page.keyboard.press("Escape");
+  await page.keyboard.down("s");
+  await prompt("Exit Building");
+  await page.keyboard.up("s");
   await page.getByRole("button", { name: "Morning" }).click();
   await page.getByText("Noon").waitFor();
   await page.screenshot({ path: "dist/cafe.png" });
+  await page.keyboard.press("e");
+  await prompt("Enter Juniper Coffee");
+  await page.waitForTimeout(600);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

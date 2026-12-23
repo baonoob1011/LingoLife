@@ -243,6 +243,34 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
         cars.some((c) => distance(c, p) + distance(c, next) < d + 2)
       ) {
         p.state = "Waiting";
+        // Keep a queue on the pavement when a turning car is holding the crossing.
+        const corner = nearest(p);
+        const car = cars.find(
+          (c) => distance(c, p) < 2.85 && distance(c, corner) > distance(c, p),
+        );
+        if (car) {
+          const step = Math.min(
+            1,
+            (dt * 1.4) / Math.max(0.01, distance(p, corner)),
+          );
+          const x = p.x + (corner.x - p.x) * step,
+            z = p.z + (corner.z - p.z) * step;
+          if (
+            clear(x, z) &&
+            distance({ x, z }, player) > 0.72 &&
+            !people.some(
+              (q) => q !== p && !q.riding && distance(q, { x, z }) < 0.53,
+            ) &&
+            cars.every(
+              (c) => distance(c, { x, z }) >= Math.min(2.39, distance(c, p)),
+            )
+          ) {
+            p.x = x;
+            p.z = z;
+            p.moving = true;
+            p.phase += dt * 5;
+          }
+        }
         continue;
       }
       p.crossing = true;

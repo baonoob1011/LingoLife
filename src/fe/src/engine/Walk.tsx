@@ -1,3 +1,5 @@
+import { usePortal } from "./Portals";
+import { roomClear, outside } from "./buildings";
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { clear, nearby } from "./world";
@@ -12,15 +14,28 @@ export function Walk({
   onWord: (s: string) => void;
   onMove: (x: number, z: number) => void;
 }) {
+  const vertical = useRef({ height: 0, speed: 0 });
   const held = useRef(new Set<string>());
   const last = useRef("");
   useEffect(() => {
     onReady(true);
     const keys = held.current;
     const down = (e: KeyboardEvent) => {
-      if (!(e.target instanceof HTMLInputElement)) keys.add(e.code);
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return;
+      if (
+        e.code === "Space" &&
+        (e.repeat || e.target instanceof HTMLButtonElement)
+      )
+        return;
+      keys.add(e.code);
     };
-    const up = (e: KeyboardEvent) => keys.delete(e.code);
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space") keys.delete(e.code);
+    };
     const reset = () => keys.clear();
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -32,15 +47,29 @@ export function Walk({
     };
   }, [onReady]);
   useFrame(({ camera }, delta) => {
+    const { visit, loading, talking } = usePortal.getState();
     if (
+      loading ||
+      talking ||
       cab.inside ||
       document.querySelector('[role="dialog"]') ||
       document.activeElement instanceof HTMLInputElement
     ) {
+      if (loading || cab.inside) {
+        vertical.current.height = 0;
+        vertical.current.speed = 0;
+      }
       held.current.clear();
       return;
     }
     const dt = Math.min(delta, 0.05);
+    const motion = vertical.current;
+    if (held.current.delete("Space") && motion.height === 0)
+      motion.speed = 3.65;
+    motion.speed -= 9.81 * dt;
+    motion.height = Math.max(0, motion.height + motion.speed * dt);
+    if (motion.height === 0) motion.speed = 0;
+    camera.position.y = 1.62 + motion.height;
     const key = (code: string) => Number(held.current.has(code));
     camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
     const forward =
@@ -56,8 +85,13 @@ export function Walk({
       p.x + speed * (side * Math.cos(angle) - forward * Math.sin(angle));
     const z =
       p.z - speed * (forward * Math.cos(angle) + side * Math.sin(angle));
-    if (clear(x, p.z) && free(x, p.z)) p.x = x;
-    if (clear(p.x, z) && free(p.x, z)) p.z = z;
+    const valid = (a: number, b: number) =>
+      visit
+        ? roomClear(visit.building.room!, a, b)
+        : outside(a, b) && clear(a, b) && free(a, b);
+    if (valid(x, p.z)) p.x = x;
+    if (valid(p.x, z)) p.z = z;
+    if (visit) return;
     onMove(p.x, p.z);
     const word = nearby(p.x, p.z);
     if (last.current !== word) {

@@ -1,3 +1,5 @@
+import { Portals, Interior, usePortal } from "./engine/Portals";
+import { Practice } from "./features/city";
 import { current } from "./engine/city";
 import { DebugPaths } from "./engine/DebugPaths";
 import { StreetTalk } from "./StreetTalk";
@@ -54,6 +56,7 @@ const times = [
   ["Night", "#152343", 0.24],
 ] as const;
 function App() {
+  const { visit, prompt, loading, error, talking } = usePortal();
   const { word, setWord } = useGame();
   const [ready, setReady] = useState(false);
   const [hour, setHour] = useState(0);
@@ -79,35 +82,42 @@ function App() {
         >
           <color attach="background" args={[sky]} />
           <fog attach="fog" args={[sky, range * 0.58, range + 10]} />
-          <CityScene x={x} z={z} range={range} />
-          <hemisphereLight args={[sky, "#ffe3cb", power]} />
-          <directionalLight
-            castShadow
-            shadow-mapSize={[1024, 1024]}
-            shadow-camera-left={-22}
-            shadow-camera-right={22}
-            shadow-camera-top={22}
-            shadow-camera-bottom={-22}
-            shadow-normalBias={0.025}
-            position={[13, 25, 10]}
-            intensity={power}
-            color="#fff1d5"
-          />
+          <Portals />{" "}
           <Suspense fallback={null}>
-            {Math.hypot(x, z) < range + 33 &&
-              chunks.map(({ assetPath, boundingBox: [a, b] }) =>
-                assetPath.includes("/interiors/") &&
-                Math.hypot((a[0] + b[0]) / 2 - x, (a[2] + b[2]) / 2 - z) >
-                  31 ? null : (
-                  <Model key={assetPath} path={assetPath} />
-                ),
-              )}
-            <DebugPaths />
-            <Residents />
-            <Traffic
-              event={send}
-              onMove={(x, z) => setCell(Math.round(x) + "," + Math.round(z))}
-            />
+            {visit ? (
+              <Interior visit={visit} />
+            ) : (
+              <>
+                <CityScene night={time === "Night"} x={x} z={z} range={range} />
+                <hemisphereLight args={[sky, "#ffe3cb", power]} />
+                <directionalLight
+                  castShadow
+                  shadow-mapSize={[1024, 1024]}
+                  shadow-camera-left={-22}
+                  shadow-camera-right={22}
+                  shadow-camera-top={22}
+                  shadow-camera-bottom={-22}
+                  shadow-normalBias={0.025}
+                  position={[13, 25, 10]}
+                  intensity={power}
+                  color="#fff1d5"
+                />
+                {Math.hypot(x, z) < range + 33 &&
+                  chunks.map(({ assetPath }) =>
+                    assetPath.includes("/interiors/") ? null : (
+                      <Model key={assetPath} path={assetPath} />
+                    ),
+                  )}
+                <DebugPaths />
+                <Residents />
+                <Traffic
+                  event={send}
+                  onMove={(x, z) =>
+                    setCell(Math.round(x) + "," + Math.round(z))
+                  }
+                />
+              </>
+            )}
             <Walk
               onReady={setReady}
               onWord={setWord}
@@ -116,11 +126,25 @@ function App() {
           </Suspense>
         </Canvas>
       </Boundary>
-      <StreetTalk />
-      <TaxiPanel />
-      <Guide x={x} z={z} quality={quality} change={setQuality} />
+      {!visit && (
+        <>
+          {!prompt && (
+            <>
+              <StreetTalk />
+              <TaxiPanel />
+            </>
+          )}
+          <Guide x={x} z={z} quality={quality} change={setQuality} />
+        </>
+      )}
+      {visit && talking && <Practice building={visit.building} />}
+      <div className={"transition" + (loading ? " active" : "")}>
+        {loading ? "Loading…" : ""}
+      </div>
       <header>
-        <strong>{current(x, z)?.district ?? "Main Street"}</strong>
+        <strong>
+          {visit?.building.name ?? current(x, z)?.district ?? "Main Street"}
+        </strong>
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}
         </button>
@@ -128,7 +152,10 @@ function App() {
       <output>
         {!ready
           ? "Loading Maple Street…"
-          : word || "W A S D   ·   Walk      ← →   ·   Turn"}
+          : error ||
+            (prompt ? "[E] " + prompt : "") ||
+            (!visit && word) ||
+            "W A S D   ·   Walk      ← →   ·   Turn"}
       </output>
     </>
   );
