@@ -1,3 +1,4 @@
+import { signalAt, canStep } from "./signals";
 import { spawn } from "./world";
 import { grid, footprints, cells, sites, distance, type Point } from "./city";
 import { clear } from "./world";
@@ -15,7 +16,7 @@ function join(a: Vertex, b: Vertex) {
 }
 
 const corners: Vertex[] = [];
-const crossings = new Set<Vertex>();
+const crossings = new WeakMap<Point, boolean>();
 for (const c of cells)
   for (const side of [-1, 1]) {
     const z = c.z + side * grid.crossing;
@@ -38,10 +39,6 @@ for (const a of corners)
       (a.z === b.z && a.x < b.x && across)
     ) {
       join(a, b);
-      if (across) {
-        crossings.add(a);
-        crossings.add(b);
-      }
     }
   }
 const nearest = (p: Point) =>
@@ -51,7 +48,15 @@ function path(a: Vertex, b: Vertex) {
     seen = new Set([a]);
   for (const list of paths) {
     const last = list.at(-1)!;
-    if (last === b) return list.slice(1);
+    if (last === b)
+      return list.slice(1).map((next, i) => {
+        const start = list[i];
+        if (Math.abs(distance(start, next) - grid.crossing * 2) >= 0.01)
+          return next;
+        const target = { x: next.x, z: next.z };
+        crossings.set(target, start.x === next.x);
+        return target;
+      });
     for (const next of last.links)
       if (!seen.has(next)) {
         paths.push([...list, next]);
@@ -318,16 +323,10 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       continue;
     }
 
-    if (
-      !p.crossing &&
-      crossings.has(next as Vertex) &&
-      nearest(p).links.includes(next as Vertex) &&
-      Math.abs(d - 2 * grid.crossing) < 0.8 &&
-      (Math.abs(p.x - next.x) < 1 || Math.abs(p.z - next.z) < 1)
-    ) {
+    const vertical = crossings.get(next);
+    if (!p.crossing && vertical !== undefined) {
       if (
-        time % 24 < 19 ||
-        time % 24 > 22 ||
+        !signalAt(time, vertical).walk ||
         cars.some((c) => distance(c, p) + distance(c, next) < d + 2)
       ) {
         p.state = "Waiting";
@@ -400,6 +399,8 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
         return gap < r && distance(other, p) >= gap;
       };
       if (
+        (!p.crossing &&
+          (!canStep(p, x, p.z, time) || !canStep({ x, z: p.z }, x, z, time))) ||
         !clear(x, z) ||
         blocked(player, 0.78) ||
         people.some((q) => q !== p && !q.riding && blocked(q, 0.54)) ||

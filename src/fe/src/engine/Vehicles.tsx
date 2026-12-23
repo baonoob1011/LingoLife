@@ -1,11 +1,12 @@
-import { grid, distance } from "./city";
+import { vehicleModel } from "./vehicleModel";
+import { grid } from "./city";
 import { Cycle } from "./Cycle";
 import { Sign } from "./CityScene";
 import { useEffect, useMemo, useRef } from "react";
 import { useLoader, useFrame } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Mesh, MeshStandardMaterial, Vector3, Camera, MathUtils } from "three";
-import { redAt, lanes, lanePoint } from "./lanes";
+import { Signals } from "./TrafficLights";
 import { fleet, taxi, step } from "./traffic";
 import { cab } from "./ride";
 import { motor, sound } from "./sound";
@@ -13,7 +14,7 @@ function Vehicle({ index }: { index: number }) {
   const model = useLoader(GLTFLoader, "/assets/3d/vehicles/taxi.glb");
   const car = fleet[index];
   const rig = useMemo(() => {
-    const scene = model.scene.clone(true);
+    const scene = vehicleModel(model.scene).clone(true);
     const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
     scene.traverse((o) => {
       if (o instanceof Mesh) {
@@ -65,14 +66,7 @@ function Vehicle({ index }: { index: number }) {
       lamps,
       door: get("Door_RR"),
       steer: get("Steering_Wheel"),
-      details: [
-        "Steering_Wheel",
-        "Driver_Seat",
-        "Passenger_Seat",
-        "Rear_Passenger_Seat",
-        "Driver_Maya",
-        "Dashboard",
-      ].map(get),
+      details: ["Steering_Wheel", "Cabin"].map(get),
       materials,
     };
   }, [model, index]);
@@ -180,37 +174,6 @@ function Vehicle({ index }: { index: number }) {
         </mesh>
       )}
     </primitive>
-  );
-}
-function Signal({ lane }: { lane: (typeof lanes)[number] }) {
-  const vertical = lane.a.x === lane.b.x;
-  const point = lanePoint(
-    lane,
-    distance(lane.a, lane.b) - grid.crossing - 1.55,
-    grid.radius + 0.32,
-  );
-  const yaw = Math.atan2(lane.a.z - lane.b.z, lane.b.x - lane.a.x);
-  const red = useRef<MeshStandardMaterial>(null);
-  useFrame(({ clock }) =>
-    red.current?.color.set(
-      redAt(clock.elapsedTime, vertical) ? "#ff3d24" : "#20de78",
-    ),
-  );
-  return (
-    <group rotation-y={yaw} position={[point.x, 0, point.z]}>
-      <mesh position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.055, 0.08, 2.4, 7]} />
-        <meshStandardMaterial color="#294454" />
-      </mesh>
-      <mesh position={[0, 2.72, 0]}>
-        <boxGeometry args={[0.46, 0.86, 0.47]} />
-        <meshStandardMaterial color="#142632" />
-      </mesh>
-      <mesh position={[-0.245, 2.78, 0]}>
-        <sphereGeometry args={[0.18, 10, 8]} />
-        <meshBasicMaterial ref={red} />
-      </mesh>
-    </group>
   );
 }
 const start = new Vector3();
@@ -343,9 +306,7 @@ export function Traffic({
           <Vehicle key={c.kind} index={i} />
         ),
       )}
-      {lanes.map((lane) => (
-        <Signal key={lane.a.id + lane.b.id} lane={lane} />
-      ))}
+      <Signals />
     </>
   );
 }

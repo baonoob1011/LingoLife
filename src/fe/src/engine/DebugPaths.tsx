@@ -1,10 +1,11 @@
+import { redAt } from "./signals";
 import { distance } from "./city";
 import { useEffect, useMemo, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, BufferAttribute } from "three";
 import { fleet } from "./traffic";
 import { walks, people } from "./people";
-import { lanes, lanePoint, redAt } from "./lanes";
+import { lanes, lanePoint } from "./lanes";
 import type { Point } from "./city";
 function Paths() {
   const geometry = useMemo(

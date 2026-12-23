@@ -1,3 +1,4 @@
+import { usePortal } from "./Portals";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { registry } from "./buildings";
 import { ShopWindow } from "./ShopWindow";
@@ -184,11 +185,13 @@ function Meter({
 }
 // Keep the static street layer independent of streamed shops and indoor scenes.
 // The exporter bakes vertices in city coordinates and shares one vertex-color material.
-export const Streets = memo(function Streets({
-  visible,
-}: {
-  visible: boolean;
-}) {
+export const Streets = memo(function Streets() {
+  const surface = useRef<Mesh>(null);
+  // A suspended interior can leave the cached surface hidden. Reconcile with
+  // the live portal before drawing, even if the React props haven't changed.
+  useFrame(() => {
+    if (surface.current) surface.current.visible = !usePortal.getState().visit;
+  });
   const { scene } = useLoader(GLTFLoader, "/assets/3d/city/Streets.glb");
   const geometry = useMemo(
     () =>
@@ -202,7 +205,7 @@ export const Streets = memo(function Streets({
   return (
     <mesh
       name="StreetSurface"
-      visible={visible}
+      ref={surface}
       geometry={geometry}
       receiveShadow
       frustumCulled={false}

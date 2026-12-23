@@ -132,7 +132,7 @@ function App() {
             </>
           )}
           <Portals />
-          <Streets visible={!visit} />
+          <Streets />
           <Suspense fallback={null}>
             {visit ? (
               visit.building.id === "cinema" ? (

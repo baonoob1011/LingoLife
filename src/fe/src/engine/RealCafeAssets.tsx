@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import { useLoader, useThree } from "@react-three/fiber";
 import {
   Box3,
@@ -214,7 +214,8 @@ export function CafeHdriEnvironment({ intensity }: { intensity: number }) {
   const { gl, scene } = useThree();
   const hdrTex = useLoader(RGBELoader, CAFE_HDRI_URL);
 
-  useEffect(() => {
+  // Install the environment before the first draw to avoid compiling unlit variants.
+  useLayoutEffect(() => {
     let envTarget = pmremCache.get(gl);
     if (!envTarget) {
       const pmrem = new PMREMGenerator(gl);
@@ -231,7 +232,7 @@ export function CafeHdriEnvironment({ intensity }: { intensity: number }) {
     };
   }, [gl, scene, hdrTex]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     scene.environmentIntensity = intensity;
   }, [scene, intensity]);
 

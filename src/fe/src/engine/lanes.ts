@@ -1,3 +1,4 @@
+import { redAt, stopLine } from "./signals";
 import { grid, nodes, sites, distance, bounds, type Point } from "./city";
 
 export const lanes = nodes
@@ -156,8 +157,6 @@ function trace(car: Driver, route: Lane[]) {
       ),
     );
 }
-export const redAt = (time: number, vertical = false) =>
-  vertical ? time % 24 < 11 || time % 24 >= 19 : time % 24 >= 9;
 export function signalDistance(car: Point & { yaw: number }, time: number) {
   const vertical = Math.abs(Math.sin(car.yaw)) > 0.98;
   if (
@@ -172,8 +171,8 @@ export function signalDistance(car: Point & { yaw: number }, time: number) {
     const d = vertical
       ? -dz * Math.sign(Math.sin(car.yaw))
       : dx * Math.sign(Math.cos(car.yaw));
-    if (Math.abs(vertical ? dx : dz) < grid.radius && d >= 9)
-      gap = Math.min(gap, d - 9);
+    if (Math.abs(vertical ? dx : dz) < grid.radius && d >= stopLine - 1e-5)
+      gap = Math.min(gap, Math.max(0, d - stopLine));
   }
   return gap;
 }
@@ -213,7 +212,7 @@ export function advance(car: Driver, dt: number, gap: number) {
 }
 
 type Vehicle = Point;
-const stopLine = grid.crossing + 3.6;
+
 function exitBlocked(lane: Lane, fleet: Vehicle[], car: Vehicle) {
   const dx = Math.sign(lane.b.x - lane.a.x),
     dz = Math.sign(lane.b.z - lane.a.z);

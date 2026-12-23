@@ -121,6 +121,71 @@ try {
   await move(0, -0.9);
   await enter("Exit Building");
   await check("after");
+  for (const room of [2, 1, 3]) {
+    await move(34.28, -5.18);
+    await enter("Enter Cinema");
+    await move((room - 2) * 7, -7.6);
+    await enter("Enter Cinema 0" + room);
+    await page.locator(".remote").waitFor();
+    await wait(3200);
+    assert.equal(
+      await page.evaluate(
+        () => window.streetView.scene.getObjectByName("StreetSurface").visible,
+      ),
+      false,
+    );
+    await move(0, 9, Math.PI);
+    await enter("Return to lobby");
+    await move(0, 7.7, Math.PI);
+    await enter("Exit Building");
+    await page.locator("output").filter({ hasText: "Enter Cinema" }).waitFor();
+    const result = await page.evaluate(async (room) => {
+      const { scene, camera } = window.streetView;
+      const mesh = scene.getObjectByName("StreetSurface");
+      const position = [camera.position.x, camera.position.z];
+      camera.rotation.set(0, Math.PI, 0);
+      const original = mesh.onAfterRender;
+      let drawn = 0;
+      mesh.onAfterRender = () => drawn++;
+      // Simulate stale visibility left over from an interior transition.
+      if (room === 1) mesh.visible = false;
+      await new Promise((resolve) => setTimeout(resolve, 550));
+      mesh.onAfterRender = original;
+      return { position, drawn, visible: mesh.visible };
+    }, room);
+    console.log("exit", room, result);
+    assert.deepEqual(result.position, [34.28, -5.18]);
+    assert.ok(result.drawn > 0 && result.visible);
+    const image = await page.screenshot({ path: "exit" + room + ".png" });
+    const green = await page.evaluate(async (data) => {
+      const bitmap = await createImageBitmap(
+        await (await fetch("data:image/png;base64," + data)).blob(),
+      );
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.drawImage(
+        bitmap,
+        bitmap.width * 0.25,
+        bitmap.height * 0.65,
+        bitmap.width * 0.65,
+        bitmap.height * 0.2,
+        0,
+        0,
+        100,
+        40,
+      );
+      const pixels = ctx.getImageData(0, 0, 100, 40).data;
+      let grass = 0;
+      for (let i = 0; i < pixels.length; i += 4)
+        if (
+          pixels[i + 1] > pixels[i] + 15 &&
+          pixels[i + 1] > pixels[i + 2] + 20
+        )
+          grass++;
+      return grass / 4000;
+    }, image.toString("base64"));
+    assert.ok(green < 0.4, "Green terrain covering the road");
+    await check("cinema" + room);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

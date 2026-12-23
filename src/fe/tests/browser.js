@@ -38,7 +38,9 @@ try {
     await page.getByLabel("Reply").fill(s);
     await page.getByText("Send", { exact: true }).click();
   }
-  await page.getByText(/pickup counter/).waitFor();
+  await page
+    .getByText(/Your drink will be ready at the pickup counter/)
+    .waitFor();
   await page.keyboard.press("Escape");
   await page.keyboard.down("s");
   await prompt("Exit Building");

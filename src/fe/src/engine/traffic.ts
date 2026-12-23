@@ -1,4 +1,5 @@
-import { drivers, advance, junctionGap, signalDistance, redAt } from "./lanes";
+import { redAt, stopLine } from "./signals";
+import { drivers, advance, junctionGap, signalDistance } from "./lanes";
 import { people, walk } from "./people";
 import { markers } from "./world";
 import { grid, distance, meters, road, sites, type Point } from "./city";
@@ -111,17 +112,17 @@ function driveCity(
   }
   const left = target === null ? Infinity : target - taxi.travel;
   const gap = distance(taxi, point);
-  const desired = Math.min(gap < 4 ? 4 : 10, Math.sqrt(8 * Math.max(0, left)));
-  taxi.brake = desired < taxi.speed;
-  taxi.speed += Math.max(-dt * 5, Math.min(dt * 3, desired - taxi.speed));
-  // Check the actual leg even when the visual body is still rotating.
+  // Use the actual route leg even while the body is rotating.
   const yaw = Math.atan2(taxi.z - point.z, point.x - taxi.x);
-  const d = Math.min(
-    signalDistance(taxi, time),
+  const available = Math.min(
+    signalDistance({ x: taxi.x, z: taxi.z, yaw }, time),
     clearance(yaw),
-    gap,
-    taxi.speed * dt,
+    Math.max(0, left),
   );
+  const desired = Math.min(gap < 4 ? 4 : 10, Math.sqrt(8 * available));
+  taxi.brake = desired < taxi.speed || available < 0.1;
+  taxi.speed += Math.max(-dt * 5, Math.min(dt * 3, desired - taxi.speed));
+  const d = Math.min(available, gap, taxi.speed * dt);
   if (!d && gap > 0.001) {
     taxi.speed = 0;
     taxi.brake = true;
@@ -199,7 +200,8 @@ export function step(
         gap = Math.min(gap, Math.max(0, f - space));
     }
     yieldTo(player, 1.5, 2.9);
-    for (const p of people) if (!p.riding) yieldTo(p, 1.5, 2.9);
+    for (const p of people)
+      if (!p.riding) yieldTo(p, p.crossing ? 2.25 : 1.5, 2.9);
     for (const other of fleet) if (other !== driver) yieldTo(other, 1.98, 5.1);
     advance(driver, dt, gap);
   }
@@ -217,7 +219,11 @@ export function step(
     if (red)
       for (const signal of signals) {
         const distance = ahead(car.node, signal);
-        if (distance > 3) gap = Math.min(gap, Math.max(0, distance - 3.1));
+        if (distance >= stopLine - grid.crossing - 1e-5)
+          gap = Math.min(
+            gap,
+            Math.max(0, distance - (stopLine - grid.crossing)),
+          );
       }
     if (!passenger) {
       const dx = x - car.x,

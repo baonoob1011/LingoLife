@@ -1,10 +1,10 @@
 import { cinemaAction, interact, useCinema, setCinema } from "./cinema/state";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BufferGeometry, Group, Material, MathUtils, type Camera } from "three";
 import { create } from "zustand";
-import { entrance, roomClear, type Building } from "./buildings";
+import { entrance, portals, roomClear, type Building } from "./buildings";
 import { cab } from "./ride";
 import { motor, doorChime, enable } from "./sound";
 import { Resident, type ResidentPose } from "./Residents";
@@ -40,7 +40,6 @@ type Visit = {
 type State = {
   visit?: Visit;
   loading: boolean;
-  cafeReady: boolean;
   error: string;
   prompt: string;
   talking: boolean;
@@ -52,7 +51,6 @@ type State = {
 };
 export const usePortal = create<State>(() => ({
   loading: false,
-  cafeReady: false,
   prompt: "",
   error: "",
   talking: false,
@@ -64,27 +62,15 @@ export const usePortal = create<State>(() => ({
 }));
 const update = usePortal.setState;
 
-function waitForCafeReady(timeoutMs = 12000) {
-  return new Promise<void>((resolve) => {
-    const finish = () =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    if (usePortal.getState().cafeReady) {
-      finish();
-      return;
-    }
-    let settled = false;
-    const done = () => {
-      if (settled) return;
-      settled = true;
-      unsub();
-      window.clearTimeout(timer);
-      finish();
-    };
-    const unsub = usePortal.subscribe((s) => {
-      if (s.cafeReady || !s.visit) done();
-    });
-    const timer = window.setTimeout(done, timeoutMs);
-  });
+let cafeShell: Promise<Group> | undefined;
+function loadCafeShell(asset: string) {
+  return (cafeShell ??= new GLTFLoader()
+    .loadAsync(asset)
+    .then(({ scene }) => scene)
+    .catch((error) => {
+      cafeShell = undefined;
+      throw error;
+    }));
 }
 const cache = new Map<string, Group>();
 async function load(asset: string) {
@@ -202,6 +188,11 @@ function resolveAction(camera: Camera): ActionTarget {
 export function Portals() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
+    const cafe = portals.find((b) => b.id === "cafe");
+    if (cafe)
+      void loadCafeShell(cafe.fullInteriorAsset).catch(() => {
+        /* Retry on entry. */
+      });
     const timer = window.setTimeout(() => preloadRealCafeAssets(), 1200);
     return () => window.clearTimeout(timer);
   }, []);
@@ -337,6 +328,8 @@ export function Portals() {
         return;
       }
       const { x, z } = camera.position;
+      const building = entrance(x, z);
+      const enteringCafe = !visit && building?.id === "cafe";
       enable();
       doorChime();
       motor(0, false);
@@ -349,13 +342,12 @@ export function Portals() {
         focusedObject: null,
       });
       try {
-        const building = entrance(x, z);
-        await new Promise((r) => setTimeout(r, 190));
+        if (!enteringCafe) await new Promise((r) => setTimeout(r, 190));
         if (visit) {
           const [a, b, yaw] = visit.back;
           camera.position.set(a, 1.62, b);
           camera.rotation.set(0, yaw, 0);
-          update({ visit: undefined, greeting: false, cafeReady: false });
+          update({ visit: undefined, greeting: false });
         } else if (building?.room) {
           if (building.id === "cinema") {
             setCinema({ room: -1, panel: "", status: "", playing: false });
@@ -369,12 +361,11 @@ export function Portals() {
             camera.position.set(0, 1.62, 7.6);
             camera.rotation.set(0, 0, 0);
           } else {
-            if (building.id === "cafe") {
-              preloadRealCafeAssets();
-              update({ cafeReady: false });
-            }
+            if (enteringCafe) preloadRealCafeAssets();
             const room = building.room;
-            const scene = await load(building.fullInteriorAsset);
+            const scene = await (enteringCafe ? loadCafeShell : load)(
+              building.fullInteriorAsset,
+            );
             const [a, b] = room.spawn;
             if (!roomClear(room, a, b)) throw Error("Blocked entrance");
             update({
@@ -382,12 +373,9 @@ export function Portals() {
             });
             camera.position.set(a, 1.62, b);
             camera.rotation.set(0, 0, 0);
-            if (building.id === "cafe") {
-              await waitForCafeReady();
-            }
           }
         }
-        await new Promise((r) => setTimeout(r, 160));
+        if (!enteringCafe) await new Promise((r) => setTimeout(r, 160));
       } catch {
         update({ error: "Unable to enter. Press E to retry." });
       } finally {
@@ -421,7 +409,6 @@ export function Interior({
   const talkTarget = usePortal((s) => s.talkTarget);
   const greeting = usePortal((s) => s.greeting);
   const talkingToBarista = talking && talkTarget === "barista";
-  const markCafeReady = useCallback(() => update({ cafeReady: true }), []);
   const staff = useMemo(
     () => ({
       ...people[1],
@@ -523,15 +510,11 @@ export function Interior({
   });
   return (
     <>
-      <primitive object={visit.scene} dispose={null} />
       {isCafe ? (
-        <CafeInterior
-          time={time}
-          roomScene={visit.scene}
-          onReady={markCafeReady}
-        />
+        <CafeInterior time={time} roomScene={visit.scene} />
       ) : (
         <>
+          <primitive object={visit.scene} dispose={null} />
           <hemisphereLight args={["#ffeed8", "#ffdcb4", 1.75]} />
           <pointLight
             position={[0, 3, -5]}

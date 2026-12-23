@@ -1,4 +1,11 @@
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import {
+  startTransition,
+  Suspense,
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh, Texture } from "three";
 import {
@@ -852,29 +859,11 @@ function BaristaWorkstationBack({
   );
 }
 
-function RealCafeContent({
-  time,
-  roomScene,
-  onReady,
-}: {
-  time: string;
-  roomScene: Group;
-  onReady?: () => void;
-}) {
+function RealCafeContent({ time }: { time: string }) {
   const mood = cafeMood(time);
   const isNight = time.toLowerCase().includes("night");
   const pbr = useRealCafeTextures();
   const models = useRealCafeModels();
-
-  // Hide low-poly cafe.glb meshes once our photorealistic room has mounted
-  useEffect(() => {
-    const prev = roomScene.visible;
-    roomScene.visible = false;
-    onReady?.();
-    return () => {
-      roomScene.visible = prev;
-    };
-  }, [roomScene, onReady]);
 
   const signs = useMemo(
     () => ({
@@ -2088,17 +2077,31 @@ function RealCafeContent({
 export function CafeInterior({
   time,
   roomScene,
-  onReady,
 }: {
   time: string;
   roomScene: Group;
-  onReady?: () => void;
 }) {
+  const [showDetails, setShowDetails] = useState(false);
+  useEffect(() => {
+    // Let movement and the door prompt render even when all assets are cached.
+    let remaining = 6;
+    function advance() {
+      if (--remaining > 0) frame = requestAnimationFrame(advance);
+      else startTransition(() => setShowDetails(true));
+    }
+    let frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const shell = (
+    <>
+      <primitive object={roomScene} dispose={null} />
+      <hemisphereLight args={["#ffebd0", "#755137", 1.35]} />
+    </>
+  );
+  if (!showDetails) return shell;
   return (
-    <Suspense
-      fallback={<hemisphereLight args={["#ffebd0", "#755137", 1.35]} />}
-    >
-      <RealCafeContent time={time} roomScene={roomScene} onReady={onReady} />
+    <Suspense fallback={shell}>
+      <RealCafeContent time={time} />
     </Suspense>
   );
 }

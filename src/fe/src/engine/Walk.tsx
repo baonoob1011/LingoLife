@@ -1,3 +1,4 @@
+import { canStep } from "./signals";
 import { passable, tier } from "./cinema/layout";
 import { useCinema } from "./cinema/state";
 import { usePortal } from "./Portals";
@@ -86,7 +87,7 @@ export function Walk({
       window.removeEventListener("pointermove", pointerMove);
     };
   }, [onReady, camera]);
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, clock }, delta) => {
     const { visit, loading, talking, inspectingId, seated } =
       usePortal.getState();
     if (
@@ -187,7 +188,10 @@ export function Walk({
         ? passable(room, a, b)
         : visit
           ? roomClear(visit.building.room!, a, b)
-          : outside(a, b) && clear(a, b) && free(a, b);
+          : canStep(p, a, b, clock.elapsedTime) &&
+            outside(a, b) &&
+            clear(a, b) &&
+            free(a, b);
     if (valid(x, p.z)) p.x = x;
     if (valid(p.x, z)) p.z = z;
     if (visit) return;
