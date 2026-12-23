@@ -93,7 +93,8 @@ type State =
 export const people = Array.from({ length: 24 }, (_, i) => {
   const home = walks[(i * 17 + 3) % walks.length];
   const work = sites[(i * 7) % sites.length];
-  const schedule = i === 6 ? [stop, park] : [work, sites[(i + 2) % 4], park];
+  const shop = sites[(i * 5 + 3) % sites.length];
+  const schedule = i === 6 ? [stop, park] : [work, shop, park];
   const start =
     i === 0
       ? nearest({ x: spawn[0], z: spawn[2] })
@@ -118,6 +119,7 @@ export const people = Array.from({ length: 24 }, (_, i) => {
     moving: false,
     crossing: false,
     returning: false,
+    stuck: 0,
   };
 });
 export type Person = (typeof people)[number];
@@ -198,10 +200,12 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
   for (const p of people) {
     p.moving = false;
     if (p === conversation.person) {
+      p.stuck = 0;
       p.yaw = Math.atan2(player.x - p.x, player.z - p.z);
       continue;
     }
     if (p.riding) {
+      p.stuck = 0;
       if (bus.dwell > 1 && distance(bus, gate(park)) < 6) {
         p.riding = false;
         p.x = gate(park).x;
@@ -210,23 +214,29 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       continue;
     }
     if (p.wait > 0) {
+      p.stuck = 0;
       p.wait -= dt;
       continue;
     }
     if (!p.route.length) {
+      p.stuck = 0;
       itinerary(p);
       continue;
     }
     const next = p.route[0],
       d = distance(p, next);
+    const crowdedTarget = people.some(
+      (q) => q !== p && !q.riding && distance(q, next) < 1.05,
+    );
     if (
       d < 0.04 ||
       (d < (p.crossing ? 1.1 : 0.85) &&
-        p.route.length > 1 &&
-        people.some((q) => q !== p && distance(q, next) < 1.05))
+        (p.route.length > 1 || p.stuck > 1.5) &&
+        crowdedTarget)
     ) {
       p.route.shift();
       p.crossing = false;
+      p.stuck = 0;
       if (p.state === "CrossingRoad") p.state = "Walking";
       continue;
     }
@@ -243,6 +253,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
         cars.some((c) => distance(c, p) + distance(c, next) < d + 2)
       ) {
         p.state = "Waiting";
+        p.stuck = 0;
         // Keep a queue on the pavement when a turning car is holding the crossing.
         const corner = nearest(p);
         const car = cars.find(
@@ -284,7 +295,9 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       d,
       dt * (p.role === "Runner" ? 2.7 : p.crossing ? 2 : 1.43),
     );
-    for (const turn of [0, 0.95, -0.95, 1.65, -1.65]) {
+    const softPass = p.stuck > 1.2;
+    const turns = softPass ? [0] : [0, 0.95, -0.95, 1.65, -1.65];
+    for (const turn of turns) {
       const x = p.x + Math.sin(yaw + turn) * move,
         z = p.z + Math.cos(yaw + turn) * move;
       const blocked = (other: Point, r: number) =>
@@ -293,7 +306,8 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       if (
         !clear(x, z) ||
         blocked(player, 0.78) ||
-        people.some((q) => q !== p && !q.riding && blocked(q, 0.54)) ||
+        (!softPass &&
+          people.some((q) => q !== p && !q.riding && blocked(q, 0.54))) ||
         cars.some((c) => blocked(c, 2.39))
       )
         continue;
@@ -301,7 +315,21 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       p.z = z;
       p.phase += move * 4.8;
       p.moving = true;
+      p.stuck = 0;
       break;
+    }
+    if (!p.moving) {
+      p.stuck += dt;
+      if (p.stuck > 3.5) {
+        p.route.length = 0;
+        p.crossing = false;
+        p.seating = false;
+        p.stuck = 0;
+        if (p.state === "EnteringBuilding" || p.state === "ExitingBuilding") {
+          p.stage++;
+          p.state = "Idle";
+        }
+      }
     }
   }
 }

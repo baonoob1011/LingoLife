@@ -29,7 +29,10 @@ let previous = fleet.map(() => 0),
 const states = new Set();
 for (let i = 0; i < 12000; i++) {
   step(0.025, i * 0.025, spawn[0], spawn[2], false, null);
-  for (const p of people) states.add(p.state);
+  for (const p of people) {
+    states.add(p.state);
+    assert.ok(p.stuck < 4.1, "NPC " + p.id + " stuck at " + p.x + "," + p.z);
+  }
   if (people[6].riding) boarded = true;
   else if (boarded) exited = true;
   if (i % 4000 === 3999) {
