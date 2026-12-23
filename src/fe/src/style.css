@@ -309,3 +309,1350 @@ body:has(.streetTalk) .hail {
   inset: 0;
   z-index: 7;
 }
+.greeting {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(520px, calc(100vw - 36px));
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #13352fe0;
+  backdrop-filter: blur(10px);
+  border: 1px solid #ffe1a466;
+  box-shadow: 0 8px 24px #0b1c1944;
+  color: #fff9ec;
+}
+.greetingHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #ffe1a4;
+}
+.greetingActions {
+  display: flex;
+  gap: 6px;
+}
+.greetingActions button {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.greetingEn {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.greetingVi {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #cde6dc;
+}
+.cafeDesk {
+  width: min(420px, calc(100vw - 28px));
+  max-width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 84px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: #13352fe3;
+  backdrop-filter: blur(12px);
+}
+.cafeHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cafeHeader strong {
+  display: block;
+  font-size: 15px;
+  color: #ffe1a4;
+}
+.cafeHeader small {
+  color: #cde6dc;
+  font-size: 12px;
+}
+.cafeTools {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.cafeTools button {
+  padding: 4px 9px;
+  font-size: 12px;
+  border-radius: 12px;
+}
+.cafeSelect {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 0;
+  background: #fff9ec;
+  color: #163630;
+  font: 600 13px system-ui;
+}
+.cafeMission {
+  background: #0e2924;
+  border: 1px solid #ffffff22;
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.cafeMissionTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffe1a4;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cafeMission p {
+  margin: 0;
+}
+.cafeMission small {
+  display: block;
+  margin-top: 3px;
+  color: #b7dad0;
+}
+.cafeMenu {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.menuChip {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #1f4f46;
+  border: 1px solid #ffe1a444;
+  color: #fff3d6;
+}
+.cafeLog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 210px;
+  padding-right: 4px;
+}
+.bubble {
+  padding: 9px 11px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.35;
+  max-width: 92%;
+}
+.bubbleNpc {
+  align-self: flex-start;
+  background: #1e4d44;
+  border: 1px solid #ffffff24;
+}
+.bubbleUser {
+  align-self: flex-end;
+  background: #ffe1a4;
+  color: #183630;
+  font-weight: 500;
+}
+.bubbleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.replayBtn {
+  flex: none;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: #ffffff22;
+  color: #fff9ec;
+}
+.bubbleVi {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #cde6dc;
+}
+.cafeCoach {
+  background: #3d2c12;
+  border: 1px solid #ffe1a466;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: #fff2d1;
+}
+.cafeCoach small {
+  display: block;
+  margin-top: 2px;
+  color: #f3d79e;
+}
+.cafeHints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cafeHints button {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #24574e;
+  color: #fff9ec;
+  text-align: left;
+}
+.cafeForm {
+  margin: 0;
+  gap: 5px;
+}
+.cafeForm button {
+  padding: 8px 10px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.cafeDone {
+  display: flex;
+  gap: 8px;
+}
+.cafeDone button {
+  flex: 1;
+  padding: 9px 12px;
+  font-size: 13px;
+  border-radius: 12px;
+}
+.cafeStatus {
+  margin: 0;
+  font-size: 12px;
+  color: #ffe1a4;
+}
+.goalList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.goalList li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12.5px;
+}
+.goalList li.goalDone {
+  color: #9de2b8;
+}
+.goalList small {
+  display: inline;
+  margin: 0;
+  color: #b7dad0;
+}
+.bubbleBtns {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.blurredText {
+  filter: blur(5px);
+  cursor: pointer;
+  user-select: none;
+}
+.phraseRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.phraseChip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #14362f;
+  color: #ffe1a4;
+  border: 1px solid #ffe1a44d;
+}
+.phraseCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #102e28;
+  border: 1px solid #ffe1a455;
+  font-size: 12.5px;
+}
+.phraseCard strong {
+  display: block;
+  color: #ffe1a4;
+}
+.phraseCard small {
+  color: #cde6dc;
+}
+.phraseCard button {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+.userMeta {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #194d3f;
+}
+.upgradeNote {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid #18363026;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #27443d;
+}
+.upgradeNote .replayBtn {
+  background: #18363022;
+  color: #183630;
+}
+.cafeHintsBox {
+  background: #102e28;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.frameRow small {
+  display: block;
+  font-size: 11px;
+  color: #b7dad0;
+}
+.frameRow strong {
+  display: block;
+  font-size: 13px;
+  color: #ffe1a4;
+  margin-top: 2px;
+}
+.keywordRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.keywordChip {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1e4d44;
+  color: #fff6e5;
+}
+.moreHintBtn {
+  align-self: flex-start;
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #24574e;
+  color: #ffe1a4;
+}
+.hintItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.hintItem > button:first-child {
+  flex: 1;
+}
+.micHero {
+  background: #ffcf70;
+  color: #17332d;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.micHero.listening {
+  background: #ff7b6b;
+  color: white;
+}
+.recapCard {
+  background: #0e2924;
+  border: 1px solid #ffe1a455;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recapHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #ffe1a4;
+}
+.recapHead small {
+  color: #cde6dc;
+}
+.recapTip {
+  margin: 0;
+  font-size: 12.5px;
+  color: #fff3d6;
+}
+.vocabDrawer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.vocabEmpty {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #cde6dc;
+}
+.vocabList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vocabList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #0e2924;
+}
+.vocabList strong {
+  display: block;
+  font-size: 13px;
+  color: #ffe1a4;
+}
+.vocabList small {
+  color: #cde6dc;
+  font-size: 12px;
+}
+.vocabBtns {
+  display: flex;
+  gap: 4px;
+}
+.vocabBtns button {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.cafeTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  background: #0d2722;
+  padding: 4px;
+  border-radius: 12px;
+}
+.cafeTabs button {
+  padding: 6px 4px;
+  font-size: 12px;
+  border-radius: 9px;
+  background: transparent;
+  color: #cde6dc;
+  font-weight: 600;
+}
+.cafeTabs button[aria-selected="true"] {
+  background: #ffe1a4;
+  color: #163630;
+}
+.modeBar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.modeBar button {
+  padding: 5px 4px;
+  font-size: 11.5px;
+  border-radius: 10px;
+  background: #1b443c;
+  color: #e4f2ec;
+}
+.modeBar button[aria-pressed="true"] {
+  background: #fff6e2;
+  color: #163630;
+  font-weight: 700;
+}
+.cultureTip {
+  display: block;
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px dashed #ffffff26;
+  font-size: 11.5px;
+  color: #ffe7b8;
+}
+.ideaDeck {
+  background: #0f2c27;
+  border: 1px solid #ffe1a444;
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ideaLabel {
+  font-size: 11.5px;
+  color: #cde6dc;
+}
+.ideaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ideaBtn {
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #1e4d44;
+  color: #fff6e5;
+  border: 1px solid #ffe1a444;
+}
+.ideaBtn.active {
+  background: #ffe1a4;
+  color: #163630;
+  font-weight: 700;
+}
+.speakCard {
+  background: #163b34;
+  border: 1px solid #ffe1a477;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.speakCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #cde6dc;
+}
+.speakSentence {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffe7b8;
+}
+.speakActions {
+  display: flex;
+  gap: 6px;
+}
+.speakActions button {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+.levelUpBtn {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+  background: #24574e;
+  color: #ffe1a4;
+  font-weight: 600;
+}
+.prepPane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 410px;
+  padding-right: 4px;
+}
+.prepSection {
+  background: #0e2924;
+  border: 1px solid #ffffff22;
+  border-radius: 12px;
+  padding: 10px;
+}
+.guideFlow {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.guideFlow li {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #ffffff14;
+}
+.guideFlow li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.guideTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #ffe1a4;
+}
+.guideBarista {
+  display: block;
+  font-size: 11.5px;
+  color: #b7dad0;
+  margin-top: 2px;
+}
+.guideYou {
+  display: block;
+  font-size: 12px;
+  color: #fff6e5;
+  margin-top: 1px;
+}
+.prepPhrases {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.prepPhraseRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: #163a33;
+}
+.prepPhraseRow strong {
+  display: block;
+  font-size: 12.5px;
+  color: #ffe1a4;
+}
+.prepPhraseRow small {
+  font-size: 11.5px;
+  color: #cde6dc;
+}
+.startTalkBtn {
+  width: 100%;
+  padding: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  border-radius: 12px;
+  background: #ffcf70;
+  color: #163630;
+}
+.vocabCard {
+  width: min(390px, calc(100vw - 28px));
+  max-width: min(390px, calc(100vw - 28px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: #13352fe8;
+  backdrop-filter: blur(12px);
+}
+.vocabCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.posBadge,
+.stageBadge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-right: 5px;
+}
+.posBadge {
+  background: #235348;
+  color: #ffe1a4;
+}
+.stageBadge {
+  background: #173a32;
+  color: #b7dad0;
+  border: 1px solid #ffffff2b;
+}
+.stageBadge.practiced {
+  background: #1c533e;
+  color: #a6f2c4;
+  border-color: #7ee3a855;
+}
+.vocabWord {
+  margin: 0;
+  font-size: 21px;
+  color: #fff8ea;
+}
+.vocabIpa {
+  margin: -6px 0 0;
+  font-size: 13.5px;
+  color: #ffe1a4;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.vocabMeaning {
+  margin: 0;
+  font-size: 14px;
+  color: #cde6dc;
+  font-weight: 600;
+}
+.vocabBlock {
+  background: #0e2924;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+  padding: 9px 11px;
+}
+.vocabBlockHead,
+.vocabExprRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vocabBlock small {
+  color: #9ec9bc;
+  font-size: 11.5px;
+}
+.vocabExample {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.38;
+  color: #fff8ea;
+}
+.vocabVi {
+  display: block;
+  margin-top: 4px;
+  color: #cde6dc;
+}
+.vocabExprRow {
+  margin-top: 4px;
+  color: #ffe1a4;
+  font-size: 13.5px;
+}
+.vocabRelated small {
+  display: block;
+  font-size: 11.5px;
+  color: #b7dad0;
+}
+.relatedChip {
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #1e4d44;
+  color: #fff6e5;
+}
+.ambientCard {
+  position: fixed;
+  left: 18px;
+  bottom: 78px;
+  right: auto;
+  top: auto;
+  z-index: 5;
+  width: min(370px, calc(100vw - 36px));
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: #13352fe0;
+  backdrop-filter: blur(10px);
+  border: 1px solid #ffe1a455;
+  color: #fff9ec;
+  box-shadow: 0 6px 20px #0c1f1c44;
+}
+.ambientHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #ffe1a4;
+}
+.ambientBtns {
+  display: flex;
+  gap: 4px;
+}
+.ambientBtns button {
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+.ambientEn {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.ambientVi {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #cde6dc;
+}
+.orderHud {
+  position: fixed;
+  top: 20px;
+  right: 18px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: #13352fe6;
+  backdrop-filter: blur(10px);
+  border: 1px solid #ffe1a466;
+  color: #fff6e2;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px #0b1c1944;
+}
+.orderHud button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+/* Sleek Starbucks Reserve scrollbars inside cafe panels */
+.cafeDesk,
+.cafeDesk * {
+  scrollbar-width: thin;
+  scrollbar-color: #d8aa6055 transparent;
+}
+.cafeDesk ::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.cafeDesk ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cafeDesk ::-webkit-scrollbar-thumb {
+  background: #d8aa6055;
+  border-radius: 999px;
+}
+/* Redesigned Table Service Studio (v2.6) */
+.tsPanel {
+  width: min(468px, calc(100vw - 24px));
+  max-width: min(468px, calc(100vw - 24px));
+  max-height: calc(100dvh - 90px);
+  padding: 13px 14px;
+  gap: 8px;
+  background: linear-gradient(165deg, #16362ee8 0%, #0e241ff2 100%);
+  border: 1px solid #d8aa6044;
+  box-shadow: 0 18px 48px #07141188;
+}
+.tsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tsIdentity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.tsAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #00704a, #1e3932);
+  border: 1.5px solid #e3be74;
+  color: #fff6e0;
+  font:
+    700 15px Georgia,
+    serif;
+  flex-shrink: 0;
+}
+.tsIdentity strong {
+  display: block;
+  font-size: 14.5px;
+  color: #ffe3a8;
+  line-height: 1.2;
+}
+.tsIdentity small {
+  font-size: 11.5px;
+  color: #b4d5ca;
+}
+.tsControls {
+  display: flex;
+  gap: 5px;
+}
+.tsIconBtn {
+  padding: 4px 9px;
+  font-size: 11.5px;
+  border-radius: 999px;
+  background: #0d221d;
+  color: #cbe2da;
+  border: 1px solid #ffffff22;
+}
+.tsIconBtn.active {
+  background: #ffe1a4;
+  color: #13312a;
+  border-color: #ffe1a4;
+  font-weight: 700;
+}
+.tsMayaStrip {
+  background: #0b201be6;
+  border: 1px solid #d8aa6033;
+  border-radius: 13px;
+  padding: 9px 11px;
+}
+.tsMayaTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.tsMayaLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #d8aa60;
+}
+.tsMayaActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tsLinkBtn {
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 8px;
+  background: #173830;
+  color: #cde6dc;
+}
+.tsReplayBtn {
+  padding: 2px 7px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: #1a443a;
+  color: #ffe1a4;
+}
+.tsMayaEn {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: #fff9ee;
+}
+.tsMayaVi {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #a8cfc2;
+}
+.tsHistoryList {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid #ffffff1a;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 76px;
+  overflow: auto;
+}
+.tsHistItem {
+  font-size: 11.5px;
+  color: #cde6dc;
+}
+.tsHistItem.user {
+  color: #ffe1a4;
+}
+.tsTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  background: #0a1d18;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid #ffffff14;
+}
+.tsTabs button {
+  padding: 6px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 9px;
+  background: transparent;
+  color: #bfd9d0;
+}
+.tsTabs button[aria-selected="true"] {
+  background: #ffe1a4;
+  color: #13312a;
+  font-weight: 700;
+}
+.tsBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+.tsCardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.tsItemCard {
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 11px;
+  background: #0d2520;
+  border: 1px solid #ffffff1a;
+  color: #f8f1e4;
+  transition:
+    border-color 0.14s,
+    background 0.14s,
+    transform 0.12s;
+}
+.tsItemCard:hover {
+  border-color: #d8aa6077;
+  background: #13322b;
+}
+.tsItemCard.active {
+  background: #194d3d;
+  border-color: #ffe1a4;
+  box-shadow: 0 0 0 1px #ffe1a444 inset;
+}
+.tsItemHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tsSwatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid #ffffff55;
+}
+.tsEmoji {
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.tsItemName {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fff8ea;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tsItemPrice {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffd98a;
+  flex-shrink: 0;
+}
+.tsItemVi {
+  display: block;
+  margin-top: 2px;
+  padding-left: 15px;
+  font-size: 11px;
+  color: #a9cfc3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tsModBox {
+  background: #0a1e19;
+  border: 1px solid #ffffff14;
+  border-radius: 11px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tsModGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.tsSegment {
+  display: inline-flex;
+  background: #122d26;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.tsSegment button {
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  background: transparent;
+  color: #c2ddd4;
+}
+.tsSegment button.active {
+  background: #d8aa60;
+  color: #132c25;
+  font-weight: 700;
+}
+.tsExtraRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.tsExtraPill {
+  padding: 3px 9px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: #122d26;
+  color: #c2ddd4;
+  border: 1px solid #ffffff1a;
+}
+.tsExtraPill.active {
+  background: #1d5945;
+  color: #fff6e0;
+  border-color: #ffe1a4;
+}
+.tsQuickSection small {
+  display: block;
+  font-size: 11.5px;
+  color: #b7d7cc;
+  margin-bottom: 5px;
+}
+.tsQuickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.tsQuickBtn {
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #0d2520;
+  border: 1px solid #ffffff1c;
+  color: #fff6e5;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tsQuickBtn:hover {
+  border-color: #ffe1a488;
+  background: #153a31;
+}
+.tsQuickBtn small {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  color: #a9cfc3;
+  font-weight: 400;
+}
+.tsScenarioList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tsScenarioCard {
+  background: #0d2520;
+  border: 1px solid #ffffff1a;
+  border-radius: 11px;
+  padding: 9px 10px;
+}
+.tsScenarioTop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #ffe1a4;
+}
+.tsScenarioTop strong {
+  flex: 1;
+}
+.tsLevelTag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #1c4e3f;
+  color: #fff6e0;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.tsScenarioQuote {
+  margin: 5px 0 2px;
+  font-size: 13px;
+  color: #fff9ee;
+  line-height: 1.35;
+}
+.tsScenarioVi {
+  display: block;
+  font-size: 11.5px;
+  color: #b4d5ca;
+}
+.tsScenarioFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid #ffffff14;
+}
+.tsScenarioFoot small {
+  font-size: 11px;
+  color: #d8aa60;
+}
+.tsUseBtn {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 8px;
+  background: #ffe1a4;
+  color: #13312a;
+  flex-shrink: 0;
+}
+/* Pinned Order Ticket & English Speak Bar (always visible!) */
+.tsTicket {
+  background: linear-gradient(180deg, #123129 0%, #0d241e 100%);
+  border: 1px solid #d8aa6066;
+  border-radius: 13px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tsTicketTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tsTicketTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tsTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #1c4e3f;
+  color: #fff6e0;
+  border: 1px solid #ffe1a444;
+}
+.tsTag.muted {
+  background: #0d211c;
+  color: #9ec0b5;
+  border-color: #ffffff18;
+}
+.tsListenBtn {
+  padding: 3px 9px;
+  font-size: 11.5px;
+  border-radius: 999px;
+  background: #1b473b;
+  color: #ffe1a4;
+  flex-shrink: 0;
+}
+.tsSentence {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: #fffaf0;
+}
+.tsSentenceVi {
+  font-size: 11.5px;
+  color: #b4d5ca;
+}
+.tsCtaRow {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 7px;
+  margin-top: 3px;
+}
+.tsMicBtn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #1a4b3d;
+  color: #fff8ea;
+  border: 1px solid #ffe1a455;
+}
+.tsMicBtn.listening {
+  background: #b84233;
+  border-color: #ffc2b8;
+}
+.tsPrimaryBtn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ffe3a8, #e0b25c);
+  color: #132d26;
+  border: 0;
+}
+.tsSecondaryBtn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #184237;
+  color: #fff6e0;
+  border: 1px solid #ffe1a444;
+}
+.tsOrderedCard {
+  background: #144334;
+  border: 1px solid #ffe1a488;
+  border-radius: 13px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tsOrderedCard strong {
+  display: block;
+  font-size: 13.5px;
+  color: #ffe3a8;
+}
+.tsOrderedCard small {
+  font-size: 12px;
+  color: #d6ede4;
+}
+.tsOrderedBtns {
+  display: flex;
+  gap: 7px;
+}
+.tsOrderedBtns .tsPrimaryBtn {
+  flex: 1;
+}
+.tsInputBar {
+  display: flex;
+  gap: 6px;
+}
+.tsInputBar input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid #ffffff24;
+  background: #0a1d18;
+  color: #fff9ee;
+  font-size: 12.5px;
+}
+.tsInputBar input::placeholder {
+  color: #88aea2;
+}
+.tsInputBar button {
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #1f5646;
+  color: #fff6e0;
+}

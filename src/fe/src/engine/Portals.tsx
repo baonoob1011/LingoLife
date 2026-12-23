@@ -1,13 +1,41 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { BufferGeometry, Material, type Group } from "three";
+import {
+  BufferGeometry,
+  Material,
+  MathUtils,
+  type Camera,
+  type Group,
+} from "three";
 import { create } from "zustand";
 import { entrance, roomClear, type Building } from "./buildings";
 import { cab } from "./ride";
 import { motor, doorChime, enable } from "./sound";
-import { Resident } from "./Residents";
-import { people } from "./people";
+import { Resident, type ResidentPose } from "./Residents";
+import { conversation, people } from "./people";
+import { CafeInterior } from "./CafeInterior";
+import { preloadRealCafeAssets } from "./RealCafeAssets";
+import { startCafeLofi, stopCafeLofi } from "./lofi";
+import {
+  addStrawToPlayerDrink,
+  disposePlayerCup,
+  eatTableFood,
+  pickupPlayerDrink,
+  resetCafeSimulation,
+  simActors,
+  sipPlayerDrink,
+  sipTableDrink,
+  takeTableDrinkOnStandUp,
+  useCafeSim,
+} from "./cafeSimulation";
+import {
+  focusedCafeObject,
+  nearestCafeSeat,
+  playerRoomPos,
+  type CafeObjectAnchor,
+  type CafeSeat,
+} from "./cafeObjects";
 
 type Visit = {
   building: Building;
@@ -17,17 +45,52 @@ type Visit = {
 type State = {
   visit?: Visit;
   loading: boolean;
+  cafeReady: boolean;
   error: string;
   prompt: string;
   talking: boolean;
+  talkTarget: "barista" | "server";
+  greeting: boolean;
+  seated: CafeSeat | null;
+  focusedObject: CafeObjectAnchor | null;
+  inspectingId: string | null;
 };
 export const usePortal = create<State>(() => ({
   loading: false,
+  cafeReady: false,
   prompt: "",
   error: "",
   talking: false,
+  talkTarget: "barista",
+  greeting: false,
+  seated: null,
+  focusedObject: null,
+  inspectingId: null,
 }));
 const update = usePortal.setState;
+
+function waitForCafeReady(timeoutMs = 12000) {
+  return new Promise<void>((resolve) => {
+    const finish = () =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    if (usePortal.getState().cafeReady) {
+      finish();
+      return;
+    }
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      unsub();
+      window.clearTimeout(timer);
+      finish();
+    };
+    const unsub = usePortal.subscribe((s) => {
+      if (s.cafeReady || !s.visit) done();
+    });
+    const timer = window.setTimeout(done, timeoutMs);
+  });
+}
 const cache = new Map<string, Group>();
 async function load(asset: string) {
   const hit = cache.get(asset);
@@ -54,53 +117,214 @@ async function load(asset: string) {
 
 const close = (x: number, z: number, [a, b]: number[], r: number) =>
   Math.hypot(x - a, z - b) < r;
-function action(x: number, z: number) {
-  const { visit, loading, talking } = usePortal.getState();
+
+type ActionTarget =
+  | { kind: "none"; label: "" }
+  | { kind: "enter"; label: string }
+  | { kind: "exit"; label: "Exit Building" }
+  | { kind: "talk"; label: string }
+  | { kind: "order-table"; label: string }
+  | { kind: "stand"; label: "Stand Up" }
+  | { kind: "sit"; label: string; seat: CafeSeat }
+  | { kind: "pickup-drink"; label: string }
+  | { kind: "grab-straw"; label: string }
+  | { kind: "toss-cup"; label: string }
+  | { kind: "inspect"; label: string; object: CafeObjectAnchor };
+
+function resolveAction(camera: Camera): ActionTarget {
+  const { visit, loading, talking, inspectingId, seated } =
+    usePortal.getState();
   if (
     loading ||
     talking ||
+    inspectingId ||
     document.querySelector('[role="dialog"]') ||
     document.activeElement instanceof HTMLInputElement
   )
-    return "";
+    return { kind: "none", label: "" };
+  const { x, z } = camera.position;
   if (!visit) {
-    if (cab.phase !== "CRUISING") return "";
+    if (cab.phase !== "CRUISING") return { kind: "none", label: "" };
     const entry = entrance(x, z);
-    return entry ? "Enter " + entry.name : "";
+    return entry
+      ? { kind: "enter", label: "Enter " + entry.name }
+      : { kind: "none", label: "" };
+  }
+  if (seated) {
+    if (visit.building.id === "cafe") {
+      return { kind: "order-table", label: "Order with Maya (Server)" };
+    }
+    return { kind: "stand", label: "Stand Up" };
   }
   const room = visit.building.room!;
-  if (close(x, z, room.exit, 1.5)) return "Exit Building";
-  return close(x, z, room.talk, 1.65) ? "Talk to " + room.role : "";
+  if (close(x, z, room.exit, 1.5))
+    return { kind: "exit", label: "Exit Building" };
+  if (visit.building.id === "cafe") {
+    const sim = useCafeSim.getState();
+    if (
+      sim.playerOrderPhase === "READY_AT_PICKUP" &&
+      close(x, z, [0.22, -7.25], 1.45)
+    ) {
+      return {
+        kind: "pickup-drink",
+        label: `Pick up ${sim.playerDrinkName}`,
+      };
+    }
+    if (
+      sim.playerOrderPhase === "HOLDING" &&
+      !sim.playerHasStraw &&
+      close(x, z, [5.1, -3.85], 1.5)
+    ) {
+      return { kind: "grab-straw", label: "Grab straw & napkin" };
+    }
+    if (
+      sim.playerOrderPhase === "EMPTY_CUP" &&
+      close(x, z, [5.1, -3.05], 1.5)
+    ) {
+      return { kind: "toss-cup", label: "Toss cup in Recycling Bin" };
+    }
+  }
+  if (close(x, z, room.talk, 1.65))
+    return { kind: "talk", label: "Talk to " + room.role };
+  if (visit.building.id === "cafe") {
+    const seat = nearestCafeSeat(x, z);
+    if (seat) return { kind: "sit", label: "Sit · " + seat.label, seat };
+    const obj = focusedCafeObject(camera);
+    if (obj)
+      return { kind: "inspect", label: obj.label + " · Inspect", object: obj };
+  }
+  return { kind: "none", label: "" };
 }
+
 export function Portals() {
   const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    const timer = window.setTimeout(() => preloadRealCafeAssets(), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
   useFrame(() => {
-    const prompt = action(camera.position.x, camera.position.z);
-    if (prompt !== usePortal.getState().prompt)
-      update({ prompt, error: prompt ? usePortal.getState().error : "" });
+    const { visit, prompt, error, focusedObject } = usePortal.getState();
+    if (visit) {
+      playerRoomPos.x = camera.position.x;
+      playerRoomPos.z = camera.position.z;
+    }
+    const target = resolveAction(camera);
+    const nextObj = target.kind === "inspect" ? target.object : null;
+    if (target.label !== prompt || nextObj?.id !== focusedObject?.id) {
+      update({
+        prompt: target.label,
+        error: target.label ? error : "",
+        focusedObject: nextObj,
+      });
+    }
   });
   useEffect(() => {
     let next = 0;
     async function key(e: KeyboardEvent) {
-      const { visit, talking } = usePortal.getState();
-      if (e.code === "Escape" && talking) {
-        update({ talking: false });
+      const { visit, talking, inspectingId, seated } = usePortal.getState();
+      if (e.code === "Escape") {
+        if (inspectingId) {
+          update({ inspectingId: null });
+          return;
+        }
+        if (talking) {
+          update({ talking: false });
+          return;
+        }
+        if (seated) {
+          takeTableDrinkOnStandUp();
+          camera.position.set(seated.standPos[0], 1.62, seated.standPos[1]);
+          camera.rotation.x = 0;
+          update({ seated: null });
+          return;
+        }
+      }
+      if (
+        e.code === "KeyF" &&
+        !e.repeat &&
+        visit?.building.id === "cafe" &&
+        !talking &&
+        !inspectingId &&
+        !(e.target instanceof HTMLInputElement)
+      ) {
+        if (seated ? sipTableDrink() : sipPlayerDrink()) {
+          e.stopImmediatePropagation();
+        }
+        return;
+      }
+      if (
+        e.code === "KeyG" &&
+        !e.repeat &&
+        visit?.building.id === "cafe" &&
+        seated &&
+        !talking &&
+        !inspectingId &&
+        !(e.target instanceof HTMLInputElement)
+      ) {
+        if (eatTableFood()) e.stopImmediatePropagation();
         return;
       }
       if (e.code !== "KeyE" || e.repeat) return;
-      const { x, z } = camera.position;
-      const label = action(x, z);
-      if (!label) return;
+      const target = resolveAction(camera);
+      if (target.kind === "none") return;
       e.stopImmediatePropagation();
       if (performance.now() < next) return;
-      if (visit && label !== "Exit Building") {
-        update({ talking: true });
+      if (target.kind === "pickup-drink") {
+        pickupPlayerDrink();
+        next = performance.now() + 250;
         return;
       }
+      if (target.kind === "grab-straw") {
+        addStrawToPlayerDrink();
+        next = performance.now() + 250;
+        return;
+      }
+      if (target.kind === "toss-cup") {
+        disposePlayerCup();
+        next = performance.now() + 250;
+        return;
+      }
+      if (target.kind === "order-table") {
+        update({ talking: true, talkTarget: "server", greeting: false });
+        next = performance.now() + 250;
+        return;
+      }
+      if (target.kind === "stand" && seated) {
+        takeTableDrinkOnStandUp();
+        camera.position.set(seated.standPos[0], 1.62, seated.standPos[1]);
+        camera.rotation.x = 0;
+        update({ seated: null });
+        next = performance.now() + 250;
+        return;
+      }
+      if (target.kind === "sit") {
+        camera.position.set(...target.seat.seatPos);
+        camera.rotation.set(0, target.seat.lookYaw, 0);
+        update({ seated: target.seat, greeting: false });
+        next = performance.now() + 250;
+        return;
+      }
+      if (target.kind === "inspect") {
+        update({ inspectingId: target.object.id, greeting: false });
+        next = performance.now() + 250;
+        return;
+      }
+      if (target.kind === "talk") {
+        update({ talking: true, talkTarget: "barista", greeting: false });
+        return;
+      }
+      const { x, z } = camera.position;
       enable();
       doorChime();
       motor(0, false);
-      update({ loading: true, prompt: "", error: "" });
+      update({
+        loading: true,
+        prompt: "",
+        error: "",
+        seated: null,
+        inspectingId: null,
+        focusedObject: null,
+      });
       try {
         const building = entrance(x, z);
         await new Promise((r) => setTimeout(r, 190));
@@ -108,8 +332,12 @@ export function Portals() {
           const [a, b, yaw] = visit.back;
           camera.position.set(a, 1.62, b);
           camera.rotation.set(0, yaw, 0);
-          update({ visit: undefined });
+          update({ visit: undefined, greeting: false, cafeReady: false });
         } else if (building?.room) {
+          if (building.id === "cafe") {
+            preloadRealCafeAssets();
+            update({ cafeReady: false });
+          }
           const room = building.room;
           const scene = await load(building.fullInteriorAsset);
           const [a, b] = room.spawn;
@@ -119,6 +347,9 @@ export function Portals() {
           });
           camera.position.set(a, 1.62, b);
           camera.rotation.set(0, 0, 0);
+          if (building.id === "cafe") {
+            await waitForCafeReady();
+          }
         }
         await new Promise((r) => setTimeout(r, 160));
       } catch {
@@ -133,12 +364,32 @@ export function Portals() {
   }, [camera]);
   return null;
 }
-export function Interior({ visit }: { visit: Visit }) {
+function shortestAngleDelta(from: number, to: number) {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+const STAFF_ID: Record<string, number> = {
+  cafe: 109,
+};
+
+export function Interior({
+  visit,
+  time = "Morning",
+}: {
+  visit: Visit;
+  time?: string;
+}) {
   const room = visit.building.room!;
+  const isCafe = visit.building.id === "cafe";
+  const talking = usePortal((s) => s.talking);
+  const talkTarget = usePortal((s) => s.talkTarget);
+  const greeting = usePortal((s) => s.greeting);
+  const talkingToBarista = talking && talkTarget === "barista";
+  const markCafeReady = useCallback(() => update({ cafeReady: true }), []);
   const staff = useMemo(
     () => ({
       ...people[1],
-      id: 104 + visit.building.name.length,
+      id: STAFF_ID[visit.building.id] ?? 104 + visit.building.name.length,
       x: room.staff[0],
       z: room.staff[1],
       yaw: 0,
@@ -148,24 +399,113 @@ export function Interior({ visit }: { visit: Visit }) {
     }),
     [room, visit],
   );
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    staff.x = 0.42 * Math.sin(t * 0.65);
-    staff.yaw = 0.22 * Math.sin(t * 0.65);
-    staff.phase = t * 4;
-    staff.moving = Math.abs(Math.cos(t * 0.65)) > 0.45;
+  const baristaPose = useRef<ResidentPose>({
+    carry: "none",
+    shirtColor: isCafe ? "#1b4d3e" : undefined,
+  });
+  useEffect(() => {
+    if (!isCafe) return;
+    startCafeLofi();
+    return () => {
+      stopCafeLofi();
+      resetCafeSimulation();
+    };
+  }, [isCafe]);
+  useEffect(() => {
+    conversation.person = talkingToBarista || greeting ? staff : null;
+    return () => {
+      if (conversation.person === staff) conversation.person = null;
+    };
+  }, [talkingToBarista, greeting, staff]);
+  useFrame(({ camera }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05);
+    if (isCafe && !talkingToBarista && !greeting && simActors.baristaBusy) {
+      const dx = simActors.baristaTargetX - staff.x;
+      const dz = simActors.baristaTargetZ - staff.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.05) {
+        baristaPose.current.carry = "none";
+        const step = Math.min(dist, 1.35 * dt);
+        staff.x += (dx / dist) * step;
+        staff.z += (dz / dist) * step;
+        staff.moving = true;
+        staff.phase += dt * 7.2;
+        const walkYaw = Math.atan2(dx, dz);
+        staff.yaw = MathUtils.damp(
+          staff.yaw,
+          staff.yaw + shortestAngleDelta(staff.yaw, walkYaw),
+          10,
+          dt,
+        );
+      } else {
+        staff.moving = false;
+        baristaPose.current.carry =
+          simActors.baristaAction === "brew"
+            ? "brew"
+            : simActors.baristaAction === "pos"
+              ? "pos"
+              : "none";
+        staff.yaw = MathUtils.damp(
+          staff.yaw,
+          staff.yaw + shortestAngleDelta(staff.yaw, simActors.baristaTargetYaw),
+          8,
+          dt,
+        );
+        if (simActors.baristaTalking && conversation.person !== staff) {
+          conversation.person = staff;
+        } else if (!simActors.baristaTalking && conversation.person === staff) {
+          conversation.person = null;
+        }
+      }
+      return;
+    }
+
+    // Default / talking with player: return cleanly to center station & face player
+    baristaPose.current.carry = "none";
+    if (isCafe) {
+      const dx = room.staff[0] - staff.x;
+      const dz = room.staff[1] - staff.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.05) {
+        const step = Math.min(dist, 1.45 * dt);
+        staff.x += (dx / dist) * step;
+        staff.z += (dz / dist) * step;
+        staff.moving = true;
+        staff.phase += dt * 7.0;
+      } else {
+        staff.moving = false;
+      }
+    } else {
+      staff.moving = false;
+    }
+    const targetYaw = Math.atan2(
+      camera.position.x - staff.x,
+      camera.position.z - staff.z,
+    );
+    const delta = shortestAngleDelta(staff.yaw, targetYaw);
+    staff.yaw = MathUtils.damp(staff.yaw, staff.yaw + delta, 8, dt);
   });
   return (
     <>
       <primitive object={visit.scene} dispose={null} />
-      <hemisphereLight args={["#ffeed8", "#ffdcb4", 1.75]} />
-      <pointLight
-        position={[0, 3, -5]}
-        intensity={visit.building.interiorLightingProfile.intensity}
-        distance={13}
-        color={visit.building.interiorLightingProfile.color}
-      />
-      <Resident p={staff} />
+      {isCafe ? (
+        <CafeInterior
+          time={time}
+          roomScene={visit.scene}
+          onReady={markCafeReady}
+        />
+      ) : (
+        <>
+          <hemisphereLight args={["#ffeed8", "#ffdcb4", 1.75]} />
+          <pointLight
+            position={[0, 3, -5]}
+            intensity={visit.building.interiorLightingProfile.intensity}
+            distance={13}
+            color={visit.building.interiorLightingProfile.color}
+          />
+        </>
+      )}
+      <Resident p={staff} pose={isCafe ? baristaPose.current : undefined} />
     </>
   );
 }

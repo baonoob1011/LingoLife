@@ -1,7 +1,9 @@
 import { usePortal } from "./Portals";
+import { takeTableDrinkOnStandUp } from "./cafeSimulation";
 import { roomClear, outside } from "./buildings";
 import { useEffect, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import { MathUtils } from "three";
 import { clear, nearby, spawn, onMap } from "./world";
 import { cab } from "./ride";
 import { free } from "./traffic";
@@ -14,12 +16,14 @@ export function Walk({
   onWord: (s: string) => void;
   onMove: (x: number, z: number) => void;
 }) {
+  const camera = useThree((s) => s.camera);
   const safe = useRef([spawn[0], spawn[2]]);
   const vertical = useRef({ height: 0, speed: 0 });
   const held = useRef(new Set<string>());
   const last = useRef("");
   useEffect(() => {
     onReady(true);
+    camera.rotation.order = "YXZ";
     const keys = held.current;
     const down = (e: KeyboardEvent) => {
       if (
@@ -38,20 +42,54 @@ export function Walk({
       if (e.code !== "Space") keys.delete(e.code);
     };
     const reset = () => keys.clear();
+    let dragging = false;
+    const pointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 || !(e.target instanceof HTMLCanvasElement)) return;
+      dragging = true;
+    };
+    const pointerUp = () => {
+      dragging = false;
+    };
+    const pointerMove = (e: PointerEvent) => {
+      if (!dragging || cab.inside) return;
+      const { loading, talking, inspectingId } = usePortal.getState();
+      if (
+        loading ||
+        talking ||
+        inspectingId ||
+        document.querySelector('[role="dialog"]')
+      )
+        return;
+      camera.rotation.order = "YXZ";
+      camera.rotation.y -= e.movementX * 0.0042;
+      camera.rotation.x = MathUtils.clamp(
+        camera.rotation.x - e.movementY * 0.0036,
+        -0.52,
+        0.52,
+      );
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", reset);
+    window.addEventListener("pointerdown", pointerDown);
+    window.addEventListener("pointerup", pointerUp);
+    window.addEventListener("pointermove", pointerMove);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", reset);
+      window.removeEventListener("pointerdown", pointerDown);
+      window.removeEventListener("pointerup", pointerUp);
+      window.removeEventListener("pointermove", pointerMove);
     };
-  }, [onReady]);
+  }, [onReady, camera]);
   useFrame(({ camera }, delta) => {
-    const { visit, loading, talking } = usePortal.getState();
+    const { visit, loading, talking, inspectingId, seated } =
+      usePortal.getState();
     if (
       loading ||
       talking ||
+      inspectingId ||
       cab.inside ||
       document.querySelector('[role="dialog"]') ||
       document.activeElement instanceof HTMLInputElement
@@ -61,6 +99,18 @@ export function Walk({
         vertical.current.speed = 0;
       }
       held.current.clear();
+      return;
+    }
+    const dt = Math.min(delta, 0.05);
+    const key = (code: string) => Number(held.current.has(code));
+    if (seated) {
+      camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
+      if (held.current.delete("Space")) {
+        takeTableDrinkOnStandUp();
+        camera.position.set(seated.standPos[0], 1.62, seated.standPos[1]);
+        camera.rotation.x = 0;
+        usePortal.setState({ seated: null });
+      }
       return;
     }
     if (!visit) {
@@ -77,7 +127,6 @@ export function Walk({
         safe.current[1] = p.z;
       }
     }
-    const dt = Math.min(delta, 0.05);
     const motion = vertical.current;
     if (held.current.delete("Space") && motion.height === 0)
       motion.speed = 3.65;
@@ -85,7 +134,6 @@ export function Walk({
     motion.height = Math.max(0, motion.height + motion.speed * dt);
     if (motion.height === 0) motion.speed = 0;
     camera.position.y = 1.62 + motion.height;
-    const key = (code: string) => Number(held.current.has(code));
     camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
     const forward =
       key("KeyW") - key("KeyS") + key("ArrowUp") - key("ArrowDown");
