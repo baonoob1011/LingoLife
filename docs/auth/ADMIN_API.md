@@ -104,3 +104,5 @@ Chạy `mvn verify` với cơ sở dữ liệu PostgreSQL riêng cho kiểm th�
 ## Khi dùng Keycloak
 
 API quản trị và phân quyền vẫn theo role/status/approval trong database LingoLife. Sau khi duyệt, backend bật identity Keycloak nếu tài khoản ACTIVE; từ chối hoặc khóa sẽ disable identity và thu hồi session. Gọi Swagger bằng OAuth2 Authorization Code + PKCE như [hướng dẫn Keycloak](README.md), không gọi API login local. PostgreSQL và Keycloak không có transaction chung; xem giới hạn đối soát trong hướng dẫn. Cookie refresh local nêu trên chỉ áp dụng provider local.
+
+Tài khoản mới PENDING vẫn Enabled trên Keycloak để xác minh email. Backend LingoLife tiếp tục chặn quyền cho đến khi APPROVED. Xác minh email và duyệt tài khoản là hai điều kiện riêng; xem [luồng email](README.md#xác-minh-email-sau-đăng-ký).

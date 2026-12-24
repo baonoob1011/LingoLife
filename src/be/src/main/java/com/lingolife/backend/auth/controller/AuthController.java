@@ -73,7 +73,7 @@ public class AuthController {
   @Operation(
       summary = "Register an account",
       description =
-          "Registers USER with NOT_REQUIRED approval, or ADMIN/MODERATOR with PENDING approval. Pending accounts cannot log in. Does not log in automatically.")
+          "Registers USER with NOT_REQUIRED approval, or ADMIN/MODERATOR with PENDING approval. Pending accounts cannot access LingoLife. In Keycloak mode, sends a verification link for every role. Does not log in automatically.")
   @SecurityRequirement(name = "csrfToken")
   @ApiResponse(responseCode = "201", description = "Account created")
   @ApiResponse(responseCode = "409", description = "Email or username already exists")

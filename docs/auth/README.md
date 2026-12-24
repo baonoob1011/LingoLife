@@ -27,7 +27,7 @@ Chạy backend bằng Java 21: `./mvnw.cmd spring-boot:run` từ `src/be`. Flywa
 | PATCH `/api/auth/me` | Bearer + CSRF; cập nhật `username`, `displayName` |
 | POST `/api/auth/logout` | Bearer + CSRF; thu hồi session Keycloak hiện tại, trả 204 |
 
-Đăng ký `USER` nhận `NOT_REQUIRED` và có thể đăng nhập. Đăng ký `ADMIN`/`MODERATOR` nhận `PENDING`; user mới trên Keycloak bị disable đến khi admin duyệt. User tạo trực tiếp trên Keycloak có thể đăng nhập để gọi `/enroll`; sau khi chọn role cần duyệt, backend chặn quyền truy cập LingoLife đến khi được duyệt. Đã enroll thì gọi lại không đổi role. Quyền role trong JWT không được dùng để cấp quyền ứng dụng.
+Đăng ký `USER` nhận `NOT_REQUIRED`. Đăng ký `ADMIN`/`MODERATOR` nhận `PENDING`. Mọi role đều được Enabled trên Keycloak để nhận và sử dụng link xác minh email ngay sau register; tài khoản PENDING vẫn bị backend LingoLife từ chối truy cập cho đến khi admin duyệt. Xác minh email không đổi role hoặc approval. User tạo trực tiếp trên Keycloak có thể đăng nhập để gọi `/enroll`; sau khi chọn role cần duyệt, backend chặn quyền truy cập LingoLife đến khi được duyệt. Đã enroll thì gọi lại không đổi role. Quyền role trong JWT không được dùng để cấp quyền ứng dụng.
 
 Đăng nhập dùng **Authorization Code + PKCE** của Keycloak. Frontend chuyển người dùng tới trang đăng nhập Keycloak rồi đổi authorization code lấy token. Refresh dùng token endpoint của Keycloak với `grant_type=refresh_token`; backend không còn expose `/api/auth/login` hoặc `/api/auth/refresh` khi dùng Keycloak. Không bật Direct access grants để thay thế luồng này.
 
@@ -35,7 +35,7 @@ User đã tồn tại trên Keycloak cần gọi `/enroll` một lần trước 
 
 Mọi POST/PATCH trong nhóm auth/admin vẫn cần cookie `XSRF-TOKEN` và header `X-XSRF-TOKEN` lấy từ `/csrf`, kể cả khi gửi Bearer. Giữ access token trong bộ nhớ, không ghi token vào log. Gọi API cùng origin hoặc qua proxy; phần này chưa thêm CORS cho frontend khác origin.
 
-`displayName` do LingoLife quản lý; username được đồng bộ sang Keycloak. Lưu nguyên giá trị trả 200, giữ `updated_at`/`version`. Kiểm tra trùng loại trừ chính ID đang sửa; unique index bảo vệ khi có request đồng thời. Realm phải cho phép sửa username nếu dùng tính năng đổi username; nếu Keycloak không cho phép, API trả lỗi và transaction local rollback. `emailVerified` hiện là giá trị chụp lúc tạo/enroll, chưa đồng bộ liên tục hoặc triển khai luồng xác thực email. Chính sách Verify email của realm vẫn áp dụng khi login.
+`displayName` do LingoLife quản lý; username được đồng bộ sang Keycloak. Lưu nguyên giá trị trả 200, giữ `updated_at`/`version`. Kiểm tra trùng loại trừ chính ID đang sửa; unique index bảo vệ khi có request đồng thời. Realm phải cho phép sửa username nếu dùng tính năng đổi username; nếu Keycloak không cho phép, API trả lỗi và transaction local rollback. `emailVerified` được đồng bộ từ user profile hiện tại trên Keycloak ở mỗi request Bearer hợp lệ của identity đã liên kết; không lấy trạng thái có thể đã cũ trong JWT. Chỉ ghi DB và tăng version khi giá trị đổi. Nếu email trên Keycloak khác email lưu trong LingoLife, trạng thái local là false; không tự đổi email hoặc liên kết lại tài khoản. Chính sách Verify email của realm vẫn áp dụng khi login.
 
 Logout thu hồi session được định danh bởi `sid` trong access token đã kiểm tra; các thiết bị khác vẫn đăng nhập. Backend introspect mỗi request nên access token thuộc session đã logout không dùng lại được. Frontend phải xóa token đang giữ sau logout. Khóa hoặc từ chối tài khoản thu hồi mọi session của tài khoản đó; bật lại không khôi phục session cũ.
 
@@ -67,3 +67,17 @@ Thay `8196` bằng `SERVER_PORT` thực tế; dùng thống nhất `localhost` v
 ## Kiểm tra backend
 
 `mvn verify` chạy Spotless, Checkstyle, ArchUnit và integration tests. Cấu hình `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD` trỏ vào PostgreSQL test riêng. Test local đặt rõ provider local; test Keycloak dùng HTTP server riêng, JWKS và JWT ký bằng key test, không dùng client secret hoặc realm thật. Không chạy test vào database phát triển/production.
+
+## Xác minh email sau đăng ký
+
+Trong Keycloak cloud, cấu hình SMTP tại **Realm settings → Email**, kiểm tra Test connection và bật **Verify email** tại tab Login. Giữ quyền `manage-users` cho service account của `lingolife-api`.
+
+POST `/api/auth/register` tạo identity, gắn required action `VERIFY_EMAIL`, tạo hồ sơ local với `emailVerified=false`, bật identity và gọi `PUT /admin/realms/{realm}/users/{id}/send-verify-email`. Phản hồi 201 chỉ được trả sau khi Keycloak chấp nhận yêu cầu gửi. Đây là link xác minh chứa token do Keycloak quản lý, không phải OTP sáu số; không lưu token vào `verification_tokens`, không trả token qua API. Hạn dùng link theo cấu hình action token của realm. Gửi thành công không bảo đảm email đã đến hộp thư; có thể cần kiểm tra Spam hoặc thông báo trả thư của SMTP.
+
+USER sau khi xác minh có thể tiếp tục đăng nhập. ADMIN/MODERATOR xác minh xong vẫn PENDING: Keycloak có thể cấp token nhưng LingoLife trả 401, chưa cấp quyền ứng dụng. Khi có request với token này, trạng thái xác minh vẫn được đồng bộ trước khi backend chặn quyền. Duyệt tài khoản không tự đánh dấu email đã xác minh. Từ chối hoặc khóa vẫn disable identity và thu hồi session.
+
+Khi người dùng bấm link, Keycloak cập nhật trước; DB LingoLife cập nhật ở request Bearer tiếp theo, ví dụ GET `/api/auth/me` sau đăng nhập. Chưa có webhook hoặc job đồng bộ tức thời chỉ từ thao tác bấm link. Danh sách admin hiển thị giá trị local đã đồng bộ gần nhất.
+
+Nếu gửi mail thất bại, API trả 503 `EMAIL_VERIFICATION_SEND_FAILED`, transaction local rollback và backend cố xóa đúng identity vừa tạo; người dùng có thể đăng ký lại sau khi sửa SMTP/quyền. Không tự gửi lại nhiều lần, không tạo public endpoint resend chưa có giới hạn. Lỗi cleanup cần đối soát như giới hạn distributed transaction nêu trên. Chế độ local và luồng enroll/bootstrap không tự gọi gửi mail đăng ký này.
+
+Test: đăng ký từng role bằng email nhận được thư → kiểm tra mail → bấm link → đăng nhập Swagger → gọi GET `/me` → kiểm tra `emailVerified` trong response/DB. Với ADMIN/MODERATOR, trước khi duyệt phải bị chặn; sau duyệt mới truy cập được. Không cần migration mới vì đã có cột `users.email_verified`.
