@@ -1,0 +1,19 @@
+{
+  "brandId": "mbbank",
+  "buildingId": "union-bank",
+  "displayName": "MB Bank",
+  "tagline": "Banking Services · Personal & Business",
+  "openingHours": "Mon–Fri 08:00 – 17:00 · ATM 24/7",
+  "assets": {
+    "logoPng": "/assets/brands/mbbank/logo/mb-logo.png",
+    "exteriorGlb": "/assets/3d/previews/union-bank-exterior.glb",
+    "windowPreviewGlb": "/assets/3d/previews/union-bank.glb"
+  },
+  "palette": {
+    "brandBlue": "#141ED2",
+    "deepNavy": "#0B1963",
+    "starRed": "#E51937",
+    "whiteAcm": "#F4F6FA",
+    "aluminum": "#BCC4CE"
+  }
+}

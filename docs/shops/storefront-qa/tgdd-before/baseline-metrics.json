@@ -1,0 +1,15 @@
+{
+  "dayMetrics": {
+    "fps": 60.77,
+    "frameTimeMs": 16.45,
+    "drawCalls": 156,
+    "triangles": 150900,
+    "textures": 181,
+    "geometries": 1074,
+    "memory": {
+      "usedJSHeapMB": 150.45,
+      "totalJSHeapMB": 190.66
+    }
+  },
+  "errors": []
+}

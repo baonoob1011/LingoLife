@@ -43,14 +43,8 @@ const streets = lanes.filter(
 );
 const kinds = [
   "sedan",
-  "van",
   "suv",
   "bus",
-  "pickup",
-  "police",
-  "ambulance",
-  "motorcycle",
-  "bicycle",
   "hatchback",
   "estate",
   "taxi",

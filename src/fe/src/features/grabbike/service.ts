@@ -48,6 +48,47 @@ function matchDestination(text: string): DestinationOption | null {
     return options.find((o) => o.id === "pharmacy") ?? null;
   if (lower.includes("library"))
     return options.find((o) => o.id === "library") ?? null;
+  if (lower.includes("mb bank") || lower.includes("bank") || lower.includes("atm"))
+    return options.find((o) => o.id === "union-bank") ?? null;
+  if (
+    lower.includes("police") ||
+    lower.includes("cong an") ||
+    lower.includes("công an")
+  )
+    return options.find((o) => o.id === "police-station") ?? null;
+  if (
+    lower.includes("the gioi di dong") ||
+    lower.includes("thegioididong") ||
+    lower.includes("thế giới di động") ||
+    lower.includes("tgdd") ||
+    lower.includes("smartphone")
+  )
+    return options.find((o) => o.id === "pet-shop") ?? null;
+  if (
+    lower.includes("30shine") ||
+    lower.includes("30 shine") ||
+    lower.includes("barber") ||
+    lower.includes("haircut") ||
+    lower.includes("salon")
+  )
+    return options.find((o) => o.id === "barber-shop") ?? null;
+  if (
+    lower.includes("vietnam post") ||
+    lower.includes("vnpost") ||
+    lower.includes("bưu điện") ||
+    lower.includes("post office") ||
+    lower.includes("parcel")
+  )
+    return options.find((o) => o.id === "post-office") ?? null;
+  if (
+    lower.includes("bach hoa xanh") ||
+    lower.includes("bách hóa xanh") ||
+    lower.includes("bhx") ||
+    lower.includes("grocery") ||
+    lower.includes("vegetables") ||
+    lower.includes("fruits")
+  )
+    return options.find((o) => o.id === "public-park") ?? null;
   return null;
 }
 

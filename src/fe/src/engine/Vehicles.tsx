@@ -1,6 +1,5 @@
 import { vehicleModel } from "./vehicleModel";
 import { grid } from "./city";
-import { Cycle } from "./Cycle";
 import { useEffect, useMemo, useRef } from "react";
 import { useLoader, useFrame } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -153,7 +152,7 @@ function Vehicle({ index }: { index: number }) {
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
     const { scene, door, lamps, wheels, steer } = rig;
-    scene.position.set(car.x, isBus ? 0 : -0.02, car.z);
+    scene.position.set(car.x, isBus || isTaxi ? 0 : -0.02, car.z);
     const distance = camera.position.distanceTo(scene.position);
     const maxDist = isVf3 ? VF3_BRAND.lodDistances.cullMax : 41;
     scene.visible = distance < maxDist;
@@ -187,7 +186,7 @@ function Vehicle({ index }: { index: number }) {
     door.rotation.y =
       index === 0
         ? cab.door * 1.14
-        : index === 4 && car.dwell > 0
+        : isBus && car.dwell > 0
           ? Math.min(1, car.dwell * 3, (4 - car.dwell) * 3)
           : 0;
     lamps[0].emissiveIntensity = car.brake ? 3 : 0.12;
@@ -199,50 +198,7 @@ function Vehicle({ index }: { index: number }) {
         : 0;
     lamps[2].emissiveIntensity = 0.55;
   });
-  return (
-    <primitive object={rig.scene} dispose={null}>
-      {(index === 6 || index === 7) && (
-        <group>
-          <mesh position={[0, 1.88, 0]}>
-            <boxGeometry args={[0.34, 0.18, 1.15]} />
-            <meshBasicMaterial color={index === 6 ? "#1364ff" : "#ff2838"} />
-          </mesh>
-          {index === 7 && (
-            <mesh position={[-0.84, 1.44, 0]}>
-              <boxGeometry args={[2.31, 1.68, 1.83]} />
-              <meshStandardMaterial color="#fff8ee" />
-            </mesh>
-          )}
-        </group>
-      )}
-      {index === 2 && (
-        <mesh position={[-1.02, 1.46, 0]}>
-          <boxGeometry args={[1.96, 1.24, 1.81]} />
-          <meshStandardMaterial color="#ece5ca" />
-        </mesh>
-      )}
-      {index === 5 && (
-        <group>
-          <mesh position={[-0.99, 1.59, 0]}>
-            <boxGeometry args={[2.15, 1.72, 1.87]} />
-            <meshStandardMaterial color="#b7c8c9" />
-          </mesh>
-          {[-1.9, -1.3, -0.7, -0.1].map((x) => (
-            <mesh key={x} position={[x, 1.59, 0]}>
-              <boxGeometry args={[0.058, 1.73, 1.9]} />
-              <meshStandardMaterial color="#718994" />
-            </mesh>
-          ))}
-        </group>
-      )}
-      {index === 3 && (
-        <mesh position={[-0.15, 1.77, 0]}>
-          <boxGeometry args={[2.26, 0.22, 1.55]} />
-          <meshStandardMaterial color="#253a43" />
-        </mesh>
-      )}
-    </primitive>
-  );
+  return <primitive object={rig.scene} dispose={null} />;
 }
 const start = new Vector3();
 let yaw = 0;
@@ -375,13 +331,9 @@ export function Traffic({
   });
   return (
     <>
-      {fleet.map((c, i) =>
-        i === 8 || i === 9 ? (
-          <Cycle key={c.kind} index={i} />
-        ) : (
-          <Vehicle key={i} index={i} />
-        ),
-      )}
+      {fleet.map((c, i) => (
+        <Vehicle key={c.kind + ":" + i} index={i} />
+      ))}
       <GrabBikes onMove={onMove} />
       <Signals />
     </>

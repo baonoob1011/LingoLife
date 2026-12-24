@@ -11,6 +11,7 @@ import previews from "../../public/assets/3d/previews/index.json";
 import rooms from "../../public/assets/3d/rooms/index.json";
 import { cells, kit, footprints, sites } from "./city";
 import { CAFE_EXTRA_WALLS } from "./cafeObjects";
+import { TGDD_BRAND } from "./tgddBrand";
 
 export type Room = typeof rooms.cafe;
 export const registry = footprints.map((f) => {
@@ -36,17 +37,44 @@ export const registry = footprints.map((f) => {
       staff: GAS_CLERK_POS,
       talk: GAS_TALK_POS,
     });
+  if (room && f.id === TGDD_BRAND.buildingId) {
+    Object.assign(room, {
+      name: TGDD_BRAND.displayName,
+      role: TGDD_BRAND.role,
+    });
+  }
+  const effectiveSite =
+    site && f.id === TGDD_BRAND.buildingId
+      ? {
+          ...site,
+          name: TGDD_BRAND.displayName,
+          role: TGDD_BRAND.role,
+          item: "smartphone brochure",
+          price: 0,
+          hours: TGDD_BRAND.openingHours,
+          topic: "Electronics",
+          vocabulary: [...TGDD_BRAND.vocabulary],
+          mission: TGDD_BRAND.mission,
+          dialogue: [...TGDD_BRAND.dialogue],
+          description: TGDD_BRAND.description,
+        }
+      : site;
   const display = previews[f.id as keyof typeof previews];
   const lot = cells.flatMap((c) => c.lots).find((l) => l.site === f.id);
   if (!display || !room) throw Error("Incomplete storefront: " + f.id);
   return {
     ...f,
-    site,
+    site: effectiveSite,
     room,
     name:
-      f.id === "gas-station" ? "Station Gas Bá Dơ" : (site?.name ?? room.name),
+      f.id === "gas-station"
+        ? "Station Gas Bá Dơ"
+        : f.id === TGDD_BRAND.buildingId
+          ? TGDD_BRAND.displayName
+          : (effectiveSite?.name ?? room.name),
     buildingId: f.id,
-    buildingType: f.id,
+    buildingType:
+      f.id === TGDD_BRAND.buildingId ? TGDD_BRAND.category : f.id,
     exteriorAsset:
       display.exterior ??
       (lot ? kit[lot.asset].url : "/assets/3d/buildings/" + f.id + ".glb"),
@@ -56,11 +84,16 @@ export const registry = footprints.map((f) => {
     exitPortal: room.exit,
     previewVisibilityDistance: 21,
     previewLightingProfile:
-      f.id === "market" || f.id === "school"
+      f.id === "market" ||
+      f.id === "school" ||
+      f.id === "union-bank" ||
+      f.id === "public-park"
         ? { day: "#ffffff", night: "#f4faff" }
         : f.id === "pizza-house"
           ? { day: "#ffffff", night: "#ffe6c4" }
-          : { day: "#ffffff", night: "#efdfcc" },
+          : f.id === "post-office"
+            ? { day: "#ffffff", night: "#fff4dd" }
+            : { day: "#ffffff", night: "#efdfcc" },
     interiorLightingProfile: { color: "#ffe1b0", intensity: 29 },
     npcDefinitions: [
       {

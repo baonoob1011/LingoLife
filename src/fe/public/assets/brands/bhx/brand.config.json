@@ -1,0 +1,40 @@
+{
+  "brandId": "bhx",
+  "buildingId": "public-park",
+  "category": "SUPERMARKET",
+  "displayName": "Bach Hoa Xanh",
+  "vietnameseName": "Bách Hóa Xanh",
+  "website": "bachhoaxanh.com",
+  "tagline": "Fresh Food & Supermarket",
+  "openingHours": "Daily 06:30 – 21:30",
+  "assets": {
+    "logoPng": "/assets/brands/bhx/logo/bhx-logo.png",
+    "exteriorGlb": "/assets/3d/previews/public-park-exterior.glb",
+    "windowPreviewGlb": "/assets/3d/previews/public-park.glb"
+  },
+  "palette": {
+    "brandGreen": "#008848",
+    "deepGreen": "#006434",
+    "brandYellow": "#FFD400",
+    "warmYellow": "#F5C400",
+    "creamCladding": "#F7F8F0",
+    "aluminum": "#C2C9D1"
+  },
+  "simulatedPrices": {
+    "note": "Configurable simulated learning prices (not official retail prices)",
+    "vegetables": [
+      { "en": "Tomatoes", "vi": "Cà chua", "price": "18,000đ/kg" },
+      { "en": "Carrots", "vi": "Cà rốt", "price": "15,000đ/kg" },
+      { "en": "Cabbages", "vi": "Bắp cải", "price": "14,000đ/kg" },
+      { "en": "Potatoes", "vi": "Khoai tây", "price": "22,000đ/kg" },
+      { "en": "Cucumbers", "vi": "Dưa leo", "price": "16,000đ/kg" }
+    ],
+    "fruits": [
+      { "en": "Bananas", "vi": "Chuối", "price": "20,000đ/kg" },
+      { "en": "Apples", "vi": "Táo", "price": "45,000đ/kg" },
+      { "en": "Oranges", "vi": "Cam", "price": "28,000đ/kg" },
+      { "en": "Dragon Fruits", "vi": "Thanh long", "price": "24,000đ/kg" },
+      { "en": "Watermelons", "vi": "Dưa hấu", "price": "15,000đ/kg" }
+    ]
+  }
+}

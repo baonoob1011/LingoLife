@@ -25,7 +25,10 @@ const prompts = [
     "Where does Route 2 go?",
     "It runs from the bus stop near the gym to Public Park.",
   ],
-  ["Where can I buy flowers?", "Try the flower shop next to the pet shop."],
+  [
+    "Where can I take 4-cut photos?",
+    "Try Photoism next to The Gioi Di Dong.",
+  ],
   [
     "Could I get a slice of pizza?",
     "Try Pizza House, next to the fast food restaurant.",

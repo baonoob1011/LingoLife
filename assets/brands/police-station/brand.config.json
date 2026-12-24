@@ -1,0 +1,39 @@
+{
+  "buildingId": "police-station",
+  "wardNameVi": "CÔNG AN PHƯỜNG LÁ PHONG",
+  "shortTitleVi": "CÔNG AN PHƯỜNG",
+  "subtitleEn": "POLICE STATION",
+  "cityNameVi": "THÀNH PHỐ LIFELINGO",
+  "cityNameEn": "LIFELINGO CITY",
+  "simulationNoticeEn": "Fictional Educational Simulation — Not connected to real police services",
+  "simulationNoticeVi": "Mô phỏng giáo dục hư cấu — Thành phố LifeLingo",
+  "enterPrompt": "Enter Police Station",
+  "mapLabel": "Police Station",
+  "services": [
+    { "en": "Reception & Information Desk", "vi": "Tiếp công dân & Hướng dẫn" },
+    { "en": "Public Assistance", "vi": "Hỗ trợ công dân" },
+    { "en": "Citizen Services", "vi": "Dịch vụ hành chính công" },
+    { "en": "Report an Incident", "vi": "Trình báo sự việc" },
+    { "en": "Lost and Found", "vi": "Nhặt được / Thất lạc tài sản" },
+    { "en": "Lost Documents", "vi": "Trình báo mất giấy tờ" },
+    { "en": "Identity Verification", "vi": "Xác minh căn cước công dân" },
+    { "en": "Administrative Services", "vi": "Thủ tục hành chính" },
+    { "en": "Waiting Area", "vi": "Khu vực chờ" },
+    { "en": "Emergency Assistance", "vi": "Hỗ trợ khẩn cấp" }
+  ],
+  "palette": {
+    "wallCream": "#EFE1BC",
+    "wallCreamUpper": "#F4E8C8",
+    "corniceWhite": "#F7F4EC",
+    "plinthGranite": "#4A4E54",
+    "officialBlue": "#0D386E",
+    "officialRed": "#B71C1C",
+    "officialGold": "#E5B93A",
+    "aluminumDark": "#2E3842"
+  },
+  "officialSources": {
+    "nationalEmblem": "Wikimedia Commons — File:Emblem of Vietnam.svg (Public Domain, Art. 15 Vietnam IP Law)",
+    "nationalFlag": "Wikimedia Commons — File:Flag of Vietnam.svg (Public Domain, exact 2:3 ratio)",
+    "policeEmblem": "Wikimedia Commons — File:Emblem of Vietnam People's Public Security Vector Version.svg (Public Domain)"
+  }
+}

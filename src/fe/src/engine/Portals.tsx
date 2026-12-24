@@ -17,6 +17,8 @@ import { Resident, type ResidentPose } from "./Residents";
 import { conversation, people } from "./people";
 import { CafeInterior } from "./CafeInterior";
 import { PHARMACY_BRAND } from "./pharmacyBrand";
+import { BARBER_BRAND } from "./barberBrand";
+import { HONDA_HEAD_BRAND } from "./hondaBrand";
 import { preloadRealCafeAssets } from "./RealCafeAssets";
 import { startCafeLofi, stopCafeLofi } from "./lofi";
 import {
@@ -158,7 +160,11 @@ function resolveAction(camera: Camera): ActionTarget {
           label:
             entry.id === "pharmacy"
               ? PHARMACY_BRAND.enterPrompt
-              : "Enter " + entry.name,
+              : entry.id === "barber-shop"
+                ? BARBER_BRAND.enterPrompt
+                : entry.id === "auto-repair"
+                  ? HONDA_HEAD_BRAND.enterPrompt
+                  : "Enter " + entry.name,
         }
       : { kind: "none", label: "" };
   }

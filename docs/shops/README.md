@@ -40,3 +40,5 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 - Khi thay đổi quy chuẩn dùng chung (CEFR, XP, Vocabulary Mastery, 3D Anchor Contract, Backend API chung), chỉ sửa tập trung tại [`../LINGOLIFE_SHOPS_SRS.md`](../LINGOLIFE_SHOPS_SRS.md).
 
 Owner-approved taxi-stand exterior repair is tracked in [taxi-station-rendering-repair.md](taxi-station-rendering-repair.md). Geometry repaired and approach views reviewed. Wave 3 gameplay remains backlog.
+
+Street-only TGDD and Honda HEAD visual fixes are tracked in [storefront QA](storefront-qa/README.md). The TGDD playable interior remains deferred.

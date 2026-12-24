@@ -1,0 +1,34 @@
+{
+  "brandId": "vinmec",
+  "buildingId": "dental-clinic",
+  "category": "MEDICAL_CLINIC",
+  "displayName": "Vinmec Clinic",
+  "fullTitle": "Vinmec International Clinic",
+  "subtitle": "International Clinic",
+  "disclaimer": "Fictional educational simulation for English learning (not an official Vinmec healthcare facility).",
+  "openingHours": "Mon–Sat 07:30 – 19:00",
+  "departments": [
+    "General Consultation",
+    "Dental Care",
+    "Health Check-up",
+    "Laboratory",
+    "Pharmacy",
+    "Medical Records",
+    "Health Insurance",
+    "Payment Counter"
+  ],
+  "assets": {
+    "logoPng": "/assets/brands/vinmec/logo/vinmec-logo.png",
+    "logoSvg": "/assets/brands/vinmec/logo/vinmec-logo.svg",
+    "exteriorGlb": "/assets/3d/previews/dental-clinic-exterior.glb",
+    "windowPreviewGlb": "/assets/3d/previews/dental-clinic.glb"
+  },
+  "palette": {
+    "vinmecBlue": "#005A9C",
+    "deepBlue": "#003D6B",
+    "vinmecGold": "#D49B2A",
+    "cleanWhite": "#F7FAFC",
+    "lightGray": "#E6ECF2",
+    "stainlessSteel": "#C8D0D8"
+  }
+}

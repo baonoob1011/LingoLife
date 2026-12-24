@@ -10,6 +10,9 @@ import {
 import { distance } from "./city";
 import { registry } from "./buildings";
 import { usePortal } from "./Portals";
+import { POLICE_STATION_BRAND } from "./policeStationBrand";
+import { TGDD_BRAND } from "./tgddBrand";
+import { HONDA_HEAD_BRAND } from "./hondaBrand";
 const fronts = registry.map((b) => ({ ...b, opening: b.site ? 1.72 : 1.48 }));
 function windowMap(decal: boolean) {
   const canvas = document.createElement("canvas");
@@ -96,7 +99,13 @@ export function Entrances({ night }: { night: boolean }) {
         f.id !== "cinema" &&
         f.id !== "pharmacy" &&
         f.id !== "gym" &&
+        f.id !== "hotel" &&
+        f.id !== "ice-cream-shop" &&
         f.id !== "taxi-stand" &&
+        f.id !== "barber-shop" &&
+        f.id !== POLICE_STATION_BRAND.buildingId &&
+        f.id !== TGDD_BRAND.buildingId &&
+        f.id !== HONDA_HEAD_BRAND.buildingId &&
         f.openingHours === "24h"
       ) {
         const face = -f.side;
