@@ -1,6 +1,6 @@
 package com.lingolife.backend.conversation.entity;
 
-import com.lingolife.backend.common.entity.BaseUuidEntity;
+import com.lingolife.backend.common.entity.BaseEntity;
 import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.conversation.enums.ConversationStatus;
 import jakarta.persistence.Column;
@@ -12,14 +12,19 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 
 /**
  * Persistent AI conversation session between one player and one NPC, supporting independent
  * conversation contexts for concurrent players.
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_conversations",
@@ -33,7 +38,7 @@ import org.hibernate.annotations.Check;
 @Check(
     name = "chk_npc_conversations_ended_after_start",
     constraints = "ended_at IS NULL OR ended_at >= started_at")
-public class NpcConversation extends BaseUuidEntity {
+public class NpcConversation extends BaseEntity {
   private static final int STATUS_MAX_LENGTH = 24;
   private static final int LEVEL_MAX_LENGTH = 8;
 
@@ -45,7 +50,7 @@ public class NpcConversation extends BaseUuidEntity {
   /** Cross-module identifier referencing the player account ({@code users.id} / future players). */
   @NotNull
   @Column(name = "player_id", nullable = false)
-  private UUID playerId;
+  private Long playerId;
 
   @NotNull
   @Enumerated(EnumType.STRING)
@@ -59,6 +64,7 @@ public class NpcConversation extends BaseUuidEntity {
   @Column(columnDefinition = "text")
   private String summary;
 
+  @Setter(AccessLevel.NONE)
   @Column(name = "started_at", nullable = false, updatable = false)
   private Instant startedAt;
 
@@ -68,7 +74,7 @@ public class NpcConversation extends BaseUuidEntity {
   @Column(name = "last_activity_at", nullable = false)
   private Instant lastActivityAt;
 
-  public NpcConversation(Long npcId, UUID playerId, EnglishLevel englishLevel) {
+  public NpcConversation(Long npcId, Long playerId, EnglishLevel englishLevel) {
     this.npcId = npcId;
     this.playerId = playerId;
     this.englishLevel = englishLevel;
@@ -88,66 +94,6 @@ public class NpcConversation extends BaseUuidEntity {
     if (this.status == null) {
       this.status = ConversationStatus.ACTIVE;
     }
-  }
-
-  public Long getNpcId() {
-    return npcId;
-  }
-
-  public void setNpcId(Long npcId) {
-    this.npcId = npcId;
-  }
-
-  public UUID getPlayerId() {
-    return playerId;
-  }
-
-  public void setPlayerId(UUID playerId) {
-    this.playerId = playerId;
-  }
-
-  public ConversationStatus getStatus() {
-    return status;
-  }
-
-  public void setStatus(ConversationStatus status) {
-    this.status = status;
-  }
-
-  public EnglishLevel getEnglishLevel() {
-    return englishLevel;
-  }
-
-  public void setEnglishLevel(EnglishLevel englishLevel) {
-    this.englishLevel = englishLevel;
-  }
-
-  public String getSummary() {
-    return summary;
-  }
-
-  public void setSummary(String summary) {
-    this.summary = summary;
-  }
-
-  public Instant getStartedAt() {
-    return startedAt;
-  }
-
-  public Instant getEndedAt() {
-    return endedAt;
-  }
-
-  public void setEndedAt(Instant endedAt) {
-    this.endedAt = endedAt;
-  }
-
-  public Instant getLastActivityAt() {
-    return lastActivityAt;
-  }
-
-  public void setLastActivityAt(Instant lastActivityAt) {
-    this.lastActivityAt = lastActivityAt;
   }
 
   @Override

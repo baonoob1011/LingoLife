@@ -19,7 +19,7 @@ import com.lingolife.backend.auth.service.AccountService;
 import com.lingolife.backend.auth.service.AdminBootstrapService;
 import com.lingolife.backend.auth.service.AdminUserService;
 import com.lingolife.backend.auth.service.AuthService;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.exception.AppException;
 import jakarta.servlet.http.Cookie;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,10 +50,10 @@ class AdminUserIntegrationTest {
   @Autowired AdminBootstrapService bootstrap;
   @Autowired AdminUserService administration;
   @Autowired AuthService auth;
-  private final List<UUID> fixtures = new ArrayList<>();
+  private final List<Long> fixtures = new ArrayList<>();
   private static final String PASSWORD = "Admin-api-test-password-123";
   private String prefix;
-  private UUID actor;
+  private Long actor;
   private String access;
   private Cookie csrf;
   private String csrfToken;
@@ -64,7 +64,7 @@ class AdminUserIntegrationTest {
     bootstrap.createIfMissing(request("root", "ADMIN"));
     actor =
         database.queryForObject(
-            "SELECT id FROM users WHERE username = ?", UUID.class, prefix + "_root");
+            "SELECT id FROM users WHERE username = ?", Long.class, prefix + "_root");
     fixtures.add(actor);
     access = login("root").token().accessToken();
     MvcResult result = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
@@ -75,16 +75,16 @@ class AdminUserIntegrationTest {
 
   @AfterEach
   void cleanup() {
-    for (UUID id : fixtures) {
+    for (Long id : fixtures) {
       database.update("DELETE FROM users WHERE id = ?", id);
     }
   }
 
   @Test
   void listsAccountsWithPaginationFiltersStableSortingAndNoSecrets() throws Exception {
-    UUID first = create("a", "USER");
+    Long first = create("a", "USER");
     create("b", "USER");
-    UUID moderator = create("c", "MODERATOR");
+    Long moderator = create("c", "MODERATOR");
     create("d", "ADMIN");
     database.update(
         "INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = 'MODERATOR'",
@@ -141,8 +141,8 @@ class AdminUserIntegrationTest {
         .andExpect(jsonPath("$.content").isEmpty())
         .andExpect(jsonPath("$.totalElements").value(0))
         .andExpect(jsonPath("$.totalPages").value(0));
-    UUID other = create("other", "ADMIN");
-    UUID user = create("user", "USER");
+    Long other = create("other", "ADMIN");
+    Long user = create("user", "USER");
     approve(other);
     for (int page = 0; page < 2; page++) {
       mvc.perform(
@@ -213,7 +213,7 @@ class AdminUserIntegrationTest {
           .andExpect(status().isBadRequest());
     }
     mvc.perform(read("/api/admin/users/not-a-uuid")).andExpect(status().isBadRequest());
-    UUID missing = UUID.randomUUID();
+    Long missing = 1000001L;
     mvc.perform(read("/api/admin/users/" + missing)).andExpect(status().isNotFound());
     mvc.perform(write(post("/api/admin/users/" + missing + "/approve")))
         .andExpect(status().isNotFound());
@@ -233,9 +233,9 @@ class AdminUserIntegrationTest {
 
   @Test
   void onlyActiveApprovedAdminsCanManageAccountsAndWritesRequireCsrf() throws Exception {
-    UUID pending = create("pending", "ADMIN");
+    Long pending = create("pending", "ADMIN");
     create("user", "USER");
-    UUID moderator = create("moderator", "MODERATOR");
+    Long moderator = create("moderator", "MODERATOR");
     approve(moderator);
     mvc.perform(get("/api/admin/users")).andExpect(status().isUnauthorized());
     for (String name : List.of("user", "moderator")) {
@@ -280,8 +280,8 @@ class AdminUserIntegrationTest {
 
   @Test
   void approvedAdminHasEqualPrivilegesAndCanApproveOtherPrivilegedAccounts() throws Exception {
-    UUID other = create("other", "ADMIN");
-    UUID moderator = create("moderator", "MODERATOR");
+    Long other = create("other", "ADMIN");
+    Long moderator = create("moderator", "MODERATOR");
     approve(other);
     String otherAccess = login("other").token().accessToken();
     mvc.perform(as(read("/api/admin/users"), otherAccess)).andExpect(status().isOk());
@@ -294,7 +294,7 @@ class AdminUserIntegrationTest {
         other,
         database.queryForObject(
             "SELECT actor_user_id FROM security_audit_logs WHERE user_id = ? AND event_type = 'ACCOUNT_APPROVED'",
-            UUID.class,
+            Long.class,
             moderator));
     mvc.perform(write(post("/api/admin/users/" + moderator + "/approve")))
         .andExpect(status().isConflict());
@@ -305,17 +305,17 @@ class AdminUserIntegrationTest {
 
   @Test
   void rejectsOnlyPendingPrivilegedAccountsAndRecordsActorAndTarget() throws Exception {
-    UUID rejected = create("rejected", "ADMIN");
-    UUID user = create("user", "USER");
+    Long rejected = create("rejected", "ADMIN");
+    Long user = create("user", "USER");
     mvc.perform(write(post("/api/admin/users/" + rejected + "/reject")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.approvalStatus").value("REJECTED"));
-    assertThrows(AuthException.class, () -> login("rejected"));
+    assertThrows(AppException.class, () -> login("rejected"));
     assertEquals(
         actor,
         database.queryForObject(
             "SELECT actor_user_id FROM security_audit_logs WHERE user_id = ?",
-            UUID.class,
+            Long.class,
             rejected));
     assertEquals(
         "REJECTED",
@@ -335,11 +335,11 @@ class AdminUserIntegrationTest {
   @Test
   void disablingAccountRevokesEverySessionAndReactivationDoesNotRestoreOldTokens()
       throws Exception {
-    UUID user = create("user", "USER");
+    Long user = create("user", "USER");
     var first = login("user");
     var second = login("user");
     change(user, "LOCKED", 200);
-    assertThrows(AuthException.class, () -> login("user"));
+    assertThrows(AppException.class, () -> login("user"));
     for (String token : List.of(first.token().accessToken(), second.token().accessToken())) {
       mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
           .andExpect(status().isUnauthorized());
@@ -367,7 +367,7 @@ class AdminUserIntegrationTest {
         .andExpect(status().isUnauthorized());
     assertEquals("Bearer", login("user").token().tokenType());
     change(user, "INACTIVE", 200);
-    assertThrows(AuthException.class, () -> login("user"));
+    assertThrows(AppException.class, () -> login("user"));
     assertEquals(3, auditCount(user));
     assertEquals(
         3L, database.queryForObject("SELECT version FROM users WHERE id = ?", Long.class, user));
@@ -377,7 +377,7 @@ class AdminUserIntegrationTest {
   void cannotDisableYourselfOrLastActiveAdminAndNoopDoesNotWriteAudit() throws Exception {
     change(actor, "LOCKED", 409);
     assertEquals(0, auditCount(actor));
-    UUID other = create("other", "ADMIN");
+    Long other = create("other", "ADMIN");
     approve(other);
     mvc.perform(
             write(patch("/api/admin/users/" + actor + "/status"))
@@ -396,7 +396,7 @@ class AdminUserIntegrationTest {
 
   @Test
   void concurrentDecisionsHaveOneWinnerAndOneAuditRecord() throws Exception {
-    UUID pending = create("pending", "ADMIN");
+    Long pending = create("pending", "ADMIN");
     List<Integer> statuses =
         concurrently(
             () -> administration.approve(actor, pending),
@@ -408,7 +408,7 @@ class AdminUserIntegrationTest {
 
   @Test
   void concurrentAdminsCannotDisableEachOtherAndLeaveNoActiveAdmin() throws Exception {
-    UUID other = create("other", "ADMIN");
+    Long other = create("other", "ADMIN");
     approve(other);
     List<Integer> statuses =
         concurrently(
@@ -438,7 +438,7 @@ class AdminUserIntegrationTest {
     assertTrue(
         csrfResult.getResponse().getHeaders("Set-Cookie").stream()
             .anyMatch(value -> value.contains("Path=/api/auth") && value.contains("Max-Age=0")));
-    UUID pending = create("pending", "MODERATOR");
+    Long pending = create("pending", "MODERATOR");
     mvc.perform(
             post("/api/admin/users/" + pending + "/approve")
                 .header("Authorization", "Bearer " + access)
@@ -489,8 +489,8 @@ class AdminUserIntegrationTest {
       try {
         action.call();
         return 200;
-      } catch (AuthException error) {
-        return error.status().value();
+      } catch (AppException error) {
+        return error.getStatus().value();
       }
     };
   }
@@ -500,8 +500,8 @@ class AdminUserIntegrationTest {
     return new RegisterRequest(username + "@example.com", username, PASSWORD, name, role);
   }
 
-  private UUID create(String name, String role) {
-    UUID id = accounts.register(request(name, role)).id();
+  private Long create(String name, String role) {
+    Long id = accounts.register(request(name, role)).id();
     fixtures.add(id);
     return id;
   }
@@ -531,18 +531,18 @@ class AdminUserIntegrationTest {
         .contentType("application/json");
   }
 
-  private void approve(UUID id) throws Exception {
+  private void approve(Long id) throws Exception {
     mvc.perform(write(post("/api/admin/users/" + id + "/approve"))).andExpect(status().isOk());
   }
 
-  private void change(UUID id, String state, int expected) throws Exception {
+  private void change(Long id, String state, int expected) throws Exception {
     mvc.perform(
             write(patch("/api/admin/users/" + id + "/status"))
                 .content(json.writeValueAsString(Map.of("status", state))))
         .andExpect(status().is(expected));
   }
 
-  private int auditCount(UUID id) {
+  private int auditCount(Long id) {
     return database.queryForObject(
         "SELECT count(*) FROM security_audit_logs WHERE user_id = ?", Integer.class, id);
   }

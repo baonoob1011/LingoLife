@@ -22,12 +22,14 @@ import {
 } from "./engine/cafeSimulation";
 import {
   AmbientListener,
+  CafeMasteryHud,
   GreetingBanner,
   Guide,
   ObjectVocabCard,
   Practice,
 } from "./features/city";
 import { current } from "./engine/city";
+import { inChurchPrecinct, inSouthExtension } from "./engine/southExtension";
 import { DebugPaths } from "./engine/DebugPaths";
 import { StreetTalk } from "./StreetTalk";
 import { Residents } from "./engine/Residents";
@@ -348,12 +350,19 @@ function App() {
         }
       />
       <GasExitSummary />
+      <CafeMasteryHud />
       <div className={"transition" + (loading ? " active" : "")}>
         {loading ? "Loading…" : ""}
       </div>
       <header>
         <strong>
-          {visit?.building.name ?? current(x, z)?.district ?? "Main Street"}
+          {visit?.building.name ??
+            current(x, z)?.district ??
+            (inChurchPrecinct(x, z)
+              ? "St. Maple Cathedral Grounds"
+              : inSouthExtension(x, z)
+                ? "South Boulevard · Church District"
+                : "Main Street")}
         </strong>
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}
@@ -392,10 +401,11 @@ function App() {
             (!visit && word) ||
             (seated
               ? "[E] Order with Maya      Drag · Look      [Space / Esc] Stand Up"
-              : visit?.building.id === "cafe" ||
-                  visit?.building.id === "gas-station"
-                ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
-                : "W A S D   ·   Walk      ← →   ·   Turn")}
+              : visit?.building.id === "cafe"
+                ? "W A S D · Walk    Drag · Look    [Q] Chỉ tay    [E] Inspect / Talk"
+                : visit?.building.id === "gas-station"
+                  ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
+                  : "W A S D · Walk    Drag / Double-click · Look    ← → · Turn")}
       </output>
     </>
   );

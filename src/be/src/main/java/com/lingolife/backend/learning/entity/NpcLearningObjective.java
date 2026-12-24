@@ -17,11 +17,19 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
 /** Ordered learning checkpoint belonging to an {@link NpcLearningScenario}. */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_learning_objectives",
@@ -68,69 +76,6 @@ public class NpcLearningObjective extends BaseEntity {
   @Min(1)
   @Column(name = "sequence_number", nullable = false)
   private int sequenceNumber;
-
-  public NpcLearningObjective(
-      NpcLearningScenario scenario,
-      String objectiveCode,
-      String description,
-      LearningObjectiveType objectiveType,
-      boolean required,
-      int sequenceNumber) {
-    this.scenario = scenario;
-    this.objectiveCode = objectiveCode;
-    this.description = description;
-    this.objectiveType = objectiveType;
-    this.required = required;
-    this.sequenceNumber = sequenceNumber;
-  }
-
-  public NpcLearningScenario getScenario() {
-    return scenario;
-  }
-
-  public void setScenario(NpcLearningScenario scenario) {
-    this.scenario = scenario;
-  }
-
-  public String getObjectiveCode() {
-    return objectiveCode;
-  }
-
-  public void setObjectiveCode(String objectiveCode) {
-    this.objectiveCode = objectiveCode;
-  }
-
-  public String getDescription() {
-    return description;
-  }
-
-  public void setDescription(String description) {
-    this.description = description;
-  }
-
-  public LearningObjectiveType getObjectiveType() {
-    return objectiveType;
-  }
-
-  public void setObjectiveType(LearningObjectiveType objectiveType) {
-    this.objectiveType = objectiveType;
-  }
-
-  public boolean isRequired() {
-    return required;
-  }
-
-  public void setRequired(boolean required) {
-    this.required = required;
-  }
-
-  public int getSequenceNumber() {
-    return sequenceNumber;
-  }
-
-  public void setSequenceNumber(int sequenceNumber) {
-    this.sequenceNumber = sequenceNumber;
-  }
 
   @Override
   public String toString() {

@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils } from "three";
 import { clear, nearby, spawn, onMap } from "./world";
+import { inSouthExtension, southExtensionClear } from "./southExtension";
 import { cab } from "./ride";
 import { isRidingGrabBike } from "./grabBike";
 import { free } from "./traffic";
@@ -46,46 +47,92 @@ export function Walk({
     const up = (e: KeyboardEvent) => {
       if (e.code !== "Space") keys.delete(e.code);
     };
-    const reset = () => keys.clear();
     let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    const isBlocked = () => {
+      if (cab.inside) return true;
+      const { loading, talking, inspectingId } = usePortal.getState();
+      return Boolean(
+        loading ||
+        talking ||
+        inspectingId ||
+        document.querySelector('[role="dialog"]') ||
+        document.activeElement instanceof HTMLInputElement,
+      );
+    };
+    const rotateBy = (dx: number, dy: number) => {
+      camera.rotation.order = "YXZ";
+      camera.rotation.y -= dx * 0.0042;
+      camera.rotation.x = MathUtils.clamp(
+        camera.rotation.x - dy * 0.0036,
+        -0.65,
+        0.65,
+      );
+    };
+    const reset = () => {
+      keys.clear();
+      dragging = false;
+    };
     const pointerDown = (e: PointerEvent) => {
-      if (e.button !== 0 || !(e.target instanceof HTMLCanvasElement)) return;
+      if (
+        (e.button !== 0 && e.button !== 2) ||
+        !(e.target instanceof HTMLCanvasElement) ||
+        isBlocked()
+      )
+        return;
       dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
     };
     const pointerUp = () => {
       dragging = false;
     };
     const pointerMove = (e: PointerEvent) => {
-      if (!dragging || cab.inside) return;
-      const { loading, talking, inspectingId } = usePortal.getState();
-      if (
-        loading ||
-        talking ||
-        inspectingId ||
-        document.querySelector('[role="dialog"]')
-      )
+      if (isBlocked()) return;
+      const locked = document.pointerLockElement instanceof HTMLCanvasElement;
+      if (locked) {
+        rotateBy(e.movementX, e.movementY);
         return;
-      camera.rotation.order = "YXZ";
-      camera.rotation.y -= e.movementX * 0.0042;
-      camera.rotation.x = MathUtils.clamp(
-        camera.rotation.x - e.movementY * 0.0036,
-        -0.52,
-        0.52,
-      );
+      }
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      rotateBy(dx, dy);
+    };
+    const doubleClick = (e: MouseEvent) => {
+      if (!(e.target instanceof HTMLCanvasElement) || isBlocked()) return;
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      } else {
+        e.target.requestPointerLock?.();
+      }
+    };
+    const contextMenu = (e: MouseEvent) => {
+      if (e.target instanceof HTMLCanvasElement) e.preventDefault();
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", reset);
     window.addEventListener("pointerdown", pointerDown);
     window.addEventListener("pointerup", pointerUp);
+    window.addEventListener("pointercancel", pointerUp);
     window.addEventListener("pointermove", pointerMove);
+    window.addEventListener("dblclick", doubleClick);
+    window.addEventListener("contextmenu", contextMenu);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", reset);
       window.removeEventListener("pointerdown", pointerDown);
       window.removeEventListener("pointerup", pointerUp);
+      window.removeEventListener("pointercancel", pointerUp);
       window.removeEventListener("pointermove", pointerMove);
+      window.removeEventListener("dblclick", doubleClick);
+      window.removeEventListener("contextmenu", contextMenu);
+      if (document.pointerLockElement) document.exitPointerLock();
     };
   }, [onReady, camera]);
   useFrame(({ camera, clock }, delta) => {
@@ -104,6 +151,7 @@ export function Walk({
         vertical.current.height = 0;
         vertical.current.speed = 0;
       }
+      if (document.pointerLockElement) document.exitPointerLock();
       held.current.clear();
       return;
     }
@@ -121,14 +169,20 @@ export function Walk({
     }
     if (!visit) {
       const p = camera.position;
-      if (!onMap(p.x, p.z) || !Number.isFinite(p.y) || p.y < 0) {
+      const inPlayableWorld = onMap(p.x, p.z) || inSouthExtension(p.x, p.z);
+      if (!inPlayableWorld || !Number.isFinite(p.y) || p.y < 0) {
         const [a, b] = safe.current;
-        if (clear(a, b) && free(a, b)) p.set(a, 1.62, b);
+        if ((clear(a, b) || southExtensionClear(a, b)) && free(a, b))
+          p.set(a, 1.62, b);
         else p.set(spawn[0], 1.62, spawn[2]);
         held.current.clear();
         vertical.current = { height: 0, speed: 0 };
         onMove(p.x, p.z);
-      } else if (clear(p.x, p.z) && outside(p.x, p.z) && free(p.x, p.z)) {
+      } else if (
+        (clear(p.x, p.z) || southExtensionClear(p.x, p.z)) &&
+        outside(p.x, p.z) &&
+        free(p.x, p.z)
+      ) {
         safe.current[0] = p.x;
         safe.current[1] = p.z;
       }
@@ -192,7 +246,7 @@ export function Walk({
           ? roomClear(visit.building.room!, a, b)
           : canStep(p, a, b, clock.elapsedTime) &&
             outside(a, b) &&
-            clear(a, b) &&
+            (clear(a, b) || southExtensionClear(a, b)) &&
             free(a, b);
     if (valid(x, p.z)) p.x = x;
     if (valid(p.x, z)) p.z = z;

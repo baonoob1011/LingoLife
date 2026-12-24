@@ -10,6 +10,7 @@ export type ServiceIconKind =
   | "clothing"
   | "shoe"
   | "bookstore"
+  | "jewelry"
   | "hospital"
   | "pharmacy"
   | "bank"
@@ -54,8 +55,8 @@ const ICON_BY_ID: Record<string, { kind: ServiceIconKind; label: string }> = {
   "shoe-store": { kind: "shoe", label: "Shoe Store" },
   bookstore: { kind: "bookstore", label: "Bookstore" },
   library: { kind: "bookstore", label: "FPT University Library" },
-  "medical-clinic": { kind: "hospital", label: "Medical Clinic" },
-  "dental-clinic": { kind: "hospital", label: "Dental Clinic" },
+  "medical-clinic": { kind: "jewelry", label: "Jewelry Store" },
+  "dental-clinic": { kind: "hospital", label: "Vinmec International Clinic" },
   pharmacy: { kind: "pharmacy", label: "Pharmacy" },
   "union-bank": { kind: "bank", label: "Bank" },
   "police-station": { kind: "police", label: "Police Station" },
@@ -65,6 +66,7 @@ const ICON_BY_ID: Record<string, { kind: ServiceIconKind; label: string }> = {
   gym: { kind: "gym", label: "CITIGYM" },
   "flower-shop": { kind: "other", label: "Photoism" },
   "pet-shop": { kind: "other", label: "Electronics Store — The Gioi Di Dong" },
+  "gift-shop": { kind: "other", label: "Electronics Store — FPT Shop" },
   cinema: { kind: "cinema", label: "Cinema" },
   "bus-stop": { kind: "bus", label: "Bus Station" },
   "taxi-stand": { kind: "bus", label: "Xanh SM Taxi Station" },
@@ -146,6 +148,15 @@ const LEARNING_BY_CATEGORY: Record<
       "library card",
       "due date",
     ],
+  },
+  jewelry: {
+    difficulty: "A2–B2",
+    scenarios: [
+      "Asking about jewelry materials and designs",
+      "Comparing collections and prices",
+      "Choosing a gift and asking about packaging",
+    ],
+    vocabulary: ["jewelry", "gold", "diamond", "ring", "necklace", "gift box"],
   },
   hospital: {
     difficulty: "B1–C1",
@@ -356,6 +367,7 @@ export const mapCategories: Array<{ kind: ServiceIconKind; label: string }> = [
   { kind: "clothing", label: "Clothing" },
   { kind: "shoe", label: "Shoes" },
   { kind: "bookstore", label: "Books" },
+  { kind: "jewelry", label: "Jewelry" },
   { kind: "hospital", label: "Medical" },
   { kind: "pharmacy", label: "Pharmacy" },
   { kind: "bank", label: "Bank" },

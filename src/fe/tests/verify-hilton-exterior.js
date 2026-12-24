@@ -116,9 +116,13 @@ try {
   await move(HX, 1.62, -29.2, 0, 0.96);
   await shot("05-rooftop-hilton-logo");
 
-  // 6. Main entrance + canopy + taxi pick-up & drop-off area
+  // 6. Main entrance + canopy + clear sidewalk corridor
   await move(HX - 1.6, 1.62, -31.8, -0.22, 0.08);
   await shot("06-main-entrance-dropoff");
+
+  // 6b. Sidewalk corridor from MB Bank looking west past Hilton Hotel
+  await move(61.0, 1.62, -36.8, Math.PI / 2, 0.04);
+  await shot("06b-sidewalk-corridor");
 
   // 7. Lobby window preview close-up
   await move(HX + 1.4, 1.62, -35.6, 0.36, 0.0);

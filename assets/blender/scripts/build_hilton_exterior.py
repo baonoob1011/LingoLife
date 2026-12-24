@@ -267,91 +267,62 @@ def add_planter(prefix, x, y, tall=True):
 
 def build_hilton_hotel():
     # =========================================================================
-    # 1. GROUND-FLOOR LUXURY ENTRANCE PLAZA, TAXI PICK-UP BAY & LOBBY (Z=0..4.40)
+    # 1. GROUND-FLOOR SLEEK CURTAIN-WALL FACADE & 100% CLEAR SIDEWALK (Z=0..4.40)
     # =========================================================================
-    # Polished marble plaza + sidewalk extension (Y in [-2.36, 0.02])
-    add_box("HT_PlazaFloor", 0.0, -1.18, 0.012, 7.18, 2.36, 0.024, M_MARBLE)
-    # Accessible entrance ramp flush at main doors
-    add_box("HT_Ramp", 0.0, -0.45, 0.025, 1.88, 0.86, 0.03, M_STONE, rot=(0.035, 0, 0))
-    # Taxi pick-up / drop-off lane markings & pedestrian crossing stripes along curb (Y = -2.05..-2.34)
-    add_box("HT_CurbStripe", 0.0, -2.32, 0.026, 6.80, 0.09, 0.008, M_ROAD_MARK)
-    for cx in (-1.05, -0.55, 0.55, 1.05):
-        add_box(f"HT_Cross_{cx}", cx, -2.06, 0.026, 0.24, 0.42, 0.008, M_ROAD_MARK)
-    # Protective bronze-capped bollards at driveway corners
-    for bx in (-3.32, -2.15, 2.15, 3.32):
-        add_cyl(f"HT_Bollard_{bx}", bx, -2.16, 0.36, 0.055, 0.72, 10, M_DARK_METAL)
-        add_cyl(f"HT_BollardCap_{bx}", bx, -2.16, 0.73, 0.058, 0.04, 10, M_GOLD)
+    # Flush entrance threshold mat ONLY at the automatic glass doors (sidewalk stays 100% clear & native!)
+    add_box("HT_DoorMat", 0.0, -0.10, 0.010, 2.04, 0.36, 0.020, M_DARK_METAL)
+    add_box("HT_DoorMatGold", 0.0, -0.28, 0.012, 2.04, 0.04, 0.022, M_GOLD)
 
     # Structural side & rear ground-floor walls (enclosing lobby preview box Y in [0, 10.22])
     add_box("HT_GroundWallL", -3.48, 5.11, 2.20, 0.26, 10.22, 4.40, M_STONE)
     add_box("HT_GroundWallR", 3.48, 5.11, 2.20, 0.26, 10.22, 4.40, M_STONE)
     add_box("HT_GroundWallRear", 0.0, 10.08, 2.20, 7.20, 0.28, 4.40, M_STONE)
 
-    # Ground-floor front natural stone columns (leaving center X in [-0.98, +0.98] open for sliding doors!)
+    # Ground-floor architectural limestone pilasters with vertical warm LED reveals (flush at Y >= 0.0)
     for cx in (-3.38, -1.16, 1.16, 3.38):
-        add_box(f"HT_FrontCol_{cx}", cx, 0.14, 2.20, 0.40, 0.46, 4.40, M_STONE, bevel=0.025)
-        add_box(f"HT_FrontColBase_{cx}", cx, 0.14, 0.16, 0.44, 0.50, 0.32, M_DARK_METAL, bevel=0.015)
-        add_box(f"HT_FrontColCap_{cx}", cx, 0.14, 4.22, 0.44, 0.50, 0.16, M_GOLD, bevel=0.01)
+        add_box(f"HT_FrontCol_{cx}", cx, 0.16, 2.20, 0.38, 0.42, 4.40, M_STONE, bevel=0.02)
+        add_box(f"HT_FrontColBase_{cx}", cx, 0.16, 0.14, 0.42, 0.46, 0.28, M_DARK_METAL, bevel=0.012)
+        add_box(f"HT_FrontColCap_{cx}", cx, 0.16, 4.24, 0.42, 0.46, 0.14, M_GOLD, bevel=0.01)
+    # Vertical warm architectural sconces embedded flush into the outer stone pilasters
+    for sx in (-3.38, 3.38):
+        add_box(f"HT_SconceFrame_{sx}", sx, -0.06, 2.15, 0.14, 0.06, 0.72, M_DARK_METAL, bevel=0.01)
+        add_box(f"HT_SconceGlow_{sx}", sx, -0.095, 2.15, 0.08, 0.02, 0.62, M_WARM_LED)
 
-    # Door transom & dark metal frame around main automatic sliding glass entrance
+    # Door transom & dark bronze frame around main automatic sliding glass entrance
     add_box("HT_DoorTransom", 0.0, 0.08, 3.65, 2.10, 0.20, 1.50, M_DARK_METAL)
     add_box("HT_DoorHeaderGold", 0.0, -0.02, 2.94, 2.10, 0.08, 0.10, M_GOLD)
 
-    # Floor-to-ceiling storefront glass windows left & right of entrance
+    # Panoramic floor-to-ceiling storefront glass windows left & right of entrance
     for sx in (-2.27, 2.27):
-        add_box(f"HT_LobbyGlass_{sx}", sx, 0.10, 2.15, 1.82, 0.04, 3.90, M_LOBBY_GLASS)
-        add_box(f"HT_LobbySill_{sx}", sx, 0.10, 0.14, 1.88, 0.16, 0.28, M_DARK_METAL)
-        add_box(f"HT_LobbyTopBar_{sx}", sx, 0.10, 4.18, 1.88, 0.16, 0.16, M_DARK_METAL)
-        add_box(f"HT_LobbyMullion_{sx}", sx, 0.08, 2.15, 0.06, 0.08, 3.90, M_DARK_METAL)
+        add_box(f"HT_LobbyGlass_{sx}", sx, 0.12, 2.15, 1.84, 0.04, 3.92, M_LOBBY_GLASS)
+        add_box(f"HT_LobbySill_{sx}", sx, 0.12, 0.12, 1.88, 0.16, 0.24, M_DARK_METAL)
+        add_box(f"HT_LobbyTopBar_{sx}", sx, 0.12, 4.18, 1.88, 0.16, 0.16, M_DARK_METAL)
+        add_box(f"HT_LobbyMullion_{sx}", sx, 0.10, 2.15, 0.055, 0.07, 3.92, M_DARK_METAL)
 
-    # Grand Covered Entrance Canopy (X in [-3.46, +3.46], Y in [-1.72, 0.05], Z in [3.28, 4.18])
-    add_box("HT_CanopySlab", 0.0, -0.84, 3.74, 6.92, 1.78, 0.88, M_NAVY, bevel=0.03)
-    add_box("HT_CanopyTopTrim", 0.0, -0.84, 4.19, 6.98, 1.84, 0.06, M_GOLD)
-    add_box("HT_CanopyBotTrim", 0.0, -0.84, 3.29, 6.98, 1.84, 0.06, M_GOLD)
+    # Slim Modern Cantilevered Entrance Canopy (Y in [-0.88, 0.05], Z in [3.46, 4.12])
+    # Sleek, high-clearance luxury overhang with ZERO sidewalk clutter underneath
+    add_box("HT_CanopySlab", 0.0, -0.41, 3.79, 6.96, 0.94, 0.64, M_NAVY, bevel=0.025)
+    add_box("HT_CanopyTopTrim", 0.0, -0.41, 4.12, 7.00, 0.98, 0.05, M_GOLD)
+    add_box("HT_CanopyBotTrim", 0.0, -0.41, 3.46, 7.00, 0.98, 0.05, M_GOLD)
     # Recessed warm ceiling light strips under canopy
-    for lx in (-2.0, 0.0, 2.0):
-        add_box(f"HT_CanopyLight_{lx}", lx, -0.85, 3.255, 1.15, 0.18, 0.02, M_WARM_LED)
-    # Secondary Hilton Entrance Sign on Canopy Front (4:1 aspect -> 3.40m x 0.85m)
-    add_panel("HT_CanopySignFront", 0.0, -1.745, 3.74, 3.40, 0.85, M_SIGN_CANOPY, facing="-Y")
-    # Canopy front support columns at far corners (clear of walking paths)
-    for cx in (-3.22, 3.22):
-        add_cyl(f"HT_CanopyCol_{cx}", cx, -1.55, 1.66, 0.14, 3.30, 14, M_STONE)
-        add_cyl(f"HT_CanopyColBase_{cx}", cx, -1.55, 0.12, 0.18, 0.24, 14, M_DARK_METAL)
-        add_cyl(f"HT_CanopyColRing_{cx}", cx, -1.55, 3.22, 0.17, 0.10, 14, M_GOLD)
+    for lx in (-2.1, 0.0, 2.1):
+        add_box(f"HT_CanopyLight_{lx}", lx, -0.44, 3.435, 1.10, 0.14, 0.02, M_WARM_LED)
+    # Illuminated Hilton Entrance Sign on Canopy Front (4:1 aspect -> 2.48m x 0.62m)
+    add_panel("HT_CanopySignFront", 0.0, -0.895, 3.79, 2.48, 0.62, M_SIGN_CANOPY, facing="-Y")
+    # Subtle Taxi Pick-up / Drop-off sign integrated on right wing of canopy
+    add_panel("HT_DropFaceF", 2.38, -0.895, 3.79, 1.00, 0.50, M_DROPOFF_SIGN, facing="-Y")
 
-    # Ceremonial Hilton Flags mounted cleanly above canopy corners
-    for sx in (-3.22, 3.22):
-        add_cyl(f"HT_FlagPole_{sx}", sx, -1.62, 5.55, 0.028, 2.75, 8, M_GOLD)
-        add_sphere(f"HT_FlagFinial_{sx}", sx, -1.62, 6.95, 0.055, M_GOLD)
-        add_panel(f"HT_FlagFront_{sx}", sx, -1.66, 5.95, 0.72, 1.44, M_FLAG, facing="-Y")
-        add_panel(f"HT_FlagBack_{sx}", sx, -1.58, 5.95, 0.72, 1.44, M_FLAG, facing="+Y")
+    # Ceremonial Hilton Flags mounted high above canopy corners (Z = 4.2..6.95, completely out of walkway)
+    for sx in (-3.24, 3.24):
+        add_cyl(f"HT_FlagPole_{sx}", sx, -0.78, 5.55, 0.026, 2.75, 8, M_GOLD)
+        add_sphere(f"HT_FlagFinial_{sx}", sx, -0.78, 6.95, 0.052, M_GOLD)
+        add_panel(f"HT_FlagFront_{sx}", sx, -0.82, 5.95, 0.68, 1.36, M_FLAG, facing="-Y")
+        add_panel(f"HT_FlagBack_{sx}", sx, -0.74, 5.95, 0.68, 1.36, M_FLAG, facing="+Y")
 
-    # Street-level exterior props: Info Board, Taxi Drop-off Sign, Bellboy + Trolley, Security, Planters, Bench
-    # Hotel Information Board pedestal (left of entrance)
-    add_box("HT_InfoPedestal", -2.42, -0.68, 0.58, 0.14, 0.14, 1.16, M_DARK_METAL)
-    add_box("HT_InfoFrame", -2.42, -0.68, 1.56, 0.96, 0.10, 1.18, M_NAVY, bevel=0.02)
-    add_panel("HT_InfoFace", -2.42, -0.736, 1.56, 0.88, 1.10, M_INFO_BOARD, facing="-Y")
-
-    # Taxi Pick-up & Valet Directional Sign (right near curb)
-    add_cyl("HT_DropPost", 2.68, -1.96, 0.80, 0.035, 1.60, 8, M_DARK_METAL)
-    add_box("HT_DropFrame", 2.68, -1.96, 1.78, 1.10, 0.08, 0.56, M_NAVY, bevel=0.015)
-    add_panel("HT_DropFaceF", 2.68, -2.005, 1.78, 1.04, 0.52, M_DROPOFF_SIGN, facing="-Y")
-    add_panel("HT_DropFaceB", 2.68, -1.915, 1.78, 1.04, 0.52, M_DROPOFF_SIGN, facing="+Y")
-
-    # Bellboy + Luggage Trolley + Security NPC preview
-    add_npc_preview("HT_Bellboy", -1.52, -0.82, M_UNIFORM_BELL, has_hat=True)
-    add_luggage_trolley("HT_TrolleyExt", -1.92, -1.24)
-    add_npc_preview("HT_Security", 1.56, -0.82, M_NAVY, has_hat=False)
-
-    # Outdoor Luxury Bench + Stone Planters with trees/flowers
-    add_box("HT_BenchSeat", 2.48, -0.58, 0.44, 1.18, 0.42, 0.07, M_WOOD, bevel=0.01)
-    add_box("HT_BenchBack", 2.48, -0.39, 0.72, 1.18, 0.06, 0.36, M_WOOD, bevel=0.01)
-    for bx in (1.98, 2.98):
-        add_box(f"HT_BenchLeg_{bx}", bx, -0.58, 0.22, 0.07, 0.38, 0.44, M_DARK_METAL)
-    add_planter("HT_PlantL", -3.15, -0.55, tall=True)
-    add_planter("HT_PlantR", 3.15, -0.55, tall=True)
-    add_planter("HT_FlowerL", -1.24, -1.42, tall=False)
-    add_planter("HT_FlowerR", 1.24, -1.42, tall=False)
+    # Illuminated Digital Hotel Directory placed cleanly INSIDE behind the left storefront glass
+    add_box("HT_InfoPedestal", -2.28, 0.72, 0.56, 0.12, 0.12, 1.12, M_DARK_METAL)
+    add_box("HT_InfoFrame", -2.28, 0.72, 1.54, 0.92, 0.08, 1.14, M_NAVY, bevel=0.015)
+    add_panel("HT_InfoFace", -2.28, 0.675, 1.54, 0.84, 1.06, M_INFO_BOARD, facing="-Y")
 
     # =========================================================================
     # 2. LIGHTWEIGHT LUXURY LOBBY WINDOW PREVIEW (Visible through glass, Y in [0.2..5.5])

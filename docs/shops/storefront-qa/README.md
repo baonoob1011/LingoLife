@@ -8,6 +8,7 @@ Owner scope covers the existing pet-shop window display and auto-repair exterior
 - TGDD entry AC done for the exterior prompt. The playable redesign is pending by owner instruction.
 - Honda exterior AC done for removing the generic name and hours overlays, daylight, night and entry/exit. The existing 12,270-triangle exterior includes Air Blade, SH, Winner X and Vision variants. Remaining model variants, detailed mechanical fidelity and licensing verification are pending. See assets/brands/honda/ATTRIBUTION.md for the source record.
 - The test camera now moves the player to trigger streaming before taking measurements. Before images substitute the pre-change GLB from Git revision 6573096, retaining current location metadata. The Honda baseline therefore still shows the current name. TGDD also uses the old window renderer for its baseline. To repeat after committing, use the original revision in the test fixtures.
+- FPT Shop, PNJ and Vinmec storefront integration is partial: branded exteriors, map names/categories, entry prompts and matching GrabBike aliases are connected to their existing building IDs. Existing rooms remain in place. Shop-specific SRS, full interiors, NPC learning scenarios, catalog data and brand licensing review are pending; these locations remain Wave 2/3 backlog.
 
 ## Chrome evidence
 

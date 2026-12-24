@@ -4,22 +4,22 @@ import com.lingolife.backend.auth.entity.RefreshTokenEntity;
 import com.lingolife.backend.auth.entity.SecurityAuditLogEntity;
 import java.time.OffsetDateTime;
 import java.util.Optional;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class SessionRotationRepository {
   private final AuthSessionJpaRepository sessions;
   private final RefreshTokenJpaRepository refreshTokens;
   private final SecurityAuditLogJpaRepository auditLogs;
   private final UserJpaRepository users;
 
-  public Optional<UUID> findSession(byte[] digest) {
+  public Optional<Long> findSession(byte[] digest) {
     return refreshTokens.findSessionIdByTokenHash(digest);
   }
 
-  public Optional<Session> lockSession(UUID id) {
+  public Optional<Session> lockSession(Long id) {
     return sessions
         .findByIdForUpdate(id)
         .map(s -> new Session(s.getUser().getId(), s.getExpiresAt(), s.getRevokedAt()));
@@ -38,25 +38,25 @@ public class SessionRotationRepository {
                     t.getRevokedAt()));
   }
 
-  public void consume(UUID tokenId, OffsetDateTime now) {
+  public void consume(Long tokenId, OffsetDateTime now) {
     refreshTokens.consume(tokenId, now);
   }
 
   public void insertSuccessor(
-      UUID sessionId, Token parent, byte[] digest, OffsetDateTime now, OffsetDateTime expiry) {
+      Long sessionId, Token parent, byte[] digest, OffsetDateTime now, OffsetDateTime expiry) {
     refreshTokens.saveAndFlush(
-        new RefreshTokenEntity(
-            UUID.randomUUID(),
-            sessions.getReferenceById(sessionId),
-            digest,
-            parent.family(),
-            parent.id(),
-            now,
-            expiry));
+        RefreshTokenEntity.builder()
+            .session(sessions.getReferenceById(sessionId))
+            .tokenHash(digest)
+            .tokenFamilyId(parent.family())
+            .parentTokenId(parent.id())
+            .issuedAt(now)
+            .expiresAt(expiry)
+            .build());
     sessions.updateLastActiveAt(sessionId, now);
   }
 
-  public void revokeForReuse(UUID sessionId, UUID userId, OffsetDateTime now) {
+  public void revokeForReuse(Long sessionId, Long userId, OffsetDateTime now) {
     sessions.revoke(sessionId, now, "REFRESH_REUSE");
     refreshTokens.revokeBySessionId(sessionId, now);
     auditLogs.saveAndFlush(
@@ -64,11 +64,11 @@ public class SessionRotationRepository {
             users.getReferenceById(userId), null, "REFRESH_REUSE", "REVOKED", now));
   }
 
-  public record Session(UUID userId, OffsetDateTime expiresAt, OffsetDateTime revokedAt) {}
+  public record Session(Long userId, OffsetDateTime expiresAt, OffsetDateTime revokedAt) {}
 
   public record Token(
-      UUID id,
-      UUID family,
+      Long id,
+      Long family,
       OffsetDateTime consumedAt,
       OffsetDateTime expiresAt,
       OffsetDateTime revokedAt) {}

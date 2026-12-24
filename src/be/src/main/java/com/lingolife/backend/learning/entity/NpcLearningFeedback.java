@@ -16,6 +16,11 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 
 /**
@@ -31,7 +36,10 @@ import org.hibernate.annotations.Check;
  *       to {@code learningSession.conversationId} (same player, same conversation).
  * </ul>
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_learning_feedback",
@@ -81,89 +89,6 @@ public class NpcLearningFeedback extends BaseEntity {
   @Max(MAX_SCORE)
   @Column
   private Integer score;
-
-  public NpcLearningFeedback(
-      NpcLearningSession learningSession,
-      Long messageId,
-      LearningFeedbackType feedbackType,
-      String originalText,
-      String correctedText,
-      String explanation,
-      String suggestedResponse,
-      Integer score) {
-    this.learningSession = learningSession;
-    this.messageId = messageId;
-    this.feedbackType = feedbackType;
-    this.originalText = originalText;
-    this.correctedText = correctedText;
-    this.explanation = explanation;
-    this.suggestedResponse = suggestedResponse;
-    this.score = score;
-  }
-
-  public NpcLearningSession getLearningSession() {
-    return learningSession;
-  }
-
-  public void setLearningSession(NpcLearningSession learningSession) {
-    this.learningSession = learningSession;
-  }
-
-  public Long getMessageId() {
-    return messageId;
-  }
-
-  public void setMessageId(Long messageId) {
-    this.messageId = messageId;
-  }
-
-  public LearningFeedbackType getFeedbackType() {
-    return feedbackType;
-  }
-
-  public void setFeedbackType(LearningFeedbackType feedbackType) {
-    this.feedbackType = feedbackType;
-  }
-
-  public String getOriginalText() {
-    return originalText;
-  }
-
-  public void setOriginalText(String originalText) {
-    this.originalText = originalText;
-  }
-
-  public String getCorrectedText() {
-    return correctedText;
-  }
-
-  public void setCorrectedText(String correctedText) {
-    this.correctedText = correctedText;
-  }
-
-  public String getExplanation() {
-    return explanation;
-  }
-
-  public void setExplanation(String explanation) {
-    this.explanation = explanation;
-  }
-
-  public String getSuggestedResponse() {
-    return suggestedResponse;
-  }
-
-  public void setSuggestedResponse(String suggestedResponse) {
-    this.suggestedResponse = suggestedResponse;
-  }
-
-  public Integer getScore() {
-    return score;
-  }
-
-  public void setScore(Integer score) {
-    this.score = score;
-  }
 
   @Override
   public String toString() {

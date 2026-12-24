@@ -1,23 +1,25 @@
 package com.lingolife.backend.auth.entity;
 
+import com.lingolife.backend.common.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
-import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.OffsetDateTime;
-import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /** Code-first schema definition for {@code verification_tokens}. */
 @Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(
     name = "verification_tokens",
     uniqueConstraints =
@@ -31,9 +33,7 @@ import org.hibernate.annotations.OnDeleteAction;
     name = "verification_tokens_token_type_check",
     constraints = "token_type IN ('EMAIL_VERIFICATION', 'PASSWORD_RESET')")
 @Check(name = "verification_tokens_check", constraints = "expires_at > created_at")
-public class VerificationTokenEntity {
-  @Id private UUID id;
-
+public class VerificationTokenEntity extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @OnDelete(action = OnDeleteAction.CASCADE)
   @JoinColumn(
@@ -53,7 +53,4 @@ public class VerificationTokenEntity {
 
   @Column(name = "consumed_at")
   private OffsetDateTime consumedAt;
-
-  @Column(name = "created_at", nullable = false)
-  private OffsetDateTime createdAt;
 }

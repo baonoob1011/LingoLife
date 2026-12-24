@@ -1,0 +1,31 @@
+{
+  "buildingId": "dental-clinic",
+  "brandId": "vinmec",
+  "displayName": "Vinmec International Clinic",
+  "shortName": "VINMEC",
+  "subtitleEn": "INTERNATIONAL CLINIC",
+  "enterPrompt": "Enter Vinmec",
+  "openingHours": "07:30 – 20:00",
+  "palette": {
+    "claddingWhite": "#F7F8FA",
+    "vinmecBlue": "#00549A",
+    "deepNavy": "#0B2C52",
+    "vinmecGold": "#D49B2A",
+    "aluminumSilver": "#9CA5B0",
+    "aluminumDark": "#2A3440",
+    "stoneLight": "#E6E4DF"
+  },
+  "englishSignage": [
+    "Reception",
+    "Patient Registration",
+    "Appointment Desk",
+    "Waiting Area",
+    "General Consultation",
+    "Health Check-up",
+    "Medical Services"
+  ],
+  "officialSources": {
+    "primaryLogoSvg": "https://www.vinmec.com/static/uploads/logo_2bd10ad933.svg (128x80, exact 1.6:1 vector logo)",
+    "archivePng": "vnlogos CDN — vinmec.png"
+  }
+}

@@ -6,13 +6,15 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
@@ -21,16 +23,12 @@ import org.hibernate.annotations.ColumnDefault;
  * waypoints is handled by the runtime engine, not by this entity.
  */
 @Getter
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Setter
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "npc_waypoints",
-    uniqueConstraints =
-        @UniqueConstraint(
-            name = "uk_npc_waypoints_building_code",
-            columnNames = {"building_id", "waypoint_code"}),
-    indexes = @Index(name = "idx_npc_waypoints_building_id", columnList = "building_id"))
+@Table
 public class NpcWaypoint extends BaseEntity {
   private static final int CODE_MAX_LENGTH = 100;
   private static final int NAME_MAX_LENGTH = 100;
@@ -69,26 +67,8 @@ public class NpcWaypoint extends BaseEntity {
 
   @ColumnDefault("true")
   @Column(name = "is_active", nullable = false)
+  @Builder.Default
   private boolean active = true;
-
-  public NpcWaypoint(
-      Long buildingId,
-      String waypointCode,
-      String waypointName,
-      WaypointType waypointType,
-      double positionX,
-      double positionY,
-      double positionZ,
-      Double rotationY) {
-    this.buildingId = buildingId;
-    this.waypointCode = waypointCode;
-    this.waypointName = waypointName;
-    this.waypointType = waypointType;
-    this.positionX = positionX;
-    this.positionY = positionY;
-    this.positionZ = positionZ;
-    this.rotationY = rotationY;
-  }
 
   @Override
   public String toString() {

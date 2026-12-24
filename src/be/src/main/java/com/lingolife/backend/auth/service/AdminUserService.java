@@ -1,19 +1,18 @@
 package com.lingolife.backend.auth.service;
 
+import com.lingolife.backend.auth.domain.User;
 import com.lingolife.backend.auth.dto.request.UserListQuery;
 import com.lingolife.backend.auth.dto.response.AccountResponse;
 import com.lingolife.backend.auth.dto.response.UserPageResponse;
-import com.lingolife.backend.auth.entity.User;
 import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import com.lingolife.backend.auth.mapper.AccountMapper;
 import com.lingolife.backend.auth.repository.AccountRepository;
 import com.lingolife.backend.auth.repository.AdminUserRepository;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.enums.ErrorCode;
+import com.lingolife.backend.common.exception.AppException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,19 +36,17 @@ public class AdminUserService {
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public UserPageResponse list(UUID actorId, UserListQuery query) {
+  public UserPageResponse list(Long actorId, UserListQuery query) {
     requireAdmin(actorId);
     return page(actorId, query);
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public UserPageResponse pending(UUID actorId, UserListQuery query) {
+  public UserPageResponse pending(Long actorId, UserListQuery query) {
     requireAdmin(actorId);
     if (query.approvalStatus() != null && !"PENDING".equals(query.approvalStatus())) {
-      throw new AuthException(
-          HttpStatus.BAD_REQUEST,
-          "INVALID_REQUEST",
-          "Pending list requires PENDING approval status");
+      throw new AppException(
+          ErrorCode.INVALID_REQUEST, "Pending list requires PENDING approval status");
     }
     return page(
         actorId,
@@ -65,23 +62,23 @@ public class AdminUserService {
   }
 
   @Transactional(readOnly = true)
-  public AccountResponse detail(UUID actorId, UUID targetId) {
+  public AccountResponse detail(Long actorId, Long targetId) {
     requireAdmin(actorId);
     return response(targetId);
   }
 
   @Transactional
-  public AccountResponse approve(UUID actorId, UUID targetId) {
+  public AccountResponse approve(Long actorId, Long targetId) {
     return review(actorId, targetId, "APPROVED", "ACCOUNT_APPROVED");
   }
 
   @Transactional
-  public AccountResponse reject(UUID actorId, UUID targetId) {
+  public AccountResponse reject(Long actorId, Long targetId) {
     return review(actorId, targetId, "REJECTED", "ACCOUNT_REJECTED");
   }
 
   @Transactional
-  public AccountResponse changeStatus(UUID actorId, UUID targetId, String status) {
+  public AccountResponse changeStatus(Long actorId, Long targetId, String status) {
     lockAdministration();
     requireAdmin(actorId);
     User target = lockedUser(targetId);
@@ -94,10 +91,10 @@ public class AdminUserService {
               && "APPROVED".equals(target.approvalStatus())
               && accounts.roles(targetId).contains("ADMIN");
       if (activeAdmin && administration.activeAdminCount() <= 1) {
-        throw conflict("LAST_ADMIN", "Cannot disable the last active administrator");
+        throw new AppException(ErrorCode.LAST_ADMIN);
       }
       if (actorId.equals(targetId)) {
-        throw conflict("SELF_STATUS_CHANGE", "Administrators cannot disable their own account");
+        throw new AppException(ErrorCode.SELF_STATUS_CHANGE);
       }
     }
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
@@ -110,14 +107,14 @@ public class AdminUserService {
     return response(targetId);
   }
 
-  private AccountResponse review(UUID actorId, UUID targetId, String approval, String event) {
+  private AccountResponse review(Long actorId, Long targetId, String approval, String event) {
     lockAdministration();
     requireAdmin(actorId);
     User target = lockedUser(targetId);
     var roles = accounts.roles(targetId);
     if (!"PENDING".equals(target.approvalStatus())
         || !(roles.contains("ADMIN") || roles.contains("MODERATOR"))) {
-      throw conflict("NOT_PENDING", "Only pending ADMIN or MODERATOR accounts can be reviewed");
+      throw new AppException(ErrorCode.NOT_PENDING);
     }
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     administration.updateApproval(targetId, approval, now);
@@ -150,37 +147,32 @@ public class AdminUserService {
     }
   }
 
-  private void requireAdmin(UUID actorId) {
-    User actor = accounts.findById(actorId).orElseThrow(AuthException::unauthorized);
+  private void requireAdmin(Long actorId) {
+    User actor = accounts.findById(actorId).orElseThrow(AppException::unauthorized);
     if (!actor.canAuthenticate()
         || !"APPROVED".equals(actor.approvalStatus())
         || !accounts.roles(actorId).contains("ADMIN")) {
-      throw new AuthException(
-          HttpStatus.FORBIDDEN, "FORBIDDEN", "An active approved ADMIN is required");
+      throw new AppException(ErrorCode.FORBIDDEN, "An active approved ADMIN is required");
     }
   }
 
-  private User lockedUser(UUID id) {
+  private User lockedUser(Long id) {
     return accounts.findByIdForUpdate(id).orElseThrow(this::notFound);
   }
 
-  private AccountResponse response(UUID id) {
+  private AccountResponse response(Long id) {
     User user = accounts.findById(id).orElseThrow(this::notFound);
     return mapper.toResponse(user, accounts.roles(id));
   }
 
-  private UserPageResponse page(UUID actorId, UserListQuery query) {
+  private UserPageResponse page(Long actorId, UserListQuery query) {
     long total = administration.count(query, actorId);
     var content = administration.list(query, actorId).stream().map(mapper::toResponse).toList();
     long pages = total / query.size() + (total % query.size() == 0 ? 0 : 1);
     return new UserPageResponse(content, query.page(), query.size(), total, pages);
   }
 
-  private AuthException notFound() {
-    return new AuthException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found");
-  }
-
-  private AuthException conflict(String code, String message) {
-    return new AuthException(HttpStatus.CONFLICT, code, message);
+  private AppException notFound() {
+    return new AppException(ErrorCode.USER_NOT_FOUND);
   }
 }

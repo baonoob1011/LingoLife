@@ -15,7 +15,7 @@ import com.lingolife.backend.auth.dto.request.LoginRequest;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
 import com.lingolife.backend.auth.service.AccountService;
 import com.lingolife.backend.auth.service.AuthService;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.exception.AppException;
 import jakarta.servlet.http.Cookie;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -46,10 +46,10 @@ class ProfileIntegrationTest {
   @Autowired JdbcTemplate database;
   @Autowired AccountService accounts;
   @Autowired AuthService auth;
-  private final List<UUID> fixtures = new ArrayList<>();
+  private final List<Long> fixtures = new ArrayList<>();
   private static final String PASSWORD = "Profile-test-password-123";
   private String username;
-  private UUID userId;
+  private Long userId;
   private String access;
   private Cookie csrf;
   private String csrfToken;
@@ -66,7 +66,7 @@ class ProfileIntegrationTest {
 
   @AfterEach
   void cleanup() {
-    for (UUID id : fixtures) {
+    for (Long id : fixtures) {
       database.update("DELETE FROM users WHERE id = ?", id);
     }
   }
@@ -114,7 +114,7 @@ class ProfileIntegrationTest {
     mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + access))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.username").value(newUsername));
-    assertThrows(AuthException.class, () -> login(username));
+    assertThrows(AppException.class, () -> login(username));
     assertFalse(login(newUsername).isBlank());
     assertFalse(login(username + "@example.com").isBlank());
     assertEquals(1L, version(userId));
@@ -134,7 +134,7 @@ class ProfileIntegrationTest {
   @Test
   void anotherUsersUsernameConflictsIgnoringCaseAndRollsBackAllProfileChanges() throws Exception {
     String otherUsername = username + "_other";
-    UUID other = create(otherUsername);
+    Long other = create(otherUsername);
     mvc.perform(
             update(
                 access,
@@ -232,7 +232,7 @@ class ProfileIntegrationTest {
 
   @Test
   void identityAndProtectedFieldsCannotBeChangedByRequestBody() throws Exception {
-    UUID other = create(username + "_other");
+    Long other = create(username + "_other");
     mvc.perform(
             update(
                 access,
@@ -266,7 +266,7 @@ class ProfileIntegrationTest {
   @Test
   void concurrentClaimsOfOneNewUsernameHaveOneWinnerAndOneConflict() throws Exception {
     String otherUsername = username + "_other";
-    UUID other = create(otherUsername);
+    Long other = create(otherUsername);
     String otherAccess = login(otherUsername);
     String desired = username + "_shared";
     var payload = Map.of("username", desired, "displayName", "Winner");
@@ -328,8 +328,8 @@ class ProfileIntegrationTest {
     assertTrue(properties.has("displayName"));
   }
 
-  private UUID create(String name) {
-    UUID id =
+  private Long create(String name) {
+    Long id =
         accounts
             .register(
                 new RegisterRequest(name + "@example.com", name, PASSWORD, "Test User", "USER"))
@@ -342,7 +342,7 @@ class ProfileIntegrationTest {
     return auth.login(new LoginRequest(identifier, PASSWORD)).token().accessToken();
   }
 
-  private long version(UUID id) {
+  private long version(Long id) {
     return database.queryForObject("SELECT version FROM users WHERE id = ?", Long.class, id);
   }
 

@@ -31,7 +31,10 @@ import { MIXUE_BRAND } from "./mixueBrand";
 import { PHOTOISM_BRAND } from "./photoismBrand";
 import { POLICE_STATION_BRAND } from "./policeStationBrand";
 import { TGDD_BRAND } from "./tgddBrand";
+import { VINMEC_BRAND } from "./vinmecBrand";
+import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
+import { PNJ_BRAND } from "./pnjBrand";
 const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
 const exteriors = new Map(
   cells.flatMap((c) =>
@@ -45,7 +48,15 @@ const exteriors = new Map(
   ),
 );
 type Instance = [number, number, number, number?];
-function Batch({ asset, items }: { asset: string; items: Instance[] }) {
+function Batch({
+  asset,
+  items,
+  night,
+}: {
+  asset: string;
+  items: Instance[];
+  night: boolean;
+}) {
   const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
   const receivesShadow =
     exteriors.get(asset) === station?.exteriorAsset
@@ -74,10 +85,18 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
               if (
                 mat.name.startsWith("PH_Glass") ||
                 mat.name.startsWith(POLICE_STATION_BRAND.glassPrefix) ||
-                mat.name.startsWith(TGDD_BRAND.glassPrefix)
+                mat.name.startsWith(TGDD_BRAND.glassPrefix) ||
+                mat.name.startsWith(FPT_SHOP_BRAND.glassPrefix) ||
+                mat.name.startsWith(VINMEC_BRAND.glassPrefix) ||
+                mat.name.startsWith(PNJ_BRAND.glassPrefix)
               ) {
                 mat.depthWrite = false;
                 child.castShadow = false;
+              }
+              if (FPT_SHOP_BRAND.signMaterials.includes(mat.name)) {
+                mat.emissiveIntensity = night
+                  ? FPT_SHOP_BRAND.nightSignEmissive
+                  : FPT_SHOP_BRAND.daySignEmissive;
               }
             }
           }
@@ -96,7 +115,7 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
     );
     group.instanceMatrix.needsUpdate = true;
     group.computeBoundingSphere();
-  }, [items, multiMesh, scene, receivesShadow]);
+  }, [items, multiMesh, night, scene, receivesShadow]);
   if (multiMesh) {
     return (
       <>
@@ -339,7 +358,10 @@ export const CityScene = memo(
           .filter(
             (b) =>
               b.id !== HOTEL_BRAND.buildingId &&
-              b.id !== MIXUE_BRAND.buildingId,
+              b.id !== MIXUE_BRAND.buildingId &&
+              b.id !== FPT_SHOP_BRAND.buildingId &&
+              b.id !== VINMEC_BRAND.buildingId &&
+              b.id !== PNJ_BRAND.buildingId,
           )
           .map((b) => (
             <Suspense key={b.id} fallback={null}>
@@ -348,7 +370,7 @@ export const CityScene = memo(
           ))}
         {[...content.batches].map(([key, items]) => (
           <Suspense key={key} fallback={null}>
-            <Batch asset={key} items={items} />
+            <Batch asset={key} items={items} night={night} />
           </Suspense>
         ))}
         {sites
@@ -371,7 +393,10 @@ export const CityScene = memo(
               s.id !== "public-park" &&
               s.id !== POLICE_STATION_BRAND.buildingId &&
               s.id !== TGDD_BRAND.buildingId &&
+              s.id !== FPT_SHOP_BRAND.buildingId &&
               s.id !== HONDA_HEAD_BRAND.buildingId &&
+              s.id !== VINMEC_BRAND.buildingId &&
+              s.id !== PNJ_BRAND.buildingId &&
               Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58,
           )
           .map((s) => (

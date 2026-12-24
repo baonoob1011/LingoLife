@@ -3,6 +3,13 @@ server:
   port: ${SERVER_PORT}
 
 spring:
+  threads:
+    virtual:
+      enabled: true
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=5m
   config:
     import:
       - optional:file:.env[.properties]
@@ -28,17 +35,24 @@ spring:
       data-locations: classpath:db/schema-extras.sql
       separator: "@@"
 
-taxi:
-  map: ${TAXI_MAP}
-  ai: ${TAXI_AI}
-  model: ${TAXI_MODEL}
-
 grabbike:
   base-fare-vnd: ${GRABBIKE_BASE_FARE_VND:15000}
   per-meter-vnd: ${GRABBIKE_PER_METER_VND:350}
   min-fare-vnd: ${GRABBIKE_MIN_FARE_VND:15000}
   round-step-vnd: ${GRABBIKE_ROUND_STEP_VND:1000}
   aoi-radius: ${GRABBIKE_AOI_RADIUS:45.0}
+
+lingolife:
+  llm:
+    provider: ${LLM_PROVIDER:gemini}
+    api-url: ${LLM_API_URL:https://generativelanguage.googleapis.com/v1beta}
+    api-key: ${GEMINI_API_KEY:}
+    model: ${LLM_MODEL:gemini-2.5-flash}
+    temperature: ${LLM_TEMPERATURE:0.55}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:15}
+    max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:380}
+    thinking-budget: ${LLM_THINKING_BUDGET:0}
+    max-requests-per-minute-per-player: ${LLM_MAX_RPM_PER_PLAYER:20}
 
 auth:
   provider: ${AUTH_PROVIDER:keycloak}

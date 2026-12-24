@@ -18,7 +18,9 @@ import { conversation, people } from "./people";
 import { CafeInterior } from "./CafeInterior";
 import { PHARMACY_BRAND } from "./pharmacyBrand";
 import { BARBER_BRAND } from "./barberBrand";
+import { VINMEC_BRAND } from "./vinmecBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
+import { PNJ_BRAND } from "./pnjBrand";
 import { preloadRealCafeAssets } from "./RealCafeAssets";
 import { startCafeLofi, stopCafeLofi } from "./lofi";
 import {
@@ -53,11 +55,14 @@ type State = {
   error: string;
   prompt: string;
   talking: boolean;
-  talkTarget: "barista" | "server";
+  talkTarget: "barista" | "server" | "ai";
   greeting: boolean;
   seated: CafeSeat | null;
   focusedObject: CafeObjectAnchor | null;
+  hoveredObject: CafeObjectAnchor | null;
   inspectingId: string | null;
+  learnedCafeObjectIds: string[];
+  pointMode: boolean;
 };
 export const usePortal = create<State>(() => ({
   loading: false,
@@ -69,7 +74,10 @@ export const usePortal = create<State>(() => ({
   greeting: false,
   seated: null,
   focusedObject: null,
+  hoveredObject: null,
   inspectingId: null,
+  learnedCafeObjectIds: [],
+  pointMode: false,
 }));
 const update = usePortal.setState;
 
@@ -164,7 +172,11 @@ function resolveAction(camera: Camera): ActionTarget {
                 ? BARBER_BRAND.enterPrompt
                 : entry.id === "auto-repair"
                   ? HONDA_HEAD_BRAND.enterPrompt
-                  : "Enter " + entry.name,
+                  : entry.id === VINMEC_BRAND.buildingId
+                    ? VINMEC_BRAND.enterPrompt
+                    : entry.id === PNJ_BRAND.buildingId
+                      ? PNJ_BRAND.enterPrompt
+                      : "Enter " + entry.name,
         }
       : { kind: "none", label: "" };
   }
@@ -228,12 +240,21 @@ function resolveAction(camera: Camera): ActionTarget {
       return { kind: "toss-cup", label: "Toss cup in Recycling Bin" };
     }
   }
+  if (visit.building.id === "cafe" && usePortal.getState().pointMode) {
+    const obj = focusedCafeObject(camera, true);
+    if (obj)
+      return {
+        kind: "inspect",
+        label: obj.label + " · Inspect",
+        object: obj,
+      };
+  }
   if (close(x, z, room.talk, 1.65))
     return { kind: "talk", label: "Talk to " + room.role };
   if (visit.building.id === "cafe") {
     const seat = nearestCafeSeat(x, z);
     if (seat) return { kind: "sit", label: "Sit · " + seat.label, seat };
-    const obj = focusedCafeObject(camera);
+    const obj = focusedCafeObject(camera, false);
     if (obj)
       return { kind: "inspect", label: obj.label + " · Inspect", object: obj };
   }
@@ -349,6 +370,19 @@ export function Portals() {
         if (eatTableFood()) e.stopImmediatePropagation();
         return;
       }
+      if (
+        e.code === "KeyQ" &&
+        !e.repeat &&
+        visit?.building.id === "cafe" &&
+        !talking &&
+        !inspectingId &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLSelectElement)
+      ) {
+        update((s) => ({ pointMode: !s.pointMode }));
+        e.stopImmediatePropagation();
+        return;
+      }
       if (e.code !== "KeyE" || e.repeat) return;
       const target = resolveAction(camera);
       if (target.kind === "none") return;
@@ -432,6 +466,7 @@ export function Portals() {
         seated: null,
         inspectingId: null,
         focusedObject: null,
+        pointMode: false,
       });
       try {
         if (!enteringCafe) await new Promise((r) => setTimeout(r, 190));

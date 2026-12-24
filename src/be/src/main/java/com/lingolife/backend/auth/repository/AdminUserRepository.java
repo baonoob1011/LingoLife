@@ -1,7 +1,7 @@
 package com.lingolife.backend.auth.repository;
 
 import com.lingolife.backend.auth.dto.request.UserListQuery;
-import com.lingolife.backend.auth.entity.AccountOverview;
+import com.lingolife.backend.auth.dto.response.AccountOverview;
 import com.lingolife.backend.auth.entity.AuthSessionEntity;
 import com.lingolife.backend.auth.entity.RoleEntity;
 import com.lingolife.backend.auth.entity.SecurityAuditLogEntity;
@@ -12,20 +12,21 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class AdminUserRepository {
   private static final Set<String> SORT_FIELDS =
       Set.of("createdAt", "username", "email", "displayName", "status", "approvalStatus");
@@ -36,7 +37,7 @@ public class AdminUserRepository {
   private final RefreshTokenJpaRepository refreshTokens;
   private final SecurityAuditLogJpaRepository auditLogs;
 
-  public List<AccountOverview> list(UserListQuery query, UUID viewerId) {
+  public List<AccountOverview> list(UserListQuery query, Long viewerId) {
     String field =
         query.sort() != null && SORT_FIELDS.contains(query.sort()) ? query.sort() : "createdAt";
     Sort.Direction direction =
@@ -50,10 +51,10 @@ public class AdminUserRepository {
     if (rows.isEmpty()) {
       return List.of();
     }
-    List<UUID> ids = rows.stream().map(UserEntity::getId).toList();
-    Map<UUID, List<String>> rolesByUser = new HashMap<>();
+    List<Long> ids = rows.stream().map(UserEntity::getId).toList();
+    Map<Long, List<String>> rolesByUser = new HashMap<>();
     for (Object[] entry : userRoles.findRoleNamesByUserIds(ids)) {
-      rolesByUser.computeIfAbsent((UUID) entry[0], key -> new ArrayList<>()).add((String) entry[1]);
+      rolesByUser.computeIfAbsent((Long) entry[0], key -> new ArrayList<>()).add((String) entry[1]);
     }
     return rows.stream()
         .map(
@@ -66,16 +67,16 @@ public class AdminUserRepository {
                     u.getStatus(),
                     u.getApprovalStatus(),
                     u.isEmailVerified(),
-                    u.getCreatedAt(),
+                    u.getCreatedAt().atOffset(ZoneOffset.UTC),
                     rolesByUser.getOrDefault(u.getId(), List.of())))
         .toList();
   }
 
-  public long count(UserListQuery query, UUID viewerId) {
+  public long count(UserListQuery query, Long viewerId) {
     return users.count(filter(query, viewerId));
   }
 
-  private Specification<UserEntity> filter(UserListQuery query, UUID viewerId) {
+  private Specification<UserEntity> filter(UserListQuery query, Long viewerId) {
     return (root, cq, cb) -> {
       List<Predicate> predicates = new ArrayList<>();
       predicates.add(cb.notEqual(root.get("id"), viewerId));
@@ -113,16 +114,16 @@ public class AdminUserRepository {
     return users.activeAdminCount();
   }
 
-  public void updateApproval(UUID id, String approval, OffsetDateTime now) {
-    users.updateApproval(id, approval, now);
+  public void updateApproval(Long id, String approval, OffsetDateTime now) {
+    users.updateApproval(id, approval, now.toInstant());
   }
 
-  public void updateStatus(UUID id, String status, OffsetDateTime now) {
-    users.updateStatus(id, status, now);
+  public void updateStatus(Long id, String status, OffsetDateTime now) {
+    users.updateStatus(id, status, now.toInstant());
   }
 
-  public void revokeSessions(UUID userId, OffsetDateTime now, String reason) {
-    List<UUID> activeIds =
+  public void revokeSessions(Long userId, OffsetDateTime now, String reason) {
+    List<Long> activeIds =
         sessions.findActiveByUserIdForUpdate(userId).stream()
             .map(AuthSessionEntity::getId)
             .toList();
@@ -133,7 +134,7 @@ public class AdminUserRepository {
     refreshTokens.revokeBySessionIds(activeIds, now);
   }
 
-  public void audit(UUID actorId, UUID targetId, String event, String result, OffsetDateTime now) {
+  public void audit(Long actorId, Long targetId, String event, String result, OffsetDateTime now) {
     UserEntity target = targetId == null ? null : users.getReferenceById(targetId);
     UserEntity actor = actorId == null ? null : users.getReferenceById(actorId);
     auditLogs.saveAndFlush(new SecurityAuditLogEntity(target, actor, event, result, now));

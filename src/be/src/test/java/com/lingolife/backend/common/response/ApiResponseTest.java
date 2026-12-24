@@ -1,4 +1,4 @@
-package com.lingolife.backend.common.response;
+package com.lingolife.backend.common.dto.response;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -71,7 +71,7 @@ export const CAFE_OBJECTS: CafeObjectAnchor[] = [
   {
     id: "pastry-case",
     label: "Pastry Display Case",
-    pos: [0.75, 1.25, -7.95],
+    pos: [0.75, 1.42, -7.95],
     radius: 2.25,
   },
   {
@@ -95,7 +95,7 @@ export const CAFE_OBJECTS: CafeObjectAnchor[] = [
   {
     id: "takeaway-cups",
     label: "Takeaway Cup & Sleeve",
-    pos: [-0.64, 1.15, -7.85],
+    pos: [-0.68, 1.08, -7.82],
     radius: 2.1,
   },
   {
@@ -143,7 +143,7 @@ export const CAFE_OBJECTS: CafeObjectAnchor[] = [
   {
     id: "pickup-counter",
     label: "Pickup Counter",
-    pos: [0.0, 0.85, -7.45],
+    pos: [0.0, 1.08, -7.65],
     radius: 2.2,
   },
 ];
@@ -166,10 +166,15 @@ export function nearestCafeSeat(x: number, z: number): CafeSeat | null {
   return best;
 }
 
-export function focusedCafeObject(camera: Camera): CafeObjectAnchor | null {
+export function focusedCafeObject(
+  camera: Camera,
+  pointMode = false,
+): CafeObjectAnchor | null {
   camera.getWorldDirection(forwardVec);
   let best: CafeObjectAnchor | null = null;
   let bestScore = -1;
+  const reachScale = pointMode ? 1.35 : 1;
+  const minAlign = pointMode ? 0.78 : 0.62;
 
   for (const obj of CAFE_OBJECTS) {
     toObjVec.set(
@@ -178,11 +183,12 @@ export function focusedCafeObject(camera: Camera): CafeObjectAnchor | null {
       obj.pos[2] - camera.position.z,
     );
     const dist = toObjVec.length();
-    if (dist > obj.radius || dist < 0.35) continue;
+    const maxDist = obj.radius * reachScale;
+    if (dist > maxDist || dist < 0.35) continue;
     toObjVec.divideScalar(dist);
     const alignment = forwardVec.dot(toObjVec);
-    if (alignment < 0.62) continue;
-    const score = alignment * 2 - dist / obj.radius;
+    if (alignment < minAlign) continue;
+    const score = alignment * 2 - dist / maxDist;
     if (score > bestScore) {
       bestScore = score;
       best = obj;

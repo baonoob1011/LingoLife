@@ -8,6 +8,7 @@ export const CATEGORY_COLOR: Record<ServiceIconKind, string> = {
   clothing: "#9333ea",
   shoe: "#7c3aed",
   bookstore: "#1d4ed8",
+  jewelry: "#b7791f",
   hospital: "#dc2626",
   pharmacy: "#e11d48",
   bank: "#0f766e",
@@ -94,6 +95,16 @@ export function ServiceGlyph({ kind }: { kind: ServiceIconKind }) {
           fill="none"
           stroke="currentColor"
           strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      );
+    case "jewelry":
+      return (
+        <path
+          d="m3 6 2-3h6l2 3-5 8L3 6zm0 0h10M5 3l3 3 3-3M5.5 6l2.5 8 2.5-8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
           strokeLinejoin="round"
         />
       );

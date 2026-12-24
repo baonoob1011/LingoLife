@@ -17,6 +17,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
@@ -27,7 +31,9 @@ import org.hibernate.annotations.ColumnDefault;
  * hard deletion for player privacy requests. Avoid storing unnecessary sensitive personal
  * information in {@code memoryContent}.
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_memories",
@@ -83,54 +89,6 @@ public class NpcMemory extends BaseEntity {
     this.memoryType = memoryType;
     this.memoryContent = memoryContent;
     this.importance = importance;
-    this.expiresAt = expiresAt;
-  }
-
-  public NpcPlayerRelationship getRelationship() {
-    return relationship;
-  }
-
-  public void setRelationship(NpcPlayerRelationship relationship) {
-    this.relationship = relationship;
-  }
-
-  public MemoryType getMemoryType() {
-    return memoryType;
-  }
-
-  public void setMemoryType(MemoryType memoryType) {
-    this.memoryType = memoryType;
-  }
-
-  public String getMemoryContent() {
-    return memoryContent;
-  }
-
-  public void setMemoryContent(String memoryContent) {
-    this.memoryContent = memoryContent;
-  }
-
-  public short getImportance() {
-    return importance;
-  }
-
-  public void setImportance(short importance) {
-    this.importance = importance;
-  }
-
-  public boolean isActive() {
-    return active;
-  }
-
-  public void setActive(boolean active) {
-    this.active = active;
-  }
-
-  public Instant getExpiresAt() {
-    return expiresAt;
-  }
-
-  public void setExpiresAt(Instant expiresAt) {
     this.expiresAt = expiresAt;
   }
 

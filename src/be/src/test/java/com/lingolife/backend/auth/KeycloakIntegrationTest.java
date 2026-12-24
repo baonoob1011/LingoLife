@@ -47,7 +47,7 @@ class KeycloakIntegrationTest {
   @Autowired AdminBootstrapService bootstrap;
   @Autowired com.lingolife.backend.auth.repository.AccountRepository repository;
   @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
-  private final List<UUID> fixtures = new ArrayList<>();
+  private final List<Long> fixtures = new ArrayList<>();
   private Cookie csrf;
   private String csrfToken;
 
@@ -74,7 +74,7 @@ class KeycloakIntegrationTest {
   void cleanup() {
     IDENTITY.unavailable = false;
     IDENTITY.rejectUpdates = false;
-    for (UUID id : fixtures) database.update("DELETE FROM users WHERE id = ?", id);
+    for (Long id : fixtures) database.update("DELETE FROM users WHERE id = ?", id);
   }
 
   @Test
@@ -101,7 +101,7 @@ class KeycloakIntegrationTest {
                               role)))
                   .andExpect(status().isCreated())
                   .andReturn());
-      UUID id = track(result);
+      Long id = track(result);
       assertNull(
           database.queryForObject(
               "SELECT password_hash FROM users WHERE id = ?", String.class, id));
@@ -148,14 +148,14 @@ class KeycloakIntegrationTest {
         .andExpect(jsonPath("$.roles[0]").value("USER"));
     mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.id").value(result.path("id").asText()));
+        .andExpect(jsonPath("$.id").value(result.path("id").asInt()));
     mvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + token))
         .andExpect(status().isForbidden());
   }
 
   @Test
   void pendingEnrollmentIsBlockedAndEmailDoesNotLinkAnExistingIdentity() throws Exception {
-    UUID local = register("USER");
+    Long local = register("USER");
     String external = IDENTITY.addUser(name());
     IDENTITY
         .users
@@ -184,12 +184,12 @@ class KeycloakIntegrationTest {
     RegisterRequest credentials =
         new RegisterRequest(username + "@example.com", username, PASSWORD, "System Admin", "ADMIN");
     assertTrue(bootstrap.createIfMissing(credentials));
-    UUID admin =
-        database.queryForObject("SELECT id FROM users WHERE username = ?", UUID.class, username);
+    Long admin =
+        database.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
     fixtures.add(admin);
     assertFalse(bootstrap.createIfMissing(null));
     String token = IDENTITY.token(subject(admin));
-    UUID pending = register("ADMIN");
+    Long pending = register("ADMIN");
     mvc.perform(write(post("/api/admin/users/" + pending + "/approve"), token, null))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.approvalStatus").value("APPROVED"));
@@ -213,7 +213,7 @@ class KeycloakIntegrationTest {
         .andExpect(status().isOk());
     mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + secondAdmin))
         .andExpect(status().isUnauthorized());
-    UUID rejected = register("MODERATOR");
+    Long rejected = register("MODERATOR");
     mvc.perform(write(post("/api/admin/users/" + rejected + "/reject"), token, null))
         .andExpect(status().isOk());
     assertFalse(IDENTITY.users.get(subject(rejected)).path("enabled").asBoolean());
@@ -222,7 +222,7 @@ class KeycloakIntegrationTest {
   @Test
   void profileNoOpAndRenamePreserveIdentityAndRollBackOnProviderConflictOrFailure()
       throws Exception {
-    UUID id = register("USER");
+    Long id = register("USER");
     String sub = subject(id);
     String username = IDENTITY.users.get(sub).path("username").asText();
     String token = IDENTITY.token(sub);
@@ -268,7 +268,7 @@ class KeycloakIntegrationTest {
 
   @Test
   void logoutRevokesOnlyCurrentSessionAndRequiresCsrf() throws Exception {
-    UUID id = register("USER");
+    Long id = register("USER");
     String first = IDENTITY.token(subject(id));
     String second = IDENTITY.token(subject(id));
     mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + first))
@@ -282,7 +282,7 @@ class KeycloakIntegrationTest {
 
   @Test
   void wrongAudienceExpiredAndIdTokensAreRejectedAndProviderOutageFailsClosed() throws Exception {
-    UUID id = register("USER");
+    Long id = register("USER");
     String sub = subject(id);
     for (String token :
         List.of(
@@ -319,23 +319,24 @@ class KeycloakIntegrationTest {
   @Test
   void legacyAdminMigrationRequiresMatchingCredentialsAndPreservesItsId() {
     String username = name();
-    UUID id = UUID.randomUUID();
-    fixtures.add(id);
     var now = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC);
-    repository.insert(
-        new com.lingolife.backend.auth.entity.User(
-            id,
-            username + "@example.com",
-            username,
-            passwords.encode(PASSWORD),
-            "Legacy Admin",
-            "ACTIVE",
-            "APPROVED",
-            false,
-            now,
-            null,
-            null),
-        now);
+    var legacy =
+        repository.insert(
+            new com.lingolife.backend.auth.domain.User(
+                null,
+                username + "@example.com",
+                username,
+                passwords.encode(PASSWORD),
+                "Legacy Admin",
+                "ACTIVE",
+                "APPROVED",
+                false,
+                now,
+                null,
+                null),
+            now);
+    Long id = legacy.id();
+    fixtures.add(id);
     repository.assignRole(id, "ADMIN");
     assertThrows(
         IllegalStateException.class,
@@ -359,7 +360,7 @@ class KeycloakIntegrationTest {
 
   @Test
   void issuerAndSignatureAreVerifiedBeforeCallingIdentityProvider() throws Exception {
-    UUID id = register("USER");
+    Long id = register("USER");
     var original = com.nimbusds.jwt.SignedJWT.parse(IDENTITY.token(subject(id)));
     var wrongIssuer =
         new com.nimbusds.jwt.SignedJWT(
@@ -380,7 +381,7 @@ class KeycloakIntegrationTest {
 
   @Test
   void registrationSendsVerificationEmailWithoutStoringAnApplicationToken() {
-    UUID id = register("USER");
+    Long id = register("USER");
     assertEquals(List.of(subject(id)), IDENTITY.verificationEmails);
     assertFalse(repository.findById(id).orElseThrow().emailVerified());
     assertEquals(
@@ -420,7 +421,7 @@ class KeycloakIntegrationTest {
   @Test
   void verificationStateSyncsFromCurrentProviderProfileWithoutChangingRolesOrRewritingNoOps()
       throws Exception {
-    UUID id = register("USER");
+    Long id = register("USER");
     String sub = subject(id);
     String token = IDENTITY.token(sub);
     IDENTITY.users.get(sub).put("emailVerified", true);
@@ -444,7 +445,7 @@ class KeycloakIntegrationTest {
 
   @Test
   void verificationOfAnotherEmailDoesNotVerifyTheEmailStoredInLingoLife() throws Exception {
-    UUID id = register("USER");
+    Long id = register("USER");
     String sub = subject(id);
     String email = repository.findById(id).orElseThrow().email();
     IDENTITY.users.get(sub).put("emailVerified", true).put("email", "different@example.com");
@@ -459,7 +460,7 @@ class KeycloakIntegrationTest {
   void privilegedApplicantsReceiveEmailAndVerificationDoesNotGrantApplicationAccess()
       throws Exception {
     for (String role : List.of("ADMIN", "MODERATOR")) {
-      UUID id = register(role);
+      Long id = register(role);
       String sub = subject(id);
       assertTrue(IDENTITY.verificationEmails.contains(sub));
       assertTrue(IDENTITY.users.get(sub).path("enabled").asBoolean());
@@ -474,9 +475,9 @@ class KeycloakIntegrationTest {
     }
   }
 
-  private UUID register(String role) {
+  private Long register(String role) {
     String username = name();
-    UUID id =
+    Long id =
         accounts
             .register(
                 new RegisterRequest(
@@ -486,13 +487,13 @@ class KeycloakIntegrationTest {
     return id;
   }
 
-  private UUID track(JsonNode result) {
-    UUID id = UUID.fromString(result.path("id").asText());
+  private Long track(JsonNode result) {
+    Long id = Long.valueOf(result.path("id").asText());
     fixtures.add(id);
     return id;
   }
 
-  private String subject(UUID id) {
+  private String subject(Long id) {
     return database.queryForObject(
         "SELECT identity_subject FROM users WHERE id = ?", String.class, id);
   }

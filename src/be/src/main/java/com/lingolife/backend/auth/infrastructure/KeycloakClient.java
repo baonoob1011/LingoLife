@@ -3,7 +3,8 @@ package com.lingolife.backend.auth.infrastructure;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.lingolife.backend.auth.dto.KeycloakSettings;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.enums.ErrorCode;
+import com.lingolife.backend.common.exception.AppException;
 import java.net.URI;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -12,7 +13,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -103,7 +103,7 @@ public class KeycloakClient {
       if (result == null
           || !result.path("active").asBoolean()
           || !subject.equals(result.path("sub").asText())) {
-        throw AuthException.unauthorized();
+        throw AppException.unauthorized();
       }
     } catch (RestClientException failure) {
       throw unavailable();
@@ -170,10 +170,7 @@ public class KeycloakClient {
           .retrieve()
           .toBodilessEntity();
     } catch (RestClientException failure) {
-      throw new AuthException(
-          HttpStatus.SERVICE_UNAVAILABLE,
-          "EMAIL_VERIFICATION_SEND_FAILED",
-          "Could not send the verification email; check Keycloak SMTP and client permissions");
+      throw new AppException(ErrorCode.EMAIL_VERIFICATION_SEND_FAILED, failure);
     }
   }
 
@@ -310,7 +307,7 @@ public class KeycloakClient {
             }
             try {
               deleteCreatedUser(subject);
-            } catch (AuthException failure) {
+            } catch (AppException failure) {
               LOGGER.error("Keycloak user cleanup requires reconciliation for subject {}", subject);
             }
           }
@@ -327,31 +324,24 @@ public class KeycloakClient {
             }
             try {
               rename(subject, username);
-            } catch (AuthException failure) {
+            } catch (AppException failure) {
               LOGGER.error("Keycloak profile requires reconciliation for subject {}", subject);
             }
           }
         });
   }
 
-  private AuthException translate(RestClientResponseException failure) {
+  private AppException translate(RestClientResponseException failure) {
     return switch (failure.getStatusCode().value()) {
-      case 409 ->
-          new AuthException(
-              HttpStatus.CONFLICT, "ACCOUNT_EXISTS", "Email or username is already registered");
-      case 400 ->
-          new AuthException(
-              HttpStatus.BAD_REQUEST,
-              "IDENTITY_REQUEST_REJECTED",
-              "Keycloak rejected the account fields; check realm user-profile settings");
+      case 409 -> new AppException(ErrorCode.ACCOUNT_EXISTS);
+      case 400 -> new AppException(ErrorCode.IDENTITY_REQUEST_REJECTED);
       default -> unavailable();
     };
   }
 
-  private AuthException unavailable() {
-    return new AuthException(
-        HttpStatus.SERVICE_UNAVAILABLE,
-        "IDENTITY_PROVIDER_UNAVAILABLE",
+  private AppException unavailable() {
+    return new AppException(
+        ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE,
         "Identity provider is unavailable or its client permissions are not configured");
   }
 }

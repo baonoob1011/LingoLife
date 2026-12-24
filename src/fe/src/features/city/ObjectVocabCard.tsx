@@ -64,10 +64,16 @@ export function ObjectVocabCard({ objectId }: { objectId: string }) {
             <span className="posBadge">{entry.partOfSpeech}</span>
             <span
               className={
-                stage === "practiced" ? "stageBadge practiced" : "stageBadge"
+                stage === "practiced" || stage === "mastered"
+                  ? "stageBadge practiced"
+                  : "stageBadge"
               }
             >
-              {stage === "practiced" ? "Practiced ✓" : "Encountered"}
+              {stage === "mastered"
+                ? "Mastered ★"
+                : stage === "practiced"
+                  ? "Practiced ✓"
+                  : "Encountered"}
             </span>
           </div>
           <div className="cafeTools">

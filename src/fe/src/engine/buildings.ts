@@ -12,6 +12,9 @@ import rooms from "../../public/assets/3d/rooms/index.json";
 import { cells, kit, footprints, sites } from "./city";
 import { CAFE_EXTRA_WALLS } from "./cafeObjects";
 import { TGDD_BRAND } from "./tgddBrand";
+import { VINMEC_BRAND } from "./vinmecBrand";
+import { FPT_SHOP_BRAND } from "./fptShopBrand";
+import { PNJ_BRAND } from "./pnjBrand";
 
 export type Room = typeof rooms.cafe;
 export const registry = footprints.map((f) => {
@@ -43,6 +46,24 @@ export const registry = footprints.map((f) => {
       role: TGDD_BRAND.role,
     });
   }
+  if (room && f.id === FPT_SHOP_BRAND.buildingId) {
+    Object.assign(room, {
+      name: FPT_SHOP_BRAND.displayName,
+      role: FPT_SHOP_BRAND.role,
+    });
+  }
+  if (room && f.id === PNJ_BRAND.buildingId) {
+    Object.assign(room, {
+      name: PNJ_BRAND.displayName,
+      role: PNJ_BRAND.role,
+    });
+  }
+  if (room && f.id === VINMEC_BRAND.buildingId) {
+    Object.assign(room, {
+      name: VINMEC_BRAND.displayName,
+      role: VINMEC_BRAND.role,
+    });
+  }
   const effectiveSite =
     site && f.id === TGDD_BRAND.buildingId
       ? {
@@ -58,7 +79,49 @@ export const registry = footprints.map((f) => {
           dialogue: [...TGDD_BRAND.dialogue],
           description: TGDD_BRAND.description,
         }
-      : site;
+      : site && f.id === FPT_SHOP_BRAND.buildingId
+        ? {
+            ...site,
+            name: FPT_SHOP_BRAND.displayName,
+            role: FPT_SHOP_BRAND.role,
+            item: "electronics brochure",
+            price: 0,
+            hours: FPT_SHOP_BRAND.openingHours,
+            topic: "Electronics",
+            vocabulary: [...FPT_SHOP_BRAND.vocabulary],
+            mission: FPT_SHOP_BRAND.mission,
+            dialogue: [...FPT_SHOP_BRAND.dialogue],
+            description: FPT_SHOP_BRAND.description,
+          }
+        : site && f.id === PNJ_BRAND.buildingId
+          ? {
+              ...site,
+              name: PNJ_BRAND.displayName,
+              role: PNJ_BRAND.role,
+              item: PNJ_BRAND.item,
+              price: 0,
+              hours: PNJ_BRAND.openingHours,
+              topic: PNJ_BRAND.topic,
+              vocabulary: [...PNJ_BRAND.vocabulary],
+              mission: PNJ_BRAND.mission,
+              dialogue: [...PNJ_BRAND.dialogue],
+              description: PNJ_BRAND.description,
+            }
+          : site && f.id === VINMEC_BRAND.buildingId
+            ? {
+                ...site,
+                name: VINMEC_BRAND.displayName,
+                role: VINMEC_BRAND.role,
+                item: VINMEC_BRAND.item,
+                price: 0,
+                hours: VINMEC_BRAND.openingHours,
+                topic: VINMEC_BRAND.topic,
+                vocabulary: [...VINMEC_BRAND.vocabulary],
+                mission: VINMEC_BRAND.mission,
+                dialogue: [...VINMEC_BRAND.dialogue],
+                description: VINMEC_BRAND.description,
+              }
+            : site;
   const display = previews[f.id as keyof typeof previews];
   const lot = cells.flatMap((c) => c.lots).find((l) => l.site === f.id);
   if (!display || !room) throw Error("Incomplete storefront: " + f.id);
@@ -71,10 +134,20 @@ export const registry = footprints.map((f) => {
         ? "Station Gas Bá Dơ"
         : f.id === TGDD_BRAND.buildingId
           ? TGDD_BRAND.displayName
-          : (effectiveSite?.name ?? room.name),
+          : f.id === FPT_SHOP_BRAND.buildingId
+            ? FPT_SHOP_BRAND.displayName
+            : f.id === VINMEC_BRAND.buildingId
+              ? VINMEC_BRAND.displayName
+              : (effectiveSite?.name ?? room.name),
     buildingId: f.id,
     buildingType:
-      f.id === TGDD_BRAND.buildingId ? TGDD_BRAND.category : f.id,
+      f.id === TGDD_BRAND.buildingId
+        ? TGDD_BRAND.category
+        : f.id === FPT_SHOP_BRAND.buildingId
+          ? FPT_SHOP_BRAND.category
+          : f.id === PNJ_BRAND.buildingId
+            ? PNJ_BRAND.category
+            : f.id,
     exteriorAsset:
       display.exterior ??
       (lot ? kit[lot.asset].url : "/assets/3d/buildings/" + f.id + ".glb"),
@@ -104,7 +177,7 @@ export const registry = footprints.map((f) => {
       },
     ],
     interactionPoints: [room.talk],
-    openingHours: site?.hours ?? "24h",
+    openingHours: effectiveSite?.hours ?? "24h",
   };
 });
 export type Building = (typeof registry)[number];

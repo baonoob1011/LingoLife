@@ -138,7 +138,7 @@
     "triangles": 4277
   },
   "hotel": {
-    "exterior": "/assets/3d/previews/hotel-exterior.glb",
+    "exterior": "/assets/3d/previews/hotel-exterior-v2.glb",
     "asset": "/assets/3d/previews/hotel.glb",
     "staffDepth": 6.323874999999999,
     "triangles": 8824
@@ -186,7 +186,7 @@
     "triangles": 6693
   },
   "dental-clinic": {
-    "exterior": "/assets/3d/previews/dental-clinic-exterior.glb",
+    "exterior": "/assets/3d/previews/vinmec-exterior-v1.glb",
     "asset": "/assets/3d/previews/dental-clinic.glb",
     "staffDepth": 5.624874999999999,
     "triangles": 4344

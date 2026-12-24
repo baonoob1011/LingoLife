@@ -16,13 +16,19 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 
 /**
  * Single persisted turn in an {@link NpcConversation}, ordered deterministically by {@code
  * sequenceNumber}. Never expose this entity directly through REST APIs; map to a DTO instead.
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_messages",
@@ -73,62 +79,6 @@ public class NpcMessage extends BaseEntity {
     this.conversation = conversation;
     this.sender = sender;
     this.content = content;
-    this.sequenceNumber = sequenceNumber;
-  }
-
-  public NpcConversation getConversation() {
-    return conversation;
-  }
-
-  public void setConversation(NpcConversation conversation) {
-    this.conversation = conversation;
-  }
-
-  public MessageSender getSender() {
-    return sender;
-  }
-
-  public void setSender(MessageSender sender) {
-    this.sender = sender;
-  }
-
-  public String getContent() {
-    return content;
-  }
-
-  public void setContent(String content) {
-    this.content = content;
-  }
-
-  public String getTranslatedContent() {
-    return translatedContent;
-  }
-
-  public void setTranslatedContent(String translatedContent) {
-    this.translatedContent = translatedContent;
-  }
-
-  public String getGrammarFeedback() {
-    return grammarFeedback;
-  }
-
-  public void setGrammarFeedback(String grammarFeedback) {
-    this.grammarFeedback = grammarFeedback;
-  }
-
-  public String getSuggestedResponse() {
-    return suggestedResponse;
-  }
-
-  public void setSuggestedResponse(String suggestedResponse) {
-    this.suggestedResponse = suggestedResponse;
-  }
-
-  public int getSequenceNumber() {
-    return sequenceNumber;
-  }
-
-  public void setSequenceNumber(int sequenceNumber) {
     this.sequenceNumber = sequenceNumber;
   }
 

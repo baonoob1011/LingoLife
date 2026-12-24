@@ -8,6 +8,10 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
@@ -18,7 +22,9 @@ import org.hibernate.annotations.ColumnDefault;
  * <p>Role- and building-level entries avoid duplicating shared knowledge per NPC. Dynamic business
  * values such as live product prices or inventory quantities must never be stored here.
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_knowledge",
@@ -103,70 +109,6 @@ public class NpcKnowledge extends BaseEntity {
   public static NpcKnowledge forBuilding(
       Long buildingId, String topic, String content, String language, int priority) {
     return new NpcKnowledge(null, null, buildingId, topic, content, language, priority);
-  }
-
-  public Long getNpcId() {
-    return npcId;
-  }
-
-  public void setNpcId(Long npcId) {
-    this.npcId = npcId;
-  }
-
-  public Long getRoleId() {
-    return roleId;
-  }
-
-  public void setRoleId(Long roleId) {
-    this.roleId = roleId;
-  }
-
-  public Long getBuildingId() {
-    return buildingId;
-  }
-
-  public void setBuildingId(Long buildingId) {
-    this.buildingId = buildingId;
-  }
-
-  public String getTopic() {
-    return topic;
-  }
-
-  public void setTopic(String topic) {
-    this.topic = topic;
-  }
-
-  public String getContent() {
-    return content;
-  }
-
-  public void setContent(String content) {
-    this.content = content;
-  }
-
-  public String getLanguage() {
-    return language;
-  }
-
-  public void setLanguage(String language) {
-    this.language = language;
-  }
-
-  public int getPriority() {
-    return priority;
-  }
-
-  public void setPriority(int priority) {
-    this.priority = priority;
-  }
-
-  public boolean isActive() {
-    return active;
-  }
-
-  public void setActive(boolean active) {
-    this.active = active;
   }
 
   @Override

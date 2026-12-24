@@ -2,6 +2,7 @@ package com.lingolife.backend.auth.service;
 
 import com.lingolife.backend.auth.dto.response.TokenResponse;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -24,13 +25,13 @@ public class AccessTokens {
     this.issuer = issuer;
   }
 
-  public TokenResponse issue(UUID userId, UUID sessionId) {
+  public TokenResponse issue(Long userId, Long sessionId) {
     Instant now = Instant.now();
     var claims =
         JwtClaimsSet.builder()
             .issuer(issuer)
             .subject(userId.toString())
-            .audience(java.util.List.of("lingolife-api"))
+            .audience(List.of("lingolife-api"))
             .issuedAt(now)
             .expiresAt(now.plusSeconds(LIFETIME_SECONDS))
             .id(UUID.randomUUID().toString())

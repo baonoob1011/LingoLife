@@ -11,7 +11,10 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
@@ -19,7 +22,9 @@ import org.hibernate.annotations.ColumnDefault;
  * Persistent familiarity and interaction summary between one NPC and one player, protected against
  * lost concurrent updates via optimistic locking ({@link Version}).
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_player_relationships",
@@ -44,7 +49,7 @@ public class NpcPlayerRelationship extends BaseEntity {
   /** Cross-module identifier referencing the player account ({@code users.id} / future players). */
   @NotNull
   @Column(name = "player_id", nullable = false)
-  private UUID playerId;
+  private Long playerId;
 
   @Min(MIN_FAMILIARITY)
   @Max(MAX_FAMILIARITY)
@@ -63,66 +68,15 @@ public class NpcPlayerRelationship extends BaseEntity {
   @Column(name = "last_interaction_at")
   private Instant lastInteractionAt;
 
+  @Setter(AccessLevel.NONE)
   @Version
   @ColumnDefault("0")
   @Column(nullable = false)
   private long version;
 
-  public NpcPlayerRelationship(Long npcId, UUID playerId) {
+  public NpcPlayerRelationship(Long npcId, Long playerId) {
     this.npcId = npcId;
     this.playerId = playerId;
-  }
-
-  public Long getNpcId() {
-    return npcId;
-  }
-
-  public void setNpcId(Long npcId) {
-    this.npcId = npcId;
-  }
-
-  public UUID getPlayerId() {
-    return playerId;
-  }
-
-  public void setPlayerId(UUID playerId) {
-    this.playerId = playerId;
-  }
-
-  public int getFamiliarityScore() {
-    return familiarityScore;
-  }
-
-  public void setFamiliarityScore(int familiarityScore) {
-    this.familiarityScore = familiarityScore;
-  }
-
-  public int getInteractionCount() {
-    return interactionCount;
-  }
-
-  public void setInteractionCount(int interactionCount) {
-    this.interactionCount = interactionCount;
-  }
-
-  public Instant getFirstInteractionAt() {
-    return firstInteractionAt;
-  }
-
-  public void setFirstInteractionAt(Instant firstInteractionAt) {
-    this.firstInteractionAt = firstInteractionAt;
-  }
-
-  public Instant getLastInteractionAt() {
-    return lastInteractionAt;
-  }
-
-  public void setLastInteractionAt(Instant lastInteractionAt) {
-    this.lastInteractionAt = lastInteractionAt;
-  }
-
-  public long getVersion() {
-    return version;
   }
 
   @Override

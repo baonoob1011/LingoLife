@@ -1,6 +1,6 @@
 package com.lingolife.backend.learning.entity;
 
-import com.lingolife.backend.common.entity.BaseUuidEntity;
+import com.lingolife.backend.common.entity.BaseEntity;
 import com.lingolife.backend.learning.enums.LearningSessionStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +18,10 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
-import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
@@ -30,7 +33,9 @@ import org.hibernate.annotations.ColumnDefault;
  * service layer must verify that {@code conversation.playerId.equals(session.playerId)} so learning
  * sessions, conversations and messages always belong to the same player.
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_learning_sessions",
@@ -46,7 +51,7 @@ import org.hibernate.annotations.ColumnDefault;
 @Check(
     name = "chk_npc_learning_sessions_completed_after_start",
     constraints = "completed_at IS NULL OR completed_at >= started_at")
-public class NpcLearningSession extends BaseUuidEntity {
+public class NpcLearningSession extends BaseEntity {
   private static final int STATUS_MAX_LENGTH = 24;
   private static final int MIN_SCORE = 0;
   private static final int MAX_SCORE = 100;
@@ -54,7 +59,7 @@ public class NpcLearningSession extends BaseUuidEntity {
   /** Cross-module identifier referencing the player account ({@code users.id} / future players). */
   @NotNull
   @Column(name = "player_id", nullable = false)
-  private UUID playerId;
+  private Long playerId;
 
   @NotNull
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -66,7 +71,7 @@ public class NpcLearningSession extends BaseUuidEntity {
 
   /** Cross-module identifier referencing {@code npc_conversations.id}. */
   @Column(name = "conversation_id")
-  private UUID conversationId;
+  private Long conversationId;
 
   @NotNull
   @Enumerated(EnumType.STRING)
@@ -78,18 +83,20 @@ public class NpcLearningSession extends BaseUuidEntity {
   @Column
   private Integer score;
 
+  @Setter(AccessLevel.NONE)
   @Column(name = "started_at", nullable = false, updatable = false)
   private Instant startedAt;
 
   @Column(name = "completed_at")
   private Instant completedAt;
 
+  @Setter(AccessLevel.NONE)
   @Version
   @ColumnDefault("0")
   @Column(nullable = false)
   private long version;
 
-  public NpcLearningSession(UUID playerId, NpcLearningScenario scenario, UUID conversationId) {
+  public NpcLearningSession(Long playerId, NpcLearningScenario scenario, Long conversationId) {
     this.playerId = playerId;
     this.scenario = scenario;
     this.conversationId = conversationId;
@@ -106,62 +113,6 @@ public class NpcLearningSession extends BaseUuidEntity {
     if (this.status == null) {
       this.status = LearningSessionStatus.IN_PROGRESS;
     }
-  }
-
-  public UUID getPlayerId() {
-    return playerId;
-  }
-
-  public void setPlayerId(UUID playerId) {
-    this.playerId = playerId;
-  }
-
-  public NpcLearningScenario getScenario() {
-    return scenario;
-  }
-
-  public void setScenario(NpcLearningScenario scenario) {
-    this.scenario = scenario;
-  }
-
-  public UUID getConversationId() {
-    return conversationId;
-  }
-
-  public void setConversationId(UUID conversationId) {
-    this.conversationId = conversationId;
-  }
-
-  public LearningSessionStatus getStatus() {
-    return status;
-  }
-
-  public void setStatus(LearningSessionStatus status) {
-    this.status = status;
-  }
-
-  public Integer getScore() {
-    return score;
-  }
-
-  public void setScore(Integer score) {
-    this.score = score;
-  }
-
-  public Instant getStartedAt() {
-    return startedAt;
-  }
-
-  public Instant getCompletedAt() {
-    return completedAt;
-  }
-
-  public void setCompletedAt(Instant completedAt) {
-    this.completedAt = completedAt;
-  }
-
-  public long getVersion() {
-    return version;
   }
 
   @Override

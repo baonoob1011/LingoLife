@@ -12,7 +12,10 @@ import { registry } from "./buildings";
 import { usePortal } from "./Portals";
 import { POLICE_STATION_BRAND } from "./policeStationBrand";
 import { TGDD_BRAND } from "./tgddBrand";
+import { VINMEC_BRAND } from "./vinmecBrand";
+import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
+import { PNJ_BRAND } from "./pnjBrand";
 const fronts = registry.map((b) => ({ ...b, opening: b.site ? 1.72 : 1.48 }));
 function windowMap(decal: boolean) {
   const canvas = document.createElement("canvas");
@@ -105,7 +108,10 @@ export function Entrances({ night }: { night: boolean }) {
         f.id !== "barber-shop" &&
         f.id !== POLICE_STATION_BRAND.buildingId &&
         f.id !== TGDD_BRAND.buildingId &&
+        f.id !== FPT_SHOP_BRAND.buildingId &&
         f.id !== HONDA_HEAD_BRAND.buildingId &&
+        f.id !== VINMEC_BRAND.buildingId &&
+        f.id !== PNJ_BRAND.buildingId &&
         f.openingHours === "24h"
       ) {
         const face = -f.side;

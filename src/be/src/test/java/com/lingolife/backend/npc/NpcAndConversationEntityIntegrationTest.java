@@ -39,7 +39,6 @@ import jakarta.persistence.PersistenceUnitUtil;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalTime;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -79,8 +78,8 @@ class NpcAndConversationEntityIntegrationTest {
 
   @Test
   void persistsComplete18EntityGraphWithLazyLoadingJsonbAndPlayerIsolation() {
-    UUID playerOne = UUID.randomUUID();
-    UUID playerTwo = UUID.randomUUID();
+    Long playerOne = 1000001L;
+    Long playerTwo = 1000002L;
     Long buildingId = 101L;
 
     record FixtureIds(
@@ -90,85 +89,108 @@ class NpcAndConversationEntityIntegrationTest {
         Long behaviorId,
         Long routineStepId,
         Long actionId,
-        UUID conversationOneId,
-        UUID conversationTwoId,
+        Long conversationOneId,
+        Long conversationTwoId,
         Long messageId,
         Long memoryId,
-        UUID learningSessionId,
+        Long learningSessionId,
         Long feedbackId) {}
 
     FixtureIds ids =
         transaction.execute(
             status -> {
               NpcRole role =
-                  new NpcRole(
-                      "ROLE_TEST_BARISTA",
-                      "Barista",
-                      "Prepares drinks",
-                      "Speak friendly A2 English");
+                  NpcRole.builder()
+                      .roleCode("ROLE_TEST_BARISTA")
+                      .roleName("Barista")
+                      .description("Prepares drinks")
+                      .systemPrompt("Speak friendly A2 English")
+                      .build();
               entityManager.persist(role);
 
               NpcEmployee employee =
-                  new NpcEmployee(
-                      "NPC_TEST_01",
-                      buildingId,
-                      role,
-                      "Test Employee",
-                      "models/npc/default.glb",
-                      "en-US",
-                      1.5,
-                      0.0,
-                      -2.25,
-                      90.0,
-                      2.5f);
+                  NpcEmployee.builder()
+                      .npcCode("NPC_TEST_01")
+                      .buildingId(buildingId)
+                      .role(role)
+                      .name("Test Employee")
+                      .modelKey("models/npc/default.glb")
+                      .language("en-US")
+                      .spawnX(1.5)
+                      .spawnY(0.0)
+                      .spawnZ(-2.25)
+                      .rotationY(90.0)
+                      .interactionRadius(2.5f)
+                      .build();
               employee.setDescription("Friendly counter employee");
               entityManager.persist(employee);
 
               NpcWaypoint waypoint =
-                  new NpcWaypoint(
-                      buildingId,
-                      "WP_COUNTER_01",
-                      "Front Counter",
-                      WaypointType.COUNTER,
-                      1.5,
-                      0.0,
-                      -2.25,
-                      90.0);
+                  NpcWaypoint.builder()
+                      .buildingId(buildingId)
+                      .waypointCode("WP_COUNTER_01")
+                      .waypointName("Front Counter")
+                      .waypointType(WaypointType.COUNTER)
+                      .positionX(1.5)
+                      .positionY(0.0)
+                      .positionZ(-2.25)
+                      .rotationY(90.0)
+                      .build();
               entityManager.persist(waypoint);
 
               NpcAnimation animation =
-                  new NpcAnimation(
-                      "ANIM_BREW", "Brew Coffee", "anims/brew.glb", AnimationType.WORK, 4.5, true);
+                  NpcAnimation.builder()
+                      .animationCode("ANIM_BREW")
+                      .animationName("Brew Coffee")
+                      .assetKey("anims/brew.glb")
+                      .animationType(AnimationType.WORK)
+                      .durationSeconds(4.5)
+                      .loop(true)
+                      .build();
               entityManager.persist(animation);
 
               NpcBehavior behavior =
-                  new NpcBehavior(
-                      role,
-                      "GREET_PLAYER",
-                      "Greet Entering Player",
-                      BehaviorTriggerType.PLAYER_ENTER_RADIUS,
-                      objectMapper.createObjectNode().put("maxDistance", 2.5),
-                      10,
-                      30);
+                  NpcBehavior.builder()
+                      .role(role)
+                      .behaviorCode("GREET_PLAYER")
+                      .behaviorName("Greet Entering Player")
+                      .triggerType(BehaviorTriggerType.PLAYER_ENTER_RADIUS)
+                      .conditions(objectMapper.createObjectNode().put("maxDistance", 2.5))
+                      .priority(10)
+                      .cooldownSeconds(30)
+                      .build();
               entityManager.persist(behavior);
 
               NpcRoutine routine =
-                  new NpcRoutine(role, "MORNING_OPEN", "Morning Opening", "Prepare counter");
+                  NpcRoutine.builder()
+                      .role(role)
+                      .routineCode("MORNING_OPEN")
+                      .routineName("Morning Opening")
+                      .description("Prepare counter")
+                      .build();
               entityManager.persist(routine);
 
               NpcRoutineStep step =
-                  new NpcRoutineStep(routine, waypoint, animation, NpcActivity.WORKING, 1, 120);
+                  NpcRoutineStep.builder()
+                      .routine(routine)
+                      .waypoint(waypoint)
+                      .animation(animation)
+                      .activity(NpcActivity.WORKING)
+                      .sequenceNumber(1)
+                      .durationSeconds(120)
+                      .build();
               entityManager.persist(step);
 
               NpcSchedule schedule =
-                  new NpcSchedule(
-                      employee,
-                      waypoint,
-                      DayOfWeek.MONDAY,
-                      LocalTime.of(8, 0),
-                      LocalTime.of(12, 0),
-                      NpcActivity.SERVING,
-                      "anim_serve");
+                  NpcSchedule.builder()
+                      .npc(employee)
+                      .waypoint(waypoint)
+                      .dayOfWeek(DayOfWeek.MONDAY)
+                      .startTime(LocalTime.of(8, 0))
+                      .endTime(LocalTime.of(12, 0))
+                      .activity(NpcActivity.SERVING)
+                      .animationKey("anim_serve")
+                      .build();
               schedule.setRoutine(routine);
               entityManager.persist(schedule);
 
@@ -352,7 +374,13 @@ class NpcAndConversationEntityIntegrationTest {
     Long roleId =
         transaction.execute(
             status -> {
-              NpcRole role = new NpcRole("ROLE_UNIQ", "Cashier", null, "Prompt");
+              NpcRole role =
+                  NpcRole.builder()
+                      .roleCode("ROLE_UNIQ")
+                      .roleName("Cashier")
+                      .description(null)
+                      .systemPrompt("Prompt")
+                      .build();
               entityManager.persist(role);
               entityManager.flush();
               return role.getId();
@@ -363,7 +391,13 @@ class NpcAndConversationEntityIntegrationTest {
             () ->
                 transaction.executeWithoutResult(
                     status -> {
-                      entityManager.persist(new NpcRole("ROLE_UNIQ", "Dup", null, "Prompt"));
+                      entityManager.persist(
+                          NpcRole.builder()
+                              .roleCode("ROLE_UNIQ")
+                              .roleName("Dup")
+                              .description(null)
+                              .systemPrompt("Prompt")
+                              .build());
                       entityManager.flush();
                     }))
         .isInstanceOf(RuntimeException.class);
@@ -408,8 +442,8 @@ class NpcAndConversationEntityIntegrationTest {
                       (id, npc_id, player_id, status, started_at, last_activity_at, created_at, updated_at)
                     VALUES (?, 99999999, ?, ?, now(), now(), now(), now())
                     """,
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
+                    null,
+                    null,
                     ConversationStatus.ACTIVE.name()))
         .isInstanceOf(RuntimeException.class);
 
@@ -418,10 +452,23 @@ class NpcAndConversationEntityIntegrationTest {
         transaction.execute(
             status -> {
               NpcRole role = entityManager.find(NpcRole.class, roleId);
-              NpcRoutine routine = new NpcRoutine(role, "RT_SEQ", "Routine", null);
+              NpcRoutine routine =
+                  NpcRoutine.builder()
+                      .role(role)
+                      .routineCode("RT_SEQ")
+                      .routineName("Routine")
+                      .description(null)
+                      .build();
               entityManager.persist(routine);
               entityManager.persist(
-                  new NpcRoutineStep(routine, null, null, NpcActivity.WORKING, 1, 60));
+                  NpcRoutineStep.builder()
+                      .routine(routine)
+                      .waypoint(null)
+                      .animation(null)
+                      .activity(NpcActivity.WORKING)
+                      .sequenceNumber(1)
+                      .durationSeconds(60)
+                      .build());
               entityManager.flush();
               return routine.getId();
             });
@@ -432,7 +479,14 @@ class NpcAndConversationEntityIntegrationTest {
                     status -> {
                       NpcRoutine routine = entityManager.find(NpcRoutine.class, routineId);
                       entityManager.persist(
-                          new NpcRoutineStep(routine, null, null, NpcActivity.CLEANING, 1, 30));
+                          NpcRoutineStep.builder()
+                              .routine(routine)
+                              .waypoint(null)
+                              .animation(null)
+                              .activity(NpcActivity.CLEANING)
+                              .sequenceNumber(1)
+                              .durationSeconds(30)
+                              .build());
                       entityManager.flush();
                     }))
         .isInstanceOf(RuntimeException.class);
@@ -443,10 +497,28 @@ class NpcAndConversationEntityIntegrationTest {
     Long employeeId =
         transaction.execute(
             status -> {
-              NpcRole role = new NpcRole("ROLE_VER", "Guide", null, "Prompt");
+              NpcRole role =
+                  NpcRole.builder()
+                      .roleCode("ROLE_VER")
+                      .roleName("Guide")
+                      .description(null)
+                      .systemPrompt("Prompt")
+                      .build();
               entityManager.persist(role);
               NpcEmployee npc =
-                  new NpcEmployee("NPC_VER", 5L, role, "Guide", "m.glb", "en-US", 0, 0, 0, 0, 2.0f);
+                  NpcEmployee.builder()
+                      .npcCode("NPC_VER")
+                      .buildingId(5L)
+                      .role(role)
+                      .name("Guide")
+                      .modelKey("m.glb")
+                      .language("en-US")
+                      .spawnX(0)
+                      .spawnY(0)
+                      .spawnZ(0)
+                      .rotationY(0)
+                      .interactionRadius(2.0f)
+                      .build();
               entityManager.persist(npc);
               entityManager.flush();
               return npc.getId();
@@ -455,7 +527,7 @@ class NpcAndConversationEntityIntegrationTest {
     Long relationshipId =
         transaction.execute(
             status -> {
-              NpcPlayerRelationship rel = new NpcPlayerRelationship(employeeId, UUID.randomUUID());
+              NpcPlayerRelationship rel = new NpcPlayerRelationship(employeeId, 1000001L);
               entityManager.persist(rel);
               entityManager.flush();
               assertThat(rel.getVersion()).isZero();

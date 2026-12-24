@@ -8,38 +8,29 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
-import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Check;
 
 /**
  * Single ordered step inside an {@link NpcRoutine}. Defines declarative waypoint, animation,
  * activity and duration metadata only; runtime execution belongs to the server/client engine.
  */
 @Getter
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Setter
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "npc_routine_steps",
-    uniqueConstraints =
-        @UniqueConstraint(
-            name = "uk_npc_routine_steps_routine_seq",
-            columnNames = {"routine_id", "sequence_number"}),
-    indexes = {
-      @Index(name = "idx_npc_routine_steps_routine_id", columnList = "routine_id"),
-      @Index(name = "idx_npc_routine_steps_waypoint_id", columnList = "waypoint_id"),
-      @Index(name = "idx_npc_routine_steps_animation_id", columnList = "animation_id")
-    })
-@Check(name = "chk_npc_routine_steps_sequence", constraints = "sequence_number >= 1")
-@Check(name = "chk_npc_routine_steps_duration", constraints = "duration_seconds > 0")
+@Table
 public class NpcRoutineStep extends BaseEntity {
   private static final int ACTIVITY_MAX_LENGTH = 30;
 
@@ -75,21 +66,6 @@ public class NpcRoutineStep extends BaseEntity {
   @Min(1)
   @Column(name = "duration_seconds", nullable = false)
   private int durationSeconds;
-
-  public NpcRoutineStep(
-      NpcRoutine routine,
-      NpcWaypoint waypoint,
-      NpcAnimation animation,
-      NpcActivity activity,
-      int sequenceNumber,
-      int durationSeconds) {
-    this.routine = routine;
-    this.waypoint = waypoint;
-    this.animation = animation;
-    this.activity = activity;
-    this.sequenceNumber = sequenceNumber;
-    this.durationSeconds = durationSeconds;
-  }
 
   @Override
   public String toString() {

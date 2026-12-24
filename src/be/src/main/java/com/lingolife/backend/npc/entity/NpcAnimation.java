@@ -7,14 +7,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
 /**
@@ -22,16 +24,12 @@ import org.hibernate.annotations.ColumnDefault;
  * only; playback and frame interpolation belong to the 3D client/runtime.
  */
 @Getter
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Setter
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "npc_animations",
-    uniqueConstraints =
-        @UniqueConstraint(name = "uk_npc_animations_code", columnNames = "animation_code"))
-@Check(
-    name = "chk_npc_animations_duration",
-    constraints = "duration_seconds IS NULL OR duration_seconds > 0")
+@Table
 public class NpcAnimation extends BaseEntity {
   private static final int CODE_MAX_LENGTH = 100;
   private static final int NAME_MAX_LENGTH = 100;
@@ -68,22 +66,8 @@ public class NpcAnimation extends BaseEntity {
 
   @ColumnDefault("true")
   @Column(name = "is_active", nullable = false)
+  @Builder.Default
   private boolean active = true;
-
-  public NpcAnimation(
-      String animationCode,
-      String animationName,
-      String assetKey,
-      AnimationType animationType,
-      Double durationSeconds,
-      boolean loop) {
-    this.animationCode = animationCode;
-    this.animationName = animationName;
-    this.assetKey = assetKey;
-    this.animationType = animationType;
-    this.durationSeconds = durationSeconds;
-    this.loop = loop;
-  }
 
   @Override
   public String toString() {

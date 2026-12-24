@@ -34,21 +34,37 @@ function matchDestination(text: string): DestinationOption | null {
       return opt;
     }
   }
-  if (lower.includes("starbucks") || lower.includes("coffee") || lower.includes("cafe"))
+  if (
+    lower.includes("starbucks") ||
+    lower.includes("coffee") ||
+    lower.includes("cafe")
+  )
     return options.find((o) => o.id === "cafe") ?? null;
-  if (lower.includes("gs25") || lower.includes("market") || lower.includes("supermarket"))
+  if (
+    lower.includes("gs25") ||
+    lower.includes("market") ||
+    lower.includes("supermarket")
+  )
     return options.find((o) => o.id === "market") ?? null;
   if (lower.includes("pizza") || lower.includes("4p"))
     return options.find((o) => o.id === "pizza-house") ?? null;
   if (lower.includes("iig") || lower.includes("school"))
     return options.find((o) => o.id === "school") ?? null;
-  if (lower.includes("cinema") || lower.includes("cgv") || lower.includes("movie"))
+  if (
+    lower.includes("cinema") ||
+    lower.includes("cgv") ||
+    lower.includes("movie")
+  )
     return options.find((o) => o.id === "cinema") ?? null;
   if (lower.includes("pharmacy") || lower.includes("long chau"))
     return options.find((o) => o.id === "pharmacy") ?? null;
   if (lower.includes("library"))
     return options.find((o) => o.id === "library") ?? null;
-  if (lower.includes("mb bank") || lower.includes("bank") || lower.includes("atm"))
+  if (
+    lower.includes("mb bank") ||
+    lower.includes("bank") ||
+    lower.includes("atm")
+  )
     return options.find((o) => o.id === "union-bank") ?? null;
   if (
     lower.includes("police") ||
@@ -57,6 +73,12 @@ function matchDestination(text: string): DestinationOption | null {
   )
     return options.find((o) => o.id === "police-station") ?? null;
   if (
+    lower.includes("fptshop") ||
+    lower.includes("fpt shop") ||
+    lower.includes("fpt electronics")
+  )
+    return options.find((o) => o.id === "gift-shop") ?? null;
+  if (
     lower.includes("the gioi di dong") ||
     lower.includes("thegioididong") ||
     lower.includes("thế giới di động") ||
@@ -64,6 +86,21 @@ function matchDestination(text: string): DestinationOption | null {
     lower.includes("smartphone")
   )
     return options.find((o) => o.id === "pet-shop") ?? null;
+  if (
+    lower.includes("pnj") ||
+    lower.includes("jewelry") ||
+    lower.includes("jewellery") ||
+    lower.includes("gold") ||
+    lower.includes("diamond")
+  )
+    return options.find((o) => o.id === "medical-clinic") ?? null;
+  if (
+    lower.includes("vinmec") ||
+    lower.includes("clinic") ||
+    lower.includes("medical center") ||
+    lower.includes("hospital")
+  )
+    return options.find((o) => o.id === "dental-clinic") ?? null;
   if (
     lower.includes("30shine") ||
     lower.includes("30 shine") ||
@@ -119,7 +156,10 @@ export function processGrabBikeUtterance(text: string): ChatLine {
   }
 
   // 2. Ask to stop immediately
-  if (/\b(stop here|drop me|pull over|stop please)\b/.test(lower) && state.rideState === "IN_TRANSIT") {
+  if (
+    /\b(stop here|drop me|pull over|stop please)\b/.test(lower) &&
+    state.rideState === "IN_TRANSIT"
+  ) {
     stopGrabBikeNow();
     return {
       role: "driver",
@@ -130,7 +170,9 @@ export function processGrabBikeUtterance(text: string): ChatLine {
 
   // 3. Pay for the ride
   if (
-    (/\b(pay|cash|card|momo|wallet|here you go|keep the change|thank)\b/.test(lower) &&
+    (/\b(pay|cash|card|momo|wallet|here you go|keep the change|thank)\b/.test(
+      lower,
+    ) &&
       state.rideState === "ARRIVED") ||
     lower === "__pay__"
   ) {

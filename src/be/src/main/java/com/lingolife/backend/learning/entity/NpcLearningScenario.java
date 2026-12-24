@@ -13,13 +13,19 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 /**
  * Reusable English learning scenario scoped to an NPC role and optionally a specific building.
  * Supports all Wave 1+ businesses through database configuration without per-shop entity classes.
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_learning_scenarios",
@@ -87,70 +93,6 @@ public class NpcLearningScenario extends BaseEntity {
     this.description = description;
     this.englishLevel = englishLevel;
     this.difficulty = difficulty;
-  }
-
-  public Long getRoleId() {
-    return roleId;
-  }
-
-  public void setRoleId(Long roleId) {
-    this.roleId = roleId;
-  }
-
-  public Long getBuildingId() {
-    return buildingId;
-  }
-
-  public void setBuildingId(Long buildingId) {
-    this.buildingId = buildingId;
-  }
-
-  public String getScenarioCode() {
-    return scenarioCode;
-  }
-
-  public void setScenarioCode(String scenarioCode) {
-    this.scenarioCode = scenarioCode;
-  }
-
-  public String getTitle() {
-    return title;
-  }
-
-  public void setTitle(String title) {
-    this.title = title;
-  }
-
-  public String getDescription() {
-    return description;
-  }
-
-  public void setDescription(String description) {
-    this.description = description;
-  }
-
-  public EnglishLevel getEnglishLevel() {
-    return englishLevel;
-  }
-
-  public void setEnglishLevel(EnglishLevel englishLevel) {
-    this.englishLevel = englishLevel;
-  }
-
-  public LearningDifficulty getDifficulty() {
-    return difficulty;
-  }
-
-  public void setDifficulty(LearningDifficulty difficulty) {
-    this.difficulty = difficulty;
-  }
-
-  public boolean isActive() {
-    return active;
-  }
-
-  public void setActive(boolean active) {
-    this.active = active;
   }
 
   @Override
