@@ -12,8 +12,21 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
+    # Code-first: Hibernate creates and evolves the schema from the JPA entities.
+    open-in-view: false
+    defer-datasource-initialization: true
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
+    properties:
+      hibernate:
+        schema_update:
+          unique_constraint_strategy: RECREATE_QUIETLY
+  sql:
+    init:
+      # Runs after Hibernate: functional/partial indexes, composite FK and seed data.
+      mode: always
+      data-locations: classpath:db/schema-extras.sql
+      separator: "@@"
 
 taxi:
   map: ${TAXI_MAP}

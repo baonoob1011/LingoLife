@@ -80,7 +80,7 @@ Cơ chế này ngăn đăng nhập đồng thời tạo phiên hợp lệ sau kh
 
 ## Audit log và migration
 
-Flyway chạy `V4__admin_audit_actor.sql` để thêm `security_audit_logs.actor_user_id` và index. Với thao tác quản trị:
+Entity `SecurityAuditLogEntity` (code-first) định nghĩa `security_audit_logs.actor_user_id` và index; Hibernate tự tạo khi khởi động. Với thao tác quản trị:
 
 - `actor_user_id` là quản trị viên thực hiện.
 - `user_id` là tài khoản được xử lý.
@@ -90,7 +90,7 @@ Flyway chạy `V4__admin_audit_actor.sql` để thêm `security_audit_logs.actor
 
 Thay đổi tài khoản, thu hồi session và ghi audit log được commit trong cùng transaction. Thao tác thất bại hoặc không thay đổi dữ liệu không tạo nhật ký thành công.
 
-Cách ghi nhật ký tái sử dụng refresh token được giữ nguyên và để trống `actor_user_id`. V4 không yêu cầu tạo lại cơ sở dữ liệu nếu đã có V1–V3 hiện tại. Nếu cơ sở dữ liệu phát triển vẫn dùng V2 cũ, chưa có `approval_status`, cần thực hiện phương án tạo lại đã thống nhất trước đó; không bỏ qua bước kiểm tra checksum của Flyway.
+Cách ghi nhật ký tái sử dụng refresh token được giữ nguyên và để trống `actor_user_id`. Cơ sở dữ liệu cũ (tạo bằng Flyway trước đây) vẫn dùng được: Hibernate chỉ bổ sung phần còn thiếu.
 
 ## Lỗi và hướng dẫn Swagger
 

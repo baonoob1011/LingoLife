@@ -3,7 +3,7 @@ package com.lingolife.backend.auth.infrastructure;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.lingolife.backend.auth.dto.KeycloakSettings;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
-import com.lingolife.backend.auth.exception.AuthException;
+import com.lingolife.backend.exception.AuthException;
 import java.net.URI;
 import java.time.Instant;
 import java.util.LinkedHashMap;

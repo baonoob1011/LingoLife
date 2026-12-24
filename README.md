@@ -114,7 +114,7 @@
       <h3>🛡️ Kiến trúc chuẩn & Tự động hóa</h3>
       <ul>
         <li>Monorepo tách biệt <code>src/fe</code> và <code>src/be</code>, tuân thủ <b>Controller → Service → Repository</b>.</li>
-        <li>Kiểm tra ranh giới kiến trúc bằng <b>ArchUnit</b>, quản lý schema bằng <b>Flyway</b>.</li>
+        <li>Kiểm tra ranh giới kiến trúc bằng <b>ArchUnit</b>, quản lý schema <b>code-first</b> bằng JPA/Hibernate.</li>
         <li>Bộ kiểm thử tự động <b>64+ unit tests</b>, <b>Playwright E2E</b>, ESLint, Prettier, Spotless & Checkstyle.</li>
       </ul>
     </td>
@@ -222,7 +222,7 @@ flowchart LR
         Ctrl --> Svc --> Repo
     end
 
-    DB[("🐘 PostgreSQL 17\n+ Flyway Migrations")]
+    DB[("🐘 PostgreSQL 17\n+ JPA code-first schema")]
     AI["🤖 Ollama\n(Local LLM)"]
 
     Infra <-->|"REST + HttpOnly JWT Cookie"| Ctrl
@@ -264,7 +264,7 @@ LingoLife/
 | :--- | :--- | :--- |
 | **Node.js & npm** | `20+` | Chạy Frontend Vite & bộ test |
 | **Java & Maven** | `Java 21` / `Maven 3.9+` | Chạy Backend Spring Boot |
-| **PostgreSQL** | `17` | Lưu tiến trình & hóa đơn taxi (Flyway tự tạo bảng) |
+| **PostgreSQL** | `17` | Lưu tiến trình & hóa đơn taxi (Hibernate tự tạo bảng từ JPA entity) |
 | **Ollama** *(Tùy chọn)* | Mới nhất (VD: `qwen3:0.6b`) | Mở rộng hội thoại AI tự do trong cabin taxi |
 
 ### 1️⃣ Khởi chạy Backend (`src/be`)
@@ -294,7 +294,7 @@ Mở địa chỉ Vite hiển thị trong terminal (mặc định `http://localh
 
 | Ứng dụng | Lệnh kiểm tra | Phạm vi kiểm soát |
 | :--- | :--- | :--- |
-| **Backend** (`src/be`) | `mvn verify` | JUnit 5, Spring Boot Integration, Flyway, **ArchUnit**, **Spotless**, **Checkstyle** |
+| **Backend** (`src/be`) | `mvn verify` | JUnit 5, Spring Boot Integration, JPA code-first schema, **ArchUnit**, **Spotless**, **Checkstyle** |
 | **Frontend** (`src/fe`) | `npm run lint && npm run format && npm run build && npm test` | ESLint, Prettier, TypeScript strict, **64 unit/map/traffic/signal tests** |
 | **E2E Browser** (`src/fe`) | `npm run browser` / `npm run ride` | Playwright kiểm thử luồng 3D & chuyến đi taxi thực tế |
 

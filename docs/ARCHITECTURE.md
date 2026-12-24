@@ -49,7 +49,7 @@ Các module dự kiến gồm `auth`, `user`, `world`, `location`, `npc`, `dialo
 
 API dùng `/api/v1`, request/response DTO, phân trang và định dạng lỗi nhất quán. Backend kiểm tra validation, role và quyền trên tài nguyên.
 
-PostgreSQL quản lý schema bằng Flyway migration. Dùng khóa chính, khóa ngoại, unique constraint, index và timestamp phù hợp. Hibernate chỉ validate schema trong môi trường triển khai. Tránh N+1 và truy vấn trong vòng lặp.
+PostgreSQL dùng schema code-first: JPA entity định nghĩa bảng, cột, khóa chính, khóa ngoại, unique constraint, CHECK, index và timestamp; Hibernate tự áp dụng bằng `ddl-auto: update` (không dùng Flyway). Những gì JPA không biểu diễn được (index hàm/partial, khóa ngoại phức hợp, dữ liệu seed) nằm trong `src/be/src/main/resources/db/schema-extras.sql`, chạy idempotent sau Hibernate. `update` không xóa hay đổi kiểu cột; đổi tên, đổi kiểu hoặc sửa dữ liệu cần bước SQL riêng được review. Tránh N+1 và truy vấn trong vòng lặp.
 
 Cấu hình môi trường frontend và backend được tách riêng. Frontend chỉ chứa cấu hình công khai. Secret và API key của AI provider thuộc backend. Authentication mặc định dùng Keycloak (OIDC Authorization Code + PKCE). Backend kiểm tra JWT và introspection, liên kết identity bằng issuer/sub; role và approval nằm trong PostgreSQL. BCrypt chỉ dùng cho chế độ local và xác minh chuyển đổi admin cũ. Xem [hướng dẫn auth](auth/README.md).
 

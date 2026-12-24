@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lingolife.backend.exception.AuthException;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.Map;
@@ -307,7 +308,7 @@ class AuthIntegrationTest {
             try {
               auth.refresh(credential);
               return true;
-            } catch (com.lingolife.backend.auth.exception.AuthException rejected) {
+            } catch (AuthException rejected) {
               return false;
             }
           };

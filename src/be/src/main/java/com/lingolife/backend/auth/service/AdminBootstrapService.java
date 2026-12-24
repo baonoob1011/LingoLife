@@ -40,9 +40,9 @@ public class AdminBootstrapService {
 
   @Transactional
   public boolean createIfMissing(RegisterRequest credentials) {
-    // Serialize startup instances using the ADMIN role row created by Flyway.
+    // Serialize startup instances using the ADMIN role row seeded by db/schema-extras.sql.
     if (!accounts.lockRole(ADMIN_ROLE)) {
-      throw new IllegalStateException("ADMIN role is missing; apply the Flyway migrations first");
+      throw new IllegalStateException("ADMIN role is missing; check the startup schema seed");
     }
     if (keycloak != null) {
       return bootstrapKeycloak(credentials);

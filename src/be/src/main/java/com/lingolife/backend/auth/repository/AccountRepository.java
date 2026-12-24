@@ -1,234 +1,148 @@
 package com.lingolife.backend.auth.repository;
 
+import com.lingolife.backend.auth.entity.AuthSessionEntity;
+import com.lingolife.backend.auth.entity.RefreshTokenEntity;
 import com.lingolife.backend.auth.entity.User;
-import java.sql.ResultSet;
+import com.lingolife.backend.auth.entity.UserEntity;
+import com.lingolife.backend.auth.entity.UserRoleEntity;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class AccountRepository {
-  private final JdbcClient database;
+  private final UserJpaRepository users;
+  private final RoleJpaRepository roles;
+  private final UserRoleJpaRepository userRoles;
+  private final AuthSessionJpaRepository sessions;
+  private final RefreshTokenJpaRepository refreshTokens;
 
-  public AccountRepository(JdbcClient database) {
-    this.database = database;
+  public AccountRepository(
+      UserJpaRepository users,
+      RoleJpaRepository roles,
+      UserRoleJpaRepository userRoles,
+      AuthSessionJpaRepository sessions,
+      RefreshTokenJpaRepository refreshTokens) {
+    this.users = users;
+    this.roles = roles;
+    this.userRoles = userRoles;
+    this.sessions = sessions;
+    this.refreshTokens = refreshTokens;
   }
 
   public Optional<User> findByIdentifier(String identifier) {
-    return database
-        .sql(
-            "SELECT * FROM users WHERE lower(email) = lower(:value) OR lower(username) = lower(:value)")
-        .param("value", identifier)
-        .query(this::map)
-        .optional();
+    return users.findByIdentifier(identifier).map(UserEntity::toDomain);
   }
 
   public void syncEmailVerification(UUID id, boolean verified, OffsetDateTime now) {
-    database
-        .sql(
-            """
-        UPDATE users SET email_verified = :verified, updated_at = :now, version = version + 1
-        WHERE id = :id AND email_verified IS DISTINCT FROM :verified
-        """)
-        .param("id", id)
-        .param("verified", verified)
-        .param("now", now)
-        .update();
+    users.syncEmailVerification(id, verified, now);
   }
 
   public Optional<User> findByIdentity(String issuer, String subject) {
-    return database
-        .sql("SELECT * FROM users WHERE identity_issuer = :issuer AND identity_subject = :subject")
-        .param("issuer", issuer)
-        .param("subject", subject)
-        .query(this::map)
-        .optional();
+    return users.findByIdentityIssuerAndIdentitySubject(issuer, subject).map(UserEntity::toDomain);
   }
 
   public boolean identityFieldsExist(String email, String username) {
-    return database
-        .sql(
-            "SELECT EXISTS(SELECT 1 FROM users WHERE lower(email) = lower(:email) OR lower(username) = lower(:username))")
-        .param("email", email)
-        .param("username", username)
-        .query(Boolean.class)
-        .single();
+    return users.identityFieldsExist(email, username);
   }
 
   public void linkIdentity(UUID id, String issuer, String subject, OffsetDateTime now) {
-    database
-        .sql(
-            "UPDATE users SET identity_issuer = :issuer, identity_subject = :subject, password_hash = NULL, updated_at = :now, version = version + 1 WHERE id = :id AND identity_subject IS NULL")
-        .param("id", id)
-        .param("issuer", issuer)
-        .param("subject", subject)
-        .param("now", now)
-        .update();
+    users.linkIdentity(id, issuer, subject, now);
   }
 
   public boolean hasLinkedApprovedAdmin(String issuer) {
-    return database
-        .sql(
-            """
-        SELECT EXISTS(SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id
-        JOIN roles r ON r.id = ur.role_id WHERE r.name = 'ADMIN'
-        AND u.approval_status = 'APPROVED' AND u.identity_subject IS NOT NULL AND u.identity_issuer = :issuer)
-        """)
-        .param("issuer", issuer)
-        .query(Boolean.class)
-        .single();
+    return users.hasLinkedApprovedAdmin(issuer);
   }
 
   public Optional<User> findById(UUID id) {
-    return database
-        .sql("SELECT * FROM users WHERE id = :id")
-        .param("id", id)
-        .query(this::map)
-        .optional();
+    return users.findById(id).map(UserEntity::toDomain);
   }
 
   public Optional<User> findByIdForUpdate(UUID id) {
-    return database
-        .sql("SELECT * FROM users WHERE id = :id FOR UPDATE")
-        .param("id", id)
-        .query(this::map)
-        .optional();
+    return users.findByIdForUpdate(id).map(UserEntity::toDomain);
   }
 
   public Optional<User> findByIdentifierForUpdate(String identifier) {
-    return database
-        .sql(
-            "SELECT * FROM users WHERE lower(email) = lower(:value) OR lower(username) = lower(:value) FOR UPDATE")
-        .param("value", identifier)
-        .query(this::map)
-        .optional();
+    return users.findByIdentifierForUpdate(identifier).map(UserEntity::toDomain);
   }
 
   public void insert(User user, OffsetDateTime now) {
-    database
-        .sql(
-            """
-        INSERT INTO users (id, email, username, password_hash, display_name, status,
-            approval_status, email_verified, password_changed_at, created_at, updated_at, identity_issuer, identity_subject)
-        VALUES (:id, :email, :username, :hash, :name, :status, :approval, :verified, :now, :now, :now, :issuer, :subject)
-        """)
-        .param("id", user.id())
-        .param("email", user.email())
-        .param("username", user.username())
-        .param("hash", user.passwordHash())
-        .param("name", user.displayName())
-        .param("status", user.status())
-        .param("approval", user.approvalStatus())
-        .param("verified", user.emailVerified())
-        .param("issuer", user.identityIssuer())
-        .param("subject", user.identitySubject())
-        .param("now", now)
-        .update();
+    try {
+      users.saveAndFlush(
+          new UserEntity(
+              user.id(),
+              user.email(),
+              user.username(),
+              user.passwordHash(),
+              user.displayName(),
+              user.status(),
+              user.approvalStatus(),
+              user.emailVerified(),
+              now,
+              user.identityIssuer(),
+              user.identitySubject()));
+    } catch (DataIntegrityViolationException error) {
+      throw translateUniqueViolation(error);
+    }
   }
 
   public boolean usernameExistsForOtherUser(String username, UUID userId) {
-    return database
-        .sql(
-            """
-        SELECT EXISTS(SELECT 1 FROM users
-        WHERE lower(username) = lower(:username) AND id <> :id)
-        """)
-        .param("username", username)
-        .param("id", userId)
-        .query(Boolean.class)
-        .single();
+    return users.usernameExistsForOtherUser(username, userId);
   }
 
   public User updateProfile(UUID id, String username, String displayName, OffsetDateTime now) {
-    return database
-        .sql(
-            """
-        UPDATE users SET username = :username, display_name = :name,
-            updated_at = :now, version = version + 1
-        WHERE id = :id RETURNING *
-        """)
-        .param("id", id)
-        .param("username", username)
-        .param("name", displayName)
-        .param("now", now)
-        .query(this::map)
-        .single();
+    try {
+      users.updateProfile(id, username, displayName, now);
+    } catch (DataIntegrityViolationException error) {
+      throw translateUniqueViolation(error);
+    }
+    return users.findById(id).orElseThrow().toDomain();
+  }
+
+  private static DataIntegrityViolationException translateUniqueViolation(
+      DataIntegrityViolationException error) {
+    for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+      if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+        return new DuplicateKeyException(error.getMessage(), error);
+      }
+    }
+    return error;
   }
 
   public int assignRole(UUID userId, String role) {
-    return database
-        .sql(
-            """
-        INSERT INTO user_roles (user_id, role_id)
-        SELECT :id, id FROM roles WHERE name = :role
-        """)
-        .param("id", userId)
-        .param("role", role)
-        .update();
+    return roles
+        .findByName(role)
+        .map(
+            found -> {
+              userRoles.saveAndFlush(new UserRoleEntity(userId, found.getId()));
+              return 1;
+            })
+        .orElse(0);
   }
 
   public boolean lockRole(String role) {
-    return database
-        .sql("SELECT id FROM roles WHERE name = :role FOR NO KEY UPDATE")
-        .param("role", role)
-        .query(Long.class)
-        .optional()
-        .isPresent();
+    return roles.lockIdByName(role).isPresent();
   }
 
   public boolean hasUsersWithRole(String role) {
-    return database
-        .sql(
-            """
-        SELECT EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-        WHERE r.name = :role)
-        """)
-        .param("role", role)
-        .query(Boolean.class)
-        .single();
+    return userRoles.existsByRoleName(role);
   }
 
   public boolean hasApprovedUsersWithRole(String role) {
-    return database
-        .sql(
-            """
-        SELECT EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-        JOIN users u ON u.id = ur.user_id WHERE r.name = :role AND u.approval_status = 'APPROVED')
-        """)
-        .param("role", role)
-        .query(Boolean.class)
-        .single();
+    return userRoles.existsApprovedByRoleName(role);
   }
 
   public List<String> roles(UUID userId) {
-    return database
-        .sql(
-            """
-        SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id
-        WHERE ur.user_id = :id ORDER BY r.name
-        """)
-        .param("id", userId)
-        .query(String.class)
-        .list();
+    return userRoles.findRoleNamesByUserId(userId);
   }
 
   public boolean isSessionActive(UUID sessionId, UUID userId) {
-    return database
-        .sql(
-            """
-        SELECT EXISTS(SELECT 1 FROM auth_sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.id = :session AND s.user_id = :user AND s.revoked_at IS NULL
-        AND s.expires_at > CURRENT_TIMESTAMP AND u.status = 'ACTIVE'
-        AND u.approval_status IN ('NOT_REQUIRED', 'APPROVED'))
-        """)
-        .param("session", sessionId)
-        .param("user", userId)
-        .query(Boolean.class)
-        .single();
+    return sessions.isSessionActive(sessionId, userId);
   }
 
   public void createSession(
@@ -238,63 +152,16 @@ public class AccountRepository {
       OffsetDateTime now,
       OffsetDateTime sessionExpiry,
       OffsetDateTime refreshExpiry) {
-    database
-        .sql(
-            """
-        INSERT INTO auth_sessions (id, user_id, created_at, last_active_at, expires_at)
-        VALUES (:id, :user, :now, :now, :expiry)
-        """)
-        .param("id", id)
-        .param("user", userId)
-        .param("now", now)
-        .param("expiry", sessionExpiry)
-        .update();
-    database
-        .sql(
-            """
-        INSERT INTO refresh_tokens (id, session_id, token_hash, token_family_id, issued_at, expires_at)
-        VALUES (:id, :session, :hash, :family, :now, :expiry)
-        """)
-        .param("id", UUID.randomUUID())
-        .param("session", id)
-        .param("hash", hash)
-        .param("family", UUID.randomUUID())
-        .param("now", now)
-        .param("expiry", refreshExpiry)
-        .update();
+    AuthSessionEntity session =
+        sessions.saveAndFlush(
+            new AuthSessionEntity(id, users.getReferenceById(userId), now, sessionExpiry));
+    refreshTokens.saveAndFlush(
+        new RefreshTokenEntity(
+            UUID.randomUUID(), session, hash, UUID.randomUUID(), null, now, refreshExpiry));
   }
 
   public void revokeSession(UUID id, OffsetDateTime now, String reason) {
-    database
-        .sql(
-            """
-        UPDATE auth_sessions SET revoked_at = :now, revoke_reason = :reason
-        WHERE id = :id AND revoked_at IS NULL
-        """)
-        .param("reason", reason)
-        .param("id", id)
-        .param("now", now)
-        .update();
-    database
-        .sql(
-            "UPDATE refresh_tokens SET revoked_at = :now WHERE session_id = :id AND revoked_at IS NULL")
-        .param("id", id)
-        .param("now", now)
-        .update();
-  }
-
-  private User map(ResultSet row, int index) throws SQLException {
-    return new User(
-        row.getObject("id", UUID.class),
-        row.getString("email"),
-        row.getString("username"),
-        row.getString("password_hash"),
-        row.getString("display_name"),
-        row.getString("status"),
-        row.getString("approval_status"),
-        row.getBoolean("email_verified"),
-        row.getObject("created_at", OffsetDateTime.class),
-        row.getString("identity_issuer"),
-        row.getString("identity_subject"));
+    sessions.revokeActive(id, now, reason);
+    refreshTokens.revokeBySessionId(id, now);
   }
 }

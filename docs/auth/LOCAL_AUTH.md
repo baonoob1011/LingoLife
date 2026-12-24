@@ -103,9 +103,9 @@ Trong `/api/auth`, GET và PATCH `/me` cần JWT; các thao tác công khai dùn
 
 ## Lưu trữ dữ liệu và transaction
 
-Flyway V2 tạo các bảng `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `auth_sessions`, `refresh_tokens`, `verification_tokens` và `security_audit_logs`. V2 hiện có thêm cột `users.approval_status`, chỉ nhận `NOT_REQUIRED`, `PENDING`, `APPROVED` hoặc `REJECTED`. Không thêm cột `requested_role` hay vai trò `SYSTEM_ADMIN`. V1 và V3 được giữ nguyên; V4 bổ sung người thực hiện vào nhật ký bảo mật của các API quản trị.
+Các JPA entity trong `auth/entity` (code-first) định nghĩa các bảng `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `auth_sessions`, `refresh_tokens`, `verification_tokens` và `security_audit_logs`. Bảng `users` có cột `users.approval_status`, chỉ nhận `NOT_REQUIRED`, `PENDING`, `APPROVED` hoặc `REJECTED`. Không thêm cột `requested_role` hay vai trò `SYSTEM_ADMIN`. `security_audit_logs.actor_user_id` ghi người thực hiện của các API quản trị.
 
-V2 được sửa trực tiếp theo phương án tạo lại cơ sở dữ liệu phát triển đã thống nhất. Cơ sở dữ liệu đã chạy V2 cũ sẽ không vượt qua bước kiểm tra checksum của Flyway; cần tạo lại cơ sở dữ liệu phát triển trước khi dùng phiên bản này. Không bỏ kiểm tra hoặc sửa checksum để che đi khác biệt schema.
+Hibernate (`ddl-auto: update`) không xóa hay đổi kiểu cột. Khi đổi tên/đổi kiểu cột, cần bước SQL riêng được review hoặc tạo lại cơ sở dữ liệu phát triển.
 
 Tài khoản dùng Java record trong `entity` và truy cập dữ liệu bằng JDBC, phù hợp với backend hiện tại; chưa thêm JPA. Hibernate được cấu hình `validate` theo quy định dự án; cấu hình này không thực thi khi không có JPA. MapStruct chuyển dữ liệu người dùng sang DTO phản hồi.
 
@@ -121,11 +121,11 @@ Lỗi có dạng `{ "code": "...", "message": "..." }`: 400 `INVALID_REQUEST`, 4
 
 Sao chép `src/be/.env.example` thành `src/be/.env`, điền kết nối cơ sở dữ liệu và hai khóa ký ngẫu nhiên độc lập. `AUTH_JWT_SECRET` cần ít nhất 32 byte UTF-8, giữ ổn định qua các lần khởi động và khác `TAXI_JWT_SECRET`. Chỉ đặt `AUTH_COOKIE_SECURE=false` khi phát triển bằng HTTP trên máy cá nhân; giữ `true` khi triển khai qua HTTPS.
 
-Từ `src/be`, dùng Java 21 chạy `mvn spring-boot:run`. Flyway tự chạy khi khởi động. Tệp `local.ps1` tùy chọn chỉ chuẩn bị cơ sở dữ liệu Taxi hiện có; cấu hình ký cho tài khoản vẫn lấy từ `.env` hoặc biến môi trường.
+Từ `src/be`, dùng Java 21 chạy `mvn spring-boot:run`. Schema được Hibernate tạo/cập nhật từ JPA entity khi khởi động. Tệp `local.ps1` tùy chọn chỉ chuẩn bị cơ sở dữ liệu Taxi hiện có; cấu hình ký cho tài khoản vẫn lấy từ `.env` hoặc biến môi trường.
 
 ## Khởi tạo quản trị viên đầu tiên
 
-Bootstrap runner tùy chọn tạo quản trị viên đầu tiên sau khi Flyway chuẩn bị schema. Cấu hình các biến sau trong `.env` hoặc nơi quản lý secret của môi trường triển khai:
+Bootstrap runner tùy chọn tạo quản trị viên đầu tiên sau khi Hibernate và `db/schema-extras.sql` chuẩn bị schema. Cấu hình các biến sau trong `.env` hoặc nơi quản lý secret của môi trường triển khai:
 
 ```dotenv
 AUTH_BOOTSTRAP_ADMIN_ENABLED=true
@@ -156,7 +156,7 @@ $env:TEST_DATABASE_PASSWORD = '<mat_khau_co_so_du_lieu_kiem_thu>'
 mvn verify
 ```
 
-Cấu hình kiểm thử cung cấp khóa ký không dùng cho triển khai thật, tắt `Secure` khi dùng MockMvc, đọc dữ liệu thế giới trong repository và trỏ AI đến một cổng nội bộ không có dịch vụ để không gọi nhà cung cấp bên ngoài. Flyway áp dụng các migration thật lên cơ sở dữ liệu kiểm thử.
+Cấu hình kiểm thử cung cấp khóa ký không dùng cho triển khai thật, tắt `Secure` khi dùng MockMvc, đọc dữ liệu thế giới trong repository và trỏ AI đến một cổng nội bộ không có dịch vụ để không gọi nhà cung cấp bên ngoài. Hibernate tạo schema code-first trên cơ sở dữ liệu kiểm thử.
 
 Các kiểm thử bao gồm đầu vào API, băm mật khẩu, ba vai trò đăng ký, chặn tài khoản chờ duyệt/bị từ chối, truy cập sau duyệt, trùng tài khoản không phân biệt hoa/thường và đăng ký đồng thời, đăng nhập bằng email hoặc tên đăng nhập, sai thông tin xác thực, trạng thái tài khoản, CSRF, JWT, tách biệt phiên, đăng xuất, thay refresh token và phát hiện tái sử dụng. Kiểm thử hồ sơ kiểm tra lưu không đổi, đổi riêng tên hiển thị, đổi chữ hoa/thường, trùng tên người khác, cập nhật đồng thời và quyền sở hữu. Các test Taxi và architecture chạy cùng bộ kiểm tra. Kiểm thử tự tạo/xóa dữ liệu tài khoản của mình; chỉ dùng test database riêng, có thể xóa sau khi kiểm thử.
 

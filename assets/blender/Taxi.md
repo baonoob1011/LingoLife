@@ -15,7 +15,7 @@ The GLB is 319,940 bytes, with 25 objects in the source scene and 3,352 triangle
 - src/fe/src/infrastructure/taxiApi.ts
 - src/fe/tests/ride.js, traffic.mjs
 - src/be/pom.xml, checkstyle.xml, .gitignore, local.ps1, README.md
-- src/be/src/main/resources/application.properties, db/migration/V1__rides.sql
+- src/be/src/main/resources/application.properties, ride/entity/TaxiPlayerEntity.java
 - src/be/src/main/java/life/taxi/TaxiApplication.java, TaxiController.java, TaxiService.java, RideRepository.java, GuestService.java, DriverAI.java, Registry.java, Player.java, Turn.java, Ride.java, RideMapper.java
 - src/be/src/test/java/life/taxi/TaxiTest.java
 

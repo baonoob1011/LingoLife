@@ -27,12 +27,12 @@ Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
 ## Engineering
 - Follow SOLID, DRY, KISS and YAGNI. Use clear English names, small focused functions and existing patterns. Avoid unused code, wildcard imports and needless abstractions.
 - Keep secrets out of source, logs and browser bundles. Validate inputs on the server, enforce resource permissions and use environment configuration.
-- Use Flyway migrations for schema changes. Preserve constraints, indexes and timestamps. Review query counts and transaction scope.
+- Schema is code-first: define tables with JPA entities and let Hibernate (`ddl-auto: update`) apply them; do not add Flyway migrations. Keep the idempotent `db/schema-extras.sql` for what JPA cannot express. Preserve constraints, indexes and timestamps. Review query counts and transaction scope.
 - Test successful, failure and boundary cases. Run format, lint, architecture, unit and integration checks for affected applications. Run both suites for shared changes.
 - Never disable quality gates to hide failures. Report changes, checks and remaining issues.
 
 ## Adding a feature
 1. Identify the feature boundary and public contract, including permissions and validation.
-2. Implement the smallest vertical slice using existing conventions and migrations where needed.
+2. Implement the smallest vertical slice using existing conventions and JPA entity changes where needed.
 3. Add tests and architecture checks as appropriate. Update relevant documentation and environment examples.
 4. Run the affected quality gates and report the results.

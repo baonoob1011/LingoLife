@@ -149,7 +149,7 @@ flowchart LR
   subgraph BE["Backend (Spring Boot 3-Layer)"]
     Ctrl["Shop / Conversation / Progress\nControllers"]
     Svc["Shared NPC Conversation Engine\n+ Order/Wallet + Progress Service"]
-    Repo["Repositories + Flyway DB\n(PostgreSQL 17)"]
+    Repo["Repositories + JPA code-first DB\n(PostgreSQL 17)"]
     TTS["TTS + Audio Cache\n& LLM Provider"]
   end
 
@@ -170,7 +170,7 @@ flowchart LR
 
 ### 4.3 Quy tắc kiến trúc bắt buộc (`NFR-SYS-01` → `NFR-SYS-04`)
 - **`NFR-SYS-01` (Module Boundaries)**: `src/fe/src/engine/*` **không bao giờ** import từ `src/fe/src/features/*` (được kiểm tra tự động bởi `tests/map.mjs`).
-- **`NFR-SYS-02` (Backend 3-Layer)**: Tuân thủ chặt `Controller → Service → Repository → PostgreSQL`, dùng DTO & Mapper, constructor injection, thay đổi schema qua Flyway migration.
+- **`NFR-SYS-02` (Backend 3-Layer)**: Tuân thủ chặt `Controller → Service → Repository → PostgreSQL`, dùng DTO & Mapper, constructor injection, thay đổi schema qua JPA entity (code-first, Hibernate `ddl-auto: update`).
 - **`NFR-SYS-03` (Security)**: Không để lộ API key LLM/TTS hoặc bí mật ở Frontend; kiểm tra đầu vào & quyền sở hữu dữ liệu người học ở server.
 - **`NFR-SYS-04` (No Hardcoding)**: Không viết dồn toàn bộ logic từng quán vào 1 component khổng lồ; dữ liệu Catalog, Vocab, Ambient, Scenarios, NPC Profile phải tách thành file dữ liệu cấu hình riêng (`data-driven`).
 
@@ -188,7 +188,7 @@ Mỗi gian hàng trong `docs/shops/` đều ánh xạ trực tiếp sang cấu t
 | **`ObjectVocabEntry`** | `objectId`, `word`, `ipa`, `pos`, `meaningVi`, `exampleEn`, `exampleVi`, `expression`, `relatedWords[]`, `anchorPos` | Shop Vocab Data |
 | **`AmbientDialogue`** | `id`, `zone`, `sourcePos`, `lines[{speaker, gender, en, vi}]`, `keyExpressions[]` | Static Cached Content (0 LLM call) |
 | **`ScenarioDefinition`** | `id`, `level`, `title`, `objectiveEn`, `objectiveVi`, `requiredNpc`, `steps[]`, `ideaCards[]`, `successConditions`, `recoveryFlow`, `naturalUpgrades[]` | Shop Curriculum Data |
-| **`LearningProgress`** | `playerId`, `locationId`, `vocabStages{}`, `completedScenarios[]`, `xp`, `walletCents`, `mistakes[]`, `reviewQueue[]` | PostgreSQL (Flyway) |
+| **`LearningProgress`** | `playerId`, `locationId`, `vocabStages{}`, `completedScenarios[]`, `xp`, `walletCents`, `mistakes[]`, `reviewQueue[]` | PostgreSQL (JPA code-first) |
 | **`CarriedItemState`** | `itemId`, `sourceShopId`, `propType`, `label`, `usesLeft`, `handSlot` | Global FE Store (`useInventoryStore`) |
 | **`ActiveDeliveryState`** | `orderId`, `shopId`, `itemId`, `vehicleType`, `cargoPropType`, `status`, `targetLocationId` | Global FE Store (`useDeliveryStore`) + BE Order |
 

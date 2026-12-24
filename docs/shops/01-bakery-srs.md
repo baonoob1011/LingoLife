@@ -297,7 +297,7 @@ Thank you! Freshly baked daily.
 ## 9. Hợp đồng Dữ liệu & Kết nối Backend (`FR-BK-07`)
 
 - **API & Tương thích ngược**:
-  - Giữ tương thích với bảng `city_visits` (`V3__city_visits.sql`) và `Registry.java` (`bakery` hiện đang có `item = croissant, price = 325`).
+  - Giữ tương thích với bảng `city_visits` (`ride/entity/CityVisitEntity.java`) và `Registry.java` (`bakery` hiện đang có `item = croissant, price = 325`).
   - Mở rộng sang `ShopCatalogService` & `SharedNpcConversationEngine` (Spring Boot 3 tầng):
     - `GET /api/shops/bakery/config`: Trả về Catalog 10 món, giá, tồn kho, allergen, NPC profile của Avery.
     - `POST /api/shops/bakery/chat`: Gửi `{ scenarioId, cefrLevel, message, sessionId }` → trả về `{ replyEn, replyVi, action: { type: "CREATE_ORDER" | "NONE", items[], warmedUp, sliced, packaging, totalCents }, feedback }`.
