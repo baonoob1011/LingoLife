@@ -76,6 +76,6 @@ export const PNJ_BRAND: PnjBrandConfig = {
     weddingPoster: "/assets/brands/pnj/textures/wedding-poster.png",
     serviceBoard: "/assets/brands/pnj/textures/service-board.png",
     marbleVein: "/assets/brands/pnj/textures/marble-vein.png",
-    exteriorGlb: "/assets/3d/previews/medical-clinic-exterior.glb",
+    exteriorGlb: "/assets/3d/previews/pnj-exterior-04bf5841849f.glb",
   },
 };
