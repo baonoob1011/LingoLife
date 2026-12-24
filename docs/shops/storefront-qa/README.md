@@ -24,3 +24,5 @@ Single daytime samples at 1280 × 760 measure the full scene. Heap values vary w
 | Honda after | 59.46 | 16.82 | 162 | 130967 | 135.17 |
 
 From src/fe run node tests/verify-tgdd-exterior.js and node tests/verify-honda-head.js separately. Set BASELINE=1 for the former or PHASE=before for the latter. Set OUT_DIR to keep the results separate.
+
+- FPT storefront cache repair: the preview manifest now uses a content-versioned FPT GLB URL so cached legacy Gift Shop geometry cannot replace the branded exterior. Entry and gameplay remain on the existing gift-shop ID.
