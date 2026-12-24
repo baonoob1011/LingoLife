@@ -1,8 +1,18 @@
-import { memo, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useLoader } from "@react-three/fiber";
 import { Color, InstancedMesh, Matrix4, Mesh, BackSide, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import belt from "../../public/assets/3d/environment/county.json";
+import {
+  createClearedLanternsGeometry,
+  createClearedSouthBlocksGeometry,
+  createOpenedExtensionsGeometry,
+  isTreeInsideChurchPrecinct,
+} from "./southExtension";
+import { createCathedralTextureSet } from "./cathedralTextures";
+import { CathedralChristmasAlley } from "./CathedralChristmasAlley";
+import { ChurchPrecinctFence } from "./ChurchPrecinctFence";
+import { GrandCathedral } from "./GrandCathedral";
 
 export const daylight = [
   {
@@ -115,17 +125,119 @@ function Grove({ model, points }: { model: Mesh; points: number[][] }) {
     />
   );
 }
+function OpenedSouthGate() {
+  return (
+    <group>
+      {[
+        { x: 20.12, armDir: 1 },
+        { x: 27.48, armDir: -1 },
+      ].map(({ x, armDir }) => (
+        <group key={x} position={[x, 0, 16.32]}>
+          {/* Dark steel motorized barrier housing */}
+          <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 1.12, 0.38]} />
+            <meshStandardMaterial
+              color="#263238"
+              roughness={0.5}
+              metalness={0.35}
+            />
+          </mesh>
+          {/* Golden warning cap trim */}
+          <mesh position={[0, 1.14, 0]}>
+            <boxGeometry args={[0.46, 0.08, 0.42]} />
+            <meshStandardMaterial color="#e6b43c" roughness={0.4} />
+          </mesh>
+          {/* Green OPEN beacon lamp */}
+          <mesh position={[0, 1.24, 0]}>
+            <cylinderGeometry args={[0.07, 0.07, 0.12, 12]} />
+            <meshStandardMaterial
+              color="#34d399"
+              emissive="#10b981"
+              emissiveIntensity={1.6}
+              roughness={0.25}
+            />
+          </mesh>
+          {/* Raised red-and-white barrier arm pointing upright (OPEN!) */}
+          <group
+            position={[armDir * 0.18, 0.96, 0]}
+            rotation={[0, 0, armDir * -0.14]}
+          >
+            <mesh position={[0, 1.45, 0]} castShadow>
+              <boxGeometry args={[0.085, 2.9, 0.065]} />
+              <meshStandardMaterial color="#f5f5f5" roughness={0.45} />
+            </mesh>
+            {[0.45, 1.15, 1.85, 2.55].map((sy) => (
+              <mesh key={sy} position={[0, sy, 0]}>
+                <boxGeometry args={[0.092, 0.34, 0.072]} />
+                <meshStandardMaterial color="#d93829" roughness={0.45} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export const County = memo(
   function County({ x, z, night }: { x: number; z: number; night: boolean }) {
     const { scene } = useLoader(
       GLTFLoader,
       "/assets/3d/environment/County.glb",
     );
+    const extensionsMesh = scene.getObjectByName("Extensions") as Mesh | null;
+    const lanternsMesh = scene.getObjectByName("Lanterns") as Mesh | null;
+    const southBlocksMesh = scene.getObjectByName("South_blocks") as
+      Mesh | null | undefined;
+    const southBlocksFallback =
+      southBlocksMesh ??
+      (scene.children.find(
+        (o) =>
+          o instanceof Mesh &&
+          (o.name === "South blocks" || o.name === "South_blocks"),
+      ) as Mesh | undefined);
+    const openedExtensionsGeo = useMemo(
+      () =>
+        extensionsMesh
+          ? createOpenedExtensionsGeometry(extensionsMesh.geometry)
+          : null,
+      [extensionsMesh],
+    );
+    const clearedLanternsGeo = useMemo(
+      () =>
+        lanternsMesh
+          ? createClearedLanternsGeometry(lanternsMesh.geometry)
+          : null,
+      [lanternsMesh],
+    );
+    const clearedSouthBlocksGeo = useMemo(
+      () =>
+        southBlocksFallback
+          ? createClearedSouthBlocksGeometry(southBlocksFallback.geometry)
+          : null,
+      [southBlocksFallback],
+    );
+    const cathedralTextures = useMemo(() => createCathedralTextureSet(), []);
+    useEffect(
+      () => () => {
+        openedExtensionsGeo?.dispose();
+        clearedLanternsGeo?.dispose();
+        clearedSouthBlocksGeo?.dispose();
+        cathedralTextures.dispose();
+      },
+      [
+        openedExtensionsGeo,
+        clearedLanternsGeo,
+        clearedSouthBlocksGeo,
+        cathedralTextures,
+      ],
+    );
     const gx = Math.round(x / 10),
       gz = Math.round(z / 10);
     const groups = useMemo(() => {
       const batches = new Map<string, { model: Mesh; points: number[][] }>();
       for (const tree of belt.trees) {
+        if (isTreeInsideChurchPrecinct(tree[0], tree[1])) continue;
         const d = Math.hypot(tree[0] - gx * 10, tree[1] - gz * 10);
         if (d >= 221) continue;
         const lod = d < 38 ? "Maple_near" : "Maple_distant";
@@ -148,19 +260,37 @@ export const County = memo(
           o instanceof Mesh &&
           (o.name === "Office_lights" || o.name === "Lanterns") ? (
             night || o.name === "Lanterns" ? (
-              <mesh key={o.name} geometry={o.geometry}>
+              <mesh
+                key={o.name}
+                geometry={
+                  o.name === "Lanterns" && clearedLanternsGeo
+                    ? clearedLanternsGeo
+                    : o.geometry
+                }
+              >
                 <meshBasicMaterial vertexColors />
               </mesh>
             ) : null
           ) : o instanceof Mesh && !o.name.startsWith("Maple_") ? (
             <mesh
               key={o.name}
-              geometry={o.geometry}
+              geometry={
+                o.name === "Extensions" && openedExtensionsGeo
+                  ? openedExtensionsGeo
+                  : (o.name === "South blocks" || o.name === "South_blocks") &&
+                      clearedSouthBlocksGeo
+                    ? clearedSouthBlocksGeo
+                    : o.geometry
+              }
               material={o.material}
               dispose={null}
             />
           ) : null,
         )}
+        <OpenedSouthGate />
+        <ChurchPrecinctFence night={night} textures={cathedralTextures} />
+        <CathedralChristmasAlley night={night} textures={cathedralTextures} />
+        <GrandCathedral night={night} textures={cathedralTextures} />
         {groups.map(([id, batch]) => (
           <Grove key={id} {...batch} />
         ))}

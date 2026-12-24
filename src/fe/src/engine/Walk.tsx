@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils } from "three";
 import { clear, nearby, spawn, onMap } from "./world";
+import { inSouthExtension, southExtensionClear } from "./southExtension";
 import { cab } from "./ride";
 import { isRidingGrabBike } from "./grabBike";
 import { free } from "./traffic";
@@ -121,14 +122,20 @@ export function Walk({
     }
     if (!visit) {
       const p = camera.position;
-      if (!onMap(p.x, p.z) || !Number.isFinite(p.y) || p.y < 0) {
+      const inPlayableWorld = onMap(p.x, p.z) || inSouthExtension(p.x, p.z);
+      if (!inPlayableWorld || !Number.isFinite(p.y) || p.y < 0) {
         const [a, b] = safe.current;
-        if (clear(a, b) && free(a, b)) p.set(a, 1.62, b);
+        if ((clear(a, b) || southExtensionClear(a, b)) && free(a, b))
+          p.set(a, 1.62, b);
         else p.set(spawn[0], 1.62, spawn[2]);
         held.current.clear();
         vertical.current = { height: 0, speed: 0 };
         onMove(p.x, p.z);
-      } else if (clear(p.x, p.z) && outside(p.x, p.z) && free(p.x, p.z)) {
+      } else if (
+        (clear(p.x, p.z) || southExtensionClear(p.x, p.z)) &&
+        outside(p.x, p.z) &&
+        free(p.x, p.z)
+      ) {
         safe.current[0] = p.x;
         safe.current[1] = p.z;
       }
@@ -192,7 +199,7 @@ export function Walk({
           ? roomClear(visit.building.room!, a, b)
           : canStep(p, a, b, clock.elapsedTime) &&
             outside(a, b) &&
-            clear(a, b) &&
+            (clear(a, b) || southExtensionClear(a, b)) &&
             free(a, b);
     if (valid(x, p.z)) p.x = x;
     if (valid(p.x, z)) p.z = z;

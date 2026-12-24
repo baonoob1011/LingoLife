@@ -29,6 +29,7 @@ import {
   Practice,
 } from "./features/city";
 import { current } from "./engine/city";
+import { inChurchPrecinct, inSouthExtension } from "./engine/southExtension";
 import { DebugPaths } from "./engine/DebugPaths";
 import { StreetTalk } from "./StreetTalk";
 import { Residents } from "./engine/Residents";
@@ -355,7 +356,13 @@ function App() {
       </div>
       <header>
         <strong>
-          {visit?.building.name ?? current(x, z)?.district ?? "Main Street"}
+          {visit?.building.name ??
+            current(x, z)?.district ??
+            (inChurchPrecinct(x, z)
+              ? "St. Maple Cathedral Grounds"
+              : inSouthExtension(x, z)
+                ? "South Boulevard · Church District"
+                : "Main Street")}
         </strong>
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}
