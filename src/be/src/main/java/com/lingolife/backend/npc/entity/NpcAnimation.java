@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -17,6 +18,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
 /**
@@ -29,7 +31,13 @@ import org.hibernate.annotations.ColumnDefault;
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table
+@Table(
+    name = "npc_animations",
+    uniqueConstraints =
+        @UniqueConstraint(name = "uk_npc_animations_code", columnNames = "animation_code"))
+@Check(
+    name = "chk_npc_animations_duration",
+    constraints = "duration_seconds IS NULL OR duration_seconds > 0")
 public class NpcAnimation extends BaseEntity {
   private static final int CODE_MAX_LENGTH = 100;
   private static final int NAME_MAX_LENGTH = 100;

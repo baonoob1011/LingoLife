@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface RefreshTokenJpaRepository extends JpaRepository<RefreshTokenEntity, Long> {
+public interface RefreshTokenJpaRepository extends JpaRepository<RefreshTokenEntity, Long> {
   Optional<RefreshTokenEntity> findByTokenHash(byte[] tokenHash);
 
   @Query("SELECT t.session.id FROM RefreshTokenEntity t WHERE t.tokenHash = :digest")

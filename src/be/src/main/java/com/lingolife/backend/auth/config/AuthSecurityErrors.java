@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class AuthSecurityErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
+  static final String IDENTITY_PROVIDER_UNAVAILABLE = "identity_provider_unavailable";
   private final ObjectMapper json;
 
   @Override
@@ -24,7 +25,7 @@ public class AuthSecurityErrors implements AuthenticationEntryPoint, AccessDenie
       HttpServletRequest request, HttpServletResponse response, AuthenticationException error)
       throws IOException {
     if (error instanceof OAuth2AuthenticationException oauth
-        && "identity_provider_unavailable".equals(oauth.getError().getErrorCode())) {
+        && IDENTITY_PROVIDER_UNAVAILABLE.equals(oauth.getError().getErrorCode())) {
       write(response, ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE);
       return;
     }

@@ -1,6 +1,7 @@
 package com.lingolife.backend.auth.config;
 
 import com.lingolife.backend.auth.dto.KeycloakSettings;
+import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -23,7 +24,7 @@ public class KeycloakSecurityConfig {
     decoder.setJwtValidator(
         new DelegatingOAuth2TokenValidator<>(
             JwtValidators.createDefaultWithIssuer(settings.issuerUri()),
-            new JwtClaimValidator<java.util.List<String>>(
+            new JwtClaimValidator<List<String>>(
                 "aud", values -> values != null && values.contains(settings.audience())),
             new JwtClaimValidator<Object>("exp", value -> value != null)));
     return decoder;

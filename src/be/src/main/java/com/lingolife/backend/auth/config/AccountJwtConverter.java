@@ -7,11 +7,13 @@ import com.lingolife.backend.common.exception.AppException;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
@@ -58,10 +60,12 @@ public class AccountJwtConverter implements Converter<Jwt, AbstractAuthenticatio
       return UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
     } catch (AppException error) {
       String code =
-          error.getStatus().value() == 503 ? "identity_provider_unavailable" : "invalid_token";
+          error.getStatus() == HttpStatus.SERVICE_UNAVAILABLE
+              ? AuthSecurityErrors.IDENTITY_PROVIDER_UNAVAILABLE
+              : OAuth2ErrorCodes.INVALID_TOKEN;
       throw new OAuth2AuthenticationException(new OAuth2Error(code));
     } catch (IllegalArgumentException | NullPointerException invalid) {
-      throw new OAuth2AuthenticationException("invalid_token");
+      throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_TOKEN);
     }
   }
 }

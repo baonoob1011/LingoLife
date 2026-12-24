@@ -1,5 +1,6 @@
 package com.lingolife.backend.auth.config;
 
+import com.lingolife.backend.auth.enums.AccountRole;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,9 +17,11 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 @Configuration
 public class AuthSecurityConfig {
+  private static final int BCRYPT_STRENGTH = 12;
+
   @Bean
   PasswordEncoder passwordEncoder() {
-    return new BCryptPasswordEncoder(12);
+    return new BCryptPasswordEncoder(BCRYPT_STRENGTH);
   }
 
   @Bean
@@ -51,7 +54,7 @@ public class AuthSecurityConfig {
                     .permitAll();
               }
               auth.requestMatchers("/api/admin", "/api/admin/**")
-                  .hasRole("ADMIN")
+                  .hasRole(AccountRole.ADMIN.name())
                   .anyRequest()
                   .authenticated();
             })

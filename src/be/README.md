@@ -52,3 +52,10 @@ Use the guest cookie from POST /api/taxi/session and the X-Maple header set to 1
 - POST /api/taxi/store/room takes x, z, yaw and seat (0–3 seated, -1 standing, -2 leaving). The response contains accepted and others. The single application process expires visitors after five seconds. Seat claims and poses are transient. No schema changes.
 
 Run node tests/store-api.js from src/fe against the local test server for guest isolation, seating and duplicate checkout checks. Run node tests/store.js for the browser walkthrough.
+### Cấu trúc module auth
+
+- Controller inject interface từ auth.service; triển khai @Service và transaction ở auth.service.impl.
+- auth.repository chỉ chứa Spring Data JpaRepository interfaces. Các thao tác phối hợp nhiều repository và ánh xạ persistence nằm trong auth.infrastructure.persistence.
+- auth.enums định nghĩa role, trạng thái tài khoản, trạng thái phê duyệt và sự kiện bảo mật. Chuyển sang tên enum tại biên API/database để giữ tương thích dữ liệu hiện tại.
+- Business exception dùng common.exception.AppException với common.enums.ErrorCode; GlobalExceptionHandler chuyển thành ApiResponse. Không truyền message cứng từ service.
+- TTL mặc định cho access token, refresh token, session lần lượt là 900 giây, 7 ngày, 30 ngày; cấu hình qua AUTH_ACCESS_LIFETIME_SECONDS, AUTH_REFRESH_LIFETIME_DAYS, AUTH_SESSION_LIFETIME_DAYS. Keycloak HTTP timeouts và biên refresh service token nằm trong .env.example.

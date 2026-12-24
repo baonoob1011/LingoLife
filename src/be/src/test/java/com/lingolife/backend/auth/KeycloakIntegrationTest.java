@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
 import com.lingolife.backend.auth.service.AccountService;
 import com.lingolife.backend.auth.service.AdminBootstrapService;
+import com.lingolife.backend.common.exception.AppException;
 import jakarta.servlet.http.Cookie;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,7 @@ class KeycloakIntegrationTest {
   @Autowired JdbcTemplate database;
   @Autowired AccountService accounts;
   @Autowired AdminBootstrapService bootstrap;
-  @Autowired com.lingolife.backend.auth.repository.AccountRepository repository;
+  @Autowired com.lingolife.backend.auth.infrastructure.persistence.AccountPersistence repository;
   @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
   private final List<Long> fixtures = new ArrayList<>();
   private Cookie csrf;
@@ -339,7 +340,7 @@ class KeycloakIntegrationTest {
     fixtures.add(id);
     repository.assignRole(id, "ADMIN");
     assertThrows(
-        IllegalStateException.class,
+        AppException.class,
         () ->
             bootstrap.createIfMissing(
                 new RegisterRequest(

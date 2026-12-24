@@ -1,5 +1,7 @@
-package com.lingolife.backend.auth.service;
+package com.lingolife.backend.auth.service.impl;
 
+import com.lingolife.backend.common.enums.ErrorCode;
+import com.lingolife.backend.common.exception.AppException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -35,7 +37,7 @@ final class OpaqueTokens {
     try {
       return Optional.of(MessageDigest.getInstance("SHA-256").digest(bytes));
     } catch (NoSuchAlgorithmException unavailable) {
-      throw new IllegalStateException("Required digest algorithm unavailable", unavailable);
+      throw new AppException(ErrorCode.INTERNAL_ERROR, unavailable);
     }
   }
 }

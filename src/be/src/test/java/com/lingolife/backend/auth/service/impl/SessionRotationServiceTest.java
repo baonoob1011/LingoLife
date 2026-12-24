@@ -1,4 +1,4 @@
-package com.lingolife.backend.auth.service;
+package com.lingolife.backend.auth.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,9 +10,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.lingolife.backend.auth.repository.SessionRotationRepository;
-import com.lingolife.backend.auth.repository.SessionRotationRepository.Session;
-import com.lingolife.backend.auth.repository.SessionRotationRepository.Token;
+import com.lingolife.backend.auth.infrastructure.persistence.SessionRotationPersistence;
+import com.lingolife.backend.auth.infrastructure.persistence.SessionRotationPersistence.Session;
+import com.lingolife.backend.auth.infrastructure.persistence.SessionRotationPersistence.Token;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 class SessionRotationServiceTest {
-  private final SessionRotationRepository repository = mock(SessionRotationRepository.class);
-  private final SessionRotationService service = new SessionRotationService(repository);
+  private final SessionRotationPersistence repository = mock(SessionRotationPersistence.class);
+  private final SessionRotationServiceImpl service = new SessionRotationServiceImpl(repository, 7);
   private final String credential = new OpaqueTokens().generate();
   private final Long sessionId = 1000001L;
   private final Long userId = 1000002L;

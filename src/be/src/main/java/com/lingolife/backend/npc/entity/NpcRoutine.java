@@ -5,9 +5,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -29,7 +31,13 @@ import org.hibernate.annotations.ColumnDefault;
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table
+@Table(
+    name = "npc_routines",
+    uniqueConstraints =
+        @UniqueConstraint(
+            name = "uk_npc_routines_role_code",
+            columnNames = {"role_id", "routine_code"}),
+    indexes = @Index(name = "idx_npc_routines_role_id", columnList = "role_id"))
 public class NpcRoutine extends BaseEntity {
   private static final int CODE_MAX_LENGTH = 100;
   private static final int NAME_MAX_LENGTH = 100;

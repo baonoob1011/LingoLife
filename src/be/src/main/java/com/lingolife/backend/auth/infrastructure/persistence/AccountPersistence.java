@@ -1,10 +1,18 @@
-package com.lingolife.backend.auth.repository;
+package com.lingolife.backend.auth.infrastructure.persistence;
 
 import com.lingolife.backend.auth.domain.User;
 import com.lingolife.backend.auth.entity.AuthSessionEntity;
 import com.lingolife.backend.auth.entity.RefreshTokenEntity;
 import com.lingolife.backend.auth.entity.UserEntity;
 import com.lingolife.backend.auth.entity.UserRoleEntity;
+import com.lingolife.backend.auth.enums.AccountRole;
+import com.lingolife.backend.auth.enums.AccountStatus;
+import com.lingolife.backend.auth.enums.ApprovalStatus;
+import com.lingolife.backend.auth.repository.AuthSessionJpaRepository;
+import com.lingolife.backend.auth.repository.RefreshTokenJpaRepository;
+import com.lingolife.backend.auth.repository.RoleJpaRepository;
+import com.lingolife.backend.auth.repository.UserJpaRepository;
+import com.lingolife.backend.auth.repository.UserRoleJpaRepository;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -16,7 +24,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class AccountRepository {
+public class AccountPersistence {
+  private static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
   private final UserJpaRepository users;
   private final RoleJpaRepository roles;
   private final UserRoleJpaRepository userRoles;
@@ -44,7 +53,8 @@ public class AccountRepository {
   }
 
   public boolean hasLinkedApprovedAdmin(String issuer) {
-    return users.hasLinkedApprovedAdmin(issuer);
+    return users.hasLinkedApprovedAdmin(
+        issuer, AccountRole.ADMIN.name(), ApprovalStatus.APPROVED.name());
   }
 
   public Optional<User> findById(Long id) {
@@ -97,22 +107,23 @@ public class AccountRepository {
   private static DataIntegrityViolationException translateUniqueViolation(
       DataIntegrityViolationException error) {
     for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-      if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+      if (cause instanceof SQLException sql
+          && UNIQUE_VIOLATION_SQL_STATE.equals(sql.getSQLState())) {
         return new DuplicateKeyException(error.getMessage(), error);
       }
     }
     return error;
   }
 
-  public int assignRole(Long userId, String role) {
+  public boolean assignRole(Long userId, String role) {
     return roles
         .findByName(role)
         .map(
             found -> {
               userRoles.saveAndFlush(new UserRoleEntity(userId, found.getId()));
-              return 1;
+              return true;
             })
-        .orElse(0);
+        .orElse(false);
   }
 
   public boolean lockRole(String role) {
@@ -124,7 +135,7 @@ public class AccountRepository {
   }
 
   public boolean hasApprovedUsersWithRole(String role) {
-    return userRoles.existsApprovedByRoleName(role);
+    return userRoles.existsApprovedByRoleName(role, ApprovalStatus.APPROVED.name());
   }
 
   public List<String> roles(Long userId) {
@@ -132,7 +143,11 @@ public class AccountRepository {
   }
 
   public boolean isSessionActive(Long sessionId, Long userId) {
-    return sessions.isSessionActive(sessionId, userId);
+    return sessions.isSessionActive(
+        sessionId,
+        userId,
+        AccountStatus.ACTIVE.name(),
+        List.of(ApprovalStatus.NOT_REQUIRED.name(), ApprovalStatus.APPROVED.name()));
   }
 
   public Long createSession(

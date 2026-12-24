@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, Long> {
+public interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, Long> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT s FROM AuthSessionEntity s WHERE s.id = :id")
   Optional<AuthSessionEntity> findByIdForUpdate(@Param("id") Long id);
@@ -21,10 +21,14 @@ interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, Long
       """
       SELECT count(s) > 0 FROM AuthSessionEntity s JOIN s.user u
       WHERE s.id = :session AND u.id = :user AND s.revokedAt IS NULL
-        AND s.expiresAt > CURRENT_TIMESTAMP AND u.status = 'ACTIVE'
-        AND u.approvalStatus IN ('NOT_REQUIRED', 'APPROVED')
+        AND s.expiresAt > CURRENT_TIMESTAMP AND u.status = :status
+        AND u.approvalStatus IN :approvals
       """)
-  boolean isSessionActive(@Param("session") Long session, @Param("user") Long user);
+  boolean isSessionActive(
+      @Param("session") Long session,
+      @Param("user") Long user,
+      @Param("status") String status,
+      @Param("approvals") Collection<String> approvals);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query(

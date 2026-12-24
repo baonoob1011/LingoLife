@@ -19,7 +19,7 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 
 | # | File SRS | Building ID | Tên gian hàng | Khu vực | Khuôn mẫu | CEFR | Nhân vật chính | Trạng thái triển khai |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- | :--- |
-| **00** | [`../COFFEE_SHOP_SRS.md`](../COFFEE_SHOP_SRS.md) | `cafe` | **Juniper Coffee** | Maple Street | `FNB_SHOP` | `A1–B2` | Leo (Barista) + Maya (Server) | **Đã làm (FE v2.8)** · SRS v2.8 |
+| **00** | [`../COFFEE_SHOP_SRS.md`](../COFFEE_SHOP_SRS.md) | `cafe` | **Juniper Coffee** | Maple Street | `FNB_SHOP` | `A1–B2` | Leo (Barista) + Maya (Server) | **Đã làm (FE v2.8)** · SRS v2.8 · FR-12: JPA mapping repaired, PostgreSQL verification pending |
 | **01** | [`01-bakery-srs.md`](./01-bakery-srs.md) | `bakery` | **Maple Hearth Bakery** | Food | `FNB_SHOP` | `A1–B2` | Avery Clark (Baker/Cashier) | **SRS v1.0 Ready** |
 | **02** | [`02-ice-cream-shop-srs.md`](./02-ice-cream-shop-srs.md) | `ice-cream-shop` | **Scoop & Cone Creamery** | Food | `FNB_SHOP` | `A1–B1` | Avery Miller (Server) | **SRS v1.0 Ready** |
 | **03** | [`03-fast-food-srs.md`](./03-fast-food-srs.md) | `fast-food` | **Maple Burger Co.** | Food | `FNB_SHOP` | `A1–B2` | Avery Davis (Cashier) | **Đã làm nền** · SRS v1.0 Ready |

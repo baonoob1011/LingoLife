@@ -8,10 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lingolife.backend.auth.dto.request.LoginRequest;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
-import com.lingolife.backend.auth.repository.AccountRepository;
+import com.lingolife.backend.auth.infrastructure.persistence.AccountPersistence;
 import com.lingolife.backend.auth.service.AccountService;
 import com.lingolife.backend.auth.service.AdminBootstrapService;
 import com.lingolife.backend.auth.service.AuthService;
+import com.lingolife.backend.common.exception.AppException;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -31,7 +32,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @AutoConfigureMockMvc
 class AdminBootstrapIntegrationTest {
   @Autowired AdminBootstrapService bootstrap;
-  @Autowired AccountRepository accounts;
+  @Autowired AccountPersistence accounts;
   @Autowired AccountService registration;
   @Autowired AuthService auth;
   @Autowired JdbcTemplate database;
@@ -138,15 +139,15 @@ class AdminBootstrapIntegrationTest {
             credentials.password(),
             "Admin",
             "ADMIN");
-    assertThrows(IllegalStateException.class, () -> bootstrap.createIfMissing(emailCollision));
-    assertThrows(IllegalStateException.class, () -> bootstrap.createIfMissing(usernameCollision));
+    assertThrows(AppException.class, () -> bootstrap.createIfMissing(emailCollision));
+    assertThrows(AppException.class, () -> bootstrap.createIfMissing(usernameCollision));
     assertEquals(List.of("USER"), accounts.roles(regular.id()));
     assertEquals(0, adminCount());
   }
 
   @Test
   void invalidConfigurationFailsWithoutCreatingAnAccountOrExposingPassword() {
-    assertThrows(IllegalStateException.class, () -> bootstrap.createIfMissing(null));
+    assertThrows(AppException.class, () -> bootstrap.createIfMissing(null));
     for (RegisterRequest invalid :
         List.of(
             new RegisterRequest(
@@ -163,8 +164,7 @@ class AdminBootstrapIntegrationTest {
                 credentials.password(),
                 " ",
                 "ADMIN"))) {
-      var failure =
-          assertThrows(IllegalStateException.class, () -> bootstrap.createIfMissing(invalid));
+      var failure = assertThrows(AppException.class, () -> bootstrap.createIfMissing(invalid));
       assertFalse(failure.getMessage().contains(invalid.password()));
     }
     assertTrue(accounts.findByIdentifier(credentials.username()).isEmpty());

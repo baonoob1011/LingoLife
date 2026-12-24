@@ -1,6 +1,7 @@
 package com.lingolife.backend.auth.config;
 
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
+import com.lingolife.backend.auth.enums.AccountRole;
 import com.lingolife.backend.auth.service.AdminBootstrapService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -29,7 +30,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
                 properties.username(),
                 properties.password(),
                 properties.displayName(),
-                "ADMIN"));
+                AccountRole.ADMIN.name()));
     LOGGER.info(
         created
             ? "Initial system administrator created"

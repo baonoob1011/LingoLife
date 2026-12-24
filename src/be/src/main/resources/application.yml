@@ -23,7 +23,7 @@ spring:
     open-in-view: false
     defer-datasource-initialization: true
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     properties:
       hibernate:
         schema_update:
@@ -57,7 +57,11 @@ lingolife:
 auth:
   provider: ${AUTH_PROVIDER:keycloak}
   jwt-secret: ${AUTH_JWT_SECRET:}
-  issuer: lingolife
+  issuer: ${AUTH_ISSUER:lingolife}
+  audience: ${AUTH_AUDIENCE:lingolife-api}
+  access-lifetime-seconds: ${AUTH_ACCESS_LIFETIME_SECONDS:900}
+  refresh-lifetime-days: ${AUTH_REFRESH_LIFETIME_DAYS:7}
+  session-lifetime-days: ${AUTH_SESSION_LIFETIME_DAYS:30}
   cookie-secure: ${AUTH_COOKIE_SECURE:true}
   bootstrap-admin:
     enabled: ${AUTH_BOOTSTRAP_ADMIN_ENABLED:false}
@@ -91,3 +95,6 @@ keycloak:
   client-id: ${KEYCLOAK_CLIENT_ID:lingolife-api}
   client-secret: ${KEYCLOAK_CLIENT_SECRET:}
   frontend-client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID:lingolife-fe}
+  connect-timeout-millis: ${KEYCLOAK_CONNECT_TIMEOUT_MILLIS:3000}
+  read-timeout-millis: ${KEYCLOAK_READ_TIMEOUT_MILLIS:5000}
+  token-refresh-skew-seconds: ${KEYCLOAK_TOKEN_REFRESH_SKEW_SECONDS:10}

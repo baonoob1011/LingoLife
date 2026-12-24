@@ -1,4 +1,4 @@
-package com.lingolife.backend.auth.repository;
+package com.lingolife.backend.auth.infrastructure.persistence;
 
 import com.lingolife.backend.auth.dto.request.UserListQuery;
 import com.lingolife.backend.auth.dto.response.AccountOverview;
@@ -7,6 +7,14 @@ import com.lingolife.backend.auth.entity.RoleEntity;
 import com.lingolife.backend.auth.entity.SecurityAuditLogEntity;
 import com.lingolife.backend.auth.entity.UserEntity;
 import com.lingolife.backend.auth.entity.UserRoleEntity;
+import com.lingolife.backend.auth.enums.AccountRole;
+import com.lingolife.backend.auth.enums.AccountStatus;
+import com.lingolife.backend.auth.enums.ApprovalStatus;
+import com.lingolife.backend.auth.repository.AuthSessionJpaRepository;
+import com.lingolife.backend.auth.repository.RefreshTokenJpaRepository;
+import com.lingolife.backend.auth.repository.SecurityAuditLogJpaRepository;
+import com.lingolife.backend.auth.repository.UserJpaRepository;
+import com.lingolife.backend.auth.repository.UserRoleJpaRepository;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -27,7 +35,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class AdminUserRepository {
+public class AdminUserPersistence {
   private static final Set<String> SORT_FIELDS =
       Set.of("createdAt", "username", "email", "displayName", "status", "approvalStatus");
 
@@ -111,7 +119,8 @@ public class AdminUserRepository {
   }
 
   public long activeAdminCount() {
-    return users.activeAdminCount();
+    return users.activeAdminCount(
+        AccountStatus.ACTIVE.name(), ApprovalStatus.APPROVED.name(), AccountRole.ADMIN.name());
   }
 
   public void updateApproval(Long id, String approval, OffsetDateTime now) {

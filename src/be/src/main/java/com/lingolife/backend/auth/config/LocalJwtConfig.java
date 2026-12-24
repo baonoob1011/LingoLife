@@ -2,6 +2,7 @@ package com.lingolife.backend.auth.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,13 +34,16 @@ public class LocalJwtConfig {
   }
 
   @Bean
-  JwtDecoder authJwtDecoder(SecretKeySpec key, @Value("${auth.issuer}") String issuer) {
+  JwtDecoder authJwtDecoder(
+      SecretKeySpec key,
+      @Value("${auth.issuer}") String issuer,
+      @Value("${auth.audience}") String audience) {
     var decoder = NimbusJwtDecoder.withSecretKey(key).build();
     decoder.setJwtValidator(
         new DelegatingOAuth2TokenValidator<>(
             JwtValidators.createDefaultWithIssuer(issuer),
-            new JwtClaimValidator<java.util.List<String>>(
-                "aud", value -> value != null && value.contains("lingolife-api")),
+            new JwtClaimValidator<List<String>>(
+                "aud", value -> value != null && value.contains(audience)),
             new JwtClaimValidator<Object>("exp", value -> value != null)));
     return decoder;
   }
