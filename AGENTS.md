@@ -1,10 +1,23 @@
 # LingoLife engineering rules
 
-## Current scope
+## Current scope & Mandatory SRS Gate
 
-Architecture and development rules only. Do not add application source, dependency manifests, migrations, Docker or CI configuration until implementation is authorized. Planned structures are documented in docs/ARCHITECTURE.md. Quality gates below apply once application code exists.
+Active implementation focuses on **Wave 1 MVP shops** tracked in `docs/shops/README.md` (active baseline: `cafe` Juniper Coffee v2.8, `fast-food`, `cinema`; Wave 1 SRS targets `#01`–`#12`). Do not expand to Wave 2+ locations unless explicitly authorized.
 
-Read this file and the applicable `src/fe/AGENTS.md` or `src/be/AGENTS.md` before editing. Inspect existing code and reuse its conventions. Keep one Git repository with independently buildable applications under `src/fe` and `src/be`.
+Read this file and the applicable `src/fe/AGENTS.md` or `src/be/AGENTS.md` before editing. Keep one Git repository with independently buildable applications under `src/fe` and `src/be`.
+
+Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
+1. **Read the SRS first**: Read `docs/LINGOLIFE_SHOPS_SRS.md`, `docs/shops/README.md`, and the target shop's SRS (`docs/shops/XX-*.md` or `docs/COFFEE_SHOP_SRS.md`).
+2. **Follow the 5-stage delivery pipeline** defined in `.agents/skills/shop-delivery-pipeline/SKILL.md`:
+   - **Planner**: Lock `In-Scope` (`FR`/`BR`/`AC`), `Out-of-Scope`, and target files before writing code.
+   - **Developer**: Implement strictly within the locked scope using existing conventions.
+   - **Reviewer**: Audit `git diff` independently (prefer a separate read-only review subagent) for SRS compliance, scope violations, and architecture rules.
+   - **Tester**: Run actual format, lint, test, and build quality gates for all affected apps.
+   - **Handoff Log**: Report `AC` verification status, checks run, and update SRS status/changelog when milestones change.
+3. **SRS-first change control & no silent scope creep**:
+   - **Progress tracking (mandatory)**: Even for partial work (e.g., UI/menu only, 3D only, NPC only), record which `FR`/`AC` items are `Done` vs `Pending` in the shop SRS `Changelog` and update `docs/shops/README.md`.
+   - **Minor shop extensions (SRS-first)**: To expand details inside your assigned shop's MVP boundary (e.g., adding menu items, vocabulary, dialogue lines, or supporting `AC`), update that shop's SRS **first** (bump minor version `v1.x`, update `FR`/`AC`/`Catalog`, log the reason in `Changelog`), then implement and verify against the updated SRS. Never edit SRS requirements merely to match mismatched or buggy code.
+   - **Hard-locked scope (BA/owner approval required)**: Never build items listed under SRS `Out of Scope`, never alter shared platform rules in `docs/LINGOLIFE_SHOPS_SRS.md`, never expand to Wave 2+ locations, and never modify other shops or core systems (`auth`, `minimap`, `movement`, `cafe`, `fast-food`, `cinema`) outside the assigned task. If an SRS requirement is unclear or conflicting, stop and ask the BA/owner.
 
 ## Architecture
 - Keep features cohesive and expose only deliberate public APIs. Prevent cycles and cross-feature access to internals.

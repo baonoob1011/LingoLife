@@ -21,7 +21,8 @@ taxi:
   model: ${TAXI_MODEL}
 
 auth:
-  jwt-secret: ${AUTH_JWT_SECRET}
+  provider: ${AUTH_PROVIDER:keycloak}
+  jwt-secret: ${AUTH_JWT_SECRET:}
   issuer: lingolife
   cookie-secure: ${AUTH_COOKIE_SECURE:true}
   bootstrap-admin:
@@ -42,4 +43,17 @@ springdoc:
     with-credentials: true
     tags-sorter: alpha
     operations-sorter: alpha
+    oauth:
+      client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID:lingolife-fe}
+      use-pkce-with-authorization-code-grant: true
+      scopes: openid,profile,email
   paths-to-match: /api/**
+
+keycloak:
+  url: ${KEYCLOAK_URL:http://localhost:8081}
+  realm: ${KEYCLOAK_REALM:lingolife}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/lingolife}
+  audience: ${KEYCLOAK_AUDIENCE:lingolife-api}
+  client-id: ${KEYCLOAK_CLIENT_ID:lingolife-api}
+  client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+  frontend-client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID:lingolife-fe}

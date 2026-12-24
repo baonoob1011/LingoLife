@@ -1,5 +1,6 @@
 package com.lingolife.backend.auth.controller;
 
+import com.lingolife.backend.auth.dto.AccountPrincipal;
 import com.lingolife.backend.auth.dto.request.UserListQuery;
 import com.lingolife.backend.auth.dto.request.UserStatusRequest;
 import com.lingolife.backend.auth.dto.response.AccountResponse;
@@ -15,7 +16,6 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -44,9 +44,9 @@ public class AdminUserController {
           "Excludes the authenticated administrator from results and totals. Zero-based pagination, size 1-100. Search matches email/username without case sensitivity. Sort defaults to createdAt descending.")
   @SecurityRequirement(name = "bearerAuth")
   ResponseEntity<UserPageResponse> list(
-      @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
+      @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
       @Valid @ParameterObject @ModelAttribute UserListQuery query) {
-    return noStore(service.list(UUID.fromString(jwt.getSubject()), query));
+    return noStore(service.list(principal.userId(), query));
   }
 
   @GetMapping("/pending")
@@ -56,31 +56,34 @@ public class AdminUserController {
           "Same pagination and filters as the account list; approvalStatus is fixed to PENDING.")
   @SecurityRequirement(name = "bearerAuth")
   ResponseEntity<UserPageResponse> pending(
-      @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
+      @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
       @Valid @ParameterObject @ModelAttribute UserListQuery query) {
-    return noStore(service.pending(UUID.fromString(jwt.getSubject()), query));
+    return noStore(service.pending(principal.userId(), query));
   }
 
   @GetMapping("/{id}")
   @Operation(summary = "Get an account by ID")
   @SecurityRequirement(name = "bearerAuth")
   ResponseEntity<AccountResponse> detail(
-      @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return noStore(service.detail(UUID.fromString(jwt.getSubject()), id));
+      @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
+      @PathVariable UUID id) {
+    return noStore(service.detail(principal.userId(), id));
   }
 
   @PostMapping("/{id}/approve")
   @Operation(summary = "Approve a pending ADMIN or MODERATOR account")
   ResponseEntity<AccountResponse> approve(
-      @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return noStore(service.approve(UUID.fromString(jwt.getSubject()), id));
+      @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
+      @PathVariable UUID id) {
+    return noStore(service.approve(principal.userId(), id));
   }
 
   @PostMapping("/{id}/reject")
   @Operation(summary = "Reject a pending ADMIN or MODERATOR account")
   ResponseEntity<AccountResponse> reject(
-      @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return noStore(service.reject(UUID.fromString(jwt.getSubject()), id));
+      @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
+      @PathVariable UUID id) {
+    return noStore(service.reject(principal.userId(), id));
   }
 
   @PatchMapping("/{id}/status")
@@ -89,10 +92,10 @@ public class AdminUserController {
       description =
           "Disabling an account revokes its sessions. Cannot disable yourself or the last active approved admin.")
   ResponseEntity<AccountResponse> status(
-      @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
+      @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
       @PathVariable UUID id,
       @Valid @RequestBody UserStatusRequest request) {
-    return noStore(service.changeStatus(UUID.fromString(jwt.getSubject()), id, request.status()));
+    return noStore(service.changeStatus(principal.userId(), id, request.status()));
   }
 
   private <T> ResponseEntity<T> noStore(T body) {
