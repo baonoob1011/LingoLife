@@ -27,6 +27,19 @@ public class AccountRepository {
         .optional();
   }
 
+  public void syncEmailVerification(UUID id, boolean verified, OffsetDateTime now) {
+    database
+        .sql(
+            """
+        UPDATE users SET email_verified = :verified, updated_at = :now, version = version + 1
+        WHERE id = :id AND email_verified IS DISTINCT FROM :verified
+        """)
+        .param("id", id)
+        .param("verified", verified)
+        .param("now", now)
+        .update();
+  }
+
   public Optional<User> findByIdentity(String issuer, String subject) {
     return database
         .sql("SELECT * FROM users WHERE identity_issuer = :issuer AND identity_subject = :subject")

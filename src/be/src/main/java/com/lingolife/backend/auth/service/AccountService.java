@@ -132,9 +132,9 @@ public class AccountService {
             subject,
             request.role(),
             false);
-    if (user.canAuthenticate()) {
-      keycloak.setEnabled(subject, true);
-    }
+    // Approval is enforced locally; all applicants must be able to verify their email.
+    keycloak.setEnabled(subject, true);
+    keycloak.sendVerificationEmail(subject);
     return mapper.toResponse(user, repository.roles(user.id()));
   }
 
@@ -200,11 +200,20 @@ public class AccountService {
     return user;
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public AccountPrincipal keycloakPrincipal(String issuer, String subject, String sessionId) {
     var user = repository.findByIdentity(issuer, subject);
-    if (user.isPresent() && !user.orElseThrow().canAuthenticate()) {
-      throw AuthException.unauthorized();
+    if (user.isPresent()) {
+      User current = user.orElseThrow();
+      var identity = keycloak.user(subject);
+      if (!identity.path("enabled").asBoolean()) {
+        throw AuthException.unauthorized();
+      }
+      // Read current provider state instead of trusting potentially stale JWT email claims.
+      boolean verified =
+          identity.path("emailVerified").asBoolean()
+              && current.email().equalsIgnoreCase(identity.path("email").asText());
+      repository.syncEmailVerification(current.id(), verified, OffsetDateTime.now(ZoneOffset.UTC));
     }
     return new AccountPrincipal(user.map(User::id).orElse(null), issuer, subject, sessionId);
   }

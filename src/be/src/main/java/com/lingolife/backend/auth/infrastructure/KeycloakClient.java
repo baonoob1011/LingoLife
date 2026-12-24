@@ -131,6 +131,8 @@ public class KeycloakClient {
             false,
             "emailVerified",
             false,
+            "requiredActions",
+            List.of("VERIFY_EMAIL"),
             "credentials",
             List.of(Map.of("type", "password", "value", request.password(), "temporary", false)));
     try {
@@ -156,6 +158,22 @@ public class KeycloakClient {
       throw translate(failure);
     } catch (RestClientException failure) {
       throw unavailable();
+    }
+  }
+
+  public void sendVerificationEmail(String subject) {
+    try {
+      client
+          .put()
+          .uri("/admin/realms/{realm}/users/{id}/send-verify-email", settings.realm(), subject)
+          .headers(h -> h.setBearerAuth(serviceToken()))
+          .retrieve()
+          .toBodilessEntity();
+    } catch (RestClientException failure) {
+      throw new AuthException(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          "EMAIL_VERIFICATION_SEND_FAILED",
+          "Could not send the verification email; check Keycloak SMTP and client permissions");
     }
   }
 

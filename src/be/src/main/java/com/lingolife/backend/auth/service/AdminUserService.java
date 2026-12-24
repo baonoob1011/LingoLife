@@ -137,7 +137,10 @@ public class AdminUserService {
       throw new IllegalStateException("Account identity belongs to a different issuer");
     }
     boolean enabled =
-        "ACTIVE".equals(status) && ("APPROVED".equals(approval) || "NOT_REQUIRED".equals(approval));
+        "ACTIVE".equals(status)
+            && ("APPROVED".equals(approval)
+                || "NOT_REQUIRED".equals(approval)
+                || "PENDING".equals(approval));
     keycloak.setEnabled(target.identitySubject(), enabled);
   }
 

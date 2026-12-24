@@ -36,6 +36,8 @@ final class KeycloakTestServer {
   final HttpServer server;
   boolean unavailable;
   boolean rejectUpdates;
+  boolean rejectEmail;
+  final java.util.List<String> verificationEmails = new java.util.ArrayList<>();
 
   KeycloakTestServer() {
     try {
@@ -59,6 +61,8 @@ final class KeycloakTestServer {
   void reset() {
     unavailable = false;
     rejectUpdates = false;
+    rejectEmail = false;
+    verificationEmails.clear();
     users.clear();
     sessions.clear();
   }
@@ -177,6 +181,17 @@ final class KeycloakTestServer {
       String id = parts[0];
       if (!users.containsKey(id)) {
         send(exchange, 404, "{}");
+        return;
+      }
+      if (parts.length == 2 && parts[1].equals("send-verify-email") && method.equals("PUT")) {
+        if (rejectEmail) {
+          send(exchange, 500, "{}");
+        } else if (!users.get(id).path("enabled").asBoolean()) {
+          send(exchange, 400, "{}");
+        } else {
+          verificationEmails.add(id);
+          send(exchange, 204, "");
+        }
         return;
       }
       if (parts.length == 2 && parts[1].equals("logout")) {

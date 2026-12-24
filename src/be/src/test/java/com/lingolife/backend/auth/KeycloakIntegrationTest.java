@@ -78,7 +78,7 @@ class KeycloakIntegrationTest {
   }
 
   @Test
-  void registrationStoresOnlyExternalIdentityAndKeepsPrivilegedApplicantsDisabled()
+  void registrationStoresOnlyExternalIdentityAndEnablesEmailVerificationForAllRoles()
       throws Exception {
     for (String role : List.of("USER", "ADMIN", "MODERATOR")) {
       String username = name();
@@ -107,7 +107,8 @@ class KeycloakIntegrationTest {
               "SELECT password_hash FROM users WHERE id = ?", String.class, id));
       String subject = subject(id);
       assertNotEquals(id.toString(), subject);
-      assertEquals(role.equals("USER"), IDENTITY.users.get(subject).path("enabled").asBoolean());
+      assertTrue(IDENTITY.users.get(subject).path("enabled").asBoolean());
+      assertTrue(IDENTITY.verificationEmails.contains(subject));
       assertEquals(
           role.equals("USER") ? "NOT_REQUIRED" : "PENDING", result.path("approvalStatus").asText());
       mvc.perform(
@@ -373,6 +374,102 @@ class KeycloakIntegrationTest {
             new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).generate()));
     for (String token : List.of(wrongIssuer.serialize(), wrongKey.serialize())) {
       mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+          .andExpect(status().isUnauthorized());
+    }
+  }
+
+  @Test
+  void registrationSendsVerificationEmailWithoutStoringAnApplicationToken() {
+    UUID id = register("USER");
+    assertEquals(List.of(subject(id)), IDENTITY.verificationEmails);
+    assertFalse(repository.findById(id).orElseThrow().emailVerified());
+    assertEquals(
+        0,
+        database.queryForObject(
+            "SELECT count(*) FROM verification_tokens WHERE user_id = ?", Integer.class, id));
+  }
+
+  @Test
+  void smtpFailureRollsBackRegistrationAndCleansUpTheCreatedIdentity() throws Exception {
+    IDENTITY.rejectEmail = true;
+    String username = name();
+    mvc.perform(
+            write(
+                post("/api/auth/register"),
+                null,
+                Map.of(
+                    "username",
+                    username,
+                    "email",
+                    username + "@example.com",
+                    "password",
+                    PASSWORD,
+                    "displayName",
+                    "Test Person",
+                    "role",
+                    "USER")))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_SEND_FAILED"));
+    assertEquals(
+        0,
+        database.queryForObject(
+            "SELECT count(*) FROM users WHERE username = ?", Integer.class, username));
+    assertTrue(IDENTITY.users.isEmpty());
+  }
+
+  @Test
+  void verificationStateSyncsFromCurrentProviderProfileWithoutChangingRolesOrRewritingNoOps()
+      throws Exception {
+    UUID id = register("USER");
+    String sub = subject(id);
+    String token = IDENTITY.token(sub);
+    IDENTITY.users.get(sub).put("emailVerified", true);
+    mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.emailVerified").value(true))
+        .andExpect(jsonPath("$.roles[0]").value("USER"));
+    assertTrue(repository.findById(id).orElseThrow().emailVerified());
+    Long version =
+        database.queryForObject("SELECT version FROM users WHERE id = ?", Long.class, id);
+    mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk());
+    assertEquals(
+        version, database.queryForObject("SELECT version FROM users WHERE id = ?", Long.class, id));
+    IDENTITY.users.get(sub).put("emailVerified", false);
+    mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.emailVerified").value(false));
+    assertFalse(repository.findById(id).orElseThrow().emailVerified());
+  }
+
+  @Test
+  void verificationOfAnotherEmailDoesNotVerifyTheEmailStoredInLingoLife() throws Exception {
+    UUID id = register("USER");
+    String sub = subject(id);
+    String email = repository.findById(id).orElseThrow().email();
+    IDENTITY.users.get(sub).put("emailVerified", true).put("email", "different@example.com");
+    mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + IDENTITY.token(sub)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.emailVerified").value(false))
+        .andExpect(jsonPath("$.email").value(email));
+    assertFalse(repository.findById(id).orElseThrow().emailVerified());
+  }
+
+  @Test
+  void privilegedApplicantsReceiveEmailAndVerificationDoesNotGrantApplicationAccess()
+      throws Exception {
+    for (String role : List.of("ADMIN", "MODERATOR")) {
+      UUID id = register(role);
+      String sub = subject(id);
+      assertTrue(IDENTITY.verificationEmails.contains(sub));
+      assertTrue(IDENTITY.users.get(sub).path("enabled").asBoolean());
+      IDENTITY.users.get(sub).put("emailVerified", true);
+      String token = IDENTITY.token(sub);
+      mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+          .andExpect(status().isUnauthorized());
+      assertTrue(repository.findById(id).orElseThrow().emailVerified());
+      assertEquals("PENDING", repository.findById(id).orElseThrow().approvalStatus());
+      mvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + token))
           .andExpect(status().isUnauthorized());
     }
   }
