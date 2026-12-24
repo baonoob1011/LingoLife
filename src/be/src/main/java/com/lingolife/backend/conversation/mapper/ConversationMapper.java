@@ -1,10 +1,10 @@
 package com.lingolife.backend.conversation.mapper;
 
-import com.lingolife.backend.conversation.dto.ConversationDtos.AllowedActionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationMessageDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationSummaryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.KnowledgeEntryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.MemoryItemDto;
+import com.lingolife.backend.conversation.dto.response.AllowedActionResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationMessageResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationSummaryResponse;
+import com.lingolife.backend.conversation.dto.response.KnowledgeEntryResponse;
+import com.lingolife.backend.conversation.dto.response.MemoryItemResponse;
 import com.lingolife.backend.conversation.entity.NpcAction;
 import com.lingolife.backend.conversation.entity.NpcConversation;
 import com.lingolife.backend.conversation.entity.NpcKnowledge;
@@ -15,14 +15,14 @@ import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface ConversationMapper {
-  ConversationSummaryDto toSummaryDto(NpcConversation entity);
+  ConversationSummaryResponse toSummaryDto(NpcConversation entity);
 
   @Mapping(target = "conversationId", source = "conversation.id")
-  ConversationMessageDto toMessageDto(NpcMessage entity);
+  ConversationMessageResponse toMessageDto(NpcMessage entity);
 
-  KnowledgeEntryDto toKnowledgeDto(NpcKnowledge entity);
+  KnowledgeEntryResponse toKnowledgeDto(NpcKnowledge entity);
 
-  AllowedActionDto toActionDto(NpcAction entity);
+  AllowedActionResponse toActionDto(NpcAction entity);
 
-  MemoryItemDto toMemoryDto(NpcMemory entity);
+  MemoryItemResponse toMemoryDto(NpcMemory entity);
 }

@@ -1,34 +1,33 @@
 package com.lingolife.backend.learning.service;
 
-import com.lingolife.backend.learning.dto.LearningDtos.LearningFeedbackDto;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionDto;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionSummaryDto;
-import com.lingolife.backend.learning.dto.LearningDtos.RecordFeedbackCommand;
-import com.lingolife.backend.learning.dto.LearningDtos.ScenarioDto;
+import com.lingolife.backend.learning.dto.request.RecordFeedbackRequest;
+import com.lingolife.backend.learning.dto.response.LearningFeedbackResponse;
+import com.lingolife.backend.learning.dto.response.LearningSessionResponse;
+import com.lingolife.backend.learning.dto.response.LearningSessionSummaryResponse;
+import com.lingolife.backend.learning.dto.response.ScenarioResponse;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 /** Public service contract for learning scenarios, sessions, feedback and player history. */
 public interface LearningService {
-  List<ScenarioDto> listScenariosByBuilding(Long buildingId);
+  List<ScenarioResponse> listScenariosByBuilding(Long buildingId);
 
-  List<ScenarioDto> listScenariosByRole(Long roleId);
+  List<ScenarioResponse> listScenariosByRole(Long roleId);
 
-  ScenarioDto getScenarioByCode(String scenarioCode);
+  ScenarioResponse getScenarioByCode(String scenarioCode);
 
-  ScenarioDto getScenarioById(Long scenarioId);
+  ScenarioResponse getScenarioById(Long scenarioId);
 
-  LearningSessionDto startSession(UUID playerId, Long scenarioId, UUID conversationId);
+  LearningSessionResponse startSession(Long playerId, Long scenarioId, Long conversationId);
 
-  Optional<LearningSessionDto> findSessionByConversation(UUID conversationId, UUID playerId);
+  Optional<LearningSessionResponse> findSessionByConversation(Long conversationId, Long playerId);
 
-  LearningFeedbackDto recordFeedback(RecordFeedbackCommand command);
+  LearningFeedbackResponse recordFeedback(RecordFeedbackRequest command);
 
-  LearningSessionSummaryDto completeSession(
-      UUID sessionId, UUID playerId, Integer score, boolean abandoned);
+  LearningSessionSummaryResponse completeSession(
+      Long sessionId, Long playerId, Integer score, boolean abandoned);
 
-  LearningSessionSummaryDto getSessionSummary(UUID sessionId, UUID playerId);
+  LearningSessionSummaryResponse getSessionSummary(Long sessionId, Long playerId);
 
-  List<LearningSessionDto> listPlayerHistory(UUID playerId);
+  List<LearningSessionResponse> listPlayerHistory(Long playerId);
 }

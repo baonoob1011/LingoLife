@@ -1,8 +1,8 @@
 package com.lingolife.backend.auth.mapper;
 
+import com.lingolife.backend.auth.domain.User;
+import com.lingolife.backend.auth.dto.response.AccountOverview;
 import com.lingolife.backend.auth.dto.response.AccountResponse;
-import com.lingolife.backend.auth.entity.AccountOverview;
-import com.lingolife.backend.auth.entity.User;
 import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

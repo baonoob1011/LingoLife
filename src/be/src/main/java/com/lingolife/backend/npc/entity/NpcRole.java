@@ -4,10 +4,13 @@ import com.lingolife.backend.common.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
@@ -16,13 +19,12 @@ import org.hibernate.annotations.ColumnDefault;
  * configured in the database rather than hardcoded in service logic.
  */
 @Getter
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Setter
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "npc_roles",
-    uniqueConstraints =
-        @UniqueConstraint(name = "uk_npc_roles_role_code", columnNames = "role_code"))
+@Table
 public class NpcRole extends BaseEntity {
   private static final int ROLE_CODE_MAX_LENGTH = 50;
   private static final int ROLE_NAME_MAX_LENGTH = 100;
@@ -46,14 +48,8 @@ public class NpcRole extends BaseEntity {
 
   @ColumnDefault("true")
   @Column(name = "is_active", nullable = false)
+  @Builder.Default
   private boolean active = true;
-
-  public NpcRole(String roleCode, String roleName, String description, String systemPrompt) {
-    this.roleCode = roleCode;
-    this.roleName = roleName;
-    this.description = description;
-    this.systemPrompt = systemPrompt;
-  }
 
   @Override
   public String toString() {

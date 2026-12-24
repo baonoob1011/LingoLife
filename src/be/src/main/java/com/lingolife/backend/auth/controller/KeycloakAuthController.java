@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 @Tag(name = "Authentication")
 @ConditionalOnProperty(name = "auth.provider", havingValue = "keycloak")
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class KeycloakAuthController {
   private final AccountService accounts;
   private final KeycloakSessionService sessions;

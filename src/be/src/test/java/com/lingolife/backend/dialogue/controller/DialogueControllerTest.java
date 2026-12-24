@@ -13,13 +13,12 @@ import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.DomainException;
 import com.lingolife.backend.conversation.enums.DialogueMode;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.StartDialogueResponse;
+import com.lingolife.backend.dialogue.dto.response.StartDialogueResponse;
 import com.lingolife.backend.dialogue.service.DialogueOrchestratorService;
 import com.lingolife.backend.exception.DomainApiExceptionHandler;
 import com.lingolife.backend.learning.controller.LearningController;
 import com.lingolife.backend.learning.service.LearningService;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -44,7 +43,7 @@ class DialogueControllerTest {
 
   @Test
   void returns201CreatedWithSynchronizedEnvelopeStatus() throws Exception {
-    UUID convId = UUID.randomUUID();
+    Long convId = 1000001L;
     when(dialogueService.startDialogue(any()))
         .thenReturn(
             new StartDialogueResponse(
@@ -77,7 +76,7 @@ class DialogueControllerTest {
                       "mode": "FREE_TALK"
                     }
                     """
-                        .formatted(UUID.randomUUID())))
+                        .formatted(1000001L)))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.success").value(true))
         .andExpect(jsonPath("$.status").value(201))
@@ -88,8 +87,8 @@ class DialogueControllerTest {
 
   @Test
   void mapsDomainErrorCodesToExactHttpStatusAndMachineCode() throws Exception {
-    UUID convId = UUID.randomUUID();
-    UUID playerId = UUID.randomUUID();
+    Long convId = 1000002L;
+    Long playerId = 1000003L;
 
     // 404 NPC_NOT_FOUND
     when(dialogueService.startDialogue(any()))
@@ -135,8 +134,8 @@ class DialogueControllerTest {
 
   @Test
   void mapsValidationMissingParamAndUnexpected500Safely() throws Exception {
-    UUID convId = UUID.randomUUID();
-    UUID playerId = UUID.randomUUID();
+    Long convId = 1000004L;
+    Long playerId = 1000005L;
 
     // 400 VALIDATION_ERROR with field details
     mockMvc
@@ -151,7 +150,7 @@ class DialogueControllerTest {
 
     // 400 MISSING_PARAMETER
     mockMvc
-        .perform(get("/api/learning/sessions/{id}/summary", UUID.randomUUID()))
+        .perform(get("/api/learning/sessions/{id}/summary", 1000001L))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.code").value("MISSING_PARAMETER"))

@@ -10,6 +10,10 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -21,7 +25,9 @@ import org.hibernate.type.SqlTypes;
  * belongs to an explicit allowlisted handler registry in the service layer; AI-generated action
  * codes must never invoke arbitrary Java methods or SQL.
  */
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "npc_actions",
@@ -75,62 +81,6 @@ public class NpcAction extends BaseEntity {
     this.actionName = actionName;
     this.description = description;
     this.parametersSchema = parametersSchema;
-  }
-
-  public Long getRoleId() {
-    return roleId;
-  }
-
-  public void setRoleId(Long roleId) {
-    this.roleId = roleId;
-  }
-
-  public String getActionCode() {
-    return actionCode;
-  }
-
-  public void setActionCode(String actionCode) {
-    this.actionCode = actionCode;
-  }
-
-  public String getActionName() {
-    return actionName;
-  }
-
-  public void setActionName(String actionName) {
-    this.actionName = actionName;
-  }
-
-  public String getDescription() {
-    return description;
-  }
-
-  public void setDescription(String description) {
-    this.description = description;
-  }
-
-  public JsonNode getParametersSchema() {
-    return parametersSchema;
-  }
-
-  public void setParametersSchema(JsonNode parametersSchema) {
-    this.parametersSchema = parametersSchema;
-  }
-
-  public boolean isRequiresConfirmation() {
-    return requiresConfirmation;
-  }
-
-  public void setRequiresConfirmation(boolean requiresConfirmation) {
-    this.requiresConfirmation = requiresConfirmation;
-  }
-
-  public boolean isActive() {
-    return active;
-  }
-
-  public void setActive(boolean active) {
-    this.active = active;
   }
 
   @Override

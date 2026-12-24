@@ -2,10 +2,9 @@ package com.lingolife.backend.auth.dto.response;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.UUID;
 
 public record AccountResponse(
-    UUID id,
+    Long id,
     String email,
     String username,
     String displayName,

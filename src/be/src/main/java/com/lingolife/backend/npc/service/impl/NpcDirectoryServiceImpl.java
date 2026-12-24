@@ -2,8 +2,8 @@ package com.lingolife.backend.npc.service.impl;
 
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.DomainException;
-import com.lingolife.backend.npc.dto.NpcEmployeeDto;
-import com.lingolife.backend.npc.dto.NpcPromptProfileDto;
+import com.lingolife.backend.npc.dto.response.NpcEmployeeResponse;
+import com.lingolife.backend.npc.dto.response.NpcPromptProfileResponse;
 import com.lingolife.backend.npc.mapper.NpcMapper;
 import com.lingolife.backend.npc.repository.NpcEmployeeRepository;
 import com.lingolife.backend.npc.service.NpcDirectoryService;
@@ -22,7 +22,7 @@ public class NpcDirectoryServiceImpl implements NpcDirectoryService {
 
   @Override
   @Cacheable(cacheNames = "npcByBuilding", key = "#buildingId")
-  public List<NpcEmployeeDto> listByBuilding(Long buildingId) {
+  public List<NpcEmployeeResponse> listByBuilding(Long buildingId) {
     return employeeRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(buildingId).stream()
         .map(npcMapper::toEmployeeDto)
         .toList();
@@ -30,7 +30,7 @@ public class NpcDirectoryServiceImpl implements NpcDirectoryService {
 
   @Override
   @Cacheable(cacheNames = "npcById", key = "#npcId")
-  public NpcEmployeeDto getById(Long npcId) {
+  public NpcEmployeeResponse getById(Long npcId) {
     return employeeRepository
         .findByIdAndActiveTrue(npcId)
         .map(npcMapper::toEmployeeDto)
@@ -39,7 +39,7 @@ public class NpcDirectoryServiceImpl implements NpcDirectoryService {
 
   @Override
   @Cacheable(cacheNames = "npcByCode", key = "#npcCode")
-  public NpcEmployeeDto getByCode(String npcCode) {
+  public NpcEmployeeResponse getByCode(String npcCode) {
     return employeeRepository
         .findByNpcCodeAndActiveTrue(npcCode)
         .map(npcMapper::toEmployeeDto)
@@ -48,7 +48,7 @@ public class NpcDirectoryServiceImpl implements NpcDirectoryService {
 
   @Override
   @Cacheable(cacheNames = "npcPromptProfile", key = "#npcId")
-  public NpcPromptProfileDto getPromptProfile(Long npcId) {
+  public NpcPromptProfileResponse getPromptProfile(Long npcId) {
     return employeeRepository
         .findByIdAndActiveTrue(npcId)
         .map(npcMapper::toPromptProfileDto)

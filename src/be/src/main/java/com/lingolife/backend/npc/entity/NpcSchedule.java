@@ -8,7 +8,6 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
-import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -16,9 +15,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
 /**
@@ -39,19 +41,12 @@ import org.hibernate.annotations.ColumnDefault;
  * existing.endTime} (half-open intervals {@code [startTime, endTime)} allow back-to-back shifts).
  */
 @Getter
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Setter
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "npc_schedules",
-    indexes = {
-      @Index(
-          name = "idx_npc_schedules_npc_day_start",
-          columnList = "npc_id, day_of_week, start_time"),
-      @Index(name = "idx_npc_schedules_waypoint_id", columnList = "waypoint_id"),
-      @Index(name = "idx_npc_schedules_routine_id", columnList = "routine_id")
-    })
-@Check(name = "chk_npc_schedules_time_window", constraints = "start_time < end_time")
+@Table
 public class NpcSchedule extends BaseEntity {
   private static final int DAY_MAX_LENGTH = 16;
   private static final int ACTIVITY_MAX_LENGTH = 30;
@@ -97,24 +92,8 @@ public class NpcSchedule extends BaseEntity {
 
   @ColumnDefault("true")
   @Column(name = "is_active", nullable = false)
+  @Builder.Default
   private boolean active = true;
-
-  public NpcSchedule(
-      NpcEmployee npc,
-      NpcWaypoint waypoint,
-      DayOfWeek dayOfWeek,
-      LocalTime startTime,
-      LocalTime endTime,
-      NpcActivity activity,
-      String animationKey) {
-    this.npc = npc;
-    this.waypoint = waypoint;
-    this.dayOfWeek = dayOfWeek;
-    this.startTime = startTime;
-    this.endTime = endTime;
-    this.activity = activity;
-    this.animationKey = animationKey;
-  }
 
   @Override
   public String toString() {

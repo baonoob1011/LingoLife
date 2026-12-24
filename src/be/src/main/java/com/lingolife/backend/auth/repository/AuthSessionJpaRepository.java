@@ -6,17 +6,16 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, UUID> {
+interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, Long> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT s FROM AuthSessionEntity s WHERE s.id = :id")
-  Optional<AuthSessionEntity> findByIdForUpdate(@Param("id") UUID id);
+  Optional<AuthSessionEntity> findByIdForUpdate(@Param("id") Long id);
 
   @Query(
       """
@@ -25,7 +24,7 @@ interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, UUID
         AND s.expiresAt > CURRENT_TIMESTAMP AND u.status = 'ACTIVE'
         AND u.approvalStatus IN ('NOT_REQUIRED', 'APPROVED')
       """)
-  boolean isSessionActive(@Param("session") UUID session, @Param("user") UUID user);
+  boolean isSessionActive(@Param("session") Long session, @Param("user") Long user);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query(
@@ -33,11 +32,11 @@ interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, UUID
       SELECT s FROM AuthSessionEntity s
       WHERE s.user.id = :userId AND s.revokedAt IS NULL ORDER BY s.id
       """)
-  List<AuthSessionEntity> findActiveByUserIdForUpdate(@Param("userId") UUID userId);
+  List<AuthSessionEntity> findActiveByUserIdForUpdate(@Param("userId") Long userId);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("UPDATE AuthSessionEntity s SET s.lastActiveAt = :now WHERE s.id = :id")
-  int updateLastActiveAt(@Param("id") UUID id, @Param("now") OffsetDateTime now);
+  int updateLastActiveAt(@Param("id") Long id, @Param("now") OffsetDateTime now);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
@@ -47,7 +46,7 @@ interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, UUID
       WHERE s.id = :id AND s.revokedAt IS NULL
       """)
   int revokeActive(
-      @Param("id") UUID id, @Param("now") OffsetDateTime now, @Param("reason") String reason);
+      @Param("id") Long id, @Param("now") OffsetDateTime now, @Param("reason") String reason);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
@@ -57,7 +56,7 @@ interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, UUID
       WHERE s.id = :id
       """)
   int revoke(
-      @Param("id") UUID id, @Param("now") OffsetDateTime now, @Param("reason") String reason);
+      @Param("id") Long id, @Param("now") OffsetDateTime now, @Param("reason") String reason);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
@@ -67,7 +66,7 @@ interface AuthSessionJpaRepository extends JpaRepository<AuthSessionEntity, UUID
       WHERE s.id IN :ids
       """)
   int revokeByIds(
-      @Param("ids") Collection<UUID> ids,
+      @Param("ids") Collection<Long> ids,
       @Param("now") OffsetDateTime now,
       @Param("reason") String reason);
 }

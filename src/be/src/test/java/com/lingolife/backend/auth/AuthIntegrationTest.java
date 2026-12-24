@@ -112,7 +112,7 @@ class AuthIntegrationTest {
     org.junit.jupiter.api.Assertions.assertArrayEquals(expectedHash, storedHash);
     mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + access))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.id").value(account.path("id").asText()))
+        .andExpect(jsonPath("$.id").value(account.path("id").asInt()))
         .andExpect(jsonPath("$.username").value(username))
         .andExpect(jsonPath("$.passwordHash").doesNotExist());
     login(username.toUpperCase(), PASSWORD, 200);
@@ -265,7 +265,7 @@ class AuthIntegrationTest {
         database
             .queryForObject(
                 "SELECT s.id FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE u.username = ?",
-                UUID.class,
+                Long.class,
                 username)
             .toString();
     Instant now = Instant.now();
@@ -405,7 +405,7 @@ class AuthIntegrationTest {
           database.queryForObject(
               "SELECT count(*) FROM auth_sessions WHERE user_id = ?",
               Integer.class,
-              UUID.fromString(account.path("id").asText())));
+              Long.valueOf(account.path("id").asText())));
       mvc.perform(
               write(
                   "/register",

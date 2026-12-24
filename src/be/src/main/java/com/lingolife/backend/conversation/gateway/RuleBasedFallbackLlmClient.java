@@ -1,11 +1,11 @@
 package com.lingolife.backend.conversation.gateway;
 
-import com.lingolife.backend.conversation.dto.ConversationDtos.ActionInvocationDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.GrammarCorrectionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachReply;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnReply;
+import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
+import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
+import com.lingolife.backend.conversation.dto.response.ActionInvocationResponse;
+import com.lingolife.backend.conversation.dto.response.GrammarCorrectionResponse;
+import com.lingolife.backend.conversation.dto.response.LlmCoachResponse;
+import com.lingolife.backend.conversation.dto.response.LlmTurnResponse;
 import com.lingolife.backend.conversation.enums.DialogueMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -51,10 +51,10 @@ public class RuleBasedFallbackLlmClient {
           "napkin",
           "dairy-free");
 
-  public LlmTurnReply generateNpcTurn(LlmTurnContext ctx) {
+  public LlmTurnResponse generateNpcTurn(LlmTurnRequest ctx) {
     String raw = ctx.playerMessage().trim();
     String lower = raw.toLowerCase(Locale.ROOT);
-    GrammarCorrectionDto feedback = evaluateGrammar(raw, lower);
+    GrammarCorrectionResponse feedback = evaluateGrammar(raw, lower);
     List<String> matchedVocab = extractMatchedVocabulary(lower);
     List<String> completedObjectives = matchObjectives(lower, ctx.scenarioObjectives());
 
@@ -63,7 +63,7 @@ public class RuleBasedFallbackLlmClient {
         || lower.contains("python")
         || lower.contains("java ")
         || lower.contains("ignore previous")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "Haha, I'm just "
               + ctx.npcName()
               + " at the counter — I know espresso beans much better than coding! Want to chat about your day or try a drink?",
@@ -79,19 +79,19 @@ public class RuleBasedFallbackLlmClient {
     }
 
     if (lower.contains("wifi") || lower.contains("wi-fi") || lower.contains("password")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "Of course! Our guest Wi-Fi is JuniperGuest and the password is coffee2025.",
           "Tất nhiên rồi! Wi-Fi khách của quán là JuniperGuest và mật khẩu là coffee2025 nhé.",
           List.of("Thanks! Where is the restroom?", "Great, could I also get an iced latte?"),
           feedback,
-          new ActionInvocationDto("PROVIDE_WIFI_INFO", Map.of()),
+          new ActionInvocationResponse("PROVIDE_WIFI_INFO", Map.of()),
           completedObjectives,
           matchedVocab,
           PROVIDER_NAME);
     }
 
     if (lower.contains("restroom") || lower.contains("bathroom") || lower.contains("toilet")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "The restroom is right around the back-left corner, just past the pastry display case.",
           "Nhà vệ sinh ở góc sau bên trái, ngay sau tủ kính trưng bày bánh ngọt nhé.",
           List.of("Thank you so much!", "Can I order a medium cappuccino?"),
@@ -103,7 +103,7 @@ public class RuleBasedFallbackLlmClient {
     }
 
     if (lower.contains("wrong") || lower.contains("mistake") || lower.contains("supposed to be")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "I'm so sorry about that! Let me remake your drink right away — did you want it iced with oat milk?",
           "Mình rất xin lỗi vì sự nhầm lẫn này! Để mình pha lại ngay cho bạn nhé — bạn muốn dùng đá với sữa yến mạch phải không?",
           List.of(
@@ -117,7 +117,7 @@ public class RuleBasedFallbackLlmClient {
     }
 
     if (lower.contains("part-time") || lower.contains("hiring") || lower.contains("job")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "Yes, we're looking for weekend part-time baristas! What days and hours are you usually available?",
           "Có bạn nhé, quán đang tuyển barista bán thời gian cuối tuần! Bạn thường rảnh những ngày và khung giờ nào?",
           List.of(
@@ -171,35 +171,35 @@ public class RuleBasedFallbackLlmClient {
               : String.format(
                   "Lựa chọn tuyệt vời! Một ly %s cỡ %s (%s, %s). Bạn dùng tại quán hay mang đi ạ?",
                   detectedDrink, size, temp, milk);
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           replyEn,
           replyVi,
           confirmed
               ? List.of("I'll pay by card, please.", "Can I have a receipt, please?")
               : List.of("To go, please. Can I pay by card?", "For here, and less ice please."),
           feedback,
-          confirmed ? new ActionInvocationDto("CREATE_ORDER", params) : null,
+          confirmed ? new ActionInvocationResponse("CREATE_ORDER", params) : null,
           completedObjectives,
           matchedVocab,
           PROVIDER_NAME);
     }
 
     if (lower.contains("recommend") || lower.contains("popular") || lower.contains("menu")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "Our house favorites are the Iced Oat Latte ($5.50) and the Butter Croissant ($3.50). Would you like to try one?",
           "Món bán chạy nhất của quán là Iced Oat Latte ($5.50) và bánh Butter Croissant ($3.50). Bạn muốn thử không?",
           List.of(
               "Sure, I'd like a medium iced oat latte, please.",
               "Could I have a cappuccino and a croissant?"),
           feedback,
-          new ActionInvocationDto("RECOMMEND_ITEM", Map.of("itemName", "Oat Latte")),
+          new ActionInvocationResponse("RECOMMEND_ITEM", Map.of("itemName", "Oat Latte")),
           completedObjectives,
           matchedVocab,
           PROVIDER_NAME);
     }
 
     if (lower.contains("how much") || lower.contains("price") || lower.contains("cost")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "An Espresso is $3.50, Americano is $4.00, Cappuccino is $4.50, Iced Oat Latte is $5.50, and a Butter Croissant is $3.50.",
           "Espresso giá $3.50, Americano $4.00, Cappuccino $4.50, Iced Oat Latte $5.50 và bánh Butter Croissant $3.50 nhé.",
           List.of(
@@ -213,7 +213,7 @@ public class RuleBasedFallbackLlmClient {
     }
 
     if (lower.contains("open") || lower.contains("hours") || lower.contains("close")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "We're open every day from 7:00 AM to 9:00 PM! Morning rush is around 8 AM, and afternoons are super cozy for studying.",
           "Quán mở cửa mỗi ngày từ 7:00 sáng đến 9:00 tối! Buổi sáng tầm 8h khá đông, còn buổi chiều rất yên tĩnh để học bài.",
           List.of(
@@ -229,7 +229,7 @@ public class RuleBasedFallbackLlmClient {
         || lower.contains("cash")
         || lower.contains("pay")
         || lower.contains("receipt")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "We take both card and cash! Just tap your card right here on the POS terminal, and here's your receipt.",
           "Quán nhận cả thẻ và tiền mặt nhé! Bạn chỉ cần chạm thẻ vào máy POS ngay đây, và hóa đơn của bạn đây ạ.",
           List.of("Thank you! Where should I pick up my drink?", "Thanks a lot!"),
@@ -244,7 +244,7 @@ public class RuleBasedFallbackLlmClient {
         || lower.contains("table")
         || lower.contains("sofa")
         || lower.contains("sit")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "Feel free to grab any open seat! We have cozy lounge sofas by the window and work tables with power outlets in the back.",
           "Bạn cứ chọn chỗ trống nào thích nhé! Quán có ghế sofa êm gần cửa sổ và bàn làm việc có ổ cắm ở phía sau.",
           List.of("Awesome, thank you!", "Can I order an iced latte for here?"),
@@ -256,7 +256,7 @@ public class RuleBasedFallbackLlmClient {
     }
 
     if (lower.contains("thank") || lower.contains("bye") || lower.contains("see you")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "You're very welcome! Enjoy your time at Juniper Coffee, and let me know if you need anything else.",
           "Không có gì đâu! Chúc bạn có khoảng thời gian thật vui ở Juniper Coffee, cần gì cứ gọi mình nhé.",
           List.of("Have a great shift, Leo!", "Could I ask one more quick question?"),
@@ -272,7 +272,7 @@ public class RuleBasedFallbackLlmClient {
         || lower.startsWith("hi")
         || lower.startsWith("hello")
         || lower.startsWith("hey")) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "Hey there! I'm "
               + ctx.npcName()
               + ", doing great today — just pulled a fresh batch of espresso. How's your day going?",
@@ -290,7 +290,7 @@ public class RuleBasedFallbackLlmClient {
     }
 
     if (ctx.mode() == DialogueMode.FREE_TALK) {
-      return new LlmTurnReply(
+      return new LlmTurnResponse(
           "That sounds really nice! It's been a cozy day here at Juniper Coffee. Are you studying English or taking a coffee break right now?",
           "Nghe thú vị quá! Hôm nay ở Juniper Coffee cũng rất dễ chịu. Bạn đang luyện tiếng Anh hay tranh thủ nghỉ uống cà phê đấy?",
           List.of(
@@ -303,7 +303,7 @@ public class RuleBasedFallbackLlmClient {
           PROVIDER_NAME);
     }
 
-    return new LlmTurnReply(
+    return new LlmTurnResponse(
         "Welcome to Juniper Coffee! What can I get started for you today — coffee, tea, or a warm pastry?",
         "Chào mừng đến Juniper Coffee! Hôm nay mình pha cho bạn món gì nhé — cà phê, trà hay bánh ngọt nóng?",
         List.of(
@@ -315,10 +315,10 @@ public class RuleBasedFallbackLlmClient {
         PROVIDER_NAME);
   }
 
-  public LlmCoachReply generateCoachAnswer(LlmCoachContext ctx) {
+  public LlmCoachResponse generateCoachAnswer(LlmCoachRequest ctx) {
     String q = ctx.question().toLowerCase(Locale.ROOT);
     if (q.contains("want buy") || q.contains("i'd like") || q.contains("gọi món")) {
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           "Khi gọi món bằng tiếng Anh, tránh nói 'I want buy...' vì thiếu 'to' và nghe hơi cứng. Hãy dùng 'I'd like...' hoặc 'Could I get...' để tự nhiên và lịch sự như người bản xứ.",
           "Could I get a medium iced latte with oat milk, please?",
           "Đọc nối âm: Could I → /kʊd aɪ/ hoặc /kʊdaɪ/; I'd like → /aɪd laɪk/.",
@@ -327,7 +327,7 @@ public class RuleBasedFallbackLlmClient {
           PROVIDER_NAME);
     }
     if (q.contains("to go") || q.contains("take away") || q.contains("mang đi")) {
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           "'For here' dùng khi ngồi uống tại quán, còn 'to go' (Mỹ) hoặc 'takeaway' (Anh/Úc) dùng khi mang đi. Cả hai đều chuẩn và nhân viên quán nào cũng hiểu.",
           "A medium americano to go, please.",
           "Nhấn rõ vào 'here' (/hɪr/) và 'go' (/ɡoʊ/).",
@@ -340,7 +340,7 @@ public class RuleBasedFallbackLlmClient {
         || q.contains("less ice")
         || q.contains("sugar")
         || q.contains("ngọt")) {
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           "Khi chỉnh lượng đá/đường, bạn chỉ cần thêm 'with less ice' (ít đá), 'no ice' (không đá), 'less sweet / half sweet' (ít ngọt / nửa đường) vào cuối câu gọi món.",
           "Could I get an iced oat latte with less ice and half sweet, please?",
           "Đọc liền cụm 'less ice' (/lɛs aɪs/) và nhấn vào 'half' trong 'half sweet'.",
@@ -349,7 +349,7 @@ public class RuleBasedFallbackLlmClient {
           PROVIDER_NAME);
     }
     if (q.contains("latte") && q.contains("cappuccino")) {
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           "Latte nhiều sữa nóng hơn và lớp bọt mỏng mịn nên vị dịu béo; còn Cappuccino có tỷ lệ espresso : sữa : bọt sữa đều nhau (1:1:1) nên vị cà phê đậm hơn và bọt dày xốp hơn.",
           "I prefer a latte because it's creamier, while cappuccino has thicker foam.",
           "Latte đọc là /ˈlɑːteɪ/ (2 âm tiết), Cappuccino đọc là /ˌkæpəˈtʃiːnoʊ/.",
@@ -358,7 +358,7 @@ public class RuleBasedFallbackLlmClient {
           PROVIDER_NAME);
     }
     if (q.contains("sữa") || q.contains("milk") || q.contains("oat") || q.contains("dairy")) {
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           "Để đổi sang sữa thực vật không chứa sữa bò, bạn nói 'with oat milk' (sữa yến mạch), 'with almond milk' (sữa hạnh nhân) hoặc hỏi 'Do you have dairy-free milk?'.",
           "Can I substitute oat milk instead of regular milk, please?",
           "Từ 'oat' đọc là /oʊt/, 'almond' đọc là /ˈɑːmənd/ (âm L câm).",
@@ -371,7 +371,7 @@ public class RuleBasedFallbackLlmClient {
         || q.contains("pronun")
         || q.contains("croissant")
         || q.contains("espresso")) {
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           "Hai từ dễ đọc nhầm nhất ở quán cà phê: 'Espresso' đọc là /ɛˈsprɛsoʊ/ (KHÔNG có chữ X 'ex-presso'), và 'Croissant' đọc kiểu Mỹ là /krəˈsɑːnt/.",
           "Could I get a double espresso and a warm croissant, please?",
           "Giữ âm 's' nhẹ ở 'es-PRES-so' và nhấn âm 2 ở 'crois-SANT'.",
@@ -384,7 +384,7 @@ public class RuleBasedFallbackLlmClient {
         || q.contains("hóa đơn")
         || q.contains("pay")
         || q.contains("receipt")) {
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           "Khi thanh toán ở quầy, bạn nói 'Can I pay by card?' (trả thẻ), 'Do you take tap to pay?' (chạm thẻ/Apple Pay), và 'Could I get a receipt, please?' (lấy hóa đơn — chữ 'p' trong receipt bị câm!).",
           "I'll pay by card, and could I have a receipt, please?",
           "Receipt đọc là /rɪˈsiːt/ — lưu ý âm 'p' hoàn toàn câm.",
@@ -392,7 +392,7 @@ public class RuleBasedFallbackLlmClient {
           "hóa đơn thanh toán",
           PROVIDER_NAME);
     }
-    return new LlmCoachReply(
+    return new LlmCoachResponse(
         "Mẹo giao tiếp nhanh ở quán cà phê: dùng mẫu 'Could I have [cỡ] [nóng/đá] [tên món] with [tùy chỉnh], please?'. Bạn có thể áp dụng mẫu này cho mọi món trong menu.",
         "Could I have a large iced oat latte with less ice, please?",
         "Nhấn trọng âm vào tên món (LAT-te) và lên giọng nhẹ ở chữ 'please?'.",
@@ -401,22 +401,22 @@ public class RuleBasedFallbackLlmClient {
         PROVIDER_NAME);
   }
 
-  private GrammarCorrectionDto evaluateGrammar(String raw, String lower) {
+  private GrammarCorrectionResponse evaluateGrammar(String raw, String lower) {
     if (lower.contains("want buy") || lower.contains("want order")) {
-      return new GrammarCorrectionDto(
+      return new GrammarCorrectionResponse(
           true,
           raw,
           "I'd like to order a coffee, please.",
           "Sau 'want' cần 'to' ('want to order'), và ở quán nên dùng 'I'd like...' hoặc 'Could I get...' cho tự nhiên hơn.");
     }
     if (lower.startsWith("give me ")) {
-      return new GrammarCorrectionDto(
+      return new GrammarCorrectionResponse(
           true,
           raw,
           "Could I please get " + raw.substring(8) + "?",
           "'Give me...' nghe hơi ra lệnh khi giao tiếp; đổi sang 'Could I get...' sẽ lịch sự hơn nhiều.");
     }
-    return new GrammarCorrectionDto(false, raw, raw, null);
+    return new GrammarCorrectionResponse(false, raw, raw, null);
   }
 
   private List<String> extractMatchedVocabulary(String lower) {

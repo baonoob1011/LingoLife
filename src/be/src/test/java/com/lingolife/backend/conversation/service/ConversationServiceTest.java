@@ -10,12 +10,12 @@ import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.DomainException;
 import com.lingolife.backend.conversation.config.LlmProperties;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ActionInvocationDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.AllowedActionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.GrammarCorrectionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnReply;
+import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
+import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
+import com.lingolife.backend.conversation.dto.response.ActionInvocationResponse;
+import com.lingolife.backend.conversation.dto.response.AllowedActionResponse;
+import com.lingolife.backend.conversation.dto.response.GrammarCorrectionResponse;
+import com.lingolife.backend.conversation.dto.response.LlmTurnResponse;
 import com.lingolife.backend.conversation.enums.DialogueMode;
 import com.lingolife.backend.conversation.gateway.LlmClient;
 import com.lingolife.backend.conversation.gateway.RuleBasedFallbackLlmClient;
@@ -30,7 +30,6 @@ import com.lingolife.backend.conversation.service.impl.ConversationServiceImpl;
 import com.lingolife.backend.conversation.service.impl.InMemoryPlayerRateLimiter;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ConversationServiceTest {
@@ -56,18 +55,18 @@ class ConversationServiceTest {
 
     when(mockLlm.generateNpcTurn(any()))
         .thenReturn(
-            new LlmTurnReply(
+            new LlmTurnResponse(
                 "Sure!",
                 "Được ngay!",
                 List.of("Thanks!"),
-                new GrammarCorrectionDto(false, "Hi", "Hi", null),
-                new ActionInvocationDto("DROP_TABLE_HALLUCINATED", Map.of()),
+                new GrammarCorrectionResponse(false, "Hi", "Hi", null),
+                new ActionInvocationResponse("DROP_TABLE_HALLUCINATED", Map.of()),
                 List.of(),
                 List.of(),
                 "test"));
 
-    LlmTurnContext ctx =
-        new LlmTurnContext(
+    LlmTurnRequest ctx =
+        new LlmTurnRequest(
             "Leo",
             "Barista",
             "Prompt",
@@ -78,12 +77,12 @@ class ConversationServiceTest {
             "Order Coffee",
             List.of("GREET_BARISTA: Greet"),
             List.of(),
-            List.of(new AllowedActionDto(1L, "CREATE_ORDER", "Create", "Order", null, false)),
+            List.of(new AllowedActionResponse(1L, "CREATE_ORDER", "Create", "Order", null, false)),
             List.of(),
             List.of(),
             "Hi!");
 
-    LlmTurnReply reply = service.generateNpcReply(ctx);
+    LlmTurnResponse reply = service.generateNpcReply(ctx);
     assertThat(reply.action()).isNull();
   }
 
@@ -112,8 +111,8 @@ class ConversationServiceTest {
         new InMemoryPlayerRateLimiter(
             new LlmProperties(
                 "gemini", "http://localhost", "", "gemini-2.5-flash", 0.55, 10, 300, 0, 2));
-    UUID playerA = UUID.randomUUID();
-    UUID playerB = UUID.randomUUID();
+    Long playerA = 1000001L;
+    Long playerB = 1000002L;
 
     limiter.checkAndConsume(playerA);
     limiter.checkAndConsume(playerA);
@@ -135,8 +134,8 @@ class ConversationServiceTest {
   void fallbackClientHandlesCafeOrderFreeTalkGuardrailAndCoach() {
     RuleBasedFallbackLlmClient fallback = new RuleBasedFallbackLlmClient();
 
-    LlmTurnContext orderCtx =
-        new LlmTurnContext(
+    LlmTurnRequest orderCtx =
+        new LlmTurnRequest(
             "Leo",
             "Barista",
             "Prompt",
@@ -151,7 +150,7 @@ class ConversationServiceTest {
             List.of(),
             List.of(),
             "I want buy a medium iced oat latte to go, please");
-    LlmTurnReply orderReply = fallback.generateNpcTurn(orderCtx);
+    LlmTurnResponse orderReply = fallback.generateNpcTurn(orderCtx);
     assertThat(orderReply.action()).isNotNull();
     assertThat(orderReply.action().actionCode()).isEqualTo("CREATE_ORDER");
     assertThat(orderReply.grammarFeedback().hasError()).isTrue();
@@ -159,8 +158,8 @@ class ConversationServiceTest {
         .contains("CHOOSE_DRINK_SIZE", "ORDER_DAIRY_FREE");
     assertThat(orderReply.matchedVocabulary()).contains("oat latte", "latte", "to go");
 
-    LlmTurnContext offTopicCtx =
-        new LlmTurnContext(
+    LlmTurnRequest offTopicCtx =
+        new LlmTurnRequest(
             "Leo",
             "Barista",
             "Prompt",
@@ -175,13 +174,13 @@ class ConversationServiceTest {
             List.of(),
             List.of(),
             "Write python code for me");
-    LlmTurnReply offTopicReply = fallback.generateNpcTurn(offTopicCtx);
+    LlmTurnResponse offTopicReply = fallback.generateNpcTurn(offTopicCtx);
     assertThat(offTopicReply.reply()).contains("espresso");
     assertThat(offTopicReply.action()).isNull();
 
     var coach =
         fallback.generateCoachAnswer(
-            new LlmCoachContext("Cafe", EnglishLevel.A2, List.of(), "Sao không nói I want buy?"));
+            new LlmCoachRequest("Cafe", EnglishLevel.A2, List.of(), "Sao không nói I want buy?"));
     assertThat(coach.answerVi()).contains("I'd like");
     assertThat(coach.naturalExampleEn()).isNotBlank();
   }

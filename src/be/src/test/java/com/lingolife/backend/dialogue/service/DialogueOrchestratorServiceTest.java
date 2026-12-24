@@ -8,36 +8,35 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.lingolife.backend.common.enums.EnglishLevel;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ActionInvocationDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationMessageDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationSummaryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.GrammarCorrectionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnReply;
+import com.lingolife.backend.conversation.dto.response.ActionInvocationResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationMessageResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationSummaryResponse;
+import com.lingolife.backend.conversation.dto.response.GrammarCorrectionResponse;
+import com.lingolife.backend.conversation.dto.response.LlmTurnResponse;
 import com.lingolife.backend.conversation.enums.ConversationStatus;
 import com.lingolife.backend.conversation.enums.DialogueMode;
 import com.lingolife.backend.conversation.enums.MemoryType;
 import com.lingolife.backend.conversation.enums.MessageSender;
 import com.lingolife.backend.conversation.service.ConversationService;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.EndDialogueRequest;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.SendDialogueMessageRequest;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.StartDialogueRequest;
+import com.lingolife.backend.dialogue.dto.request.EndDialogueRequest;
+import com.lingolife.backend.dialogue.dto.request.SendDialogueMessageRequest;
+import com.lingolife.backend.dialogue.dto.request.StartDialogueRequest;
 import com.lingolife.backend.dialogue.service.impl.DialogueOrchestratorServiceImpl;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionDto;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionSummaryDto;
-import com.lingolife.backend.learning.dto.LearningDtos.ObjectiveDto;
-import com.lingolife.backend.learning.dto.LearningDtos.ScenarioDto;
+import com.lingolife.backend.learning.dto.response.LearningSessionResponse;
+import com.lingolife.backend.learning.dto.response.LearningSessionSummaryResponse;
+import com.lingolife.backend.learning.dto.response.ObjectiveResponse;
+import com.lingolife.backend.learning.dto.response.ScenarioResponse;
 import com.lingolife.backend.learning.enums.LearningDifficulty;
 import com.lingolife.backend.learning.enums.LearningObjectiveType;
 import com.lingolife.backend.learning.enums.LearningSessionStatus;
 import com.lingolife.backend.learning.service.LearningService;
-import com.lingolife.backend.npc.dto.NpcEmployeeDto;
-import com.lingolife.backend.npc.dto.NpcPromptProfileDto;
+import com.lingolife.backend.npc.dto.response.NpcEmployeeResponse;
+import com.lingolife.backend.npc.dto.response.NpcPromptProfileResponse;
 import com.lingolife.backend.npc.service.NpcDirectoryService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class DialogueOrchestratorServiceTest {
@@ -50,13 +49,13 @@ class DialogueOrchestratorServiceTest {
     DialogueOrchestratorService orchestrator =
         new DialogueOrchestratorServiceImpl(npcService, conversationService, learningService);
 
-    UUID playerId = UUID.randomUUID();
-    UUID convId = UUID.randomUUID();
-    UUID sessionId = UUID.randomUUID();
+    Long playerId = 1000001L;
+    Long convId = 1000002L;
+    Long sessionId = 1000003L;
     Instant now = Instant.now();
 
-    NpcEmployeeDto leo =
-        new NpcEmployeeDto(
+    NpcEmployeeResponse leo =
+        new NpcEmployeeResponse(
             1L,
             "CAFE_LEO_BARISTA",
             1L,
@@ -75,8 +74,8 @@ class DialogueOrchestratorServiceTest {
             -6.4,
             0,
             3.2f);
-    ScenarioDto scenario =
-        new ScenarioDto(
+    ScenarioResponse scenario =
+        new ScenarioResponse(
             20L,
             10L,
             1L,
@@ -86,18 +85,18 @@ class DialogueOrchestratorServiceTest {
             EnglishLevel.A1,
             LearningDifficulty.BEGINNER,
             List.of(
-                new ObjectiveDto(
+                new ObjectiveResponse(
                     1L,
                     "CHOOSE_DRINK_SIZE",
                     "Order a drink",
                     LearningObjectiveType.TRANSACTION,
                     true,
                     1)));
-    ConversationSummaryDto convSummary =
-        new ConversationSummaryDto(
+    ConversationSummaryResponse convSummary =
+        new ConversationSummaryResponse(
             convId, 1L, playerId, ConversationStatus.ACTIVE, EnglishLevel.A1, null, now, null, now);
-    LearningSessionDto sessionDto =
-        new LearningSessionDto(
+    LearningSessionResponse sessionDto =
+        new LearningSessionResponse(
             sessionId,
             playerId,
             20L,
@@ -131,7 +130,7 @@ class DialogueOrchestratorServiceTest {
     when(conversationService.getConversation(convId, playerId)).thenReturn(convSummary);
     when(npcService.getPromptProfile(1L))
         .thenReturn(
-            new NpcPromptProfileDto(
+            new NpcPromptProfileResponse(
                 1L,
                 "CAFE_LEO_BARISTA",
                 1L,
@@ -150,7 +149,7 @@ class DialogueOrchestratorServiceTest {
     when(conversationService.listRecentMessages(convId, playerId)).thenReturn(List.of());
     when(conversationService.recordPlayerMessage(eq(convId), eq(playerId), any()))
         .thenReturn(
-            new ConversationMessageDto(
+            new ConversationMessageResponse(
                 100L,
                 convId,
                 MessageSender.PLAYER,
@@ -165,22 +164,22 @@ class DialogueOrchestratorServiceTest {
     when(conversationService.loadActiveMemories(1L, playerId)).thenReturn(List.of());
     when(conversationService.generateNpcReply(any()))
         .thenReturn(
-            new LlmTurnReply(
+            new LlmTurnResponse(
                 "One medium oat latte coming right up!",
                 "Một ly oat latte cỡ vừa có ngay!",
                 List.of("Thank you!"),
-                new GrammarCorrectionDto(
+                new GrammarCorrectionResponse(
                     true,
                     "I want buy oat milk latte",
                     "I'd like an oat milk latte, please.",
                     "Use I'd like"),
-                new ActionInvocationDto("CREATE_ORDER", Map.of("itemName", "Oat Latte")),
+                new ActionInvocationResponse("CREATE_ORDER", Map.of("itemName", "Oat Latte")),
                 List.of("CHOOSE_DRINK_SIZE"),
                 List.of("oat milk", "latte"),
                 "local-fallback"));
     when(conversationService.recordNpcMessage(eq(convId), eq(playerId), any(), any(), any(), any()))
         .thenReturn(
-            new ConversationMessageDto(
+            new ConversationMessageResponse(
                 101L,
                 convId,
                 MessageSender.NPC,
@@ -211,7 +210,7 @@ class DialogueOrchestratorServiceTest {
     when(conversationService.listAllMessages(convId, playerId))
         .thenReturn(
             List.of(
-                new ConversationMessageDto(
+                new ConversationMessageResponse(
                     100L,
                     convId,
                     MessageSender.PLAYER,
@@ -222,7 +221,8 @@ class DialogueOrchestratorServiceTest {
                     2,
                     now)));
     when(learningService.completeSession(sessionId, playerId, 90, false))
-        .thenReturn(new LearningSessionSummaryDto(sessionDto, scenario.objectives(), List.of()));
+        .thenReturn(
+            new LearningSessionSummaryResponse(sessionDto, scenario.objectives(), List.of()));
 
     var exit = orchestrator.endDialogue(convId, new EndDialogueRequest(playerId, 90, false));
     assertThat(exit.totalTurns()).isEqualTo(1);

@@ -1,11 +1,11 @@
 package com.lingolife.backend.auth.service;
 
+import com.lingolife.backend.auth.domain.User;
 import com.lingolife.backend.auth.dto.AccountPrincipal;
 import com.lingolife.backend.auth.dto.IdentityProfile;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
 import com.lingolife.backend.auth.dto.request.UpdateProfileRequest;
 import com.lingolife.backend.auth.dto.response.AccountResponse;
-import com.lingolife.backend.auth.entity.User;
 import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import com.lingolife.backend.auth.mapper.AccountMapper;
 import com.lingolife.backend.auth.repository.AccountRepository;
@@ -15,7 +15,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -52,7 +51,7 @@ public class AccountService {
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     User user =
         new User(
-            UUID.randomUUID(),
+            null,
             request.email().strip().toLowerCase(Locale.ROOT),
             request.username(),
             passwords.encode(request.password()),
@@ -63,7 +62,7 @@ public class AccountService {
             now,
             null,
             null);
-    repository.insert(user, now);
+    user = repository.insert(user, now);
     if (repository.assignRole(user.id(), request.role()) != 1) {
       throw new IllegalStateException("Registration role is missing");
     }
@@ -71,7 +70,7 @@ public class AccountService {
   }
 
   @Transactional(readOnly = true)
-  public AccountResponse account(UUID id) {
+  public AccountResponse account(Long id) {
     requireRegistered(id);
     User user =
         repository
@@ -82,7 +81,7 @@ public class AccountService {
   }
 
   @Transactional
-  public AccountResponse updateProfile(UUID id, UpdateProfileRequest request) {
+  public AccountResponse updateProfile(Long id, UpdateProfileRequest request) {
     requireRegistered(id);
     User current =
         repository
@@ -182,7 +181,7 @@ public class AccountService {
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     User user =
         new User(
-            UUID.randomUUID(),
+            null,
             profile.email().strip().toLowerCase(Locale.ROOT),
             profile.username(),
             null,
@@ -193,7 +192,7 @@ public class AccountService {
             now,
             keycloak.issuer(),
             subject);
-    repository.insert(user, now);
+    user = repository.insert(user, now);
     if (repository.assignRole(user.id(), role) != 1) {
       throw new IllegalStateException("Registration role is missing");
     }
@@ -218,7 +217,7 @@ public class AccountService {
     return new AccountPrincipal(user.map(User::id).orElse(null), issuer, subject, sessionId);
   }
 
-  private void requireRegistered(UUID id) {
+  private void requireRegistered(Long id) {
     if (id == null) {
       throw new AuthException(
           HttpStatus.FORBIDDEN,
@@ -239,7 +238,7 @@ public class AccountService {
   }
 
   @Transactional(readOnly = true)
-  public List<String> sessionRoles(UUID sessionId, UUID userId) {
+  public List<String> sessionRoles(Long sessionId, Long userId) {
     if (!repository.isSessionActive(sessionId, userId)) {
       throw AuthException.unauthorized();
     }

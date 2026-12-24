@@ -1,14 +1,13 @@
 package com.lingolife.backend.auth.service;
 
+import com.lingolife.backend.auth.domain.User;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
-import com.lingolife.backend.auth.entity.User;
 import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import com.lingolife.backend.auth.repository.AccountRepository;
 import jakarta.validation.Validator;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Locale;
-import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
@@ -63,7 +62,7 @@ public class AdminBootstrapService {
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     User admin =
         new User(
-            UUID.randomUUID(),
+            null,
             email,
             credentials.username(),
             passwords.encode(credentials.password()),
@@ -75,7 +74,7 @@ public class AdminBootstrapService {
             null,
             null);
     try {
-      accounts.insert(admin, now);
+      admin = accounts.insert(admin, now);
     } catch (DuplicateKeyException duplicate) {
       throw conflict();
     }
@@ -125,7 +124,7 @@ public class AdminBootstrapService {
       subject = bootstrapSubject;
     }
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-    UUID id;
+    Long id;
     boolean enabled;
     if (previous.isPresent()) {
       User user = previous.orElseThrow();
@@ -133,21 +132,24 @@ public class AdminBootstrapService {
       accounts.linkIdentity(id, keycloak.issuer(), subject, now);
       enabled = user.canAuthenticate();
     } else {
-      id = UUID.randomUUID();
-      accounts.insert(
-          new User(
-              id,
-              credentials.email().strip().toLowerCase(Locale.ROOT),
-              credentials.username(),
-              null,
-              credentials.displayName().strip(),
-              "ACTIVE",
-              "APPROVED",
-              false,
-              now,
-              keycloak.issuer(),
-              subject),
-          now);
+      id = null;
+      id =
+          accounts
+              .insert(
+                  new User(
+                      id,
+                      credentials.email().strip().toLowerCase(Locale.ROOT),
+                      credentials.username(),
+                      null,
+                      credentials.displayName().strip(),
+                      "ACTIVE",
+                      "APPROVED",
+                      false,
+                      now,
+                      keycloak.issuer(),
+                      subject),
+                  now)
+              .id();
       if (accounts.assignRole(id, ADMIN_ROLE) != 1) {
         throw new IllegalStateException("ADMIN role is missing");
       }

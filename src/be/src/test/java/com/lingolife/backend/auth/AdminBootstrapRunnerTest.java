@@ -6,10 +6,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.lingolife.backend.auth.config.AdminBootstrapProperties;
+import com.lingolife.backend.auth.config.AdminBootstrapRunner;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
 import com.lingolife.backend.auth.service.AdminBootstrapService;
-import com.lingolife.backend.config.AdminBootstrapProperties;
-import com.lingolife.backend.config.AdminBootstrapRunner;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;

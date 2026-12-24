@@ -1,11 +1,11 @@
 package com.lingolife.backend.conversation.gateway;
 
-import com.lingolife.backend.conversation.dto.ConversationDtos.AllowedActionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationMessageDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.KnowledgeEntryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.MemoryItemDto;
+import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
+import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
+import com.lingolife.backend.conversation.dto.response.AllowedActionResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationMessageResponse;
+import com.lingolife.backend.conversation.dto.response.KnowledgeEntryResponse;
+import com.lingolife.backend.conversation.dto.response.MemoryItemResponse;
 import com.lingolife.backend.conversation.enums.DialogueMode;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PromptAssembler {
 
-  public String buildNpcSystemInstruction(LlmTurnContext ctx) {
+  public String buildNpcSystemInstruction(LlmTurnRequest ctx) {
     StringBuilder sb = new StringBuilder();
     appendPersonaSection(sb, ctx);
     appendModeSection(sb, ctx);
@@ -25,7 +25,7 @@ public class PromptAssembler {
     return sb.toString();
   }
 
-  public String buildConversationTranscript(LlmTurnContext ctx) {
+  public String buildConversationTranscript(LlmTurnRequest ctx) {
     StringBuilder sb = new StringBuilder();
     appendRecentHistory(sb, ctx.recentMessages());
     sb.append("<player_input>\n")
@@ -34,7 +34,7 @@ public class PromptAssembler {
     return sb.toString();
   }
 
-  public String buildCoachInstruction(LlmCoachContext ctx) {
+  public String buildCoachInstruction(LlmCoachRequest ctx) {
     StringBuilder sb = new StringBuilder();
     sb.append(
             "You are a concise, friendly bilingual English Coach helping a Vietnamese learner "
@@ -51,7 +51,7 @@ public class PromptAssembler {
     return sb.toString();
   }
 
-  public String buildCoachQuestionPayload(LlmCoachContext ctx) {
+  public String buildCoachQuestionPayload(LlmCoachRequest ctx) {
     StringBuilder sb = new StringBuilder();
     appendRecentHistory(sb, ctx.recentMessages());
     sb.append("<learner_question>\n")
@@ -60,7 +60,7 @@ public class PromptAssembler {
     return sb.toString();
   }
 
-  private void appendPersonaSection(StringBuilder sb, LlmTurnContext ctx) {
+  private void appendPersonaSection(StringBuilder sb, LlmTurnRequest ctx) {
     sb.append("ROLE: ").append(ctx.npcName()).append(" (").append(ctx.roleName()).append(")\n");
     sb.append("CORE INSTRUCTIONS: ").append(ctx.roleSystemPrompt()).append("\n");
     if (ctx.personality() != null && !ctx.personality().isBlank()) {
@@ -73,7 +73,7 @@ public class PromptAssembler {
     sb.append("DIALOGUE MODE: ").append(ctx.mode()).append("\n");
   }
 
-  private void appendModeSection(StringBuilder sb, LlmTurnContext ctx) {
+  private void appendModeSection(StringBuilder sb, LlmTurnRequest ctx) {
     if (ctx.mode() == DialogueMode.SCENARIO && ctx.scenarioTitle() != null) {
       sb.append("ACTIVE SCENARIO: ").append(ctx.scenarioTitle()).append("\n");
       if (ctx.scenarioObjectives() != null && !ctx.scenarioObjectives().isEmpty()) {
@@ -93,16 +93,16 @@ public class PromptAssembler {
             + "politely decline in character and steer back to friendly conversation.\n");
   }
 
-  private void appendGroundingSection(StringBuilder sb, LlmTurnContext ctx) {
+  private void appendGroundingSection(StringBuilder sb, LlmTurnRequest ctx) {
     if (ctx.knowledge() != null && !ctx.knowledge().isEmpty()) {
       sb.append("GROUNDED SHOP FACTS (ONLY quote items/prices listed here):\n");
-      for (KnowledgeEntryDto entry : ctx.knowledge()) {
+      for (KnowledgeEntryResponse entry : ctx.knowledge()) {
         sb.append("[").append(entry.topic()).append("] ").append(entry.content()).append("\n");
       }
     }
     if (ctx.allowedActions() != null && !ctx.allowedActions().isEmpty()) {
       sb.append("ALLOWLISTED ACTIONS (only emit actionCode from this list or null):\n");
-      for (AllowedActionDto action : ctx.allowedActions()) {
+      for (AllowedActionResponse action : ctx.allowedActions()) {
         sb.append("- ")
             .append(action.actionCode())
             .append(": ")
@@ -112,7 +112,7 @@ public class PromptAssembler {
     }
     if (ctx.memories() != null && !ctx.memories().isEmpty()) {
       sb.append("KNOWN PLAYER MEMORIES:\n");
-      for (MemoryItemDto memory : ctx.memories()) {
+      for (MemoryItemResponse memory : ctx.memories()) {
         sb.append("- ").append(memory.memoryContent()).append("\n");
       }
     }
@@ -132,12 +132,12 @@ public class PromptAssembler {
   }
 
   private void appendRecentHistory(
-      StringBuilder sb, java.util.List<ConversationMessageDto> messages) {
+      StringBuilder sb, java.util.List<ConversationMessageResponse> messages) {
     if (messages == null || messages.isEmpty()) {
       return;
     }
     sb.append("RECENT CONVERSATION:\n");
-    for (ConversationMessageDto msg : messages) {
+    for (ConversationMessageResponse msg : messages) {
       sb.append(msg.sender()).append(": ").append(msg.content()).append("\n");
     }
   }

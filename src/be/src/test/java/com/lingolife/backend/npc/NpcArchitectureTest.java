@@ -5,7 +5,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.lingolife.backend.common.entity.BaseEntity;
-import com.lingolife.backend.common.entity.BaseUuidEntity;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import jakarta.persistence.Entity;
@@ -17,6 +16,7 @@ class NpcArchitectureTest {
     var classes =
         new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .withImportOption(location -> !location.toString().contains("test-classes"))
             .importPackages(
                 "com.lingolife.backend.npc",
                 "com.lingolife.backend.conversation",
@@ -60,8 +60,6 @@ class NpcArchitectureTest {
         .areAnnotatedWith(Entity.class)
         .should()
         .beAssignableTo(BaseEntity.class)
-        .orShould()
-        .beAssignableTo(BaseUuidEntity.class)
         .check(classes);
   }
 }

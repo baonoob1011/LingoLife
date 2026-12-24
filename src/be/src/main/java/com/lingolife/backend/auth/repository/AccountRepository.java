@@ -1,21 +1,21 @@
 package com.lingolife.backend.auth.repository;
 
+import com.lingolife.backend.auth.domain.User;
 import com.lingolife.backend.auth.entity.AuthSessionEntity;
 import com.lingolife.backend.auth.entity.RefreshTokenEntity;
-import com.lingolife.backend.auth.entity.User;
 import com.lingolife.backend.auth.entity.UserEntity;
 import com.lingolife.backend.auth.entity.UserRoleEntity;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class AccountRepository {
   private final UserJpaRepository users;
   private final RoleJpaRepository roles;
@@ -27,8 +27,8 @@ public class AccountRepository {
     return users.findByIdentifier(identifier).map(UserEntity::toDomain);
   }
 
-  public void syncEmailVerification(UUID id, boolean verified, OffsetDateTime now) {
-    users.syncEmailVerification(id, verified, now);
+  public void syncEmailVerification(Long id, boolean verified, OffsetDateTime now) {
+    users.syncEmailVerification(id, verified, now.toInstant());
   }
 
   public Optional<User> findByIdentity(String issuer, String subject) {
@@ -39,19 +39,19 @@ public class AccountRepository {
     return users.identityFieldsExist(email, username);
   }
 
-  public void linkIdentity(UUID id, String issuer, String subject, OffsetDateTime now) {
-    users.linkIdentity(id, issuer, subject, now);
+  public void linkIdentity(Long id, String issuer, String subject, OffsetDateTime now) {
+    users.linkIdentity(id, issuer, subject, now.toInstant());
   }
 
   public boolean hasLinkedApprovedAdmin(String issuer) {
     return users.hasLinkedApprovedAdmin(issuer);
   }
 
-  public Optional<User> findById(UUID id) {
+  public Optional<User> findById(Long id) {
     return users.findById(id).map(UserEntity::toDomain);
   }
 
-  public Optional<User> findByIdForUpdate(UUID id) {
+  public Optional<User> findByIdForUpdate(Long id) {
     return users.findByIdForUpdate(id).map(UserEntity::toDomain);
   }
 
@@ -59,33 +59,35 @@ public class AccountRepository {
     return users.findByIdentifierForUpdate(identifier).map(UserEntity::toDomain);
   }
 
-  public void insert(User user, OffsetDateTime now) {
+  public User insert(User user, OffsetDateTime now) {
     try {
-      users.saveAndFlush(
-          new UserEntity(
-              user.id(),
-              user.email(),
-              user.username(),
-              user.passwordHash(),
-              user.displayName(),
-              user.status(),
-              user.approvalStatus(),
-              user.emailVerified(),
-              now,
-              user.identityIssuer(),
-              user.identitySubject()));
+      return users
+          .saveAndFlush(
+              new UserEntity(
+                  user.id(),
+                  user.email(),
+                  user.username(),
+                  user.passwordHash(),
+                  user.displayName(),
+                  user.status(),
+                  user.approvalStatus(),
+                  user.emailVerified(),
+                  now,
+                  user.identityIssuer(),
+                  user.identitySubject()))
+          .toDomain();
     } catch (DataIntegrityViolationException error) {
       throw translateUniqueViolation(error);
     }
   }
 
-  public boolean usernameExistsForOtherUser(String username, UUID userId) {
+  public boolean usernameExistsForOtherUser(String username, Long userId) {
     return users.usernameExistsForOtherUser(username, userId);
   }
 
-  public User updateProfile(UUID id, String username, String displayName, OffsetDateTime now) {
+  public User updateProfile(Long id, String username, String displayName, OffsetDateTime now) {
     try {
-      users.updateProfile(id, username, displayName, now);
+      users.updateProfile(id, username, displayName, now.toInstant());
     } catch (DataIntegrityViolationException error) {
       throw translateUniqueViolation(error);
     }
@@ -102,7 +104,7 @@ public class AccountRepository {
     return error;
   }
 
-  public int assignRole(UUID userId, String role) {
+  public int assignRole(Long userId, String role) {
     return roles
         .findByName(role)
         .map(
@@ -125,30 +127,39 @@ public class AccountRepository {
     return userRoles.existsApprovedByRoleName(role);
   }
 
-  public List<String> roles(UUID userId) {
+  public List<String> roles(Long userId) {
     return userRoles.findRoleNamesByUserId(userId);
   }
 
-  public boolean isSessionActive(UUID sessionId, UUID userId) {
+  public boolean isSessionActive(Long sessionId, Long userId) {
     return sessions.isSessionActive(sessionId, userId);
   }
 
-  public void createSession(
-      UUID id,
-      UUID userId,
+  public Long createSession(
+      Long userId,
       byte[] hash,
       OffsetDateTime now,
       OffsetDateTime sessionExpiry,
       OffsetDateTime refreshExpiry) {
     AuthSessionEntity session =
         sessions.saveAndFlush(
-            new AuthSessionEntity(id, users.getReferenceById(userId), now, sessionExpiry));
+            AuthSessionEntity.builder()
+                .user(users.getReferenceById(userId))
+                .lastActiveAt(now)
+                .expiresAt(sessionExpiry)
+                .build());
     refreshTokens.saveAndFlush(
-        new RefreshTokenEntity(
-            UUID.randomUUID(), session, hash, UUID.randomUUID(), null, now, refreshExpiry));
+        RefreshTokenEntity.builder()
+            .session(session)
+            .tokenHash(hash)
+            .tokenFamilyId(session.getId())
+            .issuedAt(now)
+            .expiresAt(refreshExpiry)
+            .build());
+    return session.getId();
   }
 
-  public void revokeSession(UUID id, OffsetDateTime now, String reason) {
+  public void revokeSession(Long id, OffsetDateTime now, String reason) {
     sessions.revokeActive(id, now, reason);
     refreshTokens.revokeBySessionId(id, now);
   }

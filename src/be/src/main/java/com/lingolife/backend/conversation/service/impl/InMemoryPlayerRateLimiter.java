@@ -10,7 +10,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,14 +20,14 @@ public class InMemoryPlayerRateLimiter implements PlayerRateLimiter {
   private static final long MAX_TRACKED_PLAYERS = 10_000L;
 
   private final LlmProperties properties;
-  private final Cache<UUID, Deque<Instant>> buckets =
+  private final Cache<Long, Deque<Instant>> buckets =
       Caffeine.newBuilder()
           .maximumSize(MAX_TRACKED_PLAYERS)
           .expireAfterAccess(Duration.ofMinutes(2))
           .build();
 
   @Override
-  public void checkAndConsume(UUID playerId) {
+  public void checkAndConsume(Long playerId) {
     int limit = properties.effectiveMaxRpm();
     Instant now = Instant.now();
     Instant cutoff = now.minusSeconds(WINDOW_SECONDS);

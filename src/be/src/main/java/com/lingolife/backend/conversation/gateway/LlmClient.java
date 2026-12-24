@@ -1,13 +1,13 @@
 package com.lingolife.backend.conversation.gateway;
 
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachReply;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnReply;
+import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
+import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
+import com.lingolife.backend.conversation.dto.response.LlmCoachResponse;
+import com.lingolife.backend.conversation.dto.response.LlmTurnResponse;
 
 /** Gateway interface abstracting remote LLM providers and offline fallback behavior. */
 public interface LlmClient {
-  LlmTurnReply generateNpcTurn(LlmTurnContext context);
+  LlmTurnResponse generateNpcTurn(LlmTurnRequest context);
 
-  LlmCoachReply generateCoachAnswer(LlmCoachContext context);
+  LlmCoachResponse generateCoachAnswer(LlmCoachRequest context);
 }

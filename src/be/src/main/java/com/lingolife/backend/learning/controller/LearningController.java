@@ -1,17 +1,17 @@
 package com.lingolife.backend.learning.controller;
 
-import com.lingolife.backend.common.response.ApiResponse;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionDto;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionSummaryDto;
-import com.lingolife.backend.learning.dto.LearningDtos.ScenarioDto;
+import com.lingolife.backend.common.controller.BaseController;
+import com.lingolife.backend.common.dto.response.ApiResponse;
+import com.lingolife.backend.common.openapi.ApiResult;
+import com.lingolife.backend.learning.dto.response.LearningSessionResponse;
+import com.lingolife.backend.learning.dto.response.LearningSessionSummaryResponse;
+import com.lingolife.backend.learning.dto.response.ScenarioResponse;
 import com.lingolife.backend.learning.service.LearningService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,50 +24,34 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/learning")
 @RequiredArgsConstructor
 @Tag(name = "Learning Scenarios & Progress", description = "CEFR scenarios, summaries and history")
-public class LearningController {
+public class LearningController extends BaseController {
   private final LearningService learningService;
 
   @GetMapping("/buildings/{buildingId}/scenarios")
   @Operation(summary = "List active CEFR learning scenarios for a shop building")
-  @ApiResponses({
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "400",
-        description = "Invalid buildingId")
-  })
-  public ResponseEntity<ApiResponse<List<ScenarioDto>>> listScenariosByBuilding(
+  @ApiResult(badRequest = "Invalid buildingId")
+  public ResponseEntity<ApiResponse<List<ScenarioResponse>>> listScenariosByBuilding(
       @Parameter(description = "Positive shop building identifier", example = "1")
           @PathVariable
           @Positive
           Long buildingId) {
-    return ApiResponse.ok(learningService.listScenariosByBuilding(buildingId)).toResponseEntity();
+    return ok(learningService.listScenariosByBuilding(buildingId));
   }
 
   @GetMapping("/sessions/{sessionId}/summary")
   @Operation(summary = "Fetch a player's learning session summary and grammar feedback")
-  @ApiResponses({
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "400",
-        description = "MISSING_PARAMETER"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "404",
-        description = "LEARNING_SESSION_NOT_FOUND")
-  })
-  public ResponseEntity<ApiResponse<LearningSessionSummaryDto>> getSessionSummary(
-      @Parameter(description = "Learning session UUID") @PathVariable UUID sessionId,
-      @Parameter(description = "Owning player UUID") @RequestParam UUID playerId) {
-    return ApiResponse.ok(learningService.getSessionSummary(sessionId, playerId))
-        .toResponseEntity();
+  @ApiResult(badRequest = "MISSING_PARAMETER", notFound = "LEARNING_SESSION_NOT_FOUND")
+  public ResponseEntity<ApiResponse<LearningSessionSummaryResponse>> getSessionSummary(
+      @Parameter(description = "Learning session Long") @PathVariable Long sessionId,
+      @Parameter(description = "Owning player Long") @RequestParam Long playerId) {
+    return ok(learningService.getSessionSummary(sessionId, playerId));
   }
 
   @GetMapping("/players/{playerId}/history")
   @Operation(summary = "List recent learning sessions for a player")
-  @ApiResponses({
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK")
-  })
-  public ResponseEntity<ApiResponse<List<LearningSessionDto>>> listPlayerHistory(
-      @Parameter(description = "Player UUID") @PathVariable UUID playerId) {
-    return ApiResponse.ok(learningService.listPlayerHistory(playerId)).toResponseEntity();
+  @ApiResult
+  public ResponseEntity<ApiResponse<List<LearningSessionResponse>>> listPlayerHistory(
+      @Parameter(description = "Player Long") @PathVariable Long playerId) {
+    return ok(learningService.listPlayerHistory(playerId));
   }
 }

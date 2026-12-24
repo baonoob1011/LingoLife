@@ -1,9 +1,9 @@
 package com.lingolife.backend.exception;
 
+import com.lingolife.backend.common.dto.response.ApiResponse;
+import com.lingolife.backend.common.dto.response.FieldErrorDetail;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.DomainException;
-import com.lingolife.backend.common.response.ApiResponse;
-import com.lingolife.backend.common.response.FieldErrorDetail;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,14 +1,13 @@
 package com.lingolife.backend.auth.service;
 
+import com.lingolife.backend.auth.domain.User;
 import com.lingolife.backend.auth.dto.request.LoginRequest;
 import com.lingolife.backend.auth.dto.response.TokenResponse;
-import com.lingolife.backend.auth.entity.User;
 import com.lingolife.backend.auth.repository.AccountRepository;
 import com.lingolife.backend.auth.repository.SessionRotationRepository;
 import com.lingolife.backend.exception.AuthException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -50,17 +49,16 @@ public class AuthService {
       throw AuthException.unauthorized();
     }
     User user = found.orElseThrow();
-    UUID sessionId = UUID.randomUUID();
     String refresh = tokens.generate();
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     OffsetDateTime refreshExpiry = now.plusDays(REFRESH_LIFETIME_DAYS);
-    accounts.createSession(
-        sessionId,
-        user.id(),
-        tokens.digest(refresh).orElseThrow(),
-        now,
-        now.plusDays(SESSION_LIFETIME_DAYS),
-        refreshExpiry);
+    Long sessionId =
+        accounts.createSession(
+            user.id(),
+            tokens.digest(refresh).orElseThrow(),
+            now,
+            now.plusDays(SESSION_LIFETIME_DAYS),
+            refreshExpiry);
     return new LoginResult(accessTokens.issue(user.id(), sessionId), refresh, refreshExpiry);
   }
 

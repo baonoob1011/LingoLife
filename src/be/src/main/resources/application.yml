@@ -35,11 +35,6 @@ spring:
       data-locations: classpath:db/schema-extras.sql
       separator: "@@"
 
-taxi:
-  map: ${TAXI_MAP}
-  ai: ${TAXI_AI}
-  model: ${TAXI_MODEL}
-
 grabbike:
   base-fare-vnd: ${GRABBIKE_BASE_FARE_VND:15000}
   per-meter-vnd: ${GRABBIKE_PER_METER_VND:350}

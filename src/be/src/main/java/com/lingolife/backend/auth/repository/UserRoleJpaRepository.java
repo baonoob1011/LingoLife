@@ -3,7 +3,6 @@ package com.lingolife.backend.auth.repository;
 import com.lingolife.backend.auth.entity.UserRoleEntity;
 import java.util.Collection;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -25,12 +24,12 @@ interface UserRoleJpaRepository extends JpaRepository<UserRoleEntity, UserRoleEn
       SELECT r.name FROM UserRoleEntity ur JOIN ur.role r
       WHERE ur.userId = :userId ORDER BY r.name
       """)
-  List<String> findRoleNamesByUserId(@Param("userId") UUID userId);
+  List<String> findRoleNamesByUserId(@Param("userId") Long userId);
 
   @Query(
       """
       SELECT ur.userId, r.name FROM UserRoleEntity ur JOIN ur.role r
       WHERE ur.userId IN :userIds ORDER BY r.name
       """)
-  List<Object[]> findRoleNamesByUserIds(@Param("userIds") Collection<UUID> userIds);
+  List<Object[]> findRoleNamesByUserIds(@Param("userIds") Collection<Long> userIds);
 }

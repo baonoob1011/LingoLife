@@ -16,7 +16,6 @@ import com.lingolife.backend.auth.repository.SessionRotationRepository.Token;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
@@ -24,13 +23,13 @@ class SessionRotationServiceTest {
   private final SessionRotationRepository repository = mock(SessionRotationRepository.class);
   private final SessionRotationService service = new SessionRotationService(repository);
   private final String credential = new OpaqueTokens().generate();
-  private final UUID sessionId = UUID.randomUUID();
-  private final UUID userId = UUID.randomUUID();
+  private final Long sessionId = 1000001L;
+  private final Long userId = 1000002L;
   private final OffsetDateTime expiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusDays(1);
 
   @Test
   void consumesParentBeforeInsertingSuccessorAndCapsExpiry() {
-    Token parent = new Token(UUID.randomUUID(), UUID.randomUUID(), null, expiresAt, null);
+    Token parent = new Token(100L, 200L, null, expiresAt, null);
     prepare(parent);
 
     var result = service.rotate(credential).orElseThrow();
@@ -47,8 +46,7 @@ class SessionRotationServiceTest {
 
   @Test
   void revokesSessionWhenConsumedTokenIsReused() {
-    prepare(
-        new Token(UUID.randomUUID(), UUID.randomUUID(), expiresAt.minusHours(1), expiresAt, null));
+    prepare(new Token(100L, 200L, expiresAt.minusHours(1), expiresAt, null));
 
     assertTrue(service.rotate(credential).isEmpty());
 

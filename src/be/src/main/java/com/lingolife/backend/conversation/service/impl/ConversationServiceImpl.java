@@ -3,16 +3,16 @@ package com.lingolife.backend.conversation.service.impl;
 import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.DomainException;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ActionInvocationDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.AllowedActionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationMessageDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationSummaryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.KnowledgeEntryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachReply;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnReply;
-import com.lingolife.backend.conversation.dto.ConversationDtos.MemoryItemDto;
+import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
+import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
+import com.lingolife.backend.conversation.dto.response.ActionInvocationResponse;
+import com.lingolife.backend.conversation.dto.response.AllowedActionResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationMessageResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationSummaryResponse;
+import com.lingolife.backend.conversation.dto.response.KnowledgeEntryResponse;
+import com.lingolife.backend.conversation.dto.response.LlmCoachResponse;
+import com.lingolife.backend.conversation.dto.response.LlmTurnResponse;
+import com.lingolife.backend.conversation.dto.response.MemoryItemResponse;
 import com.lingolife.backend.conversation.entity.NpcConversation;
 import com.lingolife.backend.conversation.entity.NpcMemory;
 import com.lingolife.backend.conversation.entity.NpcMessage;
@@ -35,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
@@ -65,7 +64,8 @@ public class ConversationServiceImpl implements ConversationService {
   private final PlayerRateLimiter rateLimiter;
 
   @Override
-  public ConversationSummaryDto openConversation(Long npcId, UUID playerId, EnglishLevel level) {
+  public ConversationSummaryResponse openConversation(
+      Long npcId, Long playerId, EnglishLevel level) {
     NpcConversation conversation =
         new NpcConversation(npcId, playerId, level != null ? level : EnglishLevel.A2);
     NpcConversation saved = conversationRepository.save(conversation);
@@ -75,17 +75,17 @@ public class ConversationServiceImpl implements ConversationService {
 
   @Override
   @Transactional(readOnly = true)
-  public ConversationSummaryDto getConversation(UUID conversationId, UUID playerId) {
+  public ConversationSummaryResponse getConversation(Long conversationId, Long playerId) {
     return mapper.toSummaryDto(requireOwnedConversation(conversationId, playerId));
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<ConversationMessageDto> listRecentMessages(UUID conversationId, UUID playerId) {
+  public List<ConversationMessageResponse> listRecentMessages(Long conversationId, Long playerId) {
     requireOwnedConversation(conversationId, playerId);
     List<NpcMessage> desc =
         messageRepository.findTop12ByConversationIdOrderBySequenceNumberDesc(conversationId);
-    List<ConversationMessageDto> chronological = new ArrayList<>(desc.size());
+    List<ConversationMessageResponse> chronological = new ArrayList<>(desc.size());
     for (int i = desc.size() - 1; i >= 0; i--) {
       chronological.add(mapper.toMessageDto(desc.get(i)));
     }
@@ -94,7 +94,7 @@ public class ConversationServiceImpl implements ConversationService {
 
   @Override
   @Transactional(readOnly = true)
-  public List<ConversationMessageDto> listAllMessages(UUID conversationId, UUID playerId) {
+  public List<ConversationMessageResponse> listAllMessages(Long conversationId, Long playerId) {
     requireOwnedConversation(conversationId, playerId);
     return messageRepository.findByConversationIdOrderBySequenceNumberAsc(conversationId).stream()
         .map(mapper::toMessageDto)
@@ -102,8 +102,8 @@ public class ConversationServiceImpl implements ConversationService {
   }
 
   @Override
-  public ConversationMessageDto recordPlayerMessage(
-      UUID conversationId, UUID playerId, String content) {
+  public ConversationMessageResponse recordPlayerMessage(
+      Long conversationId, Long playerId, String content) {
     NpcConversation conversation = requireActiveOwnedConversation(conversationId, playerId);
     int nextSeq = messageRepository.findMaxSequenceNumberByConversationId(conversationId) + 1;
     NpcMessage msg = new NpcMessage(conversation, MessageSender.PLAYER, content.trim(), nextSeq);
@@ -113,9 +113,9 @@ public class ConversationServiceImpl implements ConversationService {
   }
 
   @Override
-  public ConversationMessageDto recordNpcMessage(
-      UUID conversationId,
-      UUID playerId,
+  public ConversationMessageResponse recordNpcMessage(
+      Long conversationId,
+      Long playerId,
       String content,
       String translatedContent,
       String grammarFeedback,
@@ -132,8 +132,8 @@ public class ConversationServiceImpl implements ConversationService {
   }
 
   @Override
-  public ConversationSummaryDto endConversation(
-      UUID conversationId, UUID playerId, String summary) {
+  public ConversationSummaryResponse endConversation(
+      Long conversationId, Long playerId, String summary) {
     NpcConversation conversation = requireOwnedConversation(conversationId, playerId);
     if (conversation.getStatus() == ConversationStatus.ACTIVE) {
       conversation.setStatus(ConversationStatus.COMPLETED);
@@ -151,7 +151,8 @@ public class ConversationServiceImpl implements ConversationService {
   @Override
   @Transactional(readOnly = true)
   @Cacheable(cacheNames = "npcKnowledge", key = "#npcId + ':' + #roleId + ':' + #buildingId")
-  public List<KnowledgeEntryDto> loadEffectiveKnowledge(Long npcId, Long roleId, Long buildingId) {
+  public List<KnowledgeEntryResponse> loadEffectiveKnowledge(
+      Long npcId, Long roleId, Long buildingId) {
     return knowledgeRepository.findEffectiveKnowledge(npcId, roleId, buildingId).stream()
         .map(mapper::toKnowledgeDto)
         .toList();
@@ -160,7 +161,7 @@ public class ConversationServiceImpl implements ConversationService {
   @Override
   @Transactional(readOnly = true)
   @Cacheable(cacheNames = "npcActions", key = "#roleId")
-  public List<AllowedActionDto> loadAllowedActions(Long roleId) {
+  public List<AllowedActionResponse> loadAllowedActions(Long roleId) {
     return actionRepository.findByRoleIdAndActiveTrueOrderByIdAsc(roleId).stream()
         .map(mapper::toActionDto)
         .toList();
@@ -168,7 +169,7 @@ public class ConversationServiceImpl implements ConversationService {
 
   @Override
   @Transactional(readOnly = true)
-  public List<MemoryItemDto> loadActiveMemories(Long npcId, UUID playerId) {
+  public List<MemoryItemResponse> loadActiveMemories(Long npcId, Long playerId) {
     return relationshipRepository
         .findByNpcIdAndPlayerId(npcId, playerId)
         .map(
@@ -184,7 +185,7 @@ public class ConversationServiceImpl implements ConversationService {
 
   @Override
   public void recordMemory(
-      Long npcId, UUID playerId, MemoryType memoryType, String content, short importance) {
+      Long npcId, Long playerId, MemoryType memoryType, String content, short importance) {
     if (content == null || content.isBlank()) {
       return;
     }
@@ -200,17 +201,17 @@ public class ConversationServiceImpl implements ConversationService {
 
   @Override
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
-  public void enforceRateLimit(UUID playerId) {
+  public void enforceRateLimit(Long playerId) {
     rateLimiter.checkAndConsume(playerId);
   }
 
   @Override
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
-  public LlmTurnReply generateNpcReply(LlmTurnContext context) {
-    LlmTurnReply raw = llmClient.generateNpcTurn(context);
-    ActionInvocationDto verifiedAction =
+  public LlmTurnResponse generateNpcReply(LlmTurnRequest context) {
+    LlmTurnResponse raw = llmClient.generateNpcTurn(context);
+    ActionInvocationResponse verifiedAction =
         sanitizeAllowlistedAction(raw.action(), context.allowedActions());
-    return new LlmTurnReply(
+    return new LlmTurnResponse(
         raw.reply(),
         raw.translatedContent(),
         raw.suggestedResponses(),
@@ -223,27 +224,27 @@ public class ConversationServiceImpl implements ConversationService {
 
   @Override
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
-  public LlmCoachReply generateCoachReply(LlmCoachContext context) {
+  public LlmCoachResponse generateCoachReply(LlmCoachRequest context) {
     return llmClient.generateCoachAnswer(context);
   }
 
-  private ActionInvocationDto sanitizeAllowlistedAction(
-      ActionInvocationDto candidate, List<AllowedActionDto> allowedActions) {
+  private ActionInvocationResponse sanitizeAllowlistedAction(
+      ActionInvocationResponse candidate, List<AllowedActionResponse> allowedActions) {
     if (candidate == null || candidate.actionCode() == null || allowedActions == null) {
       return null;
     }
     Set<String> allowlist =
-        allowedActions.stream().map(AllowedActionDto::actionCode).collect(Collectors.toSet());
+        allowedActions.stream().map(AllowedActionResponse::actionCode).collect(Collectors.toSet());
     return allowlist.contains(candidate.actionCode()) ? candidate : null;
   }
 
-  private NpcConversation requireOwnedConversation(UUID conversationId, UUID playerId) {
+  private NpcConversation requireOwnedConversation(Long conversationId, Long playerId) {
     return conversationRepository
         .findByIdAndPlayerId(conversationId, playerId)
         .orElseThrow(() -> new DomainException(ErrorCode.CONVERSATION_NOT_FOUND));
   }
 
-  private NpcConversation requireActiveOwnedConversation(UUID conversationId, UUID playerId) {
+  private NpcConversation requireActiveOwnedConversation(Long conversationId, Long playerId) {
     NpcConversation conversation = requireOwnedConversation(conversationId, playerId);
     if (conversation.getStatus() != ConversationStatus.ACTIVE) {
       throw new DomainException(ErrorCode.CONVERSATION_ALREADY_CLOSED);
@@ -251,7 +252,7 @@ public class ConversationServiceImpl implements ConversationService {
     return conversation;
   }
 
-  private NpcPlayerRelationship touchRelationship(Long npcId, UUID playerId) {
+  private NpcPlayerRelationship touchRelationship(Long npcId, Long playerId) {
     Instant now = Instant.now();
     NpcPlayerRelationship rel =
         relationshipRepository

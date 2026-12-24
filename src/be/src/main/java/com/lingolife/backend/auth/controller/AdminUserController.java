@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(
     name = "Admin accounts",
     description = "Active approved ADMIN accounts have equal management privileges")
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class AdminUserController {
   private final AdminUserService service;
 
@@ -63,7 +63,7 @@ public class AdminUserController {
   @SecurityRequirement(name = "bearerAuth")
   ResponseEntity<AccountResponse> detail(
       @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
-      @PathVariable UUID id) {
+      @PathVariable Long id) {
     return noStore(service.detail(principal.userId(), id));
   }
 
@@ -71,7 +71,7 @@ public class AdminUserController {
   @Operation(summary = "Approve a pending ADMIN or MODERATOR account")
   ResponseEntity<AccountResponse> approve(
       @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
-      @PathVariable UUID id) {
+      @PathVariable Long id) {
     return noStore(service.approve(principal.userId(), id));
   }
 
@@ -79,7 +79,7 @@ public class AdminUserController {
   @Operation(summary = "Reject a pending ADMIN or MODERATOR account")
   ResponseEntity<AccountResponse> reject(
       @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
-      @PathVariable UUID id) {
+      @PathVariable Long id) {
     return noStore(service.reject(principal.userId(), id));
   }
 
@@ -90,7 +90,7 @@ public class AdminUserController {
           "Disabling an account revokes its sessions. Cannot disable yourself or the last active approved admin.")
   ResponseEntity<AccountResponse> status(
       @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
-      @PathVariable UUID id,
+      @PathVariable Long id,
       @Valid @RequestBody UserStatusRequest request) {
     return noStore(service.changeStatus(principal.userId(), id, request.status()));
   }

@@ -1,53 +1,53 @@
 package com.lingolife.backend.conversation.service;
 
 import com.lingolife.backend.common.enums.EnglishLevel;
-import com.lingolife.backend.conversation.dto.ConversationDtos.AllowedActionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationMessageDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ConversationSummaryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.KnowledgeEntryDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachReply;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnReply;
-import com.lingolife.backend.conversation.dto.ConversationDtos.MemoryItemDto;
+import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
+import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
+import com.lingolife.backend.conversation.dto.response.AllowedActionResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationMessageResponse;
+import com.lingolife.backend.conversation.dto.response.ConversationSummaryResponse;
+import com.lingolife.backend.conversation.dto.response.KnowledgeEntryResponse;
+import com.lingolife.backend.conversation.dto.response.LlmCoachResponse;
+import com.lingolife.backend.conversation.dto.response.LlmTurnResponse;
+import com.lingolife.backend.conversation.dto.response.MemoryItemResponse;
 import com.lingolife.backend.conversation.enums.MemoryType;
 import java.util.List;
-import java.util.UUID;
 
 /** Public service contract for NPC conversations, grounded knowledge, memory and LLM execution. */
 public interface ConversationService {
-  ConversationSummaryDto openConversation(Long npcId, UUID playerId, EnglishLevel level);
+  ConversationSummaryResponse openConversation(Long npcId, Long playerId, EnglishLevel level);
 
-  ConversationSummaryDto getConversation(UUID conversationId, UUID playerId);
+  ConversationSummaryResponse getConversation(Long conversationId, Long playerId);
 
-  List<ConversationMessageDto> listRecentMessages(UUID conversationId, UUID playerId);
+  List<ConversationMessageResponse> listRecentMessages(Long conversationId, Long playerId);
 
-  List<ConversationMessageDto> listAllMessages(UUID conversationId, UUID playerId);
+  List<ConversationMessageResponse> listAllMessages(Long conversationId, Long playerId);
 
-  ConversationMessageDto recordPlayerMessage(UUID conversationId, UUID playerId, String content);
+  ConversationMessageResponse recordPlayerMessage(
+      Long conversationId, Long playerId, String content);
 
-  ConversationMessageDto recordNpcMessage(
-      UUID conversationId,
-      UUID playerId,
+  ConversationMessageResponse recordNpcMessage(
+      Long conversationId,
+      Long playerId,
       String content,
       String translatedContent,
       String grammarFeedback,
       String suggestedResponse);
 
-  ConversationSummaryDto endConversation(UUID conversationId, UUID playerId, String summary);
+  ConversationSummaryResponse endConversation(Long conversationId, Long playerId, String summary);
 
-  List<KnowledgeEntryDto> loadEffectiveKnowledge(Long npcId, Long roleId, Long buildingId);
+  List<KnowledgeEntryResponse> loadEffectiveKnowledge(Long npcId, Long roleId, Long buildingId);
 
-  List<AllowedActionDto> loadAllowedActions(Long roleId);
+  List<AllowedActionResponse> loadAllowedActions(Long roleId);
 
-  List<MemoryItemDto> loadActiveMemories(Long npcId, UUID playerId);
+  List<MemoryItemResponse> loadActiveMemories(Long npcId, Long playerId);
 
   void recordMemory(
-      Long npcId, UUID playerId, MemoryType memoryType, String content, short importance);
+      Long npcId, Long playerId, MemoryType memoryType, String content, short importance);
 
-  void enforceRateLimit(UUID playerId);
+  void enforceRateLimit(Long playerId);
 
-  LlmTurnReply generateNpcReply(LlmTurnContext context);
+  LlmTurnResponse generateNpcReply(LlmTurnRequest context);
 
-  LlmCoachReply generateCoachReply(LlmCoachContext context);
+  LlmCoachResponse generateCoachReply(LlmCoachRequest context);
 }

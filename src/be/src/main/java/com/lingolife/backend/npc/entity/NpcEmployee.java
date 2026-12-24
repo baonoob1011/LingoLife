@@ -5,18 +5,19 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
-import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
 /**
@@ -27,18 +28,12 @@ import org.hibernate.annotations.ColumnDefault;
  * runtime and must never be persisted per tick.
  */
 @Getter
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Setter
-@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "npc_employees",
-    uniqueConstraints =
-        @UniqueConstraint(name = "uk_npc_employees_npc_code", columnNames = "npc_code"),
-    indexes = {
-      @Index(name = "idx_npc_employees_building_id", columnList = "building_id"),
-      @Index(name = "idx_npc_employees_role_id", columnList = "role_id")
-    })
-@Check(name = "chk_npc_employees_interaction_radius", constraints = "interaction_radius > 0")
+@Table
 public class NpcEmployee extends BaseEntity {
   private static final int CODE_MAX_LENGTH = 100;
   private static final int NAME_MAX_LENGTH = 100;
@@ -111,32 +106,8 @@ public class NpcEmployee extends BaseEntity {
 
   @ColumnDefault("true")
   @Column(name = "is_active", nullable = false)
+  @Builder.Default
   private boolean active = true;
-
-  public NpcEmployee(
-      String npcCode,
-      Long buildingId,
-      NpcRole role,
-      String name,
-      String modelKey,
-      String language,
-      double spawnX,
-      double spawnY,
-      double spawnZ,
-      double rotationY,
-      float interactionRadius) {
-    this.npcCode = npcCode;
-    this.buildingId = buildingId;
-    this.role = role;
-    this.name = name;
-    this.modelKey = modelKey;
-    this.language = language;
-    this.spawnX = spawnX;
-    this.spawnY = spawnY;
-    this.spawnZ = spawnZ;
-    this.rotationY = rotationY;
-    this.interactionRadius = interactionRadius;
-  }
 
   @Override
   public String toString() {

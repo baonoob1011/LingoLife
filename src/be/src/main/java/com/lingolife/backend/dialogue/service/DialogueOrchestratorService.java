@@ -1,22 +1,21 @@
 package com.lingolife.backend.dialogue.service;
 
-import com.lingolife.backend.dialogue.dto.DialogueDtos.AskCoachRequest;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.CoachAnswerResponse;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.DialogueExitSummaryResponse;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.DialogueTurnResponse;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.EndDialogueRequest;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.SendDialogueMessageRequest;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.StartDialogueRequest;
-import com.lingolife.backend.dialogue.dto.DialogueDtos.StartDialogueResponse;
-import java.util.UUID;
+import com.lingolife.backend.dialogue.dto.request.AskCoachRequest;
+import com.lingolife.backend.dialogue.dto.request.EndDialogueRequest;
+import com.lingolife.backend.dialogue.dto.request.SendDialogueMessageRequest;
+import com.lingolife.backend.dialogue.dto.request.StartDialogueRequest;
+import com.lingolife.backend.dialogue.dto.response.CoachAnswerResponse;
+import com.lingolife.backend.dialogue.dto.response.DialogueExitSummaryResponse;
+import com.lingolife.backend.dialogue.dto.response.DialogueTurnResponse;
+import com.lingolife.backend.dialogue.dto.response.StartDialogueResponse;
 
 /** Public orchestrator interface coordinating NPC, Conversation, and Learning services. */
 public interface DialogueOrchestratorService {
   StartDialogueResponse startDialogue(StartDialogueRequest request);
 
-  DialogueTurnResponse sendMessage(UUID conversationId, SendDialogueMessageRequest request);
+  DialogueTurnResponse sendMessage(Long conversationId, SendDialogueMessageRequest request);
 
-  CoachAnswerResponse askCoach(UUID conversationId, AskCoachRequest request);
+  CoachAnswerResponse askCoach(Long conversationId, AskCoachRequest request);
 
-  DialogueExitSummaryResponse endDialogue(UUID conversationId, EndDialogueRequest request);
+  DialogueExitSummaryResponse endDialogue(Long conversationId, EndDialogueRequest request);
 }

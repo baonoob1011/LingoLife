@@ -2,12 +2,12 @@ package com.lingolife.backend.learning.service.impl;
 
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.DomainException;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningFeedbackDto;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionDto;
-import com.lingolife.backend.learning.dto.LearningDtos.LearningSessionSummaryDto;
-import com.lingolife.backend.learning.dto.LearningDtos.ObjectiveDto;
-import com.lingolife.backend.learning.dto.LearningDtos.RecordFeedbackCommand;
-import com.lingolife.backend.learning.dto.LearningDtos.ScenarioDto;
+import com.lingolife.backend.learning.dto.request.RecordFeedbackRequest;
+import com.lingolife.backend.learning.dto.response.LearningFeedbackResponse;
+import com.lingolife.backend.learning.dto.response.LearningSessionResponse;
+import com.lingolife.backend.learning.dto.response.LearningSessionSummaryResponse;
+import com.lingolife.backend.learning.dto.response.ObjectiveResponse;
+import com.lingolife.backend.learning.dto.response.ScenarioResponse;
 import com.lingolife.backend.learning.entity.NpcLearningFeedback;
 import com.lingolife.backend.learning.entity.NpcLearningScenario;
 import com.lingolife.backend.learning.entity.NpcLearningSession;
@@ -24,7 +24,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
@@ -44,7 +43,7 @@ public class LearningServiceImpl implements LearningService {
   @Override
   @Transactional(readOnly = true)
   @Cacheable(cacheNames = "learningScenariosByBuilding", key = "#buildingId")
-  public List<ScenarioDto> listScenariosByBuilding(Long buildingId) {
+  public List<ScenarioResponse> listScenariosByBuilding(Long buildingId) {
     List<NpcLearningScenario> scenarios =
         scenarioRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(buildingId);
     return attachObjectives(scenarios);
@@ -53,7 +52,7 @@ public class LearningServiceImpl implements LearningService {
   @Override
   @Transactional(readOnly = true)
   @Cacheable(cacheNames = "learningScenariosByRole", key = "#roleId")
-  public List<ScenarioDto> listScenariosByRole(Long roleId) {
+  public List<ScenarioResponse> listScenariosByRole(Long roleId) {
     List<NpcLearningScenario> scenarios =
         scenarioRepository.findByRoleIdAndActiveTrueOrderByIdAsc(roleId);
     return attachObjectives(scenarios);
@@ -62,7 +61,7 @@ public class LearningServiceImpl implements LearningService {
   @Override
   @Transactional(readOnly = true)
   @Cacheable(cacheNames = "learningScenarioByCode", key = "#scenarioCode")
-  public ScenarioDto getScenarioByCode(String scenarioCode) {
+  public ScenarioResponse getScenarioByCode(String scenarioCode) {
     NpcLearningScenario scenario =
         scenarioRepository
             .findByScenarioCodeAndActiveTrue(scenarioCode)
@@ -73,7 +72,7 @@ public class LearningServiceImpl implements LearningService {
   @Override
   @Transactional(readOnly = true)
   @Cacheable(cacheNames = "learningScenarioById", key = "#scenarioId")
-  public ScenarioDto getScenarioById(Long scenarioId) {
+  public ScenarioResponse getScenarioById(Long scenarioId) {
     NpcLearningScenario scenario =
         scenarioRepository
             .findByIdAndActiveTrue(scenarioId)
@@ -82,7 +81,7 @@ public class LearningServiceImpl implements LearningService {
   }
 
   @Override
-  public LearningSessionDto startSession(UUID playerId, Long scenarioId, UUID conversationId) {
+  public LearningSessionResponse startSession(Long playerId, Long scenarioId, Long conversationId) {
     NpcLearningScenario scenario =
         scenarioRepository
             .findByIdAndActiveTrue(scenarioId)
@@ -94,15 +93,15 @@ public class LearningServiceImpl implements LearningService {
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<LearningSessionDto> findSessionByConversation(
-      UUID conversationId, UUID playerId) {
+  public Optional<LearningSessionResponse> findSessionByConversation(
+      Long conversationId, Long playerId) {
     return sessionRepository
         .findByConversationIdAndPlayerId(conversationId, playerId)
         .map(learningMapper::toSessionDto);
   }
 
   @Override
-  public LearningFeedbackDto recordFeedback(RecordFeedbackCommand command) {
+  public LearningFeedbackResponse recordFeedback(RecordFeedbackRequest command) {
     if (command.feedbackType() == LearningFeedbackType.PRONUNCIATION && command.score() == null) {
       throw new DomainException(ErrorCode.PRONUNCIATION_SCORE_REQUIRED);
     }
@@ -124,8 +123,8 @@ public class LearningServiceImpl implements LearningService {
   }
 
   @Override
-  public LearningSessionSummaryDto completeSession(
-      UUID sessionId, UUID playerId, Integer score, boolean abandoned) {
+  public LearningSessionSummaryResponse completeSession(
+      Long sessionId, Long playerId, Integer score, boolean abandoned) {
     NpcLearningSession session =
         sessionRepository
             .findByIdAndPlayerId(sessionId, playerId)
@@ -144,7 +143,7 @@ public class LearningServiceImpl implements LearningService {
 
   @Override
   @Transactional(readOnly = true)
-  public LearningSessionSummaryDto getSessionSummary(UUID sessionId, UUID playerId) {
+  public LearningSessionSummaryResponse getSessionSummary(Long sessionId, Long playerId) {
     NpcLearningSession session =
         sessionRepository
             .findByIdAndPlayerId(sessionId, playerId)
@@ -154,18 +153,18 @@ public class LearningServiceImpl implements LearningService {
 
   @Override
   @Transactional(readOnly = true)
-  public List<LearningSessionDto> listPlayerHistory(UUID playerId) {
+  public List<LearningSessionResponse> listPlayerHistory(Long playerId) {
     return sessionRepository.findTop25ByPlayerIdOrderByStartedAtDesc(playerId).stream()
         .map(learningMapper::toSessionDto)
         .toList();
   }
 
-  private List<ScenarioDto> attachObjectives(List<NpcLearningScenario> scenarios) {
+  private List<ScenarioResponse> attachObjectives(List<NpcLearningScenario> scenarios) {
     if (scenarios.isEmpty()) {
       return List.of();
     }
     List<Long> ids = scenarios.stream().map(NpcLearningScenario::getId).toList();
-    Map<Long, List<ObjectiveDto>> byScenario =
+    Map<Long, List<ObjectiveResponse>> byScenario =
         objectiveRepository.findByScenarioIdInOrderByScenarioIdAscSequenceNumberAsc(ids).stream()
             .collect(
                 Collectors.groupingBy(
@@ -176,24 +175,25 @@ public class LearningServiceImpl implements LearningService {
         .toList();
   }
 
-  private List<ObjectiveDto> loadObjectives(Long scenarioId) {
+  private List<ObjectiveResponse> loadObjectives(Long scenarioId) {
     return objectiveRepository.findByScenarioIdOrderBySequenceNumberAsc(scenarioId).stream()
         .map(learningMapper::toObjectiveDto)
         .toList();
   }
 
-  private LearningSessionSummaryDto buildSummary(NpcLearningSession session) {
-    List<ObjectiveDto> objectives = loadObjectives(session.getScenario().getId());
-    List<LearningFeedbackDto> feedback =
+  private LearningSessionSummaryResponse buildSummary(NpcLearningSession session) {
+    List<ObjectiveResponse> objectives = loadObjectives(session.getScenario().getId());
+    List<LearningFeedbackResponse> feedback =
         feedbackRepository.findByLearningSessionIdOrderByCreatedAtAsc(session.getId()).stream()
             .map(learningMapper::toFeedbackDto)
             .toList();
-    return new LearningSessionSummaryDto(
+    return new LearningSessionSummaryResponse(
         learningMapper.toSessionDto(session), objectives, feedback);
   }
 
-  private ScenarioDto toScenarioDto(NpcLearningScenario s, List<ObjectiveDto> objectives) {
-    return new ScenarioDto(
+  private ScenarioResponse toScenarioDto(
+      NpcLearningScenario s, List<ObjectiveResponse> objectives) {
+    return new ScenarioResponse(
         s.getId(),
         s.getRoleId(),
         s.getBuildingId(),

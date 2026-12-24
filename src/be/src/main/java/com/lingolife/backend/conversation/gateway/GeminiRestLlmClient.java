@@ -4,12 +4,12 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.conversation.config.LlmProperties;
-import com.lingolife.backend.conversation.dto.ConversationDtos.ActionInvocationDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.GrammarCorrectionDto;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmCoachReply;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnContext;
-import com.lingolife.backend.conversation.dto.ConversationDtos.LlmTurnReply;
+import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
+import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
+import com.lingolife.backend.conversation.dto.response.ActionInvocationResponse;
+import com.lingolife.backend.conversation.dto.response.GrammarCorrectionResponse;
+import com.lingolife.backend.conversation.dto.response.LlmCoachResponse;
+import com.lingolife.backend.conversation.dto.response.LlmTurnResponse;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -53,7 +53,7 @@ public class GeminiRestLlmClient implements LlmClient {
   }
 
   @Override
-  public LlmTurnReply generateNpcTurn(LlmTurnContext context) {
+  public LlmTurnResponse generateNpcTurn(LlmTurnRequest context) {
     if (!properties.isRemoteGeminiEnabled()) {
       return fallbackClient.generateNpcTurn(context);
     }
@@ -70,7 +70,7 @@ public class GeminiRestLlmClient implements LlmClient {
   }
 
   @Override
-  public LlmCoachReply generateCoachAnswer(LlmCoachContext context) {
+  public LlmCoachResponse generateCoachAnswer(LlmCoachRequest context) {
     if (!properties.isRemoteGeminiEnabled()) {
       return fallbackClient.generateCoachAnswer(context);
     }
@@ -79,7 +79,7 @@ public class GeminiRestLlmClient implements LlmClient {
           callGeminiJson(
               promptAssembler.buildCoachInstruction(context),
               promptAssembler.buildCoachQuestionPayload(context));
-      return new LlmCoachReply(
+      return new LlmCoachResponse(
           textOrDefault(root, "answerVi", "Bạn có thể thử diễn đạt ngắn gọn và tự nhiên hơn."),
           textOrDefault(root, "naturalExampleEn", "Could you help me with this, please?"),
           textOrDefault(root, "pronunciationTip", ""),
@@ -149,31 +149,31 @@ public class GeminiRestLlmClient implements LlmClient {
     }
   }
 
-  private LlmTurnReply parseNpcReply(JsonNode root, String originalPlayerMessage) {
+  private LlmTurnResponse parseNpcReply(JsonNode root, String originalPlayerMessage) {
     String reply = textOrDefault(root, "reply", "Sure! Let me help you with that right away.");
     String translated = textOrDefault(root, "translatedContent", "");
     List<String> suggestions = readStringList(root.path("suggestedResponses"));
     List<String> objectives = readStringList(root.path("completedObjectiveCodes"));
     List<String> matchedVocab = readStringList(root.path("matchedVocabulary"));
-    GrammarCorrectionDto feedback =
+    GrammarCorrectionResponse feedback =
         parseGrammarFeedback(root.path("grammarFeedback"), originalPlayerMessage);
-    ActionInvocationDto action = parseAction(root.path("action"));
-    return new LlmTurnReply(
+    ActionInvocationResponse action = parseAction(root.path("action"));
+    return new LlmTurnResponse(
         reply, translated, suggestions, feedback, action, objectives, matchedVocab, PROVIDER_NAME);
   }
 
-  private GrammarCorrectionDto parseGrammarFeedback(JsonNode fbNode, String originalMessage) {
+  private GrammarCorrectionResponse parseGrammarFeedback(JsonNode fbNode, String originalMessage) {
     if (!fbNode.isObject()) {
-      return new GrammarCorrectionDto(false, originalMessage, originalMessage, null);
+      return new GrammarCorrectionResponse(false, originalMessage, originalMessage, null);
     }
-    return new GrammarCorrectionDto(
+    return new GrammarCorrectionResponse(
         fbNode.path("hasError").asBoolean(false),
         textOrDefault(fbNode, "originalText", originalMessage),
         textOrDefault(fbNode, "correctedText", originalMessage),
         textOrNull(fbNode, "explanation"));
   }
 
-  private ActionInvocationDto parseAction(JsonNode actionNode) {
+  private ActionInvocationResponse parseAction(JsonNode actionNode) {
     if (!actionNode.isObject() || actionNode.path("actionCode").asText("").isBlank()) {
       return null;
     }
@@ -183,7 +183,7 @@ public class GeminiRestLlmClient implements LlmClient {
             ? objectMapper.convertValue(
                 actionNode.path("parameters"), new TypeReference<Map<String, Object>>() {})
             : Collections.emptyMap();
-    return new ActionInvocationDto(code, params);
+    return new ActionInvocationResponse(code, params);
   }
 
   private List<String> readStringList(JsonNode arrayNode) {

@@ -4,12 +4,13 @@ import com.lingolife.backend.auth.dto.AccountPrincipal;
 import com.lingolife.backend.auth.dto.KeycloakSettings;
 import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
 @ConditionalOnProperty(name = "auth.provider", havingValue = "keycloak")
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class KeycloakSessionService {
   private final KeycloakClient keycloak;
   private final KeycloakSettings settings;
