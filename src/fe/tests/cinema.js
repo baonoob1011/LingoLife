@@ -185,9 +185,9 @@ try {
   console.log("YT seconds", start, finish);
   assert.ok(finish > start);
   await interact("Stand up");
-  await move(3.53, 5.52);
+  await move(3.53, 3.97);
   await interact("Sit down");
-  await shot("G8");
+  await shot("F8");
   assert.ok((await progress()) > finish);
   await press("p");
   await page.getByText("Pause", { exact: true }).click();

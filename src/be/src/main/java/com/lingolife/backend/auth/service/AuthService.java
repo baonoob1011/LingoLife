@@ -3,17 +3,19 @@ package com.lingolife.backend.auth.service;
 import com.lingolife.backend.auth.dto.request.LoginRequest;
 import com.lingolife.backend.auth.dto.response.TokenResponse;
 import com.lingolife.backend.auth.entity.User;
-import com.lingolife.backend.auth.exception.AuthException;
 import com.lingolife.backend.auth.repository.AccountRepository;
 import com.lingolife.backend.auth.repository.SessionRotationRepository;
+import com.lingolife.backend.exception.AuthException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@ConditionalOnProperty(name = "auth.provider", havingValue = "local", matchIfMissing = true)
 public class AuthService {
   private static final int SESSION_LIFETIME_DAYS = 30;
   private static final int REFRESH_LIFETIME_DAYS = 7;

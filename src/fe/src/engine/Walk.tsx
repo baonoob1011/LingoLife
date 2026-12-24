@@ -9,6 +9,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils } from "three";
 import { clear, nearby, spawn, onMap } from "./world";
 import { cab } from "./ride";
+import { isRidingGrabBike } from "./grabBike";
 import { free } from "./traffic";
 import { playerPose } from "./map/mapRuntime";
 export function Walk({
@@ -95,10 +96,11 @@ export function Walk({
       talking ||
       inspectingId ||
       cab.inside ||
+      isRidingGrabBike() ||
       document.querySelector('[role="dialog"]') ||
       document.activeElement instanceof HTMLInputElement
     ) {
-      if (loading || cab.inside) {
+      if (loading || cab.inside || isRidingGrabBike()) {
         vertical.current.height = 0;
         vertical.current.speed = 0;
       }

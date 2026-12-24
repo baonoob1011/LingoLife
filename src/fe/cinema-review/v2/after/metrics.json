@@ -1,0 +1,18 @@
+{
+  "lobby": {
+    "fps": 42.55,
+    "frameTimeMs": 23.5,
+    "drawCalls": 116,
+    "triangles": 32486,
+    "textures": 91,
+    "geometries": 782
+  },
+  "room": {
+    "fps": 26.59,
+    "frameTimeMs": 37.6,
+    "drawCalls": 162,
+    "triangles": 174688,
+    "textures": 139,
+    "geometries": 838
+  }
+}

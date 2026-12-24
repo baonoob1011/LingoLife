@@ -80,7 +80,7 @@ Cơ chế này ngăn đăng nhập đồng thời tạo phiên hợp lệ sau kh
 
 ## Audit log và migration
 
-Flyway chạy `V4__admin_audit_actor.sql` để thêm `security_audit_logs.actor_user_id` và index. Với thao tác quản trị:
+Entity `SecurityAuditLogEntity` (code-first) định nghĩa `security_audit_logs.actor_user_id` và index; Hibernate tự tạo khi khởi động. Với thao tác quản trị:
 
 - `actor_user_id` là quản trị viên thực hiện.
 - `user_id` là tài khoản được xử lý.
@@ -90,7 +90,7 @@ Flyway chạy `V4__admin_audit_actor.sql` để thêm `security_audit_logs.actor
 
 Thay đổi tài khoản, thu hồi session và ghi audit log được commit trong cùng transaction. Thao tác thất bại hoặc không thay đổi dữ liệu không tạo nhật ký thành công.
 
-Cách ghi nhật ký tái sử dụng refresh token được giữ nguyên và để trống `actor_user_id`. V4 không yêu cầu tạo lại cơ sở dữ liệu nếu đã có V1–V3 hiện tại. Nếu cơ sở dữ liệu phát triển vẫn dùng V2 cũ, chưa có `approval_status`, cần thực hiện phương án tạo lại đã thống nhất trước đó; không bỏ qua bước kiểm tra checksum của Flyway.
+Cách ghi nhật ký tái sử dụng refresh token được giữ nguyên và để trống `actor_user_id`. Cơ sở dữ liệu cũ (tạo bằng Flyway trước đây) vẫn dùng được: Hibernate chỉ bổ sung phần còn thiếu.
 
 ## Lỗi và hướng dẫn Swagger
 
@@ -99,3 +99,10 @@ Lỗi dùng định dạng JSON của phần xác thực. Tham số tìm kiếm/
 Trong Swagger, trước tiên gọi GET `/api/auth/csrf` rồi nhập token vào **Authorize → csrfToken**. Sau đó đăng nhập bằng tài khoản admin đã được duyệt và nhập access token vào **Authorize → bearerAuth**. API quản trị GET cần `bearerAuth`; POST/PATCH khai báo cần đồng thời cả hai loại thông tin. Dùng nhóm **Admin accounts** để liệt kê, xem chi tiết, duyệt, từ chối và đổi trạng thái.
 
 Chạy `mvn verify` với cơ sở dữ liệu PostgreSQL riêng cho kiểm thử. Kiểm thử tích hợp bao gồm bộ lọc, tài khoản nhiều vai trò, thứ tự phân trang ổn định, kiểm tra đầu vào, xem chi tiết, giới hạn quyền, đổi phạm vi lưu CSRF, quyền ngang nhau giữa các quản trị viên, quyết định duyệt và xung đột, ghi nhận người thực hiện, thu hồi phiên, kích hoạt lại, bảo vệ bản thân/quản trị viên cuối cùng và thao tác đồng thời.
+
+
+## Khi dùng Keycloak
+
+API quản trị và phân quyền vẫn theo role/status/approval trong database LingoLife. Sau khi duyệt, backend bật identity Keycloak nếu tài khoản ACTIVE; từ chối hoặc khóa sẽ disable identity và thu hồi session. Gọi Swagger bằng OAuth2 Authorization Code + PKCE như [hướng dẫn Keycloak](README.md), không gọi API login local. PostgreSQL và Keycloak không có transaction chung; xem giới hạn đối soát trong hướng dẫn. Cookie refresh local nêu trên chỉ áp dụng provider local.
+
+Tài khoản mới PENDING vẫn Enabled trên Keycloak để xác minh email. Backend LingoLife tiếp tục chặn quyền cho đến khi APPROVED. Xác minh email và duyệt tài khoản là hai điều kiện riêng; xem [luồng email](README.md#xác-minh-email-sau-đăng-ký).

@@ -4,13 +4,15 @@ import com.lingolife.backend.auth.dto.request.UserListQuery;
 import com.lingolife.backend.auth.dto.response.AccountResponse;
 import com.lingolife.backend.auth.dto.response.UserPageResponse;
 import com.lingolife.backend.auth.entity.User;
-import com.lingolife.backend.auth.exception.AuthException;
+import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import com.lingolife.backend.auth.mapper.AccountMapper;
 import com.lingolife.backend.auth.repository.AccountRepository;
 import com.lingolife.backend.auth.repository.AdminUserRepository;
+import com.lingolife.backend.exception.AuthException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -21,12 +23,17 @@ public class AdminUserService {
   private final AccountRepository accounts;
   private final AdminUserRepository administration;
   private final AccountMapper mapper;
+  private final KeycloakClient keycloak;
 
   public AdminUserService(
-      AccountRepository accounts, AdminUserRepository administration, AccountMapper mapper) {
+      AccountRepository accounts,
+      AdminUserRepository administration,
+      AccountMapper mapper,
+      ObjectProvider<KeycloakClient> keycloak) {
     this.accounts = accounts;
     this.administration = administration;
     this.mapper = mapper;
+    this.keycloak = keycloak.getIfAvailable();
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -95,6 +102,7 @@ public class AdminUserService {
     }
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     administration.updateStatus(targetId, status, now);
+    syncIdentity(target, status, target.approvalStatus());
     if (!"ACTIVE".equals(status)) {
       administration.revokeSessions(targetId, now, "STATUS_CHANGED");
     }
@@ -113,11 +121,27 @@ public class AdminUserService {
     }
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     administration.updateApproval(targetId, approval, now);
+    syncIdentity(target, target.status(), approval);
     if ("REJECTED".equals(approval)) {
       administration.revokeSessions(targetId, now, "APPROVAL_REJECTED");
     }
     administration.audit(actorId, targetId, event, approval, now);
     return response(targetId);
+  }
+
+  private void syncIdentity(User target, String status, String approval) {
+    if (keycloak == null || target.identitySubject() == null) {
+      return;
+    }
+    if (!keycloak.issuer().equals(target.identityIssuer())) {
+      throw new IllegalStateException("Account identity belongs to a different issuer");
+    }
+    boolean enabled =
+        "ACTIVE".equals(status)
+            && ("APPROVED".equals(approval)
+                || "NOT_REQUIRED".equals(approval)
+                || "PENDING".equals(approval));
+    keycloak.setEnabled(target.identitySubject(), enabled);
   }
 
   private void lockAdministration() {

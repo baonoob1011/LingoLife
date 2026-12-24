@@ -2,168 +2,140 @@ package com.lingolife.backend.auth.repository;
 
 import com.lingolife.backend.auth.dto.request.UserListQuery;
 import com.lingolife.backend.auth.entity.AccountOverview;
+import com.lingolife.backend.auth.entity.AuthSessionEntity;
+import com.lingolife.backend.auth.entity.RoleEntity;
+import com.lingolife.backend.auth.entity.SecurityAuditLogEntity;
+import com.lingolife.backend.auth.entity.UserEntity;
+import com.lingolife.backend.auth.entity.UserRoleEntity;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.time.OffsetDateTime;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@lombok.RequiredArgsConstructor
 public class AdminUserRepository {
-  private static final String FILTER =
-      """
-      WHERE u.id <> :viewer
-      AND (:search = '' OR strpos(lower(u.email), lower(:search)) > 0
-        OR strpos(lower(u.username), lower(:search)) > 0)
-      AND (:role = '' OR EXISTS(SELECT 1 FROM user_roles f JOIN roles fr ON fr.id = f.role_id
-        WHERE f.user_id = u.id AND fr.name = :role))
-      AND (:status = '' OR u.status = :status)
-      AND (:approval = '' OR u.approval_status = :approval)
-      """;
-  private static final Map<String, String> SORT_COLUMNS =
-      Map.of(
-          "createdAt",
-          "u.created_at",
-          "username",
-          "u.username",
-          "email",
-          "u.email",
-          "displayName",
-          "u.display_name",
-          "status",
-          "u.status",
-          "approvalStatus",
-          "u.approval_status");
-  private final JdbcClient database;
+  private static final Set<String> SORT_FIELDS =
+      Set.of("createdAt", "username", "email", "displayName", "status", "approvalStatus");
 
-  public AdminUserRepository(JdbcClient database) {
-    this.database = database;
-  }
+  private final UserJpaRepository users;
+  private final UserRoleJpaRepository userRoles;
+  private final AuthSessionJpaRepository sessions;
+  private final RefreshTokenJpaRepository refreshTokens;
+  private final SecurityAuditLogJpaRepository auditLogs;
 
   public List<AccountOverview> list(UserListQuery query, UUID viewerId) {
-    String sort = SORT_COLUMNS.getOrDefault(query.sort(), "u.created_at");
-    String direction = "asc".equals(query.direction()) ? "ASC" : "DESC";
-    String sql =
-        """
-        SELECT u.id, u.email, u.username, u.display_name, u.status, u.approval_status,
-          u.email_verified, u.created_at,
-          coalesce(array_agg(r.name ORDER BY r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS role_names
-        FROM users u LEFT JOIN user_roles ur ON ur.user_id = u.id LEFT JOIN roles r ON r.id = ur.role_id
-        """
-            + FILTER
-            + " GROUP BY u.id ORDER BY "
-            + sort
-            + " "
-            + direction
-            + ", u.id ASC LIMIT :limit OFFSET :offset";
-    return filtered(sql, query, viewerId)
-        .param("limit", query.size())
-        .param("offset", (long) query.page() * query.size())
-        .query(
-            (row, index) ->
+    String field =
+        query.sort() != null && SORT_FIELDS.contains(query.sort()) ? query.sort() : "createdAt";
+    Sort.Direction direction =
+        "asc".equals(query.direction()) ? Sort.Direction.ASC : Sort.Direction.DESC;
+    PageRequest page =
+        PageRequest.of(
+            query.page(),
+            query.size(),
+            Sort.by(new Sort.Order(direction, field), Sort.Order.asc("id")));
+    List<UserEntity> rows = users.findAll(filter(query, viewerId), page).getContent();
+    if (rows.isEmpty()) {
+      return List.of();
+    }
+    List<UUID> ids = rows.stream().map(UserEntity::getId).toList();
+    Map<UUID, List<String>> rolesByUser = new HashMap<>();
+    for (Object[] entry : userRoles.findRoleNamesByUserIds(ids)) {
+      rolesByUser.computeIfAbsent((UUID) entry[0], key -> new ArrayList<>()).add((String) entry[1]);
+    }
+    return rows.stream()
+        .map(
+            u ->
                 new AccountOverview(
-                    row.getObject("id", UUID.class),
-                    row.getString("email"),
-                    row.getString("username"),
-                    row.getString("display_name"),
-                    row.getString("status"),
-                    row.getString("approval_status"),
-                    row.getBoolean("email_verified"),
-                    row.getObject("created_at", OffsetDateTime.class),
-                    Arrays.asList((String[]) row.getArray("role_names").getArray())))
-        .list();
+                    u.getId(),
+                    u.getEmail(),
+                    u.getUsername(),
+                    u.getDisplayName(),
+                    u.getStatus(),
+                    u.getApprovalStatus(),
+                    u.isEmailVerified(),
+                    u.getCreatedAt(),
+                    rolesByUser.getOrDefault(u.getId(), List.of())))
+        .toList();
   }
 
   public long count(UserListQuery query, UUID viewerId) {
-    return filtered("SELECT count(*) FROM users u " + FILTER, query, viewerId)
-        .query(Long.class)
-        .single();
+    return users.count(filter(query, viewerId));
   }
 
-  private JdbcClient.StatementSpec filtered(String sql, UserListQuery query, UUID viewerId) {
-    return database
-        .sql(sql)
-        .param("viewer", viewerId)
-        .param("search", query.search() == null ? "" : query.search().strip())
-        .param("role", query.role() == null ? "" : query.role())
-        .param("status", query.status() == null ? "" : query.status())
-        .param("approval", query.approvalStatus() == null ? "" : query.approvalStatus());
+  private Specification<UserEntity> filter(UserListQuery query, UUID viewerId) {
+    return (root, cq, cb) -> {
+      List<Predicate> predicates = new ArrayList<>();
+      predicates.add(cb.notEqual(root.get("id"), viewerId));
+
+      String search = query.search() == null ? "" : query.search().strip();
+      if (!search.isEmpty()) {
+        String lower = search.toLowerCase(Locale.ROOT);
+        predicates.add(
+            cb.or(
+                cb.greaterThan(cb.locate(cb.lower(root.get("email")), lower), 0),
+                cb.greaterThan(cb.locate(cb.lower(root.get("username")), lower), 0)));
+      }
+      if (query.role() != null && !query.role().isEmpty()) {
+        Subquery<Long> roleMatch = cq.subquery(Long.class);
+        Root<UserRoleEntity> ur = roleMatch.from(UserRoleEntity.class);
+        Join<UserRoleEntity, RoleEntity> role = ur.join("role");
+        roleMatch
+            .select(cb.literal(1L))
+            .where(
+                cb.equal(ur.get("userId"), root.get("id")),
+                cb.equal(role.get("name"), query.role()));
+        predicates.add(cb.exists(roleMatch));
+      }
+      if (query.status() != null && !query.status().isEmpty()) {
+        predicates.add(cb.equal(root.get("status"), query.status()));
+      }
+      if (query.approvalStatus() != null && !query.approvalStatus().isEmpty()) {
+        predicates.add(cb.equal(root.get("approvalStatus"), query.approvalStatus()));
+      }
+      return cb.and(predicates.toArray(Predicate[]::new));
+    };
   }
 
   public long activeAdminCount() {
-    return database
-        .sql(
-            """
-        SELECT count(*) FROM users u WHERE u.status = 'ACTIVE' AND u.approval_status = 'APPROVED'
-        AND EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-          WHERE ur.user_id = u.id AND r.name = 'ADMIN')
-        """)
-        .query(Long.class)
-        .single();
+    return users.activeAdminCount();
   }
 
   public void updateApproval(UUID id, String approval, OffsetDateTime now) {
-    database
-        .sql(
-            "UPDATE users SET approval_status = :approval, updated_at = :now, version = version + 1 WHERE id = :id")
-        .param("id", id)
-        .param("approval", approval)
-        .param("now", now)
-        .update();
+    users.updateApproval(id, approval, now);
   }
 
   public void updateStatus(UUID id, String status, OffsetDateTime now) {
-    database
-        .sql(
-            "UPDATE users SET status = :status, updated_at = :now, version = version + 1 WHERE id = :id")
-        .param("id", id)
-        .param("status", status)
-        .param("now", now)
-        .update();
+    users.updateStatus(id, status, now);
   }
 
   public void revokeSessions(UUID userId, OffsetDateTime now, String reason) {
-    List<UUID> sessions =
-        database
-            .sql(
-                """
-        SELECT id FROM auth_sessions WHERE user_id = :user AND revoked_at IS NULL ORDER BY id FOR UPDATE
-        """)
-            .param("user", userId)
-            .query(UUID.class)
-            .list();
-    if (sessions.isEmpty()) {
+    List<UUID> activeIds =
+        sessions.findActiveByUserIdForUpdate(userId).stream()
+            .map(AuthSessionEntity::getId)
+            .toList();
+    if (activeIds.isEmpty()) {
       return;
     }
-    database
-        .sql(
-            "UPDATE auth_sessions SET revoked_at = :now, revoke_reason = :reason WHERE id IN (:sessions)")
-        .param("now", now)
-        .param("reason", reason)
-        .param("sessions", sessions)
-        .update();
-    database
-        .sql(
-            "UPDATE refresh_tokens SET revoked_at = :now WHERE session_id IN (:sessions) AND revoked_at IS NULL")
-        .param("now", now)
-        .param("sessions", sessions)
-        .update();
+    sessions.revokeByIds(activeIds, now, reason);
+    refreshTokens.revokeBySessionIds(activeIds, now);
   }
 
   public void audit(UUID actorId, UUID targetId, String event, String result, OffsetDateTime now) {
-    database
-        .sql(
-            """
-        INSERT INTO security_audit_logs (user_id, actor_user_id, event_type, result, created_at)
-        VALUES (:target, :actor, :event, :result, :now)
-        """)
-        .param("target", targetId)
-        .param("actor", actorId)
-        .param("event", event)
-        .param("result", result)
-        .param("now", now)
-        .update();
+    UserEntity target = targetId == null ? null : users.getReferenceById(targetId);
+    UserEntity actor = actorId == null ? null : users.getReferenceById(actorId);
+    auditLogs.saveAndFlush(new SecurityAuditLogEntity(target, actor, event, result, now));
   }
 }

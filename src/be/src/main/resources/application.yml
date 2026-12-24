@@ -12,16 +12,37 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
+    # Code-first: Hibernate creates and evolves the schema from the JPA entities.
+    open-in-view: false
+    defer-datasource-initialization: true
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
+    properties:
+      hibernate:
+        schema_update:
+          unique_constraint_strategy: RECREATE_QUIETLY
+  sql:
+    init:
+      # Runs after Hibernate: functional/partial indexes, composite FK and seed data.
+      mode: always
+      data-locations: classpath:db/schema-extras.sql
+      separator: "@@"
 
 taxi:
   map: ${TAXI_MAP}
   ai: ${TAXI_AI}
   model: ${TAXI_MODEL}
 
+grabbike:
+  base-fare-vnd: ${GRABBIKE_BASE_FARE_VND:15000}
+  per-meter-vnd: ${GRABBIKE_PER_METER_VND:350}
+  min-fare-vnd: ${GRABBIKE_MIN_FARE_VND:15000}
+  round-step-vnd: ${GRABBIKE_ROUND_STEP_VND:1000}
+  aoi-radius: ${GRABBIKE_AOI_RADIUS:45.0}
+
 auth:
-  jwt-secret: ${AUTH_JWT_SECRET}
+  provider: ${AUTH_PROVIDER:keycloak}
+  jwt-secret: ${AUTH_JWT_SECRET:}
   issuer: lingolife
   cookie-secure: ${AUTH_COOKIE_SECURE:true}
   bootstrap-admin:
@@ -42,4 +63,17 @@ springdoc:
     with-credentials: true
     tags-sorter: alpha
     operations-sorter: alpha
+    oauth:
+      client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID:lingolife-fe}
+      use-pkce-with-authorization-code-grant: true
+      scopes: openid,profile,email
   paths-to-match: /api/**
+
+keycloak:
+  url: ${KEYCLOAK_URL:http://localhost:8081}
+  realm: ${KEYCLOAK_REALM:lingolife}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/lingolife}
+  audience: ${KEYCLOAK_AUDIENCE:lingolife-api}
+  client-id: ${KEYCLOAK_CLIENT_ID:lingolife-api}
+  client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+  frontend-client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID:lingolife-fe}

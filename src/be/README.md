@@ -18,7 +18,7 @@ POST `/api/taxi/session` với header `X-Maple: 1` tạo hoặc đọc guest ses
 
 Sự kiện gồm `HAIL`, `BOARD`, `SAY`, `ARRIVE`, `EXIT`, `CANCEL`. API trả 409 khi revision đã cũ hoặc chuyển trạng thái không hợp lệ. Ví khách bắt đầu với 100 đô la ảo. Đồng hồ tính cước bằng 250 xu + 1,5 xu/mét + 2 xu/giây, tối đa 900 giây, và không vượt số dư. Tiền mặt và thẻ chỉ là lựa chọn trong bài học.
 
-Flyway tạo `taxi_player` để lưu chuyến đi mới nhất, ví tính bằng xu, tổng điểm kinh nghiệm; và `taxi_turn` để lưu lịch sử từng phiên bản, gồm văn bản và phản hồi. Ứng dụng không lưu âm thanh. Lượt tương tác được giữ trên máy cho đến khi chủ cơ sở dữ liệu xóa. Cập nhật chuyến đi và lịch sử dùng cùng transaction.
+Hibernate tạo (code-first) `taxi_player` để lưu chuyến đi mới nhất, ví tính bằng xu, tổng điểm kinh nghiệm; và `taxi_turn` để lưu lịch sử từng phiên bản, gồm văn bản và phản hồi. Ứng dụng không lưu âm thanh. Lượt tương tác được giữ trên máy cho đến khi chủ cơ sở dữ liệu xóa. Cập nhật chuyến đi và lịch sử dùng cùng transaction.
 
 Ollama xử lý hội thoại và ngữ pháp bên ngoài transaction. Backend xử lý lệnh điểm đến, thanh toán bằng quy tắc xác định. Client báo dữ liệu vật lý và quãng đường đã đi. Bản mô phỏng trên máy này không cung cấp cơ chế chống gian lận hoặc thanh toán thật.
 
@@ -40,7 +40,7 @@ Swagger UI nằm ở `/swagger-ui.html`; tài liệu OpenAPI nằm ở `/v3/api-
 
 Đăng ký yêu cầu trường `role` nhận `USER`, `ADMIN` hoặc `MODERATOR`. `USER` nhận `approvalStatus=NOT_REQUIRED`; `ADMIN`/`MODERATOR` nhận `PENDING` và chưa được đăng nhập. V2 được sửa để dùng với cơ sở dữ liệu phát triển trống; cần tạo lại cơ sở dữ liệu đã chạy V2 cũ trước khi dùng phiên bản này. Quản trị viên đã được duyệt có thể quản lý tài khoản qua [API quản trị tài khoản](../../docs/auth/ADMIN_API.md).
 
-Các API quản trị nằm dưới `/api/admin/users`, gồm danh sách phân trang, danh sách chờ duyệt, xem chi tiết, duyệt, từ chối và đổi trạng thái. Cần JWT của `ADMIN` đang hoạt động và đã được duyệt; POST/PATCH cần thêm CSRF token. Flyway V4 tự bổ sung trường ghi nhận người thực hiện vào nhật ký bảo mật.
+Các API quản trị nằm dưới `/api/admin/users`, gồm danh sách phân trang, danh sách chờ duyệt, xem chi tiết, duyệt, từ chối và đổi trạng thái. Cần JWT của `ADMIN` đang hoạt động và đã được duyệt; POST/PATCH cần thêm CSRF token. Cột ghi nhận người thực hiện (`actor_user_id`) trong nhật ký bảo mật được Hibernate tạo từ entity.
 
 PATCH `/api/auth/me` cập nhật tên đăng nhập và tên hiển thị của tài khoản đã xác thực, dùng JWT và CSRF. Giữ nguyên giá trị vẫn được chấp nhận; kiểm tra trùng tên đăng nhập không phân biệt hoa/thường và loại chính tài khoản hiện tại.
 

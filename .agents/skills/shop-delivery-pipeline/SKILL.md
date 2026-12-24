@@ -65,7 +65,7 @@ real Acceptance Criteria before finishing.
 2. Check four mandatory criteria:
    - **SRS Fidelity**: Every targeted `FR` / `BR` / `AC` is genuinely implemented, including error/recovery paths and real state transitions. If code deviates from the SRS, fix the code — never weaken or rewrite SRS requirements to match wrong code.
    - **Zero Unapproved Scope Creep**: Nothing from SRS `Out of Scope` was added; any minor shop extension was properly documented in the shop SRS (minor version bumped + `Changelog` entry); no changes to `docs/LINGOLIFE_SHOPS_SRS.md` or unrelated shops (`cafe`, `fast-food`, `cinema`, etc.) without approval.
-   - **Architecture & Performance**: Follows `AGENTS.md`, `src/fe/AGENTS.md` (UI separated from 3D engine, Three.js GPU resource disposal, no `any`/dead code), and `src/be/AGENTS.md` (`Controller -> Service -> Repository`, DTOs, Flyway migrations, no leaked secrets).
+   - **Architecture & Performance**: Follows `AGENTS.md`, `src/fe/AGENTS.md` (UI separated from 3D engine, Three.js GPU resource disposal, no `any`/dead code), and `src/be/AGENTS.md` (`Controller -> Service -> Repository`, DTOs, code-first JPA entities (no Flyway), no leaked secrets).
    - **Simplicity**: Flag duplicate code across shops or unnecessary abstractions.
 3. Produce a clear verdict: **`APPROVED`** or **`CHANGES_REQUESTED`** (with exact file paths and issues). Fix all blocking findings before Stage 4.
 

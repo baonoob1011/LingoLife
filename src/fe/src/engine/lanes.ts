@@ -1,3 +1,4 @@
+import { bikeBlocked, type RoadBody } from "./bikeCollision";
 import { redAt, stopLine } from "./signals";
 import { grid, nodes, sites, distance, bounds, type Point } from "./city";
 
@@ -193,7 +194,12 @@ export function signalDistance(car: Point & { yaw: number }, time: number) {
   }
   return gap;
 }
-export function advance(car: Driver, dt: number, gap: number) {
+export function advance(
+  car: Driver,
+  dt: number,
+  gap: number,
+  bikes: readonly RoadBody[] = [],
+) {
   if (car.dwell > 0) {
     car.dwell -= dt;
     return;
@@ -213,10 +219,27 @@ export function advance(car: Driver, dt: number, gap: number) {
   car.brake = speed < car.speed || gap < 0.1;
   car.speed += Math.max(-dt * 5, Math.min(dt * 2.6, speed - car.speed));
   const move = Math.min(gap, d, car.speed * dt);
+  const nextYaw = car.yaw + angle * Math.min(1, dt * 10);
+  if (
+    bikes.length &&
+    bikeBlocked(
+      {
+        kind: car.kind,
+        x: car.x + move * Math.cos(yaw),
+        z: car.z - move * Math.sin(yaw),
+        yaw: nextYaw,
+      },
+      bikes,
+    )
+  ) {
+    car.speed = 0;
+    car.brake = true;
+    return;
+  }
   car.x += move * Math.cos(yaw);
   car.z -= move * Math.sin(yaw);
   car.travel += move;
-  car.yaw += angle * Math.min(1, dt * 10);
+  car.yaw = nextYaw;
   if (d - move < 0.00001) {
     car.plan.shift();
     if (!car.plan.length && service) {

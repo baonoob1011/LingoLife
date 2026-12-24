@@ -25,6 +25,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cells, kit, sites } from "./city";
 import { fleet } from "./traffic";
+import { TAXI_BRAND } from "./taxiBrand";
 const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
 const exteriors = new Map(
   cells.flatMap((c) =>
@@ -39,6 +40,11 @@ const exteriors = new Map(
 );
 type Instance = [number, number, number, number?];
 function Batch({ asset, items }: { asset: string; items: Instance[] }) {
+  const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
+  const receivesShadow =
+    exteriors.get(asset) === station?.exteriorAsset
+      ? TAXI_BRAND.stationRendering.receiveShadow
+      : true;
   const { scene } = useLoader(
     GLTFLoader,
     exteriors.get(asset) ?? kit[asset].url,
@@ -51,7 +57,7 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
       scene.traverse((child) => {
         if (child instanceof Mesh) {
           child.castShadow = true;
-          child.receiveShadow = true;
+          child.receiveShadow = receivesShadow;
           const mats = Array.isArray(child.material)
             ? child.material
             : [child.material];
@@ -76,7 +82,7 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
     );
     group.instanceMatrix.needsUpdate = true;
     group.computeBoundingSphere();
-  }, [items, multiMesh, scene]);
+  }, [items, multiMesh, scene, receivesShadow]);
   if (multiMesh) {
     return (
       <>
@@ -98,7 +104,7 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
         items.length,
       ]}
       castShadow
-      receiveShadow
+      receiveShadow={receivesShadow}
       dispose={null}
     />
   );
@@ -330,8 +336,11 @@ export const CityScene = memo(
             (s) =>
               s.id !== "cinema" &&
               s.id !== "pharmacy" &&
+              s.id !== "gym" &&
               s.id !== "taxi-stand" &&
               s.id !== "gas-station" &&
+              s.id !== "fast-food" &&
+              s.id !== "pizza-house" &&
               Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58,
           )
           .map((s) => (

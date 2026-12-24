@@ -1,0 +1,35 @@
+{
+  "brandId": "vinfast-vf3",
+  "modelName": "VinFast VF 3",
+  "dimensionsMm": {
+    "length": 3190,
+    "width": 1679,
+    "height": 1622,
+    "wheelbase": 2075,
+    "groundClearance": 191
+  },
+  "defaultVariant": "yellow",
+  "colorVariants": {
+    "yellow": { "name": "Summer Yellow", "body": "#F2C929", "roof": "#111419" },
+    "white": { "name": "Infinity Blanc", "body": "#F2F4F7", "roof": "#111419" },
+    "red": { "name": "Crimson Red", "body": "#C8232C", "roof": "#111419" },
+    "blue": { "name": "Zenith Blue", "body": "#2563EB", "roof": "#111419" },
+    "green": { "name": "Urban Mint", "body": "#5FA88F", "roof": "#111419" },
+    "pink": { "name": "Rose Pink", "body": "#E98EB0", "roof": "#111419" },
+    "gray": { "name": "Urban Gray", "body": "#6B7280", "roof": "#6B7280" }
+  },
+  "assets": {
+    "vehicleGlb": "/assets/3d/vehicles/vinfast-vf3.glb",
+    "vinfastSvg": "/assets/brands/vinfast-vf3/logo/vinfast-v.svg",
+    "vinfastEmblemPng": "/assets/brands/vinfast-vf3/textures/vinfast-emblem.png",
+    "vf3BadgePng": "/assets/brands/vinfast-vf3/textures/vf3-badge.png",
+    "licensePlatePng": "/assets/brands/vinfast-vf3/textures/vf3-plate.png",
+    "infotainmentPng": "/assets/brands/vinfast-vf3/textures/vf3-screen.png"
+  },
+  "sources": {
+    "officialWebsite": "https://vinfastauto.com/vn_vi/oto-vf-3",
+    "vinfastLogoPage": "https://commons.wikimedia.org/wiki/File:VinFast_logo_(simple_variant).svg",
+    "vinfastLogoUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/VinFast_logo_%28simple_variant%29.svg"
+  },
+  "licenseStatus": "PUBLIC_DOMAIN_TEXTLOGO_TRADEMARK_VINFAST"
+}

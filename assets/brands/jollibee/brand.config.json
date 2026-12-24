@@ -1,0 +1,37 @@
+{
+  "brandId": "jollibee",
+  "buildingId": "fast-food",
+  "displayName": "Jollibee",
+  "tagline": "CHICKENJOY · JOLLY SPAGHETTI · YUMBURGER",
+  "openingHours": "07:00 – 22:00",
+  "colors": {
+    "primaryRed": "#E31837",
+    "deepRed": "#B8102A",
+    "yellow": "#FFC72C",
+    "white": "#FFFFFF",
+    "warmCream": "#FFF8EE",
+    "charcoal": "#1F2329"
+  },
+  "logoAspectRatio": 1.023,
+  "assets": {
+    "logoOriginalPng": "/assets/brands/jollibee/logo/jollibee-logo.png",
+    "logoTexturePng": "/assets/brands/jollibee/logo/jollibee-logo-1024.png",
+    "fasciaSign": "/assets/brands/jollibee/textures/storefront-fascia.png",
+    "promoChickenjoy": "/assets/brands/jollibee/textures/promo-chickenjoy.png",
+    "promoSpaghettiBurger": "/assets/brands/jollibee/textures/promo-spaghetti-burger.png",
+    "outdoorMenu": "/assets/brands/jollibee/textures/outdoor-digital-menu.png",
+    "mascotStandee": "/assets/brands/jollibee/textures/mascot-standee.png",
+    "windowMenuBoard": "/assets/brands/jollibee/textures/window-menu-board.png"
+  },
+  "promotions": [
+    { "name": "2pc Chickenjoy Combo", "price": "$6.99" },
+    { "name": "Jolly Spaghetti", "price": "$4.50" },
+    { "name": "Yumburger Meal", "price": "$5.49" },
+    { "name": "Crispy French Fries", "price": "$2.49" },
+    { "name": "Peach Mango Pie", "price": "$1.99" },
+    { "name": "Family Bucket (6pc)", "price": "$16.99" },
+    { "name": "Soft Drink (L)", "price": "$1.75" }
+  ],
+  "sourceUrl": "https://cdn.freebiesupply.com/logos/large/2x/jollibee-logo-png-transparent.png",
+  "disclaimer": "LifeLingo is an independent educational 3D language-learning simulation and is not officially affiliated with Jollibee Foods Corporation."
+}

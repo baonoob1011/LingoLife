@@ -13,6 +13,9 @@ Run via:
 
 import math
 import os
+import hashlib
+import json
+import shutil
 import bpy
 import bmesh
 
@@ -131,9 +134,15 @@ def build_xanhsm_station():
 
     # 1. Main Shell (strictly inside X in [-4.42, 4.42], Y in [0, 10.239], Z in [0, 5.535])
     add_box("XSM_RearWall", 0.0, 10.04, 2.65, 8.84, 0.39, 5.30, m_side)
-    add_box("XSM_LeftWall", -4.24, 5.12, 2.65, 0.36, 10.22, 5.30, m_side)
-    add_box("XSM_RightWall", 4.24, 5.12, 2.65, 0.36, 10.22, 5.30, m_side)
-    add_box("XSM_RoofSlab", 0.0, 5.12, 5.18, 8.84, 10.22, 0.28, m_roof)
+    # Recess the shell behind the corner piers and the roof inside the walls.
+    # Shared outer planes caused depth-buffer flicker when walking past.
+    wall_front = 0.22
+    wall_back = 10.23
+    wall_depth = wall_back - wall_front
+    wall_center = (wall_front + wall_back) / 2
+    add_box("XSM_LeftWall", -4.22, wall_center, 2.65, 0.36, wall_depth, 5.30, m_side)
+    add_box("XSM_RightWall", 4.22, wall_center, 2.65, 0.36, wall_depth, 5.30, m_side)
+    add_box("XSM_RoofSlab", 0.0, 5.12, 5.18, 8.76, 10.18, 0.28, m_roof)
     add_box("XSM_Parapet", 0.0, 0.14, 5.36, 8.84, 0.32, 0.30, m_deep, bevel=0.02)
     add_box("XSM_ParapetCap", 0.0, 0.12, 5.51, 8.84, 0.36, 0.05, m_gold)
 
@@ -204,6 +213,17 @@ def build_xanhsm_station():
         export_yup=True,
         export_apply=True,
     )
+    with open(GLB_OUT, "rb") as stream:
+        digest = hashlib.sha256(stream.read()).hexdigest()[:12]
+    versioned_name = f"taxi-stand-exterior-{digest}.glb"
+    shutil.copyfile(GLB_OUT, os.path.join(os.path.dirname(GLB_OUT), versioned_name))
+    manifest_path = os.path.join(os.path.dirname(GLB_OUT), "index.json")
+    with open(manifest_path, encoding="utf-8") as stream:
+        manifest = json.load(stream)
+    manifest["taxi-stand"]["exterior"] = f"/assets/3d/previews/{versioned_name}"
+    with open(manifest_path, "w", encoding="utf-8") as stream:
+        json.dump(manifest, stream, indent=2, ensure_ascii=False)
+        stream.write("\n")
     print(f"Exported Xanh SM Taxi Station GLB to {GLB_OUT} and saved {BLEND_OUT}")
 
 

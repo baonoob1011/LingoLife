@@ -20,19 +20,22 @@ Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
    - **Hard-locked scope (BA/owner approval required)**: Never build items listed under SRS `Out of Scope`, never alter shared platform rules in `docs/LINGOLIFE_SHOPS_SRS.md`, never expand to Wave 2+ locations, and never modify other shops or core systems (`auth`, `minimap`, `movement`, `cafe`, `fast-food`, `cinema`) outside the assigned task. If an SRS requirement is unclear or conflicting, stop and ask the BA/owner.
 
 ## Architecture
+- Every backend business service must expose a focused interface in its feature's service package, implemented by a corresponding XxxServiceImpl in service/impl. Inject the interface into controllers and other consumers. Follow src/be/AGENTS.md for implementation conventions.
 - Keep features cohesive and expose only deliberate public APIs. Prevent cycles and cross-feature access to internals.
 - Backend follows Controller → Service → Repository → Database. Controllers handle HTTP, services own business rules and transactions, repositories handle persistence. Exchange DTOs through mappers. Use constructor injection.
 - Frontend separates presentation, feature logic, infrastructure and the 3D engine. UI uses feature services and hooks. Engine code has no dependency on pages or business UI.
 
 ## Engineering
+- Backend uses Lombok for ordinary getters/setters and constructor injection. Follow the entity-specific safeguards in src/be/AGENTS.md.
 - Follow SOLID, DRY, KISS and YAGNI. Use clear English names, small focused functions and existing patterns. Avoid unused code, wildcard imports and needless abstractions.
+- **No hardcoding**: Never hardcode URLs, ports, credentials, secrets, API keys, environment-specific values, magic numbers/strings, or shop/NPC/menu/vocabulary/dialogue/scenario data inside logic or UI components. Load runtime config from environment variables / configuration files (`application.yml`, `.env`, `import.meta.env`), store domain/shop data in database tables or dedicated data-driven config files, and extract reusable constants or enums.
 - Keep secrets out of source, logs and browser bundles. Validate inputs on the server, enforce resource permissions and use environment configuration.
-- Use Flyway migrations for schema changes. Preserve constraints, indexes and timestamps. Review query counts and transaction scope.
+- Schema is code-first: define tables with JPA entities and let Hibernate (`ddl-auto: update`) apply them; do not add Flyway migrations. New single-PK JPA entities must extend `BaseEntity` (`Long` PK) or `BaseUuidEntity` (`UUID` PK) from `com.lingolife.backend.common.entity` for shared `id`, `created_at`, and `updated_at`. Keep the idempotent `db/schema-extras.sql` for what JPA cannot express. Preserve constraints, indexes and timestamps. Review query counts and transaction scope.
 - Test successful, failure and boundary cases. Run format, lint, architecture, unit and integration checks for affected applications. Run both suites for shared changes.
 - Never disable quality gates to hide failures. Report changes, checks and remaining issues.
 
 ## Adding a feature
 1. Identify the feature boundary and public contract, including permissions and validation.
-2. Implement the smallest vertical slice using existing conventions and migrations where needed.
+2. Implement the smallest vertical slice using existing conventions and JPA entity changes where needed.
 3. Add tests and architecture checks as appropriate. Update relevant documentation and environment examples.
 4. Run the affected quality gates and report the results.
