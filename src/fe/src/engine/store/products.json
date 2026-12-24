@@ -1,0 +1,938 @@
+[
+  {
+    "id": 0,
+    "title": "Potato Chips",
+    "vi": "Khoai tây chiên",
+    "category": "Snacks",
+    "price": 199,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 1,
+    "title": "Seaweed",
+    "vi": "Rong biển",
+    "category": "Snacks",
+    "price": 199,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 2,
+    "title": "Popcorn",
+    "vi": "Bắp rang",
+    "category": "Snacks",
+    "price": 199,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 3,
+    "title": "Cashews",
+    "vi": "Hạt điều",
+    "category": "Snacks",
+    "price": 199,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 4,
+    "title": "Crackers",
+    "vi": "Bánh quy mặn",
+    "category": "Snacks",
+    "price": 199,
+    "family": "box",
+    "size": "1 serving"
+  },
+  {
+    "id": 5,
+    "title": "Pretzels",
+    "vi": "Bánh xoắn",
+    "category": "Snacks",
+    "price": 199,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 6,
+    "title": "Rice Chips",
+    "vi": "Bánh gạo",
+    "category": "Snacks",
+    "price": 199,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 7,
+    "title": "Corn Puffs",
+    "vi": "Bắp xốp",
+    "category": "Snacks",
+    "price": 199,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 8,
+    "title": "Chocolate Bar",
+    "vi": "Sô cô la",
+    "category": "Candy",
+    "price": 159,
+    "family": "bar",
+    "size": "1 serving"
+  },
+  {
+    "id": 9,
+    "title": "Gummies",
+    "vi": "Kẹo dẻo",
+    "category": "Candy",
+    "price": 159,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 10,
+    "title": "Mints",
+    "vi": "Kẹo bạc hà",
+    "category": "Candy",
+    "price": 159,
+    "family": "tub",
+    "size": "1 serving"
+  },
+  {
+    "id": 11,
+    "title": "Fruit Drops",
+    "vi": "Kẹo trái cây",
+    "category": "Candy",
+    "price": 159,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 12,
+    "title": "Caramels",
+    "vi": "Kẹo caramel",
+    "category": "Candy",
+    "price": 159,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 13,
+    "title": "Marshmallows",
+    "vi": "Kẹo xốp",
+    "category": "Candy",
+    "price": 159,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 14,
+    "title": "Gum",
+    "vi": "Kẹo cao su",
+    "category": "Candy",
+    "price": 159,
+    "family": "bar",
+    "size": "1 serving"
+  },
+  {
+    "id": 15,
+    "title": "Toffee",
+    "vi": "Kẹo bơ",
+    "category": "Candy",
+    "price": 159,
+    "family": "bar",
+    "size": "1 serving"
+  },
+  {
+    "id": 16,
+    "title": "Cup Noodles",
+    "vi": "Mì ly",
+    "category": "Noodles",
+    "price": 225,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 17,
+    "title": "Instant Ramen",
+    "vi": "Mì gói",
+    "category": "Noodles",
+    "price": 225,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 18,
+    "title": "Rice Noodles",
+    "vi": "Phở ăn liền",
+    "category": "Noodles",
+    "price": 225,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 19,
+    "title": "Instant Soup",
+    "vi": "Súp ăn liền",
+    "category": "Noodles",
+    "price": 225,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 20,
+    "title": "Macaroni",
+    "vi": "Nui",
+    "category": "Noodles",
+    "price": 225,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 21,
+    "title": "Porridge",
+    "vi": "Cháo",
+    "category": "Noodles",
+    "price": 225,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 22,
+    "title": "Spicy Ramen",
+    "vi": "Mì cay",
+    "category": "Noodles",
+    "price": 225,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 23,
+    "title": "Udon",
+    "vi": "Mì udon",
+    "category": "Noodles",
+    "price": 225,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 24,
+    "title": "Bread",
+    "vi": "Bánh mì",
+    "category": "Bakery",
+    "price": 175,
+    "family": "loaf",
+    "size": "1 serving"
+  },
+  {
+    "id": 25,
+    "title": "Cookies",
+    "vi": "Bánh quy",
+    "category": "Bakery",
+    "price": 175,
+    "family": "box",
+    "size": "1 serving"
+  },
+  {
+    "id": 26,
+    "title": "Cake",
+    "vi": "Bánh kem",
+    "category": "Bakery",
+    "price": 175,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 27,
+    "title": "Muffin",
+    "vi": "Bánh nướng",
+    "category": "Bakery",
+    "price": 175,
+    "family": "loaf",
+    "size": "1 serving"
+  },
+  {
+    "id": 28,
+    "title": "Croissant",
+    "vi": "Bánh sừng bò",
+    "category": "Bakery",
+    "price": 175,
+    "family": "loaf",
+    "size": "1 serving"
+  },
+  {
+    "id": 29,
+    "title": "Donut",
+    "vi": "Bánh vòng",
+    "category": "Bakery",
+    "price": 175,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 30,
+    "title": "Toast",
+    "vi": "Bánh mì nướng",
+    "category": "Bakery",
+    "price": 175,
+    "family": "loaf",
+    "size": "1 serving"
+  },
+  {
+    "id": 31,
+    "title": "Waffles",
+    "vi": "Bánh quế",
+    "category": "Bakery",
+    "price": 175,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 32,
+    "title": "Toothpaste",
+    "vi": "Kem đánh răng",
+    "category": "Personal care",
+    "price": 275,
+    "family": "box",
+    "size": "1 pack"
+  },
+  {
+    "id": 33,
+    "title": "Toothbrush",
+    "vi": "Bàn chải",
+    "category": "Personal care",
+    "price": 275,
+    "family": "tube",
+    "size": "1 pack"
+  },
+  {
+    "id": 34,
+    "title": "Shampoo",
+    "vi": "Dầu gội",
+    "category": "Personal care",
+    "price": 275,
+    "family": "soap",
+    "size": "1 pack"
+  },
+  {
+    "id": 35,
+    "title": "Soap",
+    "vi": "Xà phòng",
+    "category": "Personal care",
+    "price": 275,
+    "family": "box",
+    "size": "1 pack"
+  },
+  {
+    "id": 36,
+    "title": "Face Wash",
+    "vi": "Sữa rửa mặt",
+    "category": "Personal care",
+    "price": 275,
+    "family": "tube",
+    "size": "1 pack"
+  },
+  {
+    "id": 37,
+    "title": "Sunscreen",
+    "vi": "Kem chống nắng",
+    "category": "Personal care",
+    "price": 275,
+    "family": "tube",
+    "size": "1 pack"
+  },
+  {
+    "id": 38,
+    "title": "Hand Cream",
+    "vi": "Kem tay",
+    "category": "Personal care",
+    "price": 275,
+    "family": "tube",
+    "size": "1 pack"
+  },
+  {
+    "id": 39,
+    "title": "Comb",
+    "vi": "Lược",
+    "category": "Personal care",
+    "price": 275,
+    "family": "box",
+    "size": "1 pack"
+  },
+  {
+    "id": 40,
+    "title": "Tissues",
+    "vi": "Khăn giấy",
+    "category": "Household",
+    "price": 250,
+    "family": "box",
+    "size": "1 pack"
+  },
+  {
+    "id": 41,
+    "title": "Wet Wipes",
+    "vi": "Khăn ướt",
+    "category": "Household",
+    "price": 250,
+    "family": "tray",
+    "size": "1 pack"
+  },
+  {
+    "id": 42,
+    "title": "Detergent",
+    "vi": "Nước giặt",
+    "category": "Household",
+    "price": 250,
+    "family": "soap",
+    "size": "1 pack"
+  },
+  {
+    "id": 43,
+    "title": "Batteries",
+    "vi": "Pin",
+    "category": "Household",
+    "price": 250,
+    "family": "box",
+    "size": "1 pack"
+  },
+  {
+    "id": 44,
+    "title": "Umbrella",
+    "vi": "Ô",
+    "category": "Household",
+    "price": 250,
+    "family": "tube",
+    "size": "1 pack"
+  },
+  {
+    "id": 45,
+    "title": "Trash Bags",
+    "vi": "Túi rác",
+    "category": "Household",
+    "price": 250,
+    "family": "bag",
+    "size": "1 pack"
+  },
+  {
+    "id": 46,
+    "title": "Sponge",
+    "vi": "Miếng rửa chén",
+    "category": "Household",
+    "price": 250,
+    "family": "box",
+    "size": "1 pack"
+  },
+  {
+    "id": 47,
+    "title": "Dish Soap",
+    "vi": "Nước rửa chén",
+    "category": "Household",
+    "price": 250,
+    "family": "soap",
+    "size": "1 pack"
+  },
+  {
+    "id": 48,
+    "title": "Fruit Cup",
+    "vi": "Trái cây ly",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tub",
+    "size": "1 serving"
+  },
+  {
+    "id": 49,
+    "title": "Salad",
+    "vi": "Salad",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 50,
+    "title": "Boiled Eggs",
+    "vi": "Trứng luộc",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 51,
+    "title": "Grapes",
+    "vi": "Nho",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 52,
+    "title": "Apples",
+    "vi": "Táo",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 53,
+    "title": "Oranges",
+    "vi": "Cam",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 54,
+    "title": "Bananas",
+    "vi": "Chuối",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 55,
+    "title": "Strawberries",
+    "vi": "Dâu tây",
+    "category": "Fresh food",
+    "price": 299,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 56,
+    "title": "Fried Chicken",
+    "vi": "Gà rán",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 57,
+    "title": "Hot Dog",
+    "vi": "Bánh mì xúc xích",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 58,
+    "title": "Burger",
+    "vi": "Bánh kẹp",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 59,
+    "title": "Sausages",
+    "vi": "Xúc xích",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 60,
+    "title": "Fish Cake",
+    "vi": "Chả cá",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 61,
+    "title": "Dumplings",
+    "vi": "Há cảo",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 62,
+    "title": "Corn Dog",
+    "vi": "Xúc xích chiên",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 63,
+    "title": "Chicken Skewers",
+    "vi": "Gà xiên",
+    "category": "Hot food",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 64,
+    "title": "Bottled Water",
+    "vi": "Nước đóng chai",
+    "category": "Beverages",
+    "price": 250,
+    "family": "bottle",
+    "size": "350 ml"
+  },
+  {
+    "id": 65,
+    "title": "Cola",
+    "vi": "Nước cola",
+    "category": "Beverages",
+    "price": 250,
+    "family": "can",
+    "size": "350 ml"
+  },
+  {
+    "id": 66,
+    "title": "Lemon Soda",
+    "vi": "Soda chanh",
+    "category": "Beverages",
+    "price": 250,
+    "family": "can",
+    "size": "350 ml"
+  },
+  {
+    "id": 67,
+    "title": "Orange Juice",
+    "vi": "Nước cam",
+    "category": "Beverages",
+    "price": 250,
+    "family": "carton",
+    "size": "350 ml"
+  },
+  {
+    "id": 68,
+    "title": "Apple Juice",
+    "vi": "Nước táo",
+    "category": "Beverages",
+    "price": 250,
+    "family": "bottle",
+    "size": "350 ml"
+  },
+  {
+    "id": 69,
+    "title": "Coffee",
+    "vi": "Cà phê",
+    "category": "Beverages",
+    "price": 250,
+    "family": "coffee",
+    "size": "350 ml"
+  },
+  {
+    "id": 70,
+    "title": "Energy Drink",
+    "vi": "Nước tăng lực",
+    "category": "Beverages",
+    "price": 250,
+    "family": "can",
+    "size": "350 ml"
+  },
+  {
+    "id": 71,
+    "title": "Green Tea",
+    "vi": "Trà xanh",
+    "category": "Beverages",
+    "price": 250,
+    "family": "bottle",
+    "size": "350 ml"
+  },
+  {
+    "id": 72,
+    "title": "Milk",
+    "vi": "Sữa",
+    "category": "Dairy",
+    "price": 225,
+    "family": "carton",
+    "size": "1 serving"
+  },
+  {
+    "id": 73,
+    "title": "Chocolate Milk",
+    "vi": "Sữa sô cô la",
+    "category": "Dairy",
+    "price": 225,
+    "family": "carton",
+    "size": "1 serving"
+  },
+  {
+    "id": 74,
+    "title": "Yogurt Drink",
+    "vi": "Sữa chua uống",
+    "category": "Dairy",
+    "price": 225,
+    "family": "bottle",
+    "size": "1 serving"
+  },
+  {
+    "id": 75,
+    "title": "Butter",
+    "vi": "Bơ",
+    "category": "Dairy",
+    "price": 225,
+    "family": "box",
+    "size": "1 serving"
+  },
+  {
+    "id": 76,
+    "title": "Cheese",
+    "vi": "Phô mai",
+    "category": "Dairy",
+    "price": 225,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 77,
+    "title": "Soy Milk",
+    "vi": "Sữa đậu nành",
+    "category": "Dairy",
+    "price": 225,
+    "family": "carton",
+    "size": "1 serving"
+  },
+  {
+    "id": 78,
+    "title": "Banana Milk",
+    "vi": "Sữa chuối",
+    "category": "Dairy",
+    "price": 225,
+    "family": "carton",
+    "size": "1 serving"
+  },
+  {
+    "id": 79,
+    "title": "Yogurt",
+    "vi": "Sữa chua",
+    "category": "Dairy",
+    "price": 225,
+    "family": "tub",
+    "size": "1 serving"
+  },
+  {
+    "id": 80,
+    "title": "Sandwich",
+    "vi": "Bánh mì kẹp",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "sandwich",
+    "size": "1 serving"
+  },
+  {
+    "id": 81,
+    "title": "Onigiri",
+    "vi": "Cơm nắm",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "onigiri",
+    "size": "1 serving"
+  },
+  {
+    "id": 82,
+    "title": "Kimbap",
+    "vi": "Cơm cuộn",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 83,
+    "title": "Bento Box",
+    "vi": "Cơm hộp",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 84,
+    "title": "Rice Bowl",
+    "vi": "Cơm tô",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "cup",
+    "size": "1 serving"
+  },
+  {
+    "id": 85,
+    "title": "Pasta",
+    "vi": "Mì Ý",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 86,
+    "title": "Sushi",
+    "vi": "Cơm cuộn Nhật",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 87,
+    "title": "Fried Rice",
+    "vi": "Cơm chiên",
+    "category": "Ready meals",
+    "price": 350,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 88,
+    "title": "Ice Cream",
+    "vi": "Kem",
+    "category": "Frozen",
+    "price": 399,
+    "family": "tub",
+    "size": "1 serving"
+  },
+  {
+    "id": 89,
+    "title": "Popsicle",
+    "vi": "Kem que",
+    "category": "Frozen",
+    "price": 399,
+    "family": "bar",
+    "size": "1 serving"
+  },
+  {
+    "id": 90,
+    "title": "Frozen Pizza",
+    "vi": "Pizza đông lạnh",
+    "category": "Frozen",
+    "price": 399,
+    "family": "box",
+    "size": "1 serving"
+  },
+  {
+    "id": 91,
+    "title": "Frozen Peas",
+    "vi": "Đậu đông lạnh",
+    "category": "Frozen",
+    "price": 399,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 92,
+    "title": "Frozen Berries",
+    "vi": "Quả mọng đông lạnh",
+    "category": "Frozen",
+    "price": 399,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 93,
+    "title": "Frozen Fries",
+    "vi": "Khoai tây đông lạnh",
+    "category": "Frozen",
+    "price": 399,
+    "family": "bag",
+    "size": "1 serving"
+  },
+  {
+    "id": 94,
+    "title": "Sorbet",
+    "vi": "Kem trái cây",
+    "category": "Frozen",
+    "price": 399,
+    "family": "tub",
+    "size": "1 serving"
+  },
+  {
+    "id": 95,
+    "title": "Mochi",
+    "vi": "Bánh mochi",
+    "category": "Frozen",
+    "price": 399,
+    "family": "tray",
+    "size": "1 serving"
+  },
+  {
+    "id": 96,
+    "title": "Ginger Ale",
+    "vi": "Bia gừng",
+    "category": "Beverages",
+    "price": 250,
+    "family": "can",
+    "size": "350 ml"
+  },
+  {
+    "id": 97,
+    "title": "Peach Tea",
+    "vi": "Trà đào",
+    "category": "Beverages",
+    "price": 250,
+    "family": "bottle",
+    "size": "350 ml"
+  },
+  {
+    "id": 98,
+    "title": "Mango Juice",
+    "vi": "Nước xoài",
+    "category": "Beverages",
+    "price": 250,
+    "family": "carton",
+    "size": "350 ml"
+  },
+  {
+    "id": 99,
+    "title": "Iced Latte",
+    "vi": "Cà phê sữa đá",
+    "category": "Beverages",
+    "price": 250,
+    "family": "coffee",
+    "size": "350 ml"
+  },
+  {
+    "id": 100,
+    "title": "Mineral Water",
+    "vi": "Nước khoáng",
+    "category": "Beverages",
+    "price": 250,
+    "family": "bottle",
+    "size": "350 ml"
+  },
+  {
+    "id": 101,
+    "title": "Sparkling Water",
+    "vi": "Nước có ga",
+    "category": "Beverages",
+    "price": 250,
+    "family": "can",
+    "size": "350 ml"
+  },
+  {
+    "id": 102,
+    "title": "Grape Soda",
+    "vi": "Soda nho",
+    "category": "Beverages",
+    "price": 250,
+    "family": "can",
+    "size": "350 ml"
+  },
+  {
+    "id": 103,
+    "title": "Coconut Water",
+    "vi": "Nước dừa",
+    "category": "Beverages",
+    "price": 250,
+    "family": "carton",
+    "size": "350 ml"
+  }
+]

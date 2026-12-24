@@ -69,3 +69,28 @@ test("street graph drives from Maple to the bakery and back through town", () =>
     );
   }
 });
+test("idle taxi visits both streets and can take a call on a connector", async () => {
+  const sim = await import(
+    "data:text/javascript;base64," +
+      Buffer.from(output[0].code).toString("base64") +
+      "#patrol"
+  );
+  let time = 0;
+  const tick = (target = null) => {
+    time += 0.025;
+    sim.step(0.025, time, 0, 8, false, target);
+  };
+  while (time < 45 && sim.taxi.z > -12) tick();
+  assert.ok(sim.taxi.z < -12, "taxi left Maple Street");
+  const target = sim.dispatchCity("cafe");
+  while (time < 180 && target - sim.taxi.travel > 0.001) tick(target);
+  assert.ok(Math.abs(sim.taxi.x - sim.stop("cafe").x) < 0.01);
+  assert.ok(Math.abs(sim.taxi.z - sim.stop("cafe").side * grid.berth) < 0.01);
+  sim.releaseCity();
+  const departure = sim.taxi.travel;
+  for (let i = 0; i < 2400; i++) tick();
+  assert.ok(sim.taxi.travel - departure > grid.width);
+  const taxis = sim.fleet.filter((car) => car.kind === "taxi");
+  assert.equal(taxis.length, 3);
+  assert.ok(taxis.every((car) => car.travel > grid.width));
+});

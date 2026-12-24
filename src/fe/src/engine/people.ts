@@ -95,8 +95,17 @@ type State =
   | "ExitingBuilding"
   | "BoardingBus"
   | "ReturningHome";
+const usedInitialHomes = new Set<Vertex>();
 export const people = Array.from({ length: 24 }, (_, i) => {
-  const home = walks[(i * 17 + 3) % walks.length];
+  let homeIdx = (i * 17 + 3) % walks.length;
+  while (
+    usedInitialHomes.has(walks[homeIdx]) &&
+    usedInitialHomes.size < walks.length
+  ) {
+    homeIdx = (homeIdx + 1) % walks.length;
+  }
+  const home = walks[homeIdx];
+  usedInitialHomes.add(home);
   const work = sites[(i * 7) % sites.length];
   const shop = sites[(i * 5 + 3) % sites.length];
   const schedule = i === 6 ? [stop, park] : [work, shop, park];
@@ -412,6 +421,51 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       p.phase += move * 4.8;
       p.moving = true;
       break;
+    }
+  }
+
+  // Soft pairwise crowd separation so waiting/idle/exiting pedestrians never stack on the same point
+  const minGap = 0.62;
+  for (let i = 0; i < people.length; i++) {
+    const a = people[i];
+    if (a.riding || a.state === "Sitting") continue;
+    for (let j = i + 1; j < people.length; j++) {
+      const b = people[j];
+      if (b.riding || b.state === "Sitting") continue;
+      let dx = b.x - a.x;
+      let dz = b.z - a.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist >= minGap) continue;
+      if (dist < 0.001) {
+        const ang = ((a.id * 13 + b.id * 7) % 12) * (Math.PI / 6);
+        dx = Math.sin(ang);
+        dz = Math.cos(ang);
+      } else {
+        dx /= dist;
+        dz /= dist;
+      }
+      const push = Math.min(0.18, (minGap - dist) * 0.52);
+      const tryShift = (p: Person, sx: number, sz: number) => {
+        if (p === conversation.person) return;
+        const nx = p.x + sx;
+        const nz = p.z + sz;
+        if (
+          clear(nx, nz) &&
+          (p.crossing ||
+            (canStep(p, nx, p.z, time) &&
+              canStep({ x: nx, z: p.z }, nx, nz, time))) &&
+          distance({ x: nx, z: nz }, player) > 0.72 &&
+          cars.every(
+            (c) =>
+              distance(c, { x: nx, z: nz }) >= Math.min(2.39, distance(c, p)),
+          )
+        ) {
+          p.x = nx;
+          p.z = nz;
+        }
+      };
+      tryShift(a, -dx * push, -dz * push);
+      tryShift(b, dx * push, dz * push);
     }
   }
 }

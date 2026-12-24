@@ -1,12 +1,12 @@
-# Shop SRS #12 — Maple Gas & Cylinder Delivery (`gas-station`)
+# Shop SRS #12 — Station Gas Bá Dơ (`gas-station`)
 
-- **Mã gian hàng (`buildingId`)**: `gas-station` *(Tái sử dụng mặt bằng `gas-station` có sẵn trên `Main Street`, cạnh `auto-repair`, mở `24h` — đổi công năng & biển hiệu từ trạm xăng nền sang Cửa hàng Bán & Giao Bình Gas nấu ăn để khớp định hướng học tiếng Anh đời sống)*
-- **Tên hiển thị**: **Maple Gas & Cylinder Delivery**
+- **Mã gian hàng (`buildingId`)**: `gas-station` *(Tái sử dụng mặt bằng `gas-station` có sẵn trên `Main Street`, cạnh `auto-repair`, mở `24h` — đổi công năng & biển hiệu từ trạm xăng nền sang Cửa hàng Bán & Giao Bình Gas nấu ăn)*
+- **Tên hiển thị**: **Station Gas Bá Dơ**
 - **Khu vực (District)**: `Main Street`
-- **Khuôn mẫu hệ thống (Archetype)**: `RETAIL_SHOP` + `SERVICE_DESK` (Bán/đổi bình gas & phụ kiện tại quầy + Đặt giao tận nhà bằng xe máy)
+- **Khuôn mẫu hệ thống (Archetype)**: `RETAIL_SHOP` + `SERVICE_DESK` (Showroom trưng bày bếp/phụ kiện & bán/đổi bình gas + Đặt giao tận nhà bằng xe máy)
 - **Trình độ mục tiêu**: `A1–A2` (lõi MVP), mở rộng `B1–B2`
 - **Tài liệu nền tảng kế thừa**: [`../LINGOLIFE_SHOPS_SRS.md`](../LINGOLIFE_SHOPS_SRS.md) *(bao gồm quy chuẩn Cross-Scene Item & Delivery Persistence `FR-SYS-11` / `FR-SYS-12`)*
-- **Phiên bản tài liệu**: `v1.0` · **Ngày cập nhật**: `2026-12-23`
+- **Phiên bản tài liệu**: `v1.2` · **Ngày cập nhật**: `2026-12-24`
 
 ---
 
@@ -79,7 +79,7 @@ flowchart TD
   - `B1`: *"Hi there! For a new 12kg cylinder, there's a refundable deposit for the tank. Want standard delivery or express in 30 minutes?"*
   - `B2`: *"Hey, welcome in! If you're running low mid-cooking, Sam can load a sealed 12kg cylinder onto the motorbike right now and head straight over."*
 
-### 4.2 NPC Thứ hai: **Sam Tran — Delivery Rider & Warehouse Technician (`FR-CGS-05`)**
+### 4.2 NPC Thứ hai: **Bá Dơ — Delivery Rider & Warehouse Technician (`FR-CGS-05`)**
 - **Tính cách**: Nhanh nhẹn, khỏe khoắn, vui vẻ (`26 tuổi`), chuyên phụ trách kho bình gas và giao hàng bằng xe máy.
 - **State Machine 6 trạng thái khi có đơn giao bình lớn (`12kg` / `45kg`)**:
   1. **`IDLE`**: Đứng trực gần khu kho & kiểm tra bảng đơn.
@@ -189,11 +189,15 @@ Trong 5–8 giây diễn ra hoạt ảnh rinh bình lớn lên xe, hiển thị 
 ---
 
 ## 10. Checklist Definition of Done & Changelog
-- [ ] Đủ 5 khu chức năng, 10 biển tiếng Anh, 18 Object Vocab, collider kín (không xuyên tường/xe máy/kệ bình).
-- [ ] Hoạt ảnh Sam Tran rinh bình gas lớn đặt lên xe máy mượt, bình khớp tay & khớp giá sau xe (không bay lơ lửng).
-- [ ] Pass `AC-CGS-04` & `AC-CGS-05` (ra ngoài cửa vẫn thấy bình gas trên xe máy / trên tay).
-- [ ] Pass đủ quality gates (`src/fe`: format, lint, test, build; `src/be`: `mvn verify`).
+- [x] Đủ 5 khu chức năng, 10 biển tiếng Anh, 18 Object Vocab, collider kín (không xuyên tường/xe máy/kệ bình).
+- [x] Hoạt ảnh Sam Tran rinh bình gas lớn đặt lên xe máy mượt, bình khớp tay & khớp giá sau xe (không bay lơ lửng).
+- [x] Pass `AC-CGS-04` & `AC-CGS-05` (ra ngoài cửa vẫn thấy bình gas trên xe máy / trên tay).
+- [x] Pass đủ Frontend quality gates (`src/fe`: format, lint, 79/79 unit tests, build, live browser verification).
+- [ ] Pending (Backend / Data Sync): Đồng bộ metadata `city/index.json` + `Registry.java` (`§9.2`) và lưu tiến độ học + đơn hàng về PostgreSQL (`src/be`).
 
 | Phiên bản | Ngày | Nội dung |
 | :--- | :--- | :--- |
 | `v1.0` | `2026-12-23` | Khởi tạo SRS MVP #12 (`gas-station` → **Maple Gas & Cylinder Delivery**) gồm 2 NPC phối hợp (Alex Miller + Sam Tran rinh bình lớn lên xe máy) và quy chuẩn giữ bình/xe máy xuyên cảnh Trong quán ↔ Ngoài phố. |
+| `v1.0-fe` | `2026-12-23` | **Triển khai FE hoàn chỉnh (`Done`: `FR-CGS-01..09`, `BR-CGS-01..06`, `AC-CGS-01..06`, `FR-SYS-11..12`, `AC-SYS-02/06/07`)**: dựng 3D PBR nội/ngoại thất (`engine/gas/*`), 2 NPC Alex Miller & Sam Tran (6 bước rinh bình + cân `26.5 kg` + buộc lên xe máy), global persistence (`carriedState.ts`, `CarriedItemLayer.tsx`, `OutdoorGasDelivery.tsx`), UI 3 tab + 9 kịch bản `A1–B2` + Exit Summary (`features/gas/*`). **Pending**: đồng bộ `city/index.json`/`Registry.java` và lưu tiến độ DB ở Backend (`src/be`). |
+| `v1.1` | `2026-12-23` | Đổi tên thương hiệu hiển thị sang **Station Gas Bá Dơ** theo yêu cầu PO/BA; nâng cấp nội thất showroom 3D flagship (sàn gạch công nghiệp phân vùng epoxy, trần dầm thép + ống thông gió + đèn thả LED, quầy lam gỗ hắt LED, kệ phụ kiện + bàn bếp gas mẫu đôi, kho pallet + lưới thép an toàn, ghế chờ khách + cây xanh, xe máy nan hoa + nhân viên đội mũ bảo hiểm lái ra ngã tư). |
+| `v1.2` | `2026-12-24` | Đổi tên nhân viên giao gas từ Sam Tran sang **Bá Dơ**; gắn mũ bảo hiểm trực tiếp vào xương đầu (`Head` bone) để hết lệch/xuyên tóc; thiết kế lại hoàn toàn UI `GasPanel` dạng POS 2 cột + thanh thanh toán ghim đáy + tách riêng tab Luyện nói 9 kịch bản; bổ sung tách đám đông `people.ts` chống NPC ngoài phố đứng đè nhau. |

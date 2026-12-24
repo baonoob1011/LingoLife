@@ -1,3 +1,12 @@
+import { walls } from "./store/layout";
+import { pharmacyWalls } from "./pharmacy/layout";
+import {
+  GAS_CLERK_POS,
+  GAS_EXIT,
+  GAS_SPAWN,
+  GAS_TALK_POS,
+  GAS_WALLS,
+} from "./gas/layout";
 import previews from "../../public/assets/3d/previews/index.json";
 import rooms from "../../public/assets/3d/rooms/index.json";
 import { cells, kit, footprints, sites } from "./city";
@@ -9,6 +18,24 @@ export const registry = footprints.map((f) => {
   const room: Room | undefined = Object.hasOwn(rooms, f.id)
     ? rooms[f.id as keyof typeof rooms]
     : undefined;
+  if (room && f.id === "market")
+    Object.assign(room, { walls, staff: [-4.4, -1.75], talk: [-4.4, -4] });
+  if (room && f.id === "pharmacy")
+    Object.assign(room, {
+      walls: pharmacyWalls,
+      staff: [-2.2, -21.45],
+      talk: [-2.2, -19.2],
+    });
+  if (room && f.id === "gas-station")
+    Object.assign(room, {
+      name: "Station Gas Bá Dơ",
+      role: "Attendant",
+      walls: GAS_WALLS,
+      spawn: GAS_SPAWN,
+      exit: GAS_EXIT,
+      staff: GAS_CLERK_POS,
+      talk: GAS_TALK_POS,
+    });
   const display = previews[f.id as keyof typeof previews];
   const lot = cells.flatMap((c) => c.lots).find((l) => l.site === f.id);
   if (!display || !room) throw Error("Incomplete storefront: " + f.id);
@@ -16,7 +43,8 @@ export const registry = footprints.map((f) => {
     ...f,
     site,
     room,
-    name: site?.name ?? room.name,
+    name:
+      f.id === "gas-station" ? "Station Gas Bá Dơ" : (site?.name ?? room.name),
     buildingId: f.id,
     buildingType: f.id,
     exteriorAsset:
@@ -27,7 +55,10 @@ export const registry = footprints.map((f) => {
     entrancePortal: [f.x, f.z],
     exitPortal: room.exit,
     previewVisibilityDistance: 21,
-    previewLightingProfile: { day: "#ffffff", night: "#efdfcc" },
+    previewLightingProfile:
+      f.id === "market" || f.id === "school"
+        ? { day: "#ffffff", night: "#f4faff" }
+        : { day: "#ffffff", night: "#efdfcc" },
     interiorLightingProfile: { color: "#ffe1b0", intensity: 29 },
     npcDefinitions: [
       {
@@ -61,11 +92,13 @@ export function outside(x: number, z: number) {
 }
 export function roomClear(room: Room, x: number, z: number) {
   const r = 0.29;
+  const market = room.asset.endsWith("/market.glb");
+  const pharmacy = room.asset.endsWith("/pharmacy.glb");
   const extra = room.asset.endsWith("/cafe.glb") ? CAFE_EXTRA_WALLS : [];
   return (
-    Math.abs(x) < 6 - r &&
+    Math.abs(x) < (market ? 10 : pharmacy ? 9 : 6) - r &&
     z < -0.26 - r &&
-    z > -12 + r &&
+    z > (market ? -24 : pharmacy ? -25 : -12) + r &&
     Math.hypot(x - room.staff[0], z - room.staff[1]) > 0.65 &&
     !room.walls.some(
       ([a, b, c, d]) => x > a - r && x < c + r && z > b - r && z < d + r,

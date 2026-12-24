@@ -6,7 +6,7 @@ const prompts = [
   ["Hi! How’s your day going?", "Pretty well, thanks! How about you?"],
   [
     "Where’s the café?",
-    "Juniper Coffee is on Maple Street, across from the school.",
+    "Starbucks Coffee is on Maple Street, across from the school.",
   ],
   [
     "Do you have the time?",

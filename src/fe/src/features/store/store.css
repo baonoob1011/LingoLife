@@ -1,0 +1,108 @@
+.gs {
+  font: 15px/1.45 system-ui;
+  color: #17324a;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+.gs section,
+.gsTools,
+.gsMeal {
+  position: absolute;
+  pointer-events: auto;
+  background: #fffffff5;
+  border-radius: 18px;
+  box-shadow: 0 12px 50px #001a4033;
+  padding: 12px;
+}
+.gs section {
+  top: 50%;
+  right: 3%;
+  transform: translateY(-50%);
+  width: min(400px, 89vw);
+  padding: 25px;
+  max-height: 78vh;
+  overflow: auto;
+  border-top: 6px solid #00b6cf;
+}
+.gsTools {
+  right: 14px;
+  top: 70px;
+}
+.gsMeal {
+  bottom: 94px;
+  left: 12px;
+}
+.gs button,
+.gs input {
+  position: static;
+  display: inline-block;
+  color: #084481;
+  background: #ebf5ff;
+  border: 0;
+  font: 600 14px system-ui;
+  padding: 10px;
+  border-radius: 9px;
+  margin: 3px;
+  cursor: pointer;
+}
+.gs button:hover,
+.gs [aria-pressed="true"],
+.gs .gsBuy {
+  background: #0054a6;
+  color: white;
+}
+.gs .gsClose {
+  float: right;
+}
+.gs h2,
+.gs h3,
+.gs b {
+  color: #0054a6;
+}
+.gsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.gs h2 {
+  margin: 8px 0;
+}
+.gs small {
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.gsModel {
+  height: clamp(220px, 55vh, 490px);
+  position: fixed;
+  left: 5vw;
+  top: 22vh;
+  width: 38vw;
+  background: radial-gradient(ellipse at 50% 40%, #fbfdff, #bdccdc);
+  border-radius: 26px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.gsModel small {
+  position: absolute;
+  bottom: 6px;
+  left: 12px;
+  color: #294c67;
+  pointer-events: none;
+}
+.gsModel canvas {
+  position: static !important;
+}
+.gs section:has(.gsModel) {
+  transform: none;
+  top: 6vh;
+}
+@media (max-width: 800px) {
+  .gsModel {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+  }
+}

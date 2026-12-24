@@ -1,15 +1,22 @@
+import { action, store, seats } from "./store/layout";
+import { presence } from "./store/presence";
+import { pharmacyAction, pharmacySeats, usePharmacy } from "./pharmacy/layout";
+import { pharmacyPresence } from "./pharmacy/presence";
+import { focusedGasObject } from "./gas/layout";
+import { useGasSim } from "./gas/state";
 import { cinemaAction, interact, useCinema, setCinema } from "./cinema/state";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BufferGeometry, Group, Material, MathUtils, type Camera } from "three";
 import { create } from "zustand";
-import { entrance, portals, roomClear, type Building } from "./buildings";
+import { entrance, roomClear, type Building } from "./buildings";
 import { cab } from "./ride";
 import { motor, doorChime, enable } from "./sound";
 import { Resident, type ResidentPose } from "./Residents";
 import { conversation, people } from "./people";
 import { CafeInterior } from "./CafeInterior";
+import { PHARMACY_BRAND } from "./pharmacyBrand";
 import { preloadRealCafeAssets } from "./RealCafeAssets";
 import { startCafeLofi, stopCafeLofi } from "./lofi";
 import {
@@ -40,6 +47,7 @@ type Visit = {
 type State = {
   visit?: Visit;
   loading: boolean;
+  cafeReady: boolean;
   error: string;
   prompt: string;
   talking: boolean;
@@ -51,6 +59,7 @@ type State = {
 };
 export const usePortal = create<State>(() => ({
   loading: false,
+  cafeReady: false,
   prompt: "",
   error: "",
   talking: false,
@@ -62,15 +71,27 @@ export const usePortal = create<State>(() => ({
 }));
 const update = usePortal.setState;
 
-let cafeShell: Promise<Group> | undefined;
-function loadCafeShell(asset: string) {
-  return (cafeShell ??= new GLTFLoader()
-    .loadAsync(asset)
-    .then(({ scene }) => scene)
-    .catch((error) => {
-      cafeShell = undefined;
-      throw error;
-    }));
+function waitForCafeReady(timeoutMs = 12000) {
+  return new Promise<void>((resolve) => {
+    const finish = () =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    if (usePortal.getState().cafeReady) {
+      finish();
+      return;
+    }
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      unsub();
+      window.clearTimeout(timer);
+      finish();
+    };
+    const unsub = usePortal.subscribe((s) => {
+      if (s.cafeReady || !s.visit) done();
+    });
+    const timer = window.setTimeout(done, timeoutMs);
+  });
 }
 const cache = new Map<string, Group>();
 async function load(asset: string) {
@@ -100,6 +121,8 @@ const close = (x: number, z: number, [a, b]: number[], r: number) =>
   Math.hypot(x - a, z - b) < r;
 
 type ActionTarget =
+  | { kind: "store"; label: string }
+  | { kind: "pharmacy"; label: string }
   | { kind: "none"; label: "" }
   | { kind: "enter"; label: string }
   | { kind: "exit"; label: "Exit Building" }
@@ -111,6 +134,7 @@ type ActionTarget =
   | { kind: "grab-straw"; label: string }
   | { kind: "toss-cup"; label: string }
   | { kind: "inspect"; label: string; object: CafeObjectAnchor }
+  | { kind: "inspect-gas"; label: string; objectId: string }
   | { kind: "cinema"; label: string };
 
 function resolveAction(camera: Camera): ActionTarget {
@@ -129,7 +153,13 @@ function resolveAction(camera: Camera): ActionTarget {
     if (cab.phase !== "CRUISING") return { kind: "none", label: "" };
     const entry = entrance(x, z);
     return entry
-      ? { kind: "enter", label: "Enter " + entry.name }
+      ? {
+          kind: "enter",
+          label:
+            entry.id === "pharmacy"
+              ? PHARMACY_BRAND.enterPrompt
+              : "Enter " + entry.name,
+        }
       : { kind: "none", label: "" };
   }
   if (seated) {
@@ -146,6 +176,25 @@ function resolveAction(camera: Camera): ActionTarget {
     return { kind: "cinema", label };
   }
   const room = visit.building.room!;
+  if (visit.building.id === "market") {
+    const seat = seats.find((s) => close(x, z, s.trigger, 0.77));
+    if (seat) return { kind: "sit", label: "Sit down", seat };
+    const label = action(x, z);
+    if (label) return { kind: "store", label };
+    return close(x, z, room.exit, 1.5)
+      ? { kind: "exit", label: "Exit Building" }
+      : { kind: "none", label: "" };
+  }
+  if (visit.building.id === "pharmacy") {
+    if (usePharmacy.getState().panel) return { kind: "none", label: "" };
+    const seat = pharmacySeats.find((s) => close(x, z, s.trigger, 0.85));
+    if (seat) return { kind: "sit", label: "Sit · " + seat.label, seat };
+    const label = pharmacyAction(x, z);
+    if (label) return { kind: "pharmacy", label };
+    return close(x, z, room.exit, 1.6)
+      ? { kind: "exit", label: "Exit Building" }
+      : { kind: "none", label: "" };
+  }
   if (close(x, z, room.exit, 1.5))
     return { kind: "exit", label: "Exit Building" };
   if (visit.building.id === "cafe") {
@@ -182,23 +231,39 @@ function resolveAction(camera: Camera): ActionTarget {
     if (obj)
       return { kind: "inspect", label: obj.label + " · Inspect", object: obj };
   }
+  if (visit.building.id === "gas-station") {
+    const gasObj = focusedGasObject(camera);
+    if (gasObj)
+      return {
+        kind: "inspect-gas",
+        label: gasObj.label + " · Inspect",
+        objectId: gasObj.id,
+      };
+  }
   return { kind: "none", label: "" };
 }
 
 export function Portals() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
-    const cafe = portals.find((b) => b.id === "cafe");
-    if (cafe)
-      void loadCafeShell(cafe.fullInteriorAsset).catch(() => {
-        /* Retry on entry. */
-      });
-    const timer = window.setTimeout(() => preloadRealCafeAssets(), 1200);
+    const timer = window.setTimeout(() => preloadRealCafeAssets(), 400);
     return () => window.clearTimeout(timer);
   }, []);
   useFrame(() => {
     const { visit, prompt, error, focusedObject } = usePortal.getState();
     if (visit) {
+      if (visit.building.id === "market")
+        Object.assign(presence.getState(), {
+          x: camera.position.x,
+          z: camera.position.z,
+          yaw: camera.rotation.y,
+        });
+      if (visit.building.id === "pharmacy")
+        pharmacyPresence.setState({
+          x: camera.position.x,
+          z: camera.position.z,
+          yaw: camera.rotation.y,
+        });
       playerRoomPos.x = camera.position.x;
       playerRoomPos.z = camera.position.z;
     }
@@ -233,6 +298,10 @@ export function Portals() {
         }
       }
       if (e.code === "Escape") {
+        if (useGasSim.getState().showExitSummary) {
+          useGasSim.getState().dismissExitSummary();
+          return;
+        }
         if (inspectingId) {
           update({ inspectingId: null });
           return;
@@ -279,6 +348,18 @@ export function Portals() {
       if (target.kind === "none") return;
       e.stopImmediatePropagation();
       if (performance.now() < next) return;
+      if (target.kind === "store") {
+        store.setState({ panel: target.label });
+        return;
+      }
+      if (target.kind === "pharmacy") {
+        if (target.label === "Pick up Shopping Basket") {
+          usePharmacy.setState({ basket: true });
+        } else {
+          usePharmacy.setState({ panel: target.label });
+        }
+        return;
+      }
       if (target.kind === "cinema") {
         interact(target.label, camera);
         return;
@@ -323,6 +404,11 @@ export function Portals() {
         next = performance.now() + 250;
         return;
       }
+      if (target.kind === "inspect-gas") {
+        update({ inspectingId: target.objectId, greeting: false });
+        next = performance.now() + 250;
+        return;
+      }
       if (target.kind === "talk") {
         update({ talking: true, talkTarget: "barista", greeting: false });
         return;
@@ -345,9 +431,14 @@ export function Portals() {
         if (!enteringCafe) await new Promise((r) => setTimeout(r, 190));
         if (visit) {
           const [a, b, yaw] = visit.back;
+          const leavingGas = visit.building.id === "gas-station";
           camera.position.set(a, 1.62, b);
           camera.rotation.set(0, yaw, 0);
-          update({ visit: undefined, greeting: false });
+          usePharmacy.setState({ panel: "" });
+          update({ visit: undefined, greeting: false, cafeReady: false });
+          if (leavingGas) {
+            useGasSim.getState().triggerExitSummaryIfNeeded();
+          }
         } else if (building?.room) {
           if (building.id === "cinema") {
             setCinema({ room: -1, panel: "", status: "", playing: false });
@@ -361,11 +452,18 @@ export function Portals() {
             camera.position.set(0, 1.62, 7.6);
             camera.rotation.set(0, 0, 0);
           } else {
-            if (enteringCafe) preloadRealCafeAssets();
+            if (enteringCafe) {
+              preloadRealCafeAssets();
+              update({ cafeReady: false });
+            }
             const room = building.room;
-            const scene = await (enteringCafe ? loadCafeShell : load)(
-              building.fullInteriorAsset,
-            );
+            const scene =
+              building.id === "market" ||
+              building.id === "pharmacy" ||
+              building.id === "gas-station" ||
+              enteringCafe
+                ? new Group()
+                : await load(building.fullInteriorAsset);
             const [a, b] = room.spawn;
             if (!roomClear(room, a, b)) throw Error("Blocked entrance");
             update({
@@ -373,6 +471,7 @@ export function Portals() {
             });
             camera.position.set(a, 1.62, b);
             camera.rotation.set(0, 0, 0);
+            if (enteringCafe) await waitForCafeReady();
           }
         }
         if (!enteringCafe) await new Promise((r) => setTimeout(r, 160));
@@ -409,6 +508,7 @@ export function Interior({
   const talkTarget = usePortal((s) => s.talkTarget);
   const greeting = usePortal((s) => s.greeting);
   const talkingToBarista = talking && talkTarget === "barista";
+  const markCafeReady = useCallback(() => update({ cafeReady: true }), []);
   const staff = useMemo(
     () => ({
       ...people[1],
@@ -511,7 +611,7 @@ export function Interior({
   return (
     <>
       {isCafe ? (
-        <CafeInterior time={time} roomScene={visit.scene} />
+        <CafeInterior time={time} onReady={markCafeReady} />
       ) : (
         <>
           <primitive object={visit.scene} dispose={null} />

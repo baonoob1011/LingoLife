@@ -52,10 +52,16 @@ const kinds = [
   "bicycle",
   "hatchback",
   "estate",
+  "taxi",
+  "taxi",
 ];
 export const drivers = kinds.map((kind, i) => {
   const lane = streets[(i * 5 + 3) % streets.length];
-  const start = lanePoint(lane, 12 + Math.floor(i / streets.length) * 11);
+  const spawnDistance = kind === "taxi" ? 8 : 12;
+  const start = lanePoint(
+    lane,
+    spawnDistance + Math.floor(i / streets.length) * 11,
+  );
   return {
     kind,
     ...start,
@@ -63,7 +69,7 @@ export const drivers = kinds.map((kind, i) => {
     goal: lane,
     blockedFor: 0,
     plan: [] as Point[],
-    trip: i,
+    trip: kind === "taxi" ? i + 3 : i,
     turn: 0,
     dwell: 0,
     station: false,
@@ -101,7 +107,18 @@ export function plan(car: Driver) {
   trace(car, shortest(start, goal));
 }
 const approaches = new WeakMap<Point, { incoming: Lane; outgoing: Lane }>();
-function trace(car: Driver, route: Lane[]) {
+export function patrolStreets(start: Lane, trip: number, points: Point[]) {
+  // Alternate a local circuit with a trip across both blocks.
+  const goals = streets.filter((l) => l.a.z !== start.a.z);
+  const center = (l: Lane) => (l.a.x + l.b.x) / 2;
+  goals.sort(
+    (a, b) =>
+      Math.abs(center(a) - center(start)) - Math.abs(center(b) - center(start)),
+  );
+  const goal = goals[trip % goals.length];
+  trace({ goal, kind: "taxi", plan: points }, shortest(start, goal));
+}
+function trace(car: Pick<Driver, "goal" | "kind" | "plan">, route: Lane[]) {
   const goal = car.goal,
     service = car.kind === "bus" || car.kind === "van";
   for (let i = 1; i < route.length; i++) {

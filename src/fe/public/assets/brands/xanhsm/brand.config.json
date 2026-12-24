@@ -1,0 +1,41 @@
+{
+  "brandId": "xanhsm",
+  "vehicleId": "taxi",
+  "stationId": "taxi-stand",
+  "displayName": "Xanh SM Taxi",
+  "shortName": "XANH SM",
+  "stationName": "Xanh SM Taxi Station",
+  "hailLabel": "Hail Xanh SM Taxi",
+  "enterLabel": "Enter Xanh SM Taxi",
+  "vehicleModel": "VinFast VF e34",
+  "colors": {
+    "cyan": "#28BDBF",
+    "cyanDark": "#168B8E",
+    "cyanDeep": "#0D5E63",
+    "gold": "#FBCD48",
+    "white": "#FFFFFF",
+    "obsidian": "#121820",
+    "chrome": "#E2E8F0",
+    "darkGlass": "#17232E"
+  },
+  "assets": {
+    "xanhsmLogoSvg": "/assets/brands/xanhsm/logo/xanhsm.svg",
+    "vinfastLogoSvg": "/assets/brands/xanhsm/logo/vinfast-v.svg",
+    "xanhsmSideWhitePng": "/assets/brands/xanhsm/textures/xanhsm-side-white.png",
+    "xanhsmRoofSignPng": "/assets/brands/xanhsm/textures/xanhsm-roof-sign.png",
+    "vinfastEmblemPng": "/assets/brands/xanhsm/textures/vinfast-emblem.png",
+    "licensePlatePng": "/assets/brands/xanhsm/textures/license-plate.png",
+    "dashboardScreenPng": "/assets/brands/xanhsm/textures/dashboard-screen.png",
+    "stationSignPng": "/assets/brands/xanhsm/textures/station-sign.png",
+    "stationInfoPng": "/assets/brands/xanhsm/textures/station-info.png"
+  },
+  "sources": {
+    "xanhsmWebsite": "https://www.xanhsm.com/",
+    "vinfastWebsite": "https://vinfastauto.com/",
+    "xanhsmLogoPage": "https://commons.wikimedia.org/wiki/File:Xanh_SM_logo.svg",
+    "xanhsmLogoUrl": "https://upload.wikimedia.org/wikipedia/commons/2/22/Xanh_SM_logo.svg",
+    "vinfastLogoPage": "https://commons.wikimedia.org/wiki/File:VinFast_logo_(simple_variant).svg",
+    "vinfastLogoUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/VinFast_logo_%28simple_variant%29.svg"
+  },
+  "licenseStatus": "PUBLIC_DOMAIN_TEXTLOGO_TRADEMARKS_GSM_VINFAST"
+}

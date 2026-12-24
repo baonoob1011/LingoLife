@@ -17,6 +17,7 @@ import { Resident, type ResidentPose } from "./Residents";
 import { ModelClone } from "./RealCafeAssets";
 import { doorChime } from "./sound";
 import { usePortal } from "./Portals";
+import { CAFE_BRAND } from "./cafeBrand";
 
 const DOOR_POS: [number, number] = [0.35, -0.78];
 const ORDER_POS: [number, number] = [1.55, -6.55];
@@ -722,8 +723,8 @@ export function CafeActors({
                 mState.greetedSeatId = mState.targetSeat.id;
                 emitLiveCaption(
                   "Maya (Server)",
-                  "Hi there! Welcome to Juniper Coffee. Press E whenever you'd like to order drinks or pastries!",
-                  "Chào bạn! Chào mừng đến Juniper Coffee. Bấm E bất cứ lúc nào để gọi nước hay bánh tại bàn nhé!",
+                  CAFE_BRAND.dialogue.serverGreetingEn,
+                  CAFE_BRAND.dialogue.serverGreetingVi,
                   "female",
                   [maya.x, maya.z],
                 );

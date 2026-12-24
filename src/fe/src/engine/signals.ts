@@ -2,7 +2,7 @@ import { grid, nodes, type Point } from "./city";
 import { onMap } from "./world";
 
 // Edge junctions straddle the barrier. Only place masts on playable corners.
-const offset = grid.radius + 0.61;
+const offset = grid.radius + 0.3;
 export const signalCorners = nodes
   .flatMap((n) =>
     [-1, 1].flatMap((sx) =>

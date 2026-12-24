@@ -1,0 +1,36 @@
+{
+  "brandId": "cgv",
+  "buildingId": "cinema",
+  "displayName": "CGV Cinemas",
+  "shortName": "CGV",
+  "tagline": "CULTUREPLEX · NOW SHOWING",
+  "officialReference": "https://www.cgv.vn/",
+  "openingHours": "08:30 – 23:30 DAILY",
+  "colors": {
+    "primaryRed": "#EE2E24",
+    "accentOrange": "#F26F21",
+    "deepRed": "#B81D13",
+    "matteBlack": "#141518",
+    "darkConcrete": "#2B2D33",
+    "industrialBrick": "#4A3531",
+    "brushedAluminum": "#8A909A",
+    "warmWhite": "#F5F3EE"
+  },
+  "assets": {
+    "logoSvg": "/assets/brands/cgv/logo/cgv.svg",
+    "wordmarkSvg": "/assets/brands/cgv/logo/cgv-cinemas.svg",
+    "logoPng": "/assets/brands/cgv/logo/cgv-1024.png",
+    "wordmarkPng": "/assets/brands/cgv/logo/cgv-cinemas-1024.png",
+    "storefrontSign": "/assets/brands/cgv/textures/storefront-sign.png",
+    "exteriorPosterFrame": "/assets/brands/cgv/textures/exterior-poster-frame.png",
+    "posterSpriteFright": "/assets/brands/cgv/textures/poster-sprite-fright.png",
+    "posterSintel": "/assets/brands/cgv/textures/poster-sintel.png",
+    "posterTearsOfSteel": "/assets/brands/cgv/textures/poster-tears-of-steel.png",
+    "upperBanner": "/assets/brands/cgv/textures/upper-banner.png",
+    "entranceInfo": "/assets/brands/cgv/textures/entrance-info.png",
+    "upperWindowGlass": "/assets/brands/cgv/textures/upper-window-glass.png",
+    "industrialBrick": "/assets/brands/cgv/textures/industrial-brick.png",
+    "darkConcrete": "/assets/brands/cgv/textures/dark-concrete.png"
+  },
+  "licenseStatus": "OFFICIAL_PUBLIC_DOMAIN_SVG_TRADEMARK_NOTED_AND_CC_BY_OPEN_MOVIES"
+}

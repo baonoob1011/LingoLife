@@ -152,7 +152,7 @@ export function TableService() {
             <strong>
               {serverPersona.name} · {serverPersona.role}
             </strong>
-            <small>{seated?.label ?? "Juniper Coffee"} · Table Service</small>
+            <small>{seated?.label ?? "Starbucks Coffee"} · Table Service</small>
           </div>
         </div>
         <div className="tsControls">

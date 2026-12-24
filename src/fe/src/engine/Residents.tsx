@@ -2,15 +2,110 @@ import { memo, useMemo, useEffect } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { Color, MathUtils, Object3D, SkinnedMesh, Vector3 } from "three";
+import {
+  Color,
+  CylinderGeometry,
+  Group,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  SkinnedMesh,
+  SphereGeometry,
+  TorusGeometry,
+  Vector3,
+} from "three";
 import { people, conversation, type Person } from "./people";
 
 export type ResidentPose = {
   carry?: "none" | "cup" | "tray" | "sip" | "brew" | "pos";
   sipAmount?: number;
   shirtColor?: string;
+  helmet?: boolean;
   onHandsUpdated?: (left: Vector3, right: Vector3, yaw: number) => void;
 };
+
+/** Builds a properly-proportioned delivery helmet attached straight to the Head bone (zero hair clipping!). */
+function createBoneHelmet() {
+  const g = new Group();
+  // Head bone origin sits at neck (y=1.36); hair crown reaches +0.44, eyes ~+0.20
+  g.position.set(0, 0.278, -0.005);
+
+  const shellGeo = new SphereGeometry(
+    0.268,
+    22,
+    14,
+    0,
+    Math.PI * 2,
+    0,
+    Math.PI * 0.52,
+  );
+  const shellMat = new MeshStandardMaterial({
+    color: "#154b8c",
+    metalness: 0.42,
+    roughness: 0.24,
+  });
+  const shell = new Mesh(shellGeo, shellMat);
+  shell.castShadow = true;
+  g.add(shell);
+
+  // Thick black padded brim ring hugging lower rim of dome (clears eyes cleanly)
+  const brimGeo = new TorusGeometry(0.264, 0.017, 10, 24);
+  const brimMat = new MeshStandardMaterial({
+    color: "#1a1f26",
+    roughness: 0.72,
+  });
+  const brim = new Mesh(brimGeo, brimMat);
+  brim.rotation.x = Math.PI / 2;
+  brim.position.y = -0.018;
+  g.add(brim);
+
+  // Curved gold safety stripe hugging only the outer dome (never intersecting face!)
+  const stripeGeo = new TorusGeometry(0.269, 0.016, 8, 22, Math.PI * 0.96);
+  const stripeMat = new MeshStandardMaterial({
+    color: "#f5b82e",
+    roughness: 0.32,
+  });
+  const stripe = new Mesh(stripeGeo, stripeMat);
+  stripe.rotation.y = Math.PI / 2;
+  stripe.rotation.z = 0.06;
+  g.add(stripe);
+
+  // Sleek translucent tinted brow visor facing +Z, leaving eyes 100% visible below
+  const visorGeo = new CylinderGeometry(
+    0.276,
+    0.278,
+    0.05,
+    18,
+    1,
+    true,
+    -0.56,
+    1.12,
+  );
+  const visorMat = new MeshStandardMaterial({
+    color: "#6ec5f5",
+    metalness: 0.35,
+    roughness: 0.14,
+    transparent: true,
+    opacity: 0.42,
+    side: 2,
+  });
+  const visor = new Mesh(visorGeo, visorMat);
+  visor.position.set(0, -0.016, 0.014);
+  g.add(visor);
+
+  const dispose = () => {
+    shellGeo.dispose();
+    shellMat.dispose();
+    brimGeo.dispose();
+    brimMat.dispose();
+    stripeGeo.dispose();
+    stripeMat.dispose();
+    visorGeo.dispose();
+    visorMat.dispose();
+  };
+  return { group: g, dispose };
+}
 
 export function Resident({
   p,
@@ -23,6 +118,7 @@ export function Resident({
 }) {
   const model = useLoader(GLTFLoader, "/assets/3d/resident.glb");
   const customShirt = pose?.shirtColor;
+  const hasHelmet = Boolean(pose?.helmet);
   const rig = useMemo(() => {
     const scene = clone(model.scene);
     const mesh = scene.getObjectByProperty(
@@ -68,11 +164,16 @@ export function Resident({
     rightAnchor.position.set(0, -0.515, 0.028);
     armR.add(rightAnchor);
 
+    const head = bone("Head");
+    const helmetObj = hasHelmet ? createBoneHelmet() : null;
+    if (helmetObj) head.add(helmetObj.group);
+
     scene.scale.setScalar(0.9 + (p.id % 5) * 0.035);
     return {
       scene,
       mesh,
-      head: bone("Head"),
+      head,
+      disposeHelmet: helmetObj?.dispose,
       leftAnchor,
       rightAnchor,
       leftWorld: new Vector3(),
@@ -82,9 +183,10 @@ export function Resident({
         [armR, bone("ThighR"), bone("KneeR")],
       ],
     };
-  }, [model, p, customShirt]);
+  }, [model, p, customShirt, hasHelmet]);
   useEffect(
     () => () => {
+      rig.disposeHelmet?.();
       rig.mesh.geometry.dispose();
       rig.mesh.skeleton.dispose();
     },
