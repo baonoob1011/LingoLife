@@ -47,8 +47,8 @@ public class KeycloakClient {
       throw new IllegalArgumentException("Keycloak issuer must match the configured URL and realm");
     }
     var factory = new SimpleClientHttpRequestFactory();
-    factory.setConnectTimeout(3000);
-    factory.setReadTimeout(5000);
+    factory.setConnectTimeout(settings.connectTimeoutMillis());
+    factory.setReadTimeout(settings.readTimeoutMillis());
     client = RestClient.builder().baseUrl(settings.url()).requestFactory(factory).build();
   }
 
@@ -57,7 +57,8 @@ public class KeycloakClient {
   }
 
   private synchronized String serviceToken() {
-    if (serviceToken != null && serviceExpiry.isAfter(Instant.now().plusSeconds(10))) {
+    if (serviceToken != null
+        && serviceExpiry.isAfter(Instant.now().plusSeconds(settings.tokenRefreshSkewSeconds()))) {
       return serviceToken;
     }
     var form = new LinkedMultiValueMap<String, String>();
@@ -340,8 +341,6 @@ public class KeycloakClient {
   }
 
   private AppException unavailable() {
-    return new AppException(
-        ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE,
-        "Identity provider is unavailable or its client permissions are not configured");
+    return new AppException(ErrorCode.IDENTITY_CLIENT_UNAVAILABLE);
   }
 }

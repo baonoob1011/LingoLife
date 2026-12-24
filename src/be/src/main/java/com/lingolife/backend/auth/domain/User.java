@@ -1,5 +1,7 @@
 package com.lingolife.backend.auth.domain;
 
+import com.lingolife.backend.auth.enums.AccountStatus;
+import com.lingolife.backend.auth.enums.ApprovalStatus;
 import java.time.OffsetDateTime;
 
 public record User(
@@ -15,8 +17,8 @@ public record User(
     String identityIssuer,
     String identitySubject) {
   public boolean canAuthenticate() {
-    return "ACTIVE".equals(status)
-        && ("NOT_REQUIRED".equals(approvalStatus) || "APPROVED".equals(approvalStatus));
+    return AccountStatus.ACTIVE.name().equals(status)
+        && ApprovalStatus.permitsAuthentication(approvalStatus);
   }
 
   @Override

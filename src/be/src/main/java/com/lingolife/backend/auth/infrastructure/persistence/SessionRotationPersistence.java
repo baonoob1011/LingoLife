@@ -1,7 +1,14 @@
-package com.lingolife.backend.auth.repository;
+package com.lingolife.backend.auth.infrastructure.persistence;
 
 import com.lingolife.backend.auth.entity.RefreshTokenEntity;
 import com.lingolife.backend.auth.entity.SecurityAuditLogEntity;
+import com.lingolife.backend.auth.enums.SecurityAuditEvent;
+import com.lingolife.backend.auth.enums.SecurityAuditResult;
+import com.lingolife.backend.auth.enums.SessionRevokeReason;
+import com.lingolife.backend.auth.repository.AuthSessionJpaRepository;
+import com.lingolife.backend.auth.repository.RefreshTokenJpaRepository;
+import com.lingolife.backend.auth.repository.SecurityAuditLogJpaRepository;
+import com.lingolife.backend.auth.repository.UserJpaRepository;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -9,7 +16,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class SessionRotationRepository {
+public class SessionRotationPersistence {
   private final AuthSessionJpaRepository sessions;
   private final RefreshTokenJpaRepository refreshTokens;
   private final SecurityAuditLogJpaRepository auditLogs;
@@ -57,11 +64,15 @@ public class SessionRotationRepository {
   }
 
   public void revokeForReuse(Long sessionId, Long userId, OffsetDateTime now) {
-    sessions.revoke(sessionId, now, "REFRESH_REUSE");
+    sessions.revoke(sessionId, now, SessionRevokeReason.REFRESH_REUSE.name());
     refreshTokens.revokeBySessionId(sessionId, now);
     auditLogs.saveAndFlush(
         new SecurityAuditLogEntity(
-            users.getReferenceById(userId), null, "REFRESH_REUSE", "REVOKED", now));
+            users.getReferenceById(userId),
+            null,
+            SecurityAuditEvent.REFRESH_REUSE.name(),
+            SecurityAuditResult.REVOKED.name(),
+            now));
   }
 
   public record Session(Long userId, OffsetDateTime expiresAt, OffsetDateTime revokedAt) {}

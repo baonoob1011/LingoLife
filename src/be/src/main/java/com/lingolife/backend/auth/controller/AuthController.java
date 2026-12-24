@@ -33,7 +33,6 @@ import org.springframework.web.bind.annotation.RestController;
     description = "Registration, login, session management and current account")
 @RequestMapping("/api/auth")
 public class AuthController {
-  private static final String REFRESH_COOKIE = "lingolife_refresh";
   private final AccountService accounts;
   private final boolean secure;
 

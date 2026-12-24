@@ -1,4 +1,4 @@
-package com.lingolife.backend.auth.service;
+package com.lingolife.backend.auth.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;

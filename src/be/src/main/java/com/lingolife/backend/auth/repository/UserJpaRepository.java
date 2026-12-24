@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface UserJpaRepository
+public interface UserJpaRepository
     extends JpaRepository<UserEntity, Long>, JpaSpecificationExecutor<UserEntity> {
   @Query(
       "SELECT u FROM UserEntity u WHERE lower(u.email) = lower(:value) OR lower(u.username) = lower(:value)")
@@ -104,16 +104,22 @@ interface UserJpaRepository
       """
       SELECT count(u) > 0 FROM UserRoleEntity ur
       JOIN ur.user u JOIN ur.role r
-      WHERE r.name = 'ADMIN' AND u.approvalStatus = 'APPROVED'
+      WHERE r.name = :role AND u.approvalStatus = :approval
         AND u.identitySubject IS NOT NULL AND u.identityIssuer = :issuer
       """)
-  boolean hasLinkedApprovedAdmin(@Param("issuer") String issuer);
+  boolean hasLinkedApprovedAdmin(
+      @Param("issuer") String issuer,
+      @Param("role") String role,
+      @Param("approval") String approval);
 
   @Query(
       """
       SELECT count(DISTINCT u.id) FROM UserRoleEntity ur
       JOIN ur.user u JOIN ur.role r
-      WHERE u.status = 'ACTIVE' AND u.approvalStatus = 'APPROVED' AND r.name = 'ADMIN'
+      WHERE u.status = :status AND u.approvalStatus = :approval AND r.name = :role
       """)
-  long activeAdminCount();
+  long activeAdminCount(
+      @Param("status") String status,
+      @Param("approval") String approval,
+      @Param("role") String role);
 }

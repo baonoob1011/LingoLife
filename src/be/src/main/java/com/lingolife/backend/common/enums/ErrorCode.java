@@ -1,12 +1,10 @@
 package com.lingolife.backend.common.enums;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 /** Centralized system-wide error codes mapping default message and HTTP status from one enum. */
 @Getter
-@RequiredArgsConstructor
 public enum ErrorCode {
 
   // Common / HTTP / Request
@@ -44,6 +42,37 @@ public enum ErrorCode {
       "Could not send the verification email; check Keycloak SMTP and client permissions",
       HttpStatus.SERVICE_UNAVAILABLE),
 
+  AUTH_TOKEN_CONFIGURATION_INVALID(
+      "Auth token lifetimes must be positive and refresh lifetime must not exceed session lifetime",
+      INTERNAL_ERROR),
+  REGISTRATION_ROLE_MISSING(INTERNAL_ERROR.getMessage(), INTERNAL_ERROR),
+  ADMIN_ROLE_MISSING(INTERNAL_ERROR.getMessage(), INTERNAL_ERROR),
+  ACCOUNT_ISSUER_MISMATCH(INTERNAL_ERROR.getMessage(), INTERNAL_ERROR),
+  ACCOUNT_IDENTITY_EXISTS(
+      "Email or username is already registered; identities are never linked by email alone",
+      ACCOUNT_EXISTS),
+  PENDING_FILTER_REQUIRED("Pending list requires PENDING approval status", INVALID_REQUEST),
+  APPROVED_ADMIN_REQUIRED("An active approved ADMIN is required", FORBIDDEN),
+  IDENTITY_CLIENT_UNAVAILABLE(
+      "Identity provider is unavailable or its client permissions are not configured",
+      IDENTITY_PROVIDER_UNAVAILABLE),
+  BOOTSTRAP_ROLE_MISSING("ADMIN role is missing; check the startup schema seed", INTERNAL_ERROR),
+  BOOTSTRAP_CONFIGURATION_INVALID(
+      "Invalid bootstrap admin configuration; use the registration field and password requirements",
+      INTERNAL_ERROR),
+  BOOTSTRAP_ROLE_ASSIGNMENT_FAILED("Could not assign the bootstrap ADMIN role", INTERNAL_ERROR),
+  BOOTSTRAP_KEYCLOAK_CONFIGURATION_INVALID(
+      "Valid bootstrap admin configuration is required for Keycloak provisioning", INTERNAL_ERROR),
+  BOOTSTRAP_MIGRATION_REQUIRED(
+      "Existing local administrator requires explicit migration with matching bootstrap credentials",
+      INTERNAL_ERROR),
+  BOOTSTRAP_IDENTITY_MISMATCH(
+      "Explicit Keycloak bootstrap subject does not match configured administrator",
+      INTERNAL_ERROR),
+  BOOTSTRAP_ACCOUNT_CONFLICT(
+      "Bootstrap admin email or username is already in use; choose unused credentials. Existing users are never promoted automatically",
+      INTERNAL_ERROR),
+
   // NPC
   NPC_NOT_FOUND("Không tìm thấy nhân viên NPC đang hoạt động", HttpStatus.NOT_FOUND),
 
@@ -66,8 +95,21 @@ public enum ErrorCode {
 
   private final String message;
   private final HttpStatus status;
+  private final String code;
+
+  ErrorCode(String message, HttpStatus status) {
+    this.message = message;
+    this.status = status;
+    this.code = name();
+  }
+
+  ErrorCode(String message, ErrorCode canonical) {
+    this.message = message;
+    this.status = canonical.getStatus();
+    this.code = canonical.getCode();
+  }
 
   public String getCode() {
-    return name();
+    return code;
   }
 }

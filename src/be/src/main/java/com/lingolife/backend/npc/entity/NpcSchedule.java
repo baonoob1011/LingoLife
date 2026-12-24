@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -21,6 +22,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.ColumnDefault;
 
 /**
@@ -46,7 +48,16 @@ import org.hibernate.annotations.ColumnDefault;
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table
+@Table(
+    name = "npc_schedules",
+    indexes = {
+      @Index(
+          name = "idx_npc_schedules_npc_day_start",
+          columnList = "npc_id, day_of_week, start_time"),
+      @Index(name = "idx_npc_schedules_waypoint_id", columnList = "waypoint_id"),
+      @Index(name = "idx_npc_schedules_routine_id", columnList = "routine_id")
+    })
+@Check(name = "chk_npc_schedules_time_window", constraints = "start_time < end_time")
 public class NpcSchedule extends BaseEntity {
   private static final int DAY_MAX_LENGTH = 16;
   private static final int ACTIVITY_MAX_LENGTH = 30;
