@@ -2,10 +2,46 @@ import { useCinema } from "./state";
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useMemo } from "react";
+import { TextureLoader, SRGBColorSpace } from "three";
+import { CINEMA_BRAND } from "./cinemaBrand";
 import { Box, Sign } from "./Decor";
 import { hosts, fixtures, doors } from "./layout";
 import { people } from "../people";
 import { Resident } from "../Residents";
+function Logo({ width }: { width: number }) {
+  const logo = useLoader(TextureLoader, CINEMA_BRAND.assets.logoPng);
+  logo.colorSpace = SRGBColorSpace;
+  return (
+    <mesh>
+      <planeGeometry
+        args={[width, (width * logo.image.height) / logo.image.width]}
+      />
+      <meshBasicMaterial map={logo} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Beverage() {
+  return (
+    <group>
+      <mesh position-y={0.15}>
+        <cylinderGeometry args={[0.108, 0.076, 0.3, 20]} />
+        <meshStandardMaterial color="#fff5da" />
+      </mesh>
+      <mesh position-y={0.31}>
+        <cylinderGeometry args={[0.113, 0.114, 0.021, 20]} />
+        <meshStandardMaterial color={CINEMA_BRAND.colors.deepRed} />
+      </mesh>
+      <mesh position={[0.02, 0.38, 0]} rotation-z={-0.14}>
+        <cylinderGeometry args={[0.008, 0.008, 0.14, 10]} />
+        <meshStandardMaterial color="#f6dfb2" />
+      </mesh>
+      <group position={[0, 0.16, 0.101]}>
+        <Logo width={0.134} />
+      </group>
+    </group>
+  );
+}
 function Prop({ name }: { name: string }) {
   const { scene } = useLoader(GLTFLoader, "/assets/3d/" + name + ".glb");
   const copy = useMemo(() => scene.clone(), [scene]);
@@ -56,13 +92,17 @@ function Fixture({
     );
   return (
     <>
-      <Box p={[0, 0.51, 0]} d={[w, 1, d]} c="#892140" />
+      <Box p={[0, 0.51, 0]} d={[w, 1, d]} c="#40231b" />
+      <Box p={[0, 0.94, 0.43]} d={[w, 0.035, 0.025]} c="#ffd797" lit />
+      <group position={[-2.23, 0.55, 0.445]}>
+        <Logo width={0.83} />
+      </group>
       <Box p={[0, 1, 0]} d={[w + 0.1, 0.12, d + 0.11]} c="#dfb679" />
       <Sign
         p={[0, 0.58, 0.44]}
         w={3}
         h={0.55}
-        text={x < 0 ? "BOX OFFICE   •   $9" : "POPCORN   +   SODA"}
+        text={x < 0 ? "BOX OFFICE · TICKETS" : "POPCORN   +   SODA"}
       />
       {[-2, 2].map((a) => (
         <group key={a} position={[a, 1.06, 0]}>
@@ -91,7 +131,9 @@ function Fixture({
       ))}
       {x > 0 &&
         [-1, -0.7, 0.7, 1].map((a) => (
-          <Box key={a} p={[a, 1.24, 0]} d={[0.22, 0.35, 0.24]} c="#ec5c32" />
+          <group key={a} position={[a, 1.06, 0]}>
+            <Beverage />
+          </group>
         ))}
     </>
   );
@@ -101,21 +143,60 @@ export function Lobby() {
   return (
     <>
       <hemisphereLight args={["#fff1d9", "#e2a0a0", 1.7]} />
-      <Box p={[0, -0.1, 0]} d={[22, 0.2, 18]} c="#b0765a" />
-      <Box p={[0, 0.006, 0]} d={[3.65, 0.01, 18]} c="#7f1c3d" />
-      <Box p={[0, 5.1, 0]} d={[22, 0.2, 18]} c="#341d35" />
+      <Box p={[0, -0.1, 0]} d={[22, 0.2, 18]} c="#c9af91" />
+      <Box p={[0, 0.006, 0]} d={[3.65, 0.01, 18]} c="#841c17" />
+      <Box p={[0, 5.1, 0]} d={[22, 0.2, 18]} c="#211c19" />
+      <Box p={[0, 3.52, 0]} d={[3.6, 2.08, 0.2]} c="#171615" />
+      {[-1.45, 1.45].map((x) => (
+        <Box key={x} p={[x, 4.78, 0]} d={[0.05, 0.44, 0.05]} c="#302a22" />
+      ))}
+      <group position={[0, 3.74, 0.115]}>
+        <Logo width={2.5} />
+      </group>
+      <Sign
+        p={[0, 2.8, 0.115]}
+        w={3.4}
+        h={0.45}
+        text="TICKET INSPECTION  •  01 – 03"
+      />
+      <Sign
+        p={[0, 3.42, -0.115]}
+        turn={Math.PI}
+        w={3.4}
+        h={0.74}
+        text="EXIT  /  LOBBY"
+      />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          {[-1.4, 1.4].map((offset) => (
+            <group key={offset} position={[side * 5 + offset, 5, 3.9]}>
+              <Prop name="CinemaPendant" />
+            </group>
+          ))}
+          <Box p={[side * 5, 3.4, 0]} d={[6.4, 1.6, 0.16]} c="#201916" />
+          <Box p={[side * 5, 2.59, 0]} d={[6.4, 0.04, 0.17]} c="#ffc77d" lit />
+          {[-2.65, 2.65].map((offset) => (
+            <Box
+              key={offset}
+              p={[side * 5 + offset, 4.6, 0]}
+              d={[0.045, 0.8, 0.045]}
+              c="#302a22"
+            />
+          ))}
+        </group>
+      ))}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <Box p={[s * 11, 2.5, 0]} d={[0.2, 5, 18]} c="#633040" />
-          <Box p={[0, 2.5, s * 9]} d={[22, 5, 0.2]} c="#44223c" />
+          <Box p={[s * 11, 2.5, 0]} d={[0.2, 5, 18]} c="#603728" />
+          <Box p={[0, 2.5, s * 9]} d={[22, 5, 0.2]} c="#332320" />
           <Box p={[s * 1.75, 0.02, 0]} d={[0.04, 0.01, 18]} c="#ffce77" lit />
           <Sign
-            p={[s * 5, 3.25, 0]}
+            p={[s * 5, 3.4, 0.09]}
             w={5.8}
             h={1.05}
             text={
               s < 0
-                ? "T I C K E T S|16:00   /   18:30   /   21:00"
+                ? "SHOWTIMES|" + shows.map((show) => show.time).join("   /   ")
                 : "C O N C E S S I O N S|POPCORN   •   COLA   •   CANDY"
             }
           />
@@ -149,7 +230,7 @@ export function Lobby() {
             w={5}
             h={1.23}
             text={
-              "CINEMA 0" +
+              "AUDITORIUM 0" +
               (i + 1) +
               "   /   " +
               shows[i].format +

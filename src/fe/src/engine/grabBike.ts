@@ -1,0 +1,583 @@
+import { bikeBlocked } from "./bikeCollision";
+import { create } from "zustand";
+import { grid, distance, road, meters, type Point } from "./city";
+import { lanes, lanePoint, patrolStreets, signalDistance } from "./lanes";
+import { fleet, stops } from "./traffic";
+import { people } from "./people";
+import { GRAB_BIKE_BRAND, calculateGrabBikeFare } from "./grabBikeBrand";
+
+export type GrabBikeRideState =
+  | "AVAILABLE"
+  | "PICKUP_REQUESTED"
+  | "ARRIVING"
+  | "WAITING_FOR_PASSENGER"
+  | "PASSENGER_BOARDING"
+  | "IN_TRANSIT"
+  | "ARRIVED"
+  | "COMPLETED"
+  | "CANCELLED";
+
+const ALLOWED_TRANSITIONS: Record<GrabBikeRideState, GrabBikeRideState[]> = {
+  AVAILABLE: ["PICKUP_REQUESTED", "WAITING_FOR_PASSENGER"],
+  PICKUP_REQUESTED: ["ARRIVING", "WAITING_FOR_PASSENGER", "CANCELLED"],
+  ARRIVING: ["WAITING_FOR_PASSENGER", "CANCELLED"],
+  WAITING_FOR_PASSENGER: ["PASSENGER_BOARDING", "CANCELLED"],
+  PASSENGER_BOARDING: ["IN_TRANSIT", "CANCELLED"],
+  IN_TRANSIT: ["ARRIVED", "CANCELLED"],
+  ARRIVED: ["COMPLETED", "IN_TRANSIT"],
+  COMPLETED: ["AVAILABLE"],
+  CANCELLED: ["AVAILABLE"],
+};
+
+export interface GrabBikeUnit {
+  vehicleId: string;
+  driverId: string;
+  driverName: string;
+  plate: string;
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  travel: number;
+  turn: number;
+  lean: number;
+  brake: boolean;
+  rideState: GrabBikeRideState;
+  passengerId: string | null;
+  helmetOn: boolean;
+  destinationId: string;
+  destinationName: string;
+  fareVnd: number;
+  remainingMeters: number;
+  plan: Point[];
+  patrol: boolean;
+  laneIdx: number;
+  anim: number;
+}
+
+export interface GrabBikeSyncSnapshot {
+  vehicleId: string;
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  driverId: string;
+  passengerId: string | null;
+  rideState: GrabBikeRideState;
+}
+
+const horizontalLanes = lanes.filter((l) => l.a.z === l.b.z);
+
+function makeUnit(
+  idx: number,
+  x: number,
+  z: number,
+  yaw: number,
+  patrol: boolean,
+): GrabBikeUnit {
+  const driver = GRAB_BIKE_BRAND.drivers[idx % GRAB_BIKE_BRAND.drivers.length];
+  return {
+    vehicleId: `grabbike-0${idx + 1}`,
+    driverId: driver.id,
+    driverName: driver.name,
+    plate: driver.plate,
+    x,
+    z,
+    yaw,
+    speed: 0,
+    travel: 0,
+    turn: 0,
+    lean: 0,
+    brake: false,
+    rideState: "AVAILABLE",
+    passengerId: null,
+    helmetOn: false,
+    destinationId: "",
+    destinationName: "",
+    fareVnd: 0,
+    remainingMeters: 0,
+    plan: [],
+    patrol,
+    laneIdx: (idx * 3) % Math.max(1, horizontalLanes.length),
+    anim: 0,
+  };
+}
+
+// 1 GrabBike waiting at Maple Street curb (near Starbucks/GS25) + 2 cruising city streets!
+export const grabBikes: GrabBikeUnit[] = [
+  makeUnit(0, -1.2, -grid.pickup + 0.35, Math.PI, false),
+];
+
+function spawnPatrol(firstLane: number) {
+  const { length, followGap } = GRAB_BIKE_BRAND.physics;
+  for (let i = 0; i < horizontalLanes.length; i++) {
+    const lane = horizontalLanes[(firstLane + i) % horizontalLanes.length];
+    const yaw = lane.b.x > lane.a.x ? 0 : Math.PI;
+    const end = distance(lane.a, lane.b) - grid.crossing - followGap;
+    for (let d = grid.crossing + followGap; d < end; d += length) {
+      const point = lanePoint(lane, d);
+      const candidate = { ...point, yaw };
+      if (bikeBlocked(candidate, fleet) || bikeBlocked(candidate, grabBikes))
+        continue;
+      grabBikes.push(makeUnit(grabBikes.length, point.x, point.z, yaw, true));
+      return;
+    }
+  }
+}
+spawnPatrol(0);
+spawnPatrol(2);
+
+type GrabBikeStore = {
+  activeBikeId: string | null;
+  dialogOpen: boolean;
+  nearbyBikeId: string | null;
+  rideState: GrabBikeRideState;
+  helmetOn: boolean;
+  destinationId: string;
+  fareVnd: number;
+  remainingMeters: number;
+  paid: boolean;
+};
+
+export const useGrabBike = create<GrabBikeStore>(() => ({
+  activeBikeId: null,
+  dialogOpen: false,
+  nearbyBikeId: null,
+  rideState: "AVAILABLE",
+  helmetOn: false,
+  destinationId: "",
+  fareVnd: 0,
+  remainingMeters: 0,
+  paid: false,
+}));
+
+export function getActiveGrabBike(): GrabBikeUnit | null {
+  const id = useGrabBike.getState().activeBikeId;
+  return id ? (grabBikes.find((b) => b.vehicleId === id) ?? null) : null;
+}
+
+export function isRidingGrabBike(): boolean {
+  const bike = getActiveGrabBike();
+  if (!bike) return false;
+  return (
+    bike.rideState === "PASSENGER_BOARDING" ||
+    bike.rideState === "IN_TRANSIT" ||
+    bike.rideState === "ARRIVED"
+  );
+}
+
+export function transitionGrabBike(
+  bike: GrabBikeUnit,
+  next: GrabBikeRideState,
+): void {
+  if (bike.rideState === next) return;
+  if (!ALLOWED_TRANSITIONS[bike.rideState].includes(next)) {
+    throw new Error(
+      `Invalid GrabBike transition: ${bike.rideState} -> ${next}`,
+    );
+  }
+  bike.rideState = next;
+  bike.anim = 0;
+  if (next === "AVAILABLE") {
+    bike.passengerId = null;
+    bike.helmetOn = false;
+    bike.destinationId = "";
+    bike.destinationName = "";
+    bike.fareVnd = 0;
+    bike.remainingMeters = 0;
+    bike.plan = [];
+  }
+  if (useGrabBike.getState().activeBikeId === bike.vehicleId) {
+    useGrabBike.setState({
+      rideState: bike.rideState,
+      helmetOn: bike.helmetOn,
+      destinationId: bike.destinationId,
+      fareVnd: bike.fareVnd,
+      remainingMeters: bike.remainingMeters,
+    });
+  }
+}
+
+export function nearestAvailableGrabBike(
+  px: number,
+  pz: number,
+): GrabBikeUnit | null {
+  let best: GrabBikeUnit | null = null;
+  let bestDist = 3.2;
+  for (const b of grabBikes) {
+    if (b.rideState !== "AVAILABLE" && b.rideState !== "WAITING_FOR_PASSENGER")
+      continue;
+    const d = Math.hypot(b.x - px, b.z - pz);
+    if (d < bestDist) {
+      bestDist = d;
+      best = b;
+    }
+  }
+  return best;
+}
+
+export function openGrabBikeDialog(bike: GrabBikeUnit, passengerId = "player") {
+  const active = getActiveGrabBike();
+  if (
+    active &&
+    active.vehicleId !== bike.vehicleId &&
+    active.passengerId === passengerId
+  ) {
+    return false; // Prevent duplicate booking
+  }
+  if (bike.passengerId && bike.passengerId !== passengerId) {
+    return false; // Prevent multiple players occupying the same passenger seat
+  }
+  bike.passengerId = passengerId;
+  bike.speed = 0;
+  if (bike.rideState === "AVAILABLE") {
+    transitionGrabBike(bike, "WAITING_FOR_PASSENGER");
+  }
+  useGrabBike.setState({
+    activeBikeId: bike.vehicleId,
+    dialogOpen: true,
+    rideState: bike.rideState,
+    helmetOn: bike.helmetOn,
+    destinationId: bike.destinationId,
+    fareVnd: bike.fareVnd,
+    remainingMeters: bike.remainingMeters,
+    paid: false,
+  });
+  return true;
+}
+
+export function selectGrabBikeDestination(
+  destinationId: string,
+  destinationName: string,
+): { fareVnd: number; distanceMeters: number } | null {
+  const bike = getActiveGrabBike();
+  if (!bike) return null;
+  const targetStop = stops.find((s) => s.id === destinationId);
+  if (!targetStop) return null;
+  const points = road({ x: bike.x, z: bike.z, yaw: bike.yaw }, targetStop);
+  const dist = Math.max(12, meters(points));
+  const fareVnd = calculateGrabBikeFare(dist);
+  bike.destinationId = destinationId;
+  bike.destinationName = destinationName;
+  bike.fareVnd = fareVnd;
+  bike.remainingMeters = dist;
+  bike.plan = points.slice(1);
+  useGrabBike.setState({
+    destinationId,
+    fareVnd,
+    remainingMeters: dist,
+  });
+  return { fareVnd, distanceMeters: dist };
+}
+
+export function putOnGrabBikeHelmet(): boolean {
+  const bike = getActiveGrabBike();
+  if (!bike) return false;
+  bike.helmetOn = true;
+  useGrabBike.setState({ helmetOn: true });
+  return true;
+}
+
+export function startGrabBikeRide(): boolean {
+  const bike = getActiveGrabBike();
+  if (!bike || !bike.destinationId) return false;
+  if (!bike.helmetOn) bike.helmetOn = true;
+  if (bike.rideState === "WAITING_FOR_PASSENGER") {
+    transitionGrabBike(bike, "PASSENGER_BOARDING");
+  }
+  if (bike.rideState === "PASSENGER_BOARDING") {
+    transitionGrabBike(bike, "IN_TRANSIT");
+  }
+  useGrabBike.setState({
+    helmetOn: true,
+    rideState: bike.rideState,
+  });
+  return true;
+}
+
+export function stopGrabBikeNow(): boolean {
+  const bike = getActiveGrabBike();
+  if (!bike || bike.rideState !== "IN_TRANSIT") return false;
+  bike.plan = [];
+  bike.remainingMeters = 0;
+  bike.speed = 0;
+  transitionGrabBike(bike, "ARRIVED");
+  return true;
+}
+
+export function payAndExitGrabBike(): boolean {
+  const bike = getActiveGrabBike();
+  if (!bike) return false;
+  if (bike.rideState === "ARRIVED") {
+    transitionGrabBike(bike, "COMPLETED");
+  }
+  if (bike.rideState === "COMPLETED") {
+    transitionGrabBike(bike, "AVAILABLE");
+  }
+  useGrabBike.setState({
+    activeBikeId: null,
+    dialogOpen: false,
+    rideState: "AVAILABLE",
+    helmetOn: false,
+    destinationId: "",
+    fareVnd: 0,
+    remainingMeters: 0,
+    paid: true,
+  });
+  return true;
+}
+
+export function cancelGrabBikeRide(): void {
+  const bike = getActiveGrabBike();
+  if (bike) {
+    if (bike.rideState !== "AVAILABLE") {
+      if (ALLOWED_TRANSITIONS[bike.rideState].includes("CANCELLED")) {
+        transitionGrabBike(bike, "CANCELLED");
+      }
+      if (ALLOWED_TRANSITIONS[bike.rideState].includes("AVAILABLE")) {
+        transitionGrabBike(bike, "AVAILABLE");
+      }
+    }
+  }
+  useGrabBike.setState({
+    activeBikeId: null,
+    dialogOpen: false,
+    rideState: "AVAILABLE",
+    helmetOn: false,
+    destinationId: "",
+    fareVnd: 0,
+    remainingMeters: 0,
+    paid: false,
+  });
+}
+
+function obstacleAhead(bike: GrabBikeUnit, px: number, pz: number): number {
+  let minClear = Infinity;
+  const cx = Math.cos(bike.yaw);
+  const sz = -Math.sin(bike.yaw);
+  // Check against all cars/buses/taxis in fleet
+  for (const other of fleet) {
+    const dx = other.x - bike.x;
+    const dz = other.z - bike.z;
+    const fwd = dx * cx + dz * sz;
+    const lat = Math.abs(-dx * sz + dz * cx);
+    if (fwd > 0 && lat < 1.35) minClear = Math.min(minClear, fwd - 2.6);
+  }
+  // Check against other GrabBikes
+  for (const other of grabBikes) {
+    if (other === bike) continue;
+    const dx = other.x - bike.x;
+    const dz = other.z - bike.z;
+    const fwd = dx * cx + dz * sz;
+    const lat = Math.abs(-dx * sz + dz * cx);
+    if (fwd > 0 && lat < 1.0) minClear = Math.min(minClear, fwd - 1.9);
+  }
+  // Check against walking NPCs & player (when not riding this bike)
+  for (const p of people) {
+    if (p.riding) continue;
+    const dx = p.x - bike.x;
+    const dz = p.z - bike.z;
+    const fwd = dx * cx + dz * sz;
+    const lat = Math.abs(-dx * sz + dz * cx);
+    if (fwd > 0 && fwd < 5 && lat < 1.1)
+      minClear = Math.min(minClear, fwd - 1.4);
+  }
+  if (
+    bike.rideState !== "IN_TRANSIT" &&
+    bike.rideState !== "PASSENGER_BOARDING"
+  ) {
+    const dx = px - bike.x;
+    const dz = pz - bike.z;
+    const fwd = dx * cx + dz * sz;
+    const lat = Math.abs(-dx * sz + dz * cx);
+    if (fwd > 0 && fwd < 5 && lat < 1.1)
+      minClear = Math.min(minClear, fwd - 1.6);
+  }
+  return minClear;
+}
+
+export function stepGrabBikes(
+  dt: number,
+  time: number,
+  px: number,
+  pz: number,
+) {
+  const { maxSpeed, cruiseSpeed, accel, brake, followGap } =
+    GRAB_BIKE_BRAND.physics;
+  const activeId = useGrabBike.getState().activeBikeId;
+
+  for (const bike of grabBikes) {
+    // Idle/waiting curb bike
+    if (
+      bike.rideState === "WAITING_FOR_PASSENGER" ||
+      bike.rideState === "PASSENGER_BOARDING" ||
+      bike.rideState === "ARRIVED" ||
+      (bike.rideState === "AVAILABLE" && !bike.patrol)
+    ) {
+      bike.speed = Math.max(0, bike.speed - brake * dt);
+      bike.brake = bike.speed > 0.1;
+      bike.turn *= 0.85;
+      bike.lean *= 0.85;
+      continue;
+    }
+
+    // Assign patrol route for cruising GrabBikes
+    if (
+      bike.rideState === "AVAILABLE" &&
+      bike.patrol &&
+      bike.plan.length === 0
+    ) {
+      // Follow the same directed lanes and corner arcs as cruising taxis.
+      const east = Math.cos(bike.yaw) > 0;
+      const lane = horizontalLanes.find(
+        ({ a, b }) =>
+          b.x > a.x === east &&
+          Math.abs(a.z - bike.z) < grid.radius &&
+          (bike.x - a.x) * (bike.x - b.x) <= 0,
+      );
+      if (lane) patrolStreets(lane, bike.laneIdx++, bike.plan);
+      else bike.patrol = false;
+    }
+
+    if (bike.plan.length === 0) {
+      bike.speed = Math.max(0, bike.speed - brake * dt);
+      bike.brake = true;
+      if (bike.rideState === "IN_TRANSIT") {
+        transitionGrabBike(bike, "ARRIVED");
+      }
+      continue;
+    }
+
+    const goal = bike.plan[0];
+    const dx = goal.x - bike.x;
+    const dz = goal.z - bike.z;
+    const dist = Math.hypot(dx, dz);
+
+    if (dist < 0.75) {
+      bike.plan.shift();
+      if (bike.plan.length === 0 && bike.rideState === "IN_TRANSIT") {
+        bike.speed = 0;
+        bike.remainingMeters = 0;
+        transitionGrabBike(bike, "ARRIVED");
+      }
+      continue;
+    }
+
+    // Compute desired yaw & smooth motorcycle turning + lean-into-turn
+    const desiredYaw = Math.atan2(-dz, dx);
+    let deltaYaw = Math.atan2(
+      Math.sin(desiredYaw - bike.yaw),
+      Math.cos(desiredYaw - bike.yaw),
+    );
+    // Slow before tight turns so the turning radius fits the next waypoint.
+    const turnRate = 2.6;
+    const headingError = Math.abs(deltaYaw);
+    const maxTurnRate = turnRate * dt;
+    deltaYaw = Math.max(-maxTurnRate, Math.min(maxTurnRate, deltaYaw));
+    const previousYaw = bike.yaw;
+    bike.yaw += deltaYaw;
+    bike.turn = Math.max(-0.48, Math.min(0.48, deltaYaw * 14));
+    bike.lean =
+      bike.lean * 0.85 +
+      Math.max(-0.22, Math.min(0.22, -bike.turn * 0.45)) * 0.15;
+
+    // Traffic light & obstacle clearance check
+    let targetSpeed = bike.rideState === "IN_TRANSIT" ? maxSpeed : cruiseSpeed;
+    if (headingError > Math.PI / 2) targetSpeed = 0;
+    else if (headingError > maxTurnRate)
+      targetSpeed = Math.min(
+        targetSpeed,
+        (dist * turnRate) / (2 * Math.sin(headingError)),
+      );
+
+    const clear = obstacleAhead(bike, px, pz);
+    if (clear < followGap) {
+      targetSpeed = clear < 1.2 ? 0 : Math.min(targetSpeed, clear * 1.1);
+    }
+
+    const signalGap = signalDistance(bike, time);
+    targetSpeed = Math.min(targetSpeed, Math.sqrt(2 * brake * signalGap));
+
+    if (bike.speed < targetSpeed) {
+      bike.speed = Math.min(targetSpeed, bike.speed + accel * dt);
+      bike.brake = false;
+    } else {
+      bike.speed = Math.max(targetSpeed, bike.speed - brake * dt);
+      bike.brake = bike.speed > 0.2 && targetSpeed < bike.speed - 0.15;
+    }
+
+    const stepDist = Math.min(signalGap, bike.speed * dt);
+    if (stepDist < bike.speed * dt) {
+      bike.speed = 0;
+      bike.brake = true;
+    }
+    const candidate = {
+      x: bike.x + Math.cos(bike.yaw) * stepDist,
+      z: bike.z - Math.sin(bike.yaw) * stepDist,
+      yaw: bike.yaw,
+    };
+    if (
+      bikeBlocked(candidate, fleet) ||
+      bikeBlocked(candidate, grabBikes, bike)
+    ) {
+      bike.yaw = previousYaw;
+      bike.speed = 0;
+      bike.turn = 0;
+      bike.lean = 0;
+      bike.brake = true;
+      continue;
+    }
+    bike.x = candidate.x;
+    bike.z = candidate.z;
+    bike.travel += stepDist;
+
+    if (bike.rideState === "IN_TRANSIT") {
+      const rem =
+        dist +
+        bike.plan.slice(1).reduce((acc, p, i) => {
+          const prev = i === 0 ? goal : bike.plan[i];
+          return acc + distance(prev, p);
+        }, 0);
+      bike.remainingMeters = Math.max(0, rem);
+      if (bike.vehicleId === activeId) {
+        useGrabBike.setState({ remainingMeters: bike.remainingMeters });
+      }
+    }
+  }
+
+  // Update nearby available GrabBike prompt
+  if (!activeId) {
+    const near = nearestAvailableGrabBike(px, pz);
+    const nextId = near?.vehicleId ?? null;
+    if (useGrabBike.getState().nearbyBikeId !== nextId) {
+      useGrabBike.setState({ nearbyBikeId: nextId });
+    }
+  }
+}
+
+/**
+ * Multiplayer AOI-filtered synchronization snapshot:
+ * Transmits ONLY lightweight dynamic state (never geometry, textures, or static models).
+ */
+export function getGrabBikeSyncSnapshots(
+  viewerX: number,
+  viewerZ: number,
+  aoiRadius = GRAB_BIKE_BRAND.physics.aoiRadius,
+): GrabBikeSyncSnapshot[] {
+  const out: GrabBikeSyncSnapshot[] = [];
+  for (const b of grabBikes) {
+    if (Math.hypot(b.x - viewerX, b.z - viewerZ) <= aoiRadius) {
+      out.push({
+        vehicleId: b.vehicleId,
+        x: Math.round(b.x * 100) / 100,
+        z: Math.round(b.z * 100) / 100,
+        yaw: Math.round(b.yaw * 1000) / 1000,
+        speed: Math.round(b.speed * 100) / 100,
+        driverId: b.driverId,
+        passengerId: b.passengerId,
+        rideState: b.rideState,
+      });
+    }
+  }
+  return out;
+}

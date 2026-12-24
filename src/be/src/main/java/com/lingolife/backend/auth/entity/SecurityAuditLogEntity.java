@@ -16,6 +16,7 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /** Code-first JPA entity for {@code security_audit_logs}. */
+@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "security_audit_logs",
@@ -51,8 +52,6 @@ public class SecurityAuditLogEntity {
 
   @Column(name = "created_at", nullable = false)
   private OffsetDateTime createdAt;
-
-  protected SecurityAuditLogEntity() {}
 
   public SecurityAuditLogEntity(
       UserEntity user, UserEntity actor, String eventType, String result, OffsetDateTime now) {

@@ -8,22 +8,12 @@ import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@lombok.RequiredArgsConstructor
 public class SessionRotationRepository {
   private final AuthSessionJpaRepository sessions;
   private final RefreshTokenJpaRepository refreshTokens;
   private final SecurityAuditLogJpaRepository auditLogs;
   private final UserJpaRepository users;
-
-  public SessionRotationRepository(
-      AuthSessionJpaRepository sessions,
-      RefreshTokenJpaRepository refreshTokens,
-      SecurityAuditLogJpaRepository auditLogs,
-      UserJpaRepository users) {
-    this.sessions = sessions;
-    this.refreshTokens = refreshTokens;
-    this.auditLogs = auditLogs;
-    this.users = users;
-  }
 
   public Optional<UUID> findSession(byte[] digest) {
     return refreshTokens.findSessionIdByTokenHash(digest);

@@ -13,6 +13,7 @@ import org.hibernate.annotations.ColumnDefault;
  * Code-first JPA entity for {@code users}. Case-insensitive unique indexes on email and username
  * are created by {@code db/schema-extras.sql}.
  */
+@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @Entity
 @Table(name = "users")
 @Check(name = "users_status_check", constraints = "status IN ('ACTIVE', 'INACTIVE', 'LOCKED')")
@@ -68,8 +69,6 @@ public class UserEntity {
 
   @Column(name = "identity_subject")
   private String identitySubject;
-
-  protected UserEntity() {}
 
   public UserEntity(
       UUID id,

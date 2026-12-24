@@ -15,6 +15,7 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /** Code-first JPA entity for the {@code user_roles} join table. */
+@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @Entity
 @Table(name = "user_roles")
 @IdClass(UserRoleEntity.Key.class)
@@ -43,8 +44,6 @@ public class UserRoleEntity {
       updatable = false,
       foreignKey = @ForeignKey(name = "user_roles_role_id_fkey"))
   private RoleEntity role;
-
-  protected UserRoleEntity() {}
 
   public UserRoleEntity(UUID userId, Long roleId) {
     this.userId = userId;

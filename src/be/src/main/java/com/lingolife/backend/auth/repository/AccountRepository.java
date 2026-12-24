@@ -15,25 +15,13 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@lombok.RequiredArgsConstructor
 public class AccountRepository {
   private final UserJpaRepository users;
   private final RoleJpaRepository roles;
   private final UserRoleJpaRepository userRoles;
   private final AuthSessionJpaRepository sessions;
   private final RefreshTokenJpaRepository refreshTokens;
-
-  public AccountRepository(
-      UserJpaRepository users,
-      RoleJpaRepository roles,
-      UserRoleJpaRepository userRoles,
-      AuthSessionJpaRepository sessions,
-      RefreshTokenJpaRepository refreshTokens) {
-    this.users = users;
-    this.roles = roles;
-    this.userRoles = userRoles;
-    this.sessions = sessions;
-    this.refreshTokens = refreshTokens;
-  }
 
   public Optional<User> findByIdentifier(String identifier) {
     return users.findByIdentifier(identifier).map(UserEntity::toDomain);

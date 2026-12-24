@@ -87,7 +87,7 @@
     "exterior": "/assets/3d/previews/pizza-house-exterior.glb",
     "asset": "/assets/3d/previews/pizza-house.glb",
     "staffDepth": 7.547124999999999,
-    "triangles": 4776
+    "triangles": 6684
   },
   "ice-cream-shop": {
     "exterior": "/assets/3d/previews/ice-cream-shop-exterior.glb",
@@ -168,7 +168,7 @@
     "triangles": 3464
   },
   "taxi-stand": {
-    "exterior": "/assets/3d/previews/taxi-stand-exterior.glb",
+    "exterior": "/assets/3d/previews/taxi-stand-exterior-1b7c7d72c896.glb",
     "asset": "/assets/3d/previews/taxi-stand.glb",
     "staffDepth": 6.207374999999999,
     "triangles": 4736

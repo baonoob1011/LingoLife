@@ -1,4 +1,5 @@
 import { enableSound } from "../../engine/cinema/media";
+import { CINEMA_BRAND } from "../../engine/cinema/cinemaBrand";
 import { useState } from "react";
 import { setCinema, useCinema } from "../../engine/cinema/state";
 import { hosts, seats } from "../../engine/cinema/layout";
@@ -41,7 +42,16 @@ function Desk({ role }: { role: string }) {
     }
     if (sale) {
       if (/middle|back|front/i.test(t)) {
-        pick(/back/i.test(t) ? "H5" : /front/i.test(t) ? "A5" : "D5");
+        pick(
+          /back/i.test(t)
+            ? (seats[room]
+                .slice()
+                .reverse()
+                .find((s) => s.number === 5 && !s.occupied)?.label ?? seat)
+            : /front/i.test(t)
+              ? "A5"
+              : "D5",
+        );
         return reply("Please confirm your seat below. One seat per player.");
       }
       select(
@@ -169,7 +179,7 @@ export default function CinemaUI() {
       {!playing && (
         <div className="bill">
           {room < 0
-            ? "Maple Cinema"
+            ? CINEMA_BRAND.displayName
             : (local?.name ?? movies[room].title) + " · " + status}
           {ticket && "   /   0" + ticket} {snack}
         </div>

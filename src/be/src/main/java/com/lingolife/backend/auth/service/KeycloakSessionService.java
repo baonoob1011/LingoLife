@@ -9,14 +9,10 @@ import org.springframework.stereotype.Service;
 
 @Service
 @ConditionalOnProperty(name = "auth.provider", havingValue = "keycloak")
+@lombok.RequiredArgsConstructor
 public class KeycloakSessionService {
   private final KeycloakClient keycloak;
   private final KeycloakSettings settings;
-
-  public KeycloakSessionService(KeycloakClient keycloak, KeycloakSettings settings) {
-    this.keycloak = keycloak;
-    this.settings = settings;
-  }
 
   public Map<String, String> configuration() {
     return Map.of(

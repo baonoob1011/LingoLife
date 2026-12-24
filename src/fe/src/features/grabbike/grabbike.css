@@ -1,0 +1,169 @@
+.gb-toast {
+  position: fixed;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #006b31ee;
+  border: 1.5px solid #00b14f;
+  color: #ffffff;
+  font: 700 14px/1.2 "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 8px 22px #00000044;
+}
+.gb-toast-logo {
+  height: 18px;
+  width: auto;
+}
+.gb-helmet-visor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 0 90px 28px rgba(0, 48, 22, 0.35);
+  border-top: 22px solid rgba(0, 177, 79, 0.35);
+}
+.gb-panel {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: min(390px, calc(100vw - 36px));
+  max-height: 74vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #0c2217f0;
+  backdrop-filter: blur(10px);
+  border: 1.5px solid #00b14f88;
+  color: #f4fff8;
+  z-index: 14;
+  box-shadow: 0 14px 36px #00000066;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.gb-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gb-logo {
+  height: 22px;
+  width: auto;
+}
+.gb-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.gb-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #00b14f33;
+  color: #6effa8;
+  font-size: 11px;
+  font-weight: 700;
+}
+.gb-vi-btn {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid #00b14f66;
+  background: #0f3322;
+  color: #dfffe9;
+  cursor: pointer;
+  font-size: 12px;
+}
+.gb-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gb-controls select {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #00b14f66;
+  background: #102d1f;
+  color: #ffffff;
+  font-size: 13px;
+}
+.gb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gb-btn-primary,
+.gb-btn-secondary,
+.gb-btn-cancel {
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.gb-btn-primary {
+  background: #00b14f;
+  color: #ffffff;
+}
+.gb-btn-secondary {
+  background: #194730;
+  color: #e6fff0;
+  border: 1px solid #00b14f55;
+}
+.gb-btn-cancel {
+  background: #3a1f24;
+  color: #ffd5dc;
+}
+.gb-log {
+  flex: 1;
+  min-height: 96px;
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 4px;
+}
+.gb-msg {
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.gb-msg small {
+  display: block;
+  margin-top: 3px;
+  opacity: 0.78;
+  font-size: 11.5px;
+}
+.gb-driver {
+  align-self: flex-start;
+  background: #143a27;
+  border: 1px solid #00b14f44;
+}
+.gb-player {
+  align-self: flex-end;
+  background: #00b14f;
+  color: #ffffff;
+}
+.gb-form {
+  display: flex;
+  gap: 6px;
+}
+.gb-form input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #00b14f66;
+  background: #0f2c1e;
+  color: #ffffff;
+  font-size: 13px;
+}

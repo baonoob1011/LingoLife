@@ -1,5 +1,9 @@
 # LingoLife instructions
 
+Backend business services require an XxxService interface under service and an @Service XxxServiceImpl under service/impl. Controllers and other consumers inject the interface. Use Lombok @RequiredArgsConstructor and private final dependencies, and follow /src/be/AGENTS.md for transactions and architecture checks.
+
+Use Lombok for ordinary Java bean accessors and constructor injection, following /src/be/AGENTS.md. Preserve domain validation, protected JPA constructors and base entity equality. Avoid @Data on JPA entities and sensitive fields in generated toString.
+
 Read `/AGENTS.md` and the `AGENTS.md` under the application being edited (`src/fe/AGENTS.md` or `src/be/AGENTS.md`).
 Before working on any shop, NPC, menu/catalog, learning flow, or 3D interior, read `/docs/LINGOLIFE_SHOPS_SRS.md`, `/docs/shops/README.md`, and the target shop's SRS under `/docs/shops/` (or `/docs/COFFEE_SHOP_SRS.md`).
 

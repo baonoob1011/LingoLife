@@ -95,6 +95,7 @@ export function Entrances({ night }: { night: boolean }) {
         f.id !== "home" &&
         f.id !== "cinema" &&
         f.id !== "pharmacy" &&
+        f.id !== "gym" &&
         f.id !== "taxi-stand" &&
         f.openingHours === "24h"
       ) {

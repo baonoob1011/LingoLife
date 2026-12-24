@@ -13,12 +13,9 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 @Component
+@lombok.RequiredArgsConstructor
 public class AuthSecurityErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
   private final ObjectMapper json;
-
-  public AuthSecurityErrors(ObjectMapper json) {
-    this.json = json;
-  }
 
   @Override
   public void commence(

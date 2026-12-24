@@ -70,17 +70,20 @@ export const fixtures: [string, number, number, number, number][] = [
   ["rope", -6.6, 2.5, 0.2, 2.8],
   ["rope", -3.4, 2.5, 0.2, 2.8],
 ];
+export const rowCount = 6;
+export const seatsPerRow = 10;
 export const pitch = 1.55;
 export const rowZ = (row: number) => -3 + row * pitch;
 export const tier = (z: number) =>
-  Math.max(0, Math.min(7, Math.floor((z + 4.1) / pitch))) * 0.21;
+  Math.max(0, Math.min(rowCount - 1, Math.floor((z + 4.1) / pitch))) * 0.21;
 export const seats = shows.map((_, room) =>
-  Array.from({ length: 80 }, (_, i) => {
-    const row = Math.floor(i / 10),
-      number = (i % 10) + 1,
+  Array.from({ length: rowCount * seatsPerRow }, (_, i) => {
+    const row = Math.floor(i / seatsPerRow),
+      number = (i % seatsPerRow) + 1,
+      center = (seatsPerRow + 1) / 2,
       x =
-        Math.sign(number - 5.5) *
-        (1.25 + (Math.abs(number - 5.5) - 0.5) * (room === 1 ? 1.14 : 0.99)),
+        Math.sign(number - center) *
+        (1.25 + (Math.abs(number - center) - 0.5) * (room === 1 ? 1.14 : 0.99)),
       z = rowZ(row),
       y = tier(z),
       label = String.fromCharCode(65 + row) + number;

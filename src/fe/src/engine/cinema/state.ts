@@ -1,6 +1,6 @@
 import { sit, stand } from "../seating";
 import { create } from "zustand";
-import { shows, doors, hosts, nearbySeat, type Seat } from "./layout";
+import { shows, doors, hosts, nearbySeat, tier, type Seat } from "./layout";
 import type { Camera } from "three";
 type State = {
   local?: File;
@@ -64,7 +64,7 @@ export function interact(label: string, camera: Camera) {
     const next = room < 0 ? Number(label.slice(-1)) - 1 : -1;
     camera.position.set(
       next < 0 ? doors[room] : 0,
-      next < 0 ? 1.62 : 3.09,
+      1.62 + (next < 0 ? 0 : tier(8.55)),
       next < 0 ? -6.6 : 8.55,
     );
     camera.rotation.set(0, next < 0 ? Math.PI : 0, 0);

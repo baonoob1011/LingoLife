@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 /** Code-first JPA entity for {@code roles}; seed rows live in {@code db/schema-extras.sql}. */
+@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "roles",
@@ -23,8 +24,6 @@ public class RoleEntity {
 
   @Column(nullable = false, columnDefinition = "text")
   private String description;
-
-  protected RoleEntity() {}
 
   public Long getId() {
     return id;

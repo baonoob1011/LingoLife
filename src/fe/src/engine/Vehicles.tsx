@@ -1,7 +1,6 @@
 import { vehicleModel } from "./vehicleModel";
 import { grid } from "./city";
 import { Cycle } from "./Cycle";
-import { Sign } from "./CityScene";
 import { useEffect, useMemo, useRef } from "react";
 import { useLoader, useFrame } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -11,15 +10,28 @@ import { fleet, taxi, step } from "./traffic";
 import { cab } from "./ride";
 import { motor, sound } from "./sound";
 import { TAXI_BRAND } from "./taxiBrand";
+import { BUS_BRAND } from "./busBrand";
+import { VF3_BRAND, getVf3ColorVariant, isVf3PassengerCar } from "./vf3Brand";
+import { grabBikes } from "./grabBike";
+import { GrabBikes } from "./GrabBikes";
 function Vehicle({ index }: { index: number }) {
   const car = fleet[index];
   const isTaxi = car.kind === "taxi";
+  const isBus = car.kind === "bus";
+  const isVf3 = isVf3PassengerCar(car.kind);
+  const isCustom = isTaxi || isBus || isVf3;
   const model = useLoader(
     GLTFLoader,
-    isTaxi ? TAXI_BRAND.vehicleAsset : "/assets/3d/vehicles/taxi.glb",
+    isTaxi
+      ? TAXI_BRAND.vehicleAsset
+      : isBus
+        ? BUS_BRAND.vehicleAsset
+        : isVf3
+          ? VF3_BRAND.vehicleAsset
+          : "/assets/3d/vehicles/taxi.glb",
   );
   const rig = useMemo(() => {
-    const scene = isTaxi
+    const scene = isCustom
       ? model.scene.clone(true)
       : vehicleModel(model.scene).clone(true);
     const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
@@ -33,12 +45,40 @@ function Vehicle({ index }: { index: number }) {
             mat.depthWrite = false;
             o.castShadow = false;
           }
-          if (isTaxi) {
+          if (isCustom) {
             if (mat.map) mat.map.anisotropy = 8;
             if (mat.emissiveMap) mat.emissiveMap.anisotropy = 8;
           }
         }
-        if (!isTaxi && o.material instanceof MeshStandardMaterial) {
+        if (isVf3) {
+          const variant = getVf3ColorVariant(car.kind);
+          const swapMat = (m: MeshStandardMaterial) => {
+            if (
+              m.name.startsWith("VF3_BodyPaint") ||
+              m.name.startsWith("VF3_RoofPaint")
+            ) {
+              if (!materials.has(m)) {
+                const clone = m.clone();
+                clone.color.set(
+                  m.name.startsWith("VF3_RoofPaint")
+                    ? variant.roof
+                    : variant.body,
+                );
+                materials.set(m, clone);
+              }
+              return materials.get(m)!;
+            }
+            return m;
+          };
+          if (Array.isArray(o.material)) {
+            o.material = o.material.map((m) =>
+              m instanceof MeshStandardMaterial ? swapMat(m) : m,
+            );
+          } else if (o.material instanceof MeshStandardMaterial) {
+            o.material = swapMat(o.material);
+          }
+        }
+        if (!isCustom && o.material instanceof MeshStandardMaterial) {
           const m = o.material;
           if (m.name.startsWith("TaxiPaint")) {
             if (!materials.has(m)) {
@@ -74,7 +114,10 @@ function Vehicle({ index }: { index: number }) {
       const obj = get(key);
       let firstMat: MeshStandardMaterial | null = null;
       obj.traverse((child) => {
-        if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
+        if (
+          child instanceof Mesh &&
+          child.material instanceof MeshStandardMaterial
+        ) {
           const m = child.material.clone();
           child.material = m;
           materials.set(m, m);
@@ -91,17 +134,40 @@ function Vehicle({ index }: { index: number }) {
       door: get("Door_RR"),
       steer: get("Steering_Wheel"),
       details: ["Steering_Wheel", "Cabin"].map(get).filter(Boolean),
+      lod0Parts: [
+        "Vehicle_Body",
+        "Wheel_FL",
+        "Wheel_FR",
+        "Wheel_RL",
+        "Wheel_RR",
+        "Headlights",
+        "Brake_Lights",
+        "Indicator_R",
+      ]
+        .map(get)
+        .filter(Boolean),
+      lod2Mesh: get("VF3_LOD2"),
       materials,
     };
-  }, [model, index, isTaxi]);
+  }, [model, index, isTaxi, isVf3, isCustom, car.kind]);
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
     const { scene, door, lamps, wheels, steer } = rig;
-    scene.position.set(car.x, -0.02, car.z);
+    scene.position.set(car.x, isBus ? 0 : -0.02, car.z);
     const distance = camera.position.distanceTo(scene.position);
-    scene.visible = distance < 41;
+    const maxDist = isVf3 ? VF3_BRAND.lodDistances.cullMax : 41;
+    scene.visible = distance < maxDist;
     if (!scene.visible) return;
-    for (const piece of rig.details) piece.visible = distance < 12;
+    if (isVf3 && rig.lod2Mesh) {
+      const useLod2 = distance >= VF3_BRAND.lodDistances.lod1Max;
+      rig.lod2Mesh.visible = useLod2;
+      for (const part of rig.lod0Parts) part.visible = !useLod2;
+      for (const piece of rig.details)
+        piece.visible = !useLod2 && distance < VF3_BRAND.lodDistances.lod0Max;
+    } else {
+      for (const piece of rig.details)
+        piece.visible = distance < (isBus ? 18 : 12);
+    }
     scene.rotation.y = car.yaw;
     const turn = index
       ? car.turn
@@ -113,8 +179,9 @@ function Vehicle({ index }: { index: number }) {
             car.speed > 0.3
           ? -0.13
           : 0;
+    const wheelRadius = isBus ? 0.4 : isVf3 ? VF3_BRAND.wheelRadius : 0.34;
     wheels.forEach((wheel, i) =>
-      wheel.rotation.set(0, i < 2 ? turn : 0, -car.travel / 0.34, "YXZ"),
+      wheel.rotation.set(0, i < 2 ? turn : 0, -car.travel / wheelRadius, "YXZ"),
     );
     steer.rotation.x = turn * 2;
     door.rotation.y =
@@ -153,29 +220,6 @@ function Vehicle({ index }: { index: number }) {
           <boxGeometry args={[1.96, 1.24, 1.81]} />
           <meshStandardMaterial color="#ece5ca" />
         </mesh>
-      )}
-      {index === 4 && (
-        <group>
-          <group scale={0.53}>
-            <Sign x={0} z={1.78} y={3.89} side={-1} title="2  •  PUBLIC PARK" />
-          </group>
-          <mesh position={[0, 1.55, 0]}>
-            <boxGeometry args={[4.05, 1.25, 1.85]} />
-            <meshStandardMaterial color="#f3a71b" />
-          </mesh>
-          {[-1, 1].flatMap((side) =>
-            [-1.5, -0.5, 0.5, 1.5].map((x) => (
-              <mesh key={side + ":" + x} position={[x, 1.62, side * 0.932]}>
-                <boxGeometry args={[0.87, 0.67, 0.04]} />
-                <meshStandardMaterial color="#244454" />
-              </mesh>
-            )),
-          )}
-          <mesh position={[2.04, 1.6, 0]}>
-            <boxGeometry args={[0.04, 0.82, 1.69]} />
-            <meshStandardMaterial color="#294454" />
-          </mesh>
-        </group>
       )}
       {index === 5 && (
         <group>
@@ -279,7 +323,15 @@ export function Traffic({
     }
     accumulator.current += dt;
     for (; accumulator.current >= 0.025; accumulator.current -= 0.025)
-      step(0.025, clock.elapsedTime, cab.x, cab.z, inside, cab.target);
+      step(
+        0.025,
+        clock.elapsedTime,
+        cab.x,
+        cab.z,
+        inside,
+        cab.target,
+        grabBikes,
+      );
     motor(taxi.speed, inside || Math.hypot(cab.x - taxi.x, cab.z - taxi.z) < 6);
     if (inside) {
       passenger(camera, dt);
@@ -330,6 +382,7 @@ export function Traffic({
           <Vehicle key={i} index={i} />
         ),
       )}
+      <GrabBikes onMove={onMove} />
       <Signals />
     </>
   );

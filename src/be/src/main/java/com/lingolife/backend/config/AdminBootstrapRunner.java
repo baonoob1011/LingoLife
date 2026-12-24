@@ -13,15 +13,11 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name = "auth.bootstrap-admin.enabled", havingValue = "true")
 @EnableConfigurationProperties(AdminBootstrapProperties.class)
+@lombok.RequiredArgsConstructor
 public class AdminBootstrapRunner implements ApplicationRunner {
   private static final Logger LOGGER = LoggerFactory.getLogger(AdminBootstrapRunner.class);
   private final AdminBootstrapService service;
   private final AdminBootstrapProperties properties;
-
-  public AdminBootstrapRunner(AdminBootstrapService service, AdminBootstrapProperties properties) {
-    this.service = service;
-    this.properties = properties;
-  }
 
   @Override
   public void run(ApplicationArguments arguments) {

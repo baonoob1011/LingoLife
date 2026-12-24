@@ -30,7 +30,7 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 | **08** | [`08-flower-shop-srs.md`](./08-flower-shop-srs.md) | `flower-shop` | **Bloom & Stem Florist** | Market | `RETAIL_SHOP` | `A1–B2` | Jordan Clark (Florist) | **SRS v1.0 Ready** |
 | **09** | [`09-public-library-srs.md`](./09-public-library-srs.md) | `library` | **Maple Public Library** | Maple Street | `SERVICE_DESK` | `A1–B2` | Claire Bennett (Librarian) | **SRS v1.0 Ready** |
 | **10** | [`10-information-center-srs.md`](./10-information-center-srs.md) | `information-center` | **Maple Visitor Center** | Market | `SERVICE_DESK` | `A1–B2` | Riley Miller (Guide) | **SRS v1.0 Ready** |
-| **11** | [`11-cinema-srs.md`](./11-cinema-srs.md) | `cinema` | **Maple Cinema** | Garden | `SERVICE_DESK` + `FNB` | `A1–B2` | Sky Clark (Usher/Clerk) | **Đã làm nền** · SRS v1.0 Ready |
+| **11** | [`11-cinema-srs.md`](./11-cinema-srs.md) | `cinema` | **CGV Cinemas** | Garden | `SERVICE_DESK` + `FNB` | `A1–B2` | Sky Clark (Usher/Clerk) | SRS v2.0 · Partial FR-CN-03–04 (sảnh, 3 × 60 ghế) · Pending vé máy chủ, đồng bộ phim, NPC |
 | **12** | [`12-cooking-gas-delivery-srs.md`](./12-cooking-gas-delivery-srs.md) | `gas-station` | **Station Gas Bá Dơ** | Main Street | `RETAIL` + `SERVICE` | `A1–B2` | Alex Miller (Clerk) + Bá Dơ (Rider) | **Đã làm (FE v1.2)** · BE Pending |
 
 ---
@@ -38,3 +38,5 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 ## Quy ước cập nhật cho người làm sau
 - Khi triển khai xong một hạng mục hoặc thay đổi luật nghiệp vụ của gian hàng nào, cập nhật trực tiếp bảng **Changelog** ở cuối file SRS của gian hàng đó.
 - Khi thay đổi quy chuẩn dùng chung (CEFR, XP, Vocabulary Mastery, 3D Anchor Contract, Backend API chung), chỉ sửa tập trung tại [`../LINGOLIFE_SHOPS_SRS.md`](../LINGOLIFE_SHOPS_SRS.md).
+
+Owner-approved taxi-stand exterior repair is tracked in [taxi-station-rendering-repair.md](taxi-station-rendering-repair.md). Geometry repaired and approach views reviewed. Wave 3 gameplay remains backlog.

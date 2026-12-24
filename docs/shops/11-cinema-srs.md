@@ -1,15 +1,23 @@
-# Shop SRS #11 — Maple Cinema (`cinema`)
+# Shop SRS #11 — CGV Cinemas (`cinema`)
 
 - **Mã gian hàng (`buildingId`)**: `cinema`
-- **Tên hiển thị**: Cinema *(Gợi ý thương hiệu: Maple Cinema)*
+- **Tên hiển thị**: CGV Cinemas
 - **Khu vực (District)**: `Garden`
 - **Khuôn mẫu hệ thống (Archetype)**: `SERVICE_DESK` + `FNB_SHOP` (Box Office bán vé + Quầy bắp nước Concession + Soát vé vào phòng chiếu)
 - **Trình độ mục tiêu**: `A1–A2` (lõi MVP), mở rộng `B1–B2`
 - **Trạng thái hiện tại trong team**: **Đã triển khai nền (Active)** — tài liệu này là bản chuẩn BA để đồng bộ đầy đủ nghiệp vụ, học tiếng Anh & QA nghiệm thu
 - **Tài liệu nền tảng kế thừa**: [`../LINGOLIFE_SHOPS_SRS.md`](../LINGOLIFE_SHOPS_SRS.md)
-- **Phiên bản tài liệu**: `v1.0` · **Ngày cập nhật**: `2026-12-23`
+- **Phiên bản tài liệu**: `v2.0` · **Ngày cập nhật**: `2026-12-24`
 
 ---
+
+## Phạm vi v2.0 được chủ dự án duyệt
+
+- FR-CN-03 / AC-CN-03 — Sảnh CGV, logo nguyên bản có nguồn, quầy vé và đồ ăn, kiosk, khu chờ, hành lang, chỉ dẫn và ba phòng chiếu. Kiểm tra ảnh thực tế và va chạm, giữ nguyên ngoại thất và portal.
+- FR-CN-04 / BR-CN-04 / AC-CN-04 — Mỗi phòng 40–60 ghế cấu hình được. Máy chủ xác nhận giao dịch theo suất và ghế. Hai lượt mua đồng thời chỉ một thành công. Vé và quyền ngồi tách biệt. Đứng lên hoặc mất kết nối giải phóng ghế vật lý, giữ vé hợp lệ.
+- FR-CN-05 / BR-CN-05 / AC-CN-05 — YouTube IFrame hoặc video cục bộ được cấp phép. Máy chủ phát mốc thời gian qua WebSocket theo phòng. Kiểm tra vào muộn, reconnect, sửa lệch, gỡ player khi rời phòng và cách ly sự kiện. Đo tải 20 kết nối trước khi công bố khả năng hỗ trợ.
+- FR-CN-06 / AC-CN-06 — Nhân viên theo vai trò, hội thoại tách theo người chơi, kiểm vé, đặt đồ ăn, nhận vật phẩm và học từ vựng. Giữ danh mục, giá và kịch bản thuộc BR-CN-01–03. Video mẫu phải được cấu hình riêng với danh mục bán vé.
+- Loại trừ thay đổi tòa nhà khác, giao thông, auth, điều khiển chung và quy tắc nền tảng.
 
 ## 1. Mục tiêu Học tập & Phạm vi MVP
 
@@ -22,8 +30,8 @@
 ### 1.2 Phạm vi MVP
 | In-Scope (MVP) | Out-of-Scope (Sau MVP) |
 | :--- | :--- |
-| Sảnh rạp: Quầy vé (`Box Office`), Quầy bắp nước (`Concession`), Cổng soát vé (`Ticket Check`), Khu áp phích phim & ghế chờ | Phát toàn bộ phim dài 2 tiếng trong phòng chiếu |
-| **Sky Clark (Usher / Ticket Clerk)** + khách nền tự mua vé, mua bắp, đi về phía phòng chiếu | Hệ thống đặt ghế 100 chỗ đồng bộ multiplayer |
+| Sảnh rạp: Quầy vé (`Box Office`), Quầy bắp nước (`Concession`), Cổng soát vé (`Ticket Check`), Khu áp phích phim & ghế chờ | Phân phối lại nội dung hoặc vượt hạn chế nhúng |
+| **Sky Clark (Usher / Ticket Clerk)** + khách nền tự mua vé, mua bắp, đi về phía phòng chiếu | Mở rộng ngoài 3 phòng hoặc vượt mục tiêu 20 người |
 | 4 bộ phim đang chiếu + 6 món bắp nước (tương thích baseline `movie ticket` `$9.00`) | Thanh toán thẻ thành viên tích điểm theo năm |
 | 18 Object Vocab + 5 nghe lỏm + 9 kịch bản `A1–B2` + 3 Quests + cầm vé/bắp nước 3D | Chấm phát âm nâng cao |
 
@@ -151,3 +159,4 @@ Tự bước vào đứng xem poster phim → mua vé tại quầy → ghé qu�
 | Phiên bản | Ngày | Nội dung |
 | :--- | :--- | :--- |
 | `v1.0` | `2026-12-23` | Khởi tạo SRS MVP #11 (`cinema`) chuẩn hóa phần team đang phát triển. |
+| v2.0 | 2026-12-24 | Chủ dự án duyệt nội thất CGV, đặt ghế và đồng bộ phim. Done một phần FR-CN-03–04: nhận diện sảnh, đèn, quầy, bố trí 3 × 60 ghế và test va chạm. AC-CN-03–04 Partial. FR-CN-01–02, 05–06 và AC-CN-01–02, 05–06 Pending kiểm chứng đầy đủ. |

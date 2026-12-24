@@ -41,6 +41,7 @@ import { chunks, spawn } from "./engine/world";
 import { Walk } from "./engine/Walk";
 import { Traffic } from "./engine/Vehicles";
 import { TaxiPanel, send } from "./features/taxi";
+import { GrabBikePanel } from "./features/grabbike";
 import { CityScene, Streets, qualityDpr } from "./engine/CityScene";
 import { MapCaptureService } from "./engine/map/MapCaptureService";
 import { CarriedItemLayer } from "./engine/CarriedItemLayer";
@@ -228,6 +229,7 @@ function App() {
             <>
               <StreetTalk />
               <TaxiPanel />
+              <GrabBikePanel />
             </>
           )}
           <Guide x={x} z={z} quality={quality} change={setQuality} />

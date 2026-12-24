@@ -20,6 +20,7 @@ import org.hibernate.annotations.OnDeleteAction;
  * Code-first JPA entity for {@code refresh_tokens}. The composite parent foreign key and the
  * partial one-active-token index are created by {@code db/schema-extras.sql}.
  */
+@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "refresh_tokens",
@@ -66,8 +67,6 @@ public class RefreshTokenEntity {
 
   @Column(name = "revoked_at")
   private OffsetDateTime revokedAt;
-
-  protected RefreshTokenEntity() {}
 
   public RefreshTokenEntity(
       UUID id,

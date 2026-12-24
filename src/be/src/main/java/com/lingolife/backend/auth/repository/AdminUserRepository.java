@@ -25,6 +25,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@lombok.RequiredArgsConstructor
 public class AdminUserRepository {
   private static final Set<String> SORT_FIELDS =
       Set.of("createdAt", "username", "email", "displayName", "status", "approvalStatus");
@@ -34,19 +35,6 @@ public class AdminUserRepository {
   private final AuthSessionJpaRepository sessions;
   private final RefreshTokenJpaRepository refreshTokens;
   private final SecurityAuditLogJpaRepository auditLogs;
-
-  public AdminUserRepository(
-      UserJpaRepository users,
-      UserRoleJpaRepository userRoles,
-      AuthSessionJpaRepository sessions,
-      RefreshTokenJpaRepository refreshTokens,
-      SecurityAuditLogJpaRepository auditLogs) {
-    this.users = users;
-    this.userRoles = userRoles;
-    this.sessions = sessions;
-    this.refreshTokens = refreshTokens;
-    this.auditLogs = auditLogs;
-  }
 
   public List<AccountOverview> list(UserListQuery query, UUID viewerId) {
     String field =

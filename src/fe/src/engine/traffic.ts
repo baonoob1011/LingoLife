@@ -1,4 +1,6 @@
+import { bikeBlocked, type RoadBody } from "./bikeCollision";
 import { redAt, stopLine } from "./signals";
+import { isVf3PassengerCar } from "./vf3Brand";
 import {
   drivers,
   advance,
@@ -130,6 +132,7 @@ function driveCity(
   z: number,
   passenger: boolean,
   target: number | null,
+  bikes: readonly RoadBody[],
 ) {
   const points = route ?? taxi.plan;
   const point = points[0];
@@ -172,6 +175,21 @@ function driveCity(
     x: taxi.x + Math.cos(yaw) * d,
     z: taxi.z - Math.sin(yaw) * d,
   };
+  const turnAngle = Math.atan2(
+    Math.sin(yaw - taxi.yaw),
+    Math.cos(yaw - taxi.yaw),
+  );
+  const bodyYaw =
+    route && points.length === 1 && gap - d < 0.00001
+      ? Math.cos(yaw) > 0
+        ? 0
+        : Math.PI
+      : taxi.yaw + turnAngle * Math.min(1, dt * 11);
+  if (bikeBlocked({ ...p, yaw: bodyYaw }, bikes)) {
+    taxi.speed = 0;
+    taxi.brake = true;
+    return;
+  }
   if (
     (!passenger && overlaps(p, x, z)) ||
     people.some((q) => !q.riding && overlaps(p, q.x, q.z))
@@ -182,12 +200,10 @@ function driveCity(
   taxi.travel += d;
   taxi.x = p.x;
   taxi.z = p.z;
-  const angle = Math.atan2(Math.sin(yaw - taxi.yaw), Math.cos(yaw - taxi.yaw));
-  taxi.yaw += angle * Math.min(1, dt * 11);
+  taxi.yaw = bodyYaw;
   if (gap - d < 0.00001) {
     points.shift();
     if (route && !points.length) {
-      taxi.yaw = Math.cos(yaw) > 0 ? 0 : Math.PI;
       taxi.speed = 0;
     }
   }
@@ -203,9 +219,11 @@ export function overlaps(
     s = Math.sin(car.yaw),
     dx = x - car.x,
     dz = z - car.z;
+  const halfLen = isVf3PassengerCar(car.kind) ? 1.62 : 2.1;
+  const halfWid = isVf3PassengerCar(car.kind) ? 0.86 : 0.99;
   return (
-    Math.abs(dx * c - dz * s) < 2.1 + margin &&
-    Math.abs(dx * s + dz * c) < 0.99 + margin
+    Math.abs(dx * c - dz * s) < halfLen + margin &&
+    Math.abs(dx * s + dz * c) < halfWid + margin
   );
 }
 export const free = (x: number, z: number) =>
@@ -218,6 +236,7 @@ export function step(
   z: number,
   passenger: boolean,
   target: number | null,
+  bikes: readonly RoadBody[] = [],
 ) {
   const red = redAt(time);
   const player = passenger ? { x: Infinity, z: Infinity } : { x, z };
@@ -240,13 +259,13 @@ export function step(
     for (const p of people)
       if (!p.riding) yieldTo(p, p.crossing ? 2.25 : 1.5, 2.9);
     for (const other of fleet) if (other !== driver) yieldTo(other, 1.98, 5.1);
-    advance(driver, dt, gap);
+    advance(driver, dt, gap, bikes);
   }
 
   for (const car of [taxi]) {
     if (target === null && !route && !taxi.plan.length) cruise();
     if (route || (target === null && taxi.plan.length)) {
-      driveCity(time, dt, x, z, passenger, target);
+      driveCity(time, dt, x, z, passenger, target, bikes);
       continue;
     }
     const left =
@@ -293,6 +312,7 @@ export function step(
     const p = pose(next, offset);
 
     if (
+      bikeBlocked({ ...p, kind: car.kind }, bikes) ||
       (!passenger && overlaps({ ...car, ...p }, x, z, 0.26)) ||
       people.some((q) => !q.riding && overlaps({ ...car, ...p }, q.x, q.z))
     ) {

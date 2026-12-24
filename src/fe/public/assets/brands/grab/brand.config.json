@@ -1,0 +1,40 @@
+{
+  "brandId": "grab",
+  "serviceName": "GrabBike",
+  "scooterInspiration": "Honda Vision / Air Blade",
+  "assets": {
+    "logoSvg": "/assets/brands/grab/logo/grab-logo.svg",
+    "logoPng": "/assets/brands/grab/logo/grab-logo.png",
+    "logoWhitePng": "/assets/brands/grab/logo/grab-logo-white.png",
+    "vehicleGlb": "/assets/3d/vehicles/grabbike.glb"
+  },
+  "colors": {
+    "primaryGreen": "#00B14F",
+    "darkGreen": "#006B31",
+    "white": "#FFFFFF",
+    "charcoal": "#1D2228"
+  },
+  "pricing": {
+    "currency": "VND",
+    "baseFareVnd": 15000,
+    "perMeterVnd": 350,
+    "minFareVnd": 15000,
+    "roundStepVnd": 1000
+  },
+  "drivers": [
+    { "id": "gb-driver-1", "name": "Minh", "plate": "29-G1 886.25" },
+    { "id": "gb-driver-2", "name": "Hùng", "plate": "29-G1 542.19" },
+    { "id": "gb-driver-3", "name": "Tuấn", "plate": "29-G1 319.74" }
+  ],
+  "physics": {
+    "wheelRadius": 0.27,
+    "maxSpeed": 6.2,
+    "cruiseSpeed": 4.8,
+    "accel": 4.2,
+    "brake": 7.5,
+    "length": 1.88,
+    "width": 0.72,
+    "followGap": 3.4,
+    "aoiRadius": 45
+  }
+}

@@ -33,6 +33,13 @@ taxi:
   ai: ${TAXI_AI}
   model: ${TAXI_MODEL}
 
+grabbike:
+  base-fare-vnd: ${GRABBIKE_BASE_FARE_VND:15000}
+  per-meter-vnd: ${GRABBIKE_PER_METER_VND:350}
+  min-fare-vnd: ${GRABBIKE_MIN_FARE_VND:15000}
+  round-step-vnd: ${GRABBIKE_ROUND_STEP_VND:1000}
+  aoi-radius: ${GRABBIKE_AOI_RADIUS:45.0}
+
 auth:
   provider: ${AUTH_PROVIDER:keycloak}
   jwt-secret: ${AUTH_JWT_SECRET:}

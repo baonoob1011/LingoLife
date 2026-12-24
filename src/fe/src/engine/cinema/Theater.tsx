@@ -12,7 +12,7 @@ import { useCinema } from "./state";
 import { Box, Sign } from "./Decor";
 import { Lobby } from "./Lobby";
 import { Screen } from "./Screen";
-import { seats, shows, rowZ, pitch, tier } from "./layout";
+import { seats, shows, rowZ, pitch, tier, rowCount } from "./layout";
 import { Resident } from "../Residents";
 import { people } from "../people";
 function Upholstery({ part, room }: { part: Mesh; room: number }) {
@@ -30,7 +30,7 @@ function Upholstery({ part, room }: { part: Mesh; room: number }) {
   return (
     <instancedMesh
       ref={ref}
-      args={[part.geometry, part.material, 80]}
+      args={[part.geometry, part.material, seats[room].length]}
       dispose={null}
     />
   );
@@ -120,7 +120,7 @@ function Auditorium({ room }: { room: number }) {
           <Sign
             p={[s * 8.6, 3.16, -8.68]}
             turn={(-s * Math.PI) / 2}
-            text="EXIT"
+            text="EMERGENCY EXIT"
             w={1.35}
             h={0.46}
             bg="#16886d"
@@ -140,15 +140,16 @@ function Auditorium({ room }: { room: number }) {
           ))}
         </group>
       ))}
-      {Array.from({ length: 8 }, (_, i) => {
+      {Array.from({ length: rowCount }, (_, i) => {
         const z = rowZ(i),
+          depth = i === rowCount - 1 ? 10 - (z - 1.1) : pitch,
           y = tier(z);
         return (
           <group key={i}>
             {i > 0 && (
               <Box
-                p={[0, y / 2, z - 1.1 + (i === 7 ? 3.25 : pitch) / 2]}
-                d={[17.9, y, i === 7 ? 3.25 : pitch]}
+                p={[0, y / 2, z - 1.1 + depth / 2]}
+                d={[17.9, y, depth]}
                 c="#352039"
               />
             )}

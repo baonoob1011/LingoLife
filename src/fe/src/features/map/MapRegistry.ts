@@ -44,7 +44,7 @@ export interface MapLocation {
 const ICON_BY_ID: Record<string, { kind: ServiceIconKind; label: string }> = {
   cafe: { kind: "coffee", label: "Coffee Shop" },
   diner: { kind: "restaurant", label: "Restaurant" },
-  "fast-food": { kind: "restaurant", label: "Fast Food" },
+  "fast-food": { kind: "restaurant", label: "Jollibee" },
   "pizza-house": { kind: "restaurant", label: "Pizza Restaurant" },
   "ice-cream-shop": { kind: "coffee", label: "Ice Cream Shop" },
   bakery: { kind: "bakery", label: "Bakery" },
@@ -62,7 +62,7 @@ const ICON_BY_ID: Record<string, { kind: ServiceIconKind; label: string }> = {
   school: { kind: "school", label: "Testing Center" },
   hotel: { kind: "hotel", label: "Hotel" },
   home: { kind: "hotel", label: "Home" },
-  gym: { kind: "gym", label: "Gym & Fitness" },
+  gym: { kind: "gym", label: "CITIGYM" },
   cinema: { kind: "cinema", label: "Cinema" },
   "bus-stop": { kind: "bus", label: "Bus Station" },
   "taxi-stand": { kind: "bus", label: "Xanh SM Taxi Station" },

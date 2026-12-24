@@ -30,12 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(
     name = "Admin accounts",
     description = "Active approved ADMIN accounts have equal management privileges")
+@lombok.RequiredArgsConstructor
 public class AdminUserController {
   private final AdminUserService service;
-
-  public AdminUserController(AdminUserService service) {
-    this.service = service;
-  }
 
   @GetMapping
   @Operation(

@@ -19,6 +19,7 @@ import org.hibernate.annotations.OnDeleteAction;
  * Code-first JPA entity for {@code auth_sessions}. The partial active-session index is created by
  * {@code db/schema-extras.sql}.
  */
+@lombok.NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @Entity
 @Table(
     name = "auth_sessions",
@@ -58,8 +59,6 @@ public class AuthSessionEntity {
 
   @Column(name = "revoke_reason", length = 64)
   private String revokeReason;
-
-  protected AuthSessionEntity() {}
 
   public AuthSessionEntity(UUID id, UserEntity user, OffsetDateTime now, OffsetDateTime expiresAt) {
     this.id = id;

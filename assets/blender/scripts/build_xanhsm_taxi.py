@@ -455,43 +455,63 @@ def build_wheel_well_liner(name, ax, sy, mat):
 
 
 def make_wheel(name, cx, cy, cz, mats):
-    """Build a crisp VinFast VF e34 18-inch machined alloy wheel + rounded rubber tire (R=0.335m)."""
+    """Build a perfectly circular VinFast VF e34 18-inch machined alloy wheel + rounded rubber tire (R=WHEEL_Z=0.355m)."""
     m_tire, m_alloy, m_black_rim, m_chrome, m_brake = mats
     parts = []
+    radius = cz  # Exact ground contact at Z = 0.0 (0.355m)
 
-    # Rounded rubber tire (major=0.253 + minor=0.082 => exact outer radius 0.335m!)
-    bpy.ops.mesh.primitive_torus_add(
-        major_segments=28,
-        minor_segments=12,
-        major_radius=0.253,
-        minor_radius=0.082,
+    # Perfectly circular rubber tire (cylinder rotated along Y, beveled sidewalls -> ZERO oval distortion!)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=32,
+        radius=radius,
+        depth=0.21,
         location=(cx, cy, cz),
         rotation=(math.pi / 2, 0, 0),
     )
     tire = bpy.context.active_object
-    tire.scale = (1.0, 1.24, 1.0)
-    bpy.ops.object.transform_apply(rotation=True, scale=True)
+    bpy.ops.object.transform_apply(rotation=True)
+    bm = bmesh.new()
+    bm.from_mesh(tire.data)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.042, segments=3, affect="EDGES")
+    bm.to_mesh(tire.data)
+    bm.free()
     for p in tire.data.polygons:
         p.use_smooth = True
     tire.data.materials.append(m_tire)
     parts.append(tire)
 
-    # Rim barrel & brake rotor
-    parts.append(add_cyl(f"{name}_Barrel", cx, cy, cz, 0.215, 0.185, 24, m_black_rim, rot=(math.pi / 2, 0, 0)))
-    parts.append(add_cyl(f"{name}_Brake", cx, cy, cz, 0.145, 0.04, 18, m_brake, rot=(math.pi / 2, 0, 0)))
+    out_dir = 1.0 if cy > 0 else -1.0
+    # Gloss-black alloy rim barrel & machined silver outer lip
+    parts.append(add_cyl(f"{name}_Barrel", cx, cy, cz, 0.225, 0.216, 28, m_black_rim, rot=(math.pi / 2, 0, 0)))
+    bpy.ops.mesh.primitive_torus_add(
+        major_segments=28,
+        minor_segments=10,
+        major_radius=0.22,
+        minor_radius=0.014,
+        location=(cx, cy + out_dir * 0.104, cz),
+        rotation=(math.pi / 2, 0, 0),
+    )
+    lip = bpy.context.active_object
+    bpy.ops.object.transform_apply(rotation=True)
+    for p in lip.data.polygons:
+        p.use_smooth = True
+    lip.data.materials.append(m_alloy)
+    parts.append(lip)
 
-    # 5-twin-spoke machined silver VinFast alloy face (outward side)
-    out_y = cy + (0.094 if cy > 0 else -0.094)
-    parts.append(add_cyl(f"{name}_Hub", cx, out_y, cz, 0.048, 0.024, 16, m_chrome, rot=(math.pi / 2, 0, 0)))
+    parts.append(add_cyl(f"{name}_Brake", cx, cy + out_dir * 0.035, cz, 0.145, 0.03, 20, m_brake, rot=(math.pi / 2, 0, 0)))
+
+    # 5-twin-spoke machined silver VinFast alloy face (outward side, flush inside rim)
+    out_y = cy + out_dir * 0.102
+    parts.append(add_cyl(f"{name}_Hub", cx, out_y, cz, 0.048, 0.022, 18, m_chrome, rot=(math.pi / 2, 0, 0)))
     for k in range(5):
         ang = k * (2 * math.pi / 5)
-        for off in (-0.11, 0.11):
+        for off in (-0.12, 0.12):
             a = ang + off
-            sx = cx + math.cos(a) * 0.115
-            sz = cz + math.sin(a) * 0.115
+            sx = cx + math.cos(a) * 0.118
+            sz = cz + math.sin(a) * 0.118
             bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx, out_y, sz))
             sp = bpy.context.active_object
-            sp.scale = (0.145, 0.020, 0.022)
+            sp.scale = (0.155, 0.016, 0.020)
             sp.rotation_euler = (0, -a, 0)
             bpy.ops.object.transform_apply(rotation=True, scale=True)
             sp.data.materials.append(m_alloy)

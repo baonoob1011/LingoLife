@@ -24,14 +24,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 @Tag(name = "Authentication")
 @ConditionalOnProperty(name = "auth.provider", havingValue = "keycloak")
+@lombok.RequiredArgsConstructor
 public class KeycloakAuthController {
   private final AccountService accounts;
   private final KeycloakSessionService sessions;
-
-  public KeycloakAuthController(AccountService accounts, KeycloakSessionService sessions) {
-    this.accounts = accounts;
-    this.sessions = sessions;
-  }
 
   @GetMapping("/config")
   @Operation(summary = "Get public Keycloak login configuration")

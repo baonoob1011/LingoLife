@@ -1,0 +1,562 @@
+Project LifeLingo_NPC_System {
+  database_type: 'PostgreSQL'
+  Note: 'Complete NPC Employee, Behavior, Knowledge, AI Conversation, Memory & English Learning System (code-first JPA + schema-extras.sql)'
+}
+
+// ==========================================
+// ENUMS (persisted as VARCHAR via EnumType.STRING)
+// ==========================================
+
+Enum english_level {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+Enum npc_activity {
+  IDLE
+  WORKING
+  SERVING
+  CLEANING
+  BREAK
+  OFF_DUTY
+}
+
+Enum waypoint_type {
+  SPAWN
+  COUNTER
+  WORKSTATION
+  SERVING_AREA
+  BREAK_AREA
+  ENTRANCE
+  EXIT
+}
+
+Enum behavior_trigger_type {
+  PLAYER_ENTER_RADIUS
+  PLAYER_INTERACT
+  SCHEDULE_START
+  IDLE_TIMEOUT
+  ORDER_RECEIVED
+  QUEUE_WAIT
+}
+
+Enum animation_type {
+  IDLE
+  LOCOMOTION
+  INTERACTION
+  WORK
+  EMOTE
+}
+
+Enum conversation_status {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+Enum message_sender {
+  PLAYER
+  NPC
+  SYSTEM
+}
+
+Enum memory_type {
+  PREFERENCE
+  HABIT
+  EXPERIENCE
+  LEARNING
+}
+
+Enum learning_difficulty {
+  BEGINNER
+  ELEMENTARY
+  INTERMEDIATE
+  UPPER_INTERMEDIATE
+  ADVANCED
+}
+
+Enum learning_objective_type {
+  GREETING
+  VOCABULARY
+  GRAMMAR
+  TRANSACTION
+  QUESTION_ANSWERING
+  POLITE_REQUEST
+  RECOVERY
+}
+
+Enum learning_session_status {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+  EXPIRED
+}
+
+Enum learning_feedback_type {
+  GRAMMAR
+  VOCABULARY
+  COMMUNICATION
+  PRONUNCIATION
+}
+
+// ==========================================
+// 1. NPC CORE (com.lingolife.backend.npc.entity)
+// ==========================================
+
+Table npc_roles {
+  id bigint [pk, increment]
+  role_code varchar(50) [not null, unique]
+  role_name varchar(100) [not null]
+  description text
+  system_prompt text [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  Note: 'Data-driven NPC professions (e.g. BARISTA, CASHIER, PHARMACIST) shared across employees.'
+}
+
+Table npc_employees {
+  id bigint [pk, increment]
+  npc_code varchar(100) [not null, unique]
+  building_id bigint [not null, note: 'Cross-module ID referencing future world.buildings(id)']
+  role_id bigint [not null]
+  name varchar(100) [not null]
+  description text
+  personality text
+  backstory text
+  model_key varchar(255) [not null]
+  voice_key varchar(100)
+  language varchar(10) [not null]
+  spawn_x double [not null]
+  spawn_y double [not null]
+  spawn_z double [not null]
+  rotation_y double [not null, default: 0]
+  interaction_radius float [not null, note: 'CHECK (interaction_radius > 0)']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    building_id [name: 'idx_npc_employees_building_id']
+    role_id [name: 'idx_npc_employees_role_id']
+  }
+
+  Note: 'Persistent NPC employee definition and initial spawn placement (never updated per tick).'
+}
+
+Table npc_waypoints {
+  id bigint [pk, increment]
+  building_id bigint [not null, note: 'Cross-module ID referencing future world.buildings(id)']
+  waypoint_code varchar(100) [not null]
+  waypoint_name varchar(100)
+  waypoint_type waypoint_type [not null]
+  position_x double [not null]
+  position_y double [not null]
+  position_z double [not null]
+  rotation_y double
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    building_id [name: 'idx_npc_waypoints_building_id']
+    (building_id, waypoint_code) [unique, name: 'uk_npc_waypoints_building_code']
+  }
+
+  Note: 'Named anchor points inside a building referenced by NPC schedules and routines.'
+}
+
+Table npc_schedules {
+  id bigint [pk, increment]
+  npc_id bigint [not null]
+  waypoint_id bigint
+  routine_id bigint
+  day_of_week varchar(16) [not null, note: 'java.time.DayOfWeek STRING']
+  start_time time [not null, note: 'CHECK (start_time < end_time); world timezone (UTC)']
+  end_time time [not null]
+  activity npc_activity [not null]
+  animation_key varchar(100)
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (npc_id, day_of_week, start_time) [name: 'idx_npc_schedules_npc_day_start']
+    waypoint_id [name: 'idx_npc_schedules_waypoint_id']
+    routine_id [name: 'idx_npc_schedules_routine_id']
+  }
+
+  Note: 'Intra-day recurring shift blocks per NPC; overnight shifts split across adjacent days.'
+}
+
+// ==========================================
+// 2. NPC BEHAVIOR (com.lingolife.backend.npc.entity)
+// ==========================================
+
+Table npc_behaviors {
+  id bigint [pk, increment]
+  role_id bigint [not null]
+  behavior_code varchar(100) [not null]
+  behavior_name varchar(100) [not null]
+  trigger_type behavior_trigger_type [not null]
+  conditions jsonb
+  priority integer [not null, default: 0, note: 'CHECK (priority >= 0)']
+  cooldown_seconds integer [not null, default: 0, note: 'CHECK (cooldown_seconds >= 0)']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    role_id [name: 'idx_npc_behaviors_role_id']
+    (role_id, behavior_code) [unique, name: 'uk_npc_behaviors_role_code']
+  }
+
+  Note: 'Configurable reactive behavior definitions per role (greeting, serving, cleaning, restocking).'
+}
+
+Table npc_animations {
+  id bigint [pk, increment]
+  animation_code varchar(100) [not null, unique]
+  animation_name varchar(100) [not null]
+  asset_key varchar(255) [not null]
+  animation_type animation_type [not null]
+  duration_seconds double [note: 'CHECK (duration_seconds IS NULL OR duration_seconds > 0)']
+  is_loop boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  Note: 'Reusable animation clip metadata for 3D NPCs (no runtime frame state).'
+}
+
+Table npc_routines {
+  id bigint [pk, increment]
+  role_id bigint [not null]
+  routine_code varchar(100) [not null]
+  routine_name varchar(100) [not null]
+  description text
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    role_id [name: 'idx_npc_routines_role_id']
+    (role_id, routine_code) [unique, name: 'uk_npc_routines_role_code']
+  }
+
+  Note: 'Reusable multi-step work routines configured per role.'
+}
+
+Table npc_routine_steps {
+  id bigint [pk, increment]
+  routine_id bigint [not null]
+  waypoint_id bigint
+  animation_id bigint
+  activity npc_activity [not null]
+  sequence_number integer [not null, note: 'CHECK (sequence_number >= 1)']
+  duration_seconds integer [not null, note: 'CHECK (duration_seconds > 0)']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    routine_id [name: 'idx_npc_routine_steps_routine_id']
+    waypoint_id [name: 'idx_npc_routine_steps_waypoint_id']
+    animation_id [name: 'idx_npc_routine_steps_animation_id']
+    (routine_id, sequence_number) [unique, name: 'uk_npc_routine_steps_routine_seq']
+  }
+
+  Note: 'Ordered steps inside an NPC routine linking waypoint, animation and duration.'
+}
+
+// ==========================================
+// 3. KNOWLEDGE & ACTIONS (com.lingolife.backend.conversation.entity)
+// ==========================================
+
+Table npc_knowledge {
+  id bigint [pk, increment]
+  npc_id bigint [note: 'Exactly one of npc_id, role_id, building_id must be NOT NULL']
+  role_id bigint
+  building_id bigint [note: 'Cross-module ID referencing future world.buildings(id)']
+  topic varchar(100) [not null]
+  content text [not null]
+  language varchar(10) [not null]
+  priority integer [not null, default: 0, note: 'CHECK (priority >= 0)']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    npc_id [name: 'idx_npc_knowledge_npc_id']
+    role_id [name: 'idx_npc_knowledge_role_id']
+    building_id [name: 'idx_npc_knowledge_building_id']
+  }
+
+  Note: 'Static domain knowledge scoped to exactly one owner (NPC, role, or building). Never stores live prices/stock.'
+}
+
+Table npc_actions {
+  id bigint [pk, increment]
+  role_id bigint [not null]
+  action_code varchar(100) [not null]
+  action_name varchar(100) [not null]
+  description text
+  parameters_schema jsonb
+  requires_confirmation boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    role_id [name: 'idx_npc_actions_role_id']
+    (role_id, action_code) [unique, name: 'uk_npc_actions_role_code']
+  }
+
+  Note: 'Data-driven allowlisted action definitions per role; dispatched only by server-side handlers.'
+}
+
+// ==========================================
+// 4. CONVERSATION & MEMORY (com.lingolife.backend.conversation.entity)
+// ==========================================
+
+Table npc_conversations {
+  id uuid [pk]
+  npc_id bigint [not null]
+  player_id uuid [not null, note: 'Cross-module ID referencing users.id / future players']
+  status conversation_status [not null, default: 'ACTIVE']
+  english_level english_level
+  summary text
+  started_at timestamptz [not null]
+  ended_at timestamptz [note: 'CHECK (ended_at IS NULL OR ended_at >= started_at)']
+  last_activity_at timestamptz [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    player_id [name: 'idx_npc_conversations_player_id']
+    npc_id [name: 'idx_npc_conversations_npc_id']
+    status [name: 'idx_npc_conversations_status']
+    last_activity_at [name: 'idx_npc_conversations_last_activity']
+    (player_id, npc_id) [name: 'idx_npc_conversations_player_npc']
+  }
+
+  Note: 'Isolated player-NPC AI conversation sessions supporting concurrent multiplayer contexts.'
+}
+
+Table npc_messages {
+  id bigint [pk, increment]
+  conversation_id uuid [not null]
+  sender message_sender [not null]
+  content text [not null]
+  translated_content text
+  grammar_feedback text
+  suggested_response text
+  sequence_number integer [not null, note: 'CHECK (sequence_number >= 1)']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (conversation_id, sequence_number) [unique, name: 'uk_npc_messages_conversation_seq']
+    (conversation_id, created_at) [name: 'idx_npc_messages_conversation_created']
+  }
+
+  Note: 'Deterministically ordered messages inside a conversation.'
+}
+
+Table npc_player_relationships {
+  id bigint [pk, increment]
+  npc_id bigint [not null]
+  player_id uuid [not null, note: 'Cross-module ID referencing users.id / future players']
+  familiarity_score integer [not null, default: 0, note: 'CHECK (0..100)']
+  interaction_count integer [not null, default: 0, note: 'CHECK (>= 0)']
+  first_interaction_at timestamptz
+  last_interaction_at timestamptz
+  version bigint [not null, default: 0, note: 'JPA @Version optimistic locking']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (npc_id, player_id) [unique, name: 'uk_npc_player_relationships_npc_player']
+    player_id [name: 'idx_npc_player_relationships_player_id']
+  }
+
+  Note: 'Per-player familiarity and interaction counters with an NPC, protected by optimistic locking.'
+}
+
+Table npc_memories {
+  id bigint [pk, increment]
+  relationship_id bigint [not null]
+  memory_type memory_type [not null]
+  memory_content text [not null]
+  importance smallint [not null, default: 1, note: 'CHECK (1..5)']
+  is_active boolean [not null, default: true]
+  expires_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (relationship_id, is_active) [name: 'idx_npc_memories_relationship_active']
+    expires_at [name: 'idx_npc_memories_expires_at']
+  }
+
+  Note: 'Long-term NPC memory notes about a player with optional expiration and deletion support.'
+}
+
+// ==========================================
+// 5. ENGLISH LEARNING (com.lingolife.backend.learning.entity)
+// ==========================================
+
+Table npc_learning_scenarios {
+  id bigint [pk, increment]
+  role_id bigint [not null]
+  building_id bigint [note: 'Optional cross-module ID referencing future world.buildings(id)']
+  scenario_code varchar(100) [not null, unique]
+  title varchar(150) [not null]
+  description text
+  english_level english_level [not null]
+  difficulty learning_difficulty [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    role_id [name: 'idx_npc_learning_scenarios_role_id']
+    building_id [name: 'idx_npc_learning_scenarios_building_id']
+    english_level [name: 'idx_npc_learning_scenarios_level']
+  }
+
+  Note: 'Reusable role- and/or building-scoped English learning scenarios across all businesses.'
+}
+
+Table npc_learning_objectives {
+  id bigint [pk, increment]
+  scenario_id bigint [not null]
+  objective_code varchar(100) [not null]
+  description text [not null]
+  objective_type learning_objective_type [not null]
+  is_required boolean [not null, default: true]
+  sequence_number integer [not null, note: 'CHECK (sequence_number >= 1)']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    scenario_id [name: 'idx_npc_learning_objectives_scenario_id']
+    (scenario_id, objective_code) [unique, name: 'uk_npc_learning_objectives_scenario_code']
+    (scenario_id, sequence_number) [unique, name: 'uk_npc_learning_objectives_scenario_seq']
+  }
+
+  Note: 'Ordered pedagogical checkpoints required to complete a learning scenario.'
+}
+
+Table npc_learning_sessions {
+  id uuid [pk]
+  player_id uuid [not null, note: 'Cross-module ID referencing users.id / future players']
+  scenario_id bigint [not null]
+  conversation_id uuid
+  status learning_session_status [not null, default: 'IN_PROGRESS']
+  score integer [note: 'CHECK (score IS NULL OR score BETWEEN 0 AND 100)']
+  started_at timestamptz [not null]
+  completed_at timestamptz [note: 'CHECK (completed_at IS NULL OR completed_at >= started_at)']
+  version bigint [not null, default: 0, note: 'JPA @Version optimistic locking']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    player_id [name: 'idx_npc_learning_sessions_player_id']
+    scenario_id [name: 'idx_npc_learning_sessions_scenario_id']
+    conversation_id [name: 'idx_npc_learning_sessions_conversation_id']
+    status [name: 'idx_npc_learning_sessions_status']
+  }
+
+  Note: 'Player attempt of a learning scenario linked to an isolated conversation.'
+}
+
+Table npc_learning_feedback {
+  id bigint [pk, increment]
+  learning_session_id uuid [not null]
+  message_id bigint
+  feedback_type learning_feedback_type [not null]
+  original_text text [not null]
+  corrected_text text
+  explanation text
+  suggested_response text
+  score integer [note: 'CHECK (score IS NULL OR score BETWEEN 0 AND 100)']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    learning_session_id [name: 'idx_npc_learning_feedback_session_id']
+    message_id [name: 'idx_npc_learning_feedback_message_id']
+  }
+
+  Note: 'Structured grammar, vocabulary, communication and speech-backed pronunciation feedback.'
+}
+
+// ==========================================
+// RELATIONSHIPS (Enforced in PostgreSQL)
+// ==========================================
+
+Ref: npc_employees.role_id > npc_roles.id
+Ref: npc_schedules.npc_id > npc_employees.id
+Ref: npc_schedules.waypoint_id > npc_waypoints.id
+Ref: npc_schedules.routine_id > npc_routines.id
+Ref: npc_behaviors.role_id > npc_roles.id
+Ref: npc_routines.role_id > npc_roles.id
+Ref: npc_routine_steps.routine_id > npc_routines.id
+Ref: npc_routine_steps.waypoint_id > npc_waypoints.id
+Ref: npc_routine_steps.animation_id > npc_animations.id
+Ref: npc_knowledge.npc_id > npc_employees.id
+Ref: npc_knowledge.role_id > npc_roles.id
+Ref: npc_actions.role_id > npc_roles.id
+Ref: npc_conversations.npc_id > npc_employees.id
+Ref: npc_messages.conversation_id > npc_conversations.id
+Ref: npc_player_relationships.npc_id > npc_employees.id
+Ref: npc_memories.relationship_id > npc_player_relationships.id
+Ref: npc_learning_scenarios.role_id > npc_roles.id
+Ref: npc_learning_objectives.scenario_id > npc_learning_scenarios.id
+Ref: npc_learning_sessions.scenario_id > npc_learning_scenarios.id
+Ref: npc_learning_sessions.conversation_id > npc_conversations.id
+Ref: npc_learning_feedback.learning_session_id > npc_learning_sessions.id
+Ref: npc_learning_feedback.message_id > npc_messages.id
+
+// ==========================================
+// TABLE GROUPS
+// ==========================================
+
+TableGroup NPC_Core {
+  npc_roles
+  npc_employees
+  npc_waypoints
+  npc_schedules
+}
+
+TableGroup NPC_Behavior {
+  npc_behaviors
+  npc_animations
+  npc_routines
+  npc_routine_steps
+}
+
+TableGroup NPC_Knowledge_Action {
+  npc_knowledge
+  npc_actions
+}
+
+TableGroup NPC_Conversation_Memory {
+  npc_conversations
+  npc_messages
+  npc_player_relationships
+  npc_memories
+}
+
+TableGroup NPC_Learning {
+  npc_learning_scenarios
+  npc_learning_objectives
+  npc_learning_sessions
+  npc_learning_feedback
+}

@@ -1,0 +1,40 @@
+{
+  "brandId": "vinbus",
+  "vehicleId": "bus",
+  "displayName": "VinBus Electric Bus",
+  "shortName": "VINBUS",
+  "route": {
+    "number": "E02",
+    "destination": "PUBLIC PARK",
+    "corridor": "MAPLE ST · CITY LOOP",
+    "tagline": "100% ELECTRIC BUS · ZERO EMISSION"
+  },
+  "colors": {
+    "ecoGreen": "#58C405",
+    "leafGreen": "#45A304",
+    "deepBlack": "#11161C",
+    "windowTint": "#12212B",
+    "white": "#FFFFFF",
+    "ledAmber": "#FACC15",
+    "chrome": "#DCE4EC"
+  },
+  "assets": {
+    "logoPng": "/assets/brands/vinbus/logo/vinbus-logo.png",
+    "vinfastSvg": "/assets/brands/vinbus/logo/vinfast-v.svg",
+    "sideLiveryPng": "/assets/brands/vinbus/textures/vinbus-side-livery.png",
+    "frontLedPng": "/assets/brands/vinbus/textures/vinbus-front-led.png",
+    "sideLedPng": "/assets/brands/vinbus/textures/vinbus-side-led.png",
+    "rearLiveryPng": "/assets/brands/vinbus/textures/vinbus-rear-livery.png",
+    "platePng": "/assets/brands/vinbus/textures/vinbus-plate.png",
+    "vinfastEmblemPng": "/assets/brands/vinbus/textures/vinfast-emblem.png"
+  },
+  "sources": {
+    "officialWebsite": "https://vinbus.vn/",
+    "vingroupPage": "https://vingroup.net/en/business/social-br-enterprise/2425/vinbus",
+    "vinbusLogoPage": "https://commons.wikimedia.org/wiki/File:VinBus_logo.png",
+    "vinbusLogoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c0/VinBus_logo.png",
+    "vinfastLogoPage": "https://commons.wikimedia.org/wiki/File:VinFast_logo_(simple_variant).svg",
+    "vinfastLogoUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/VinFast_logo_%28simple_variant%29.svg"
+  },
+  "licenseStatus": "PUBLIC_DOMAIN_TEXTLOGO_TRADEMARKS_VINGROUP_VINBUS_VINFAST"
+}

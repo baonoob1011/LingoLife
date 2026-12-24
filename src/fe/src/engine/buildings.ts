@@ -58,7 +58,9 @@ export const registry = footprints.map((f) => {
     previewLightingProfile:
       f.id === "market" || f.id === "school"
         ? { day: "#ffffff", night: "#f4faff" }
-        : { day: "#ffffff", night: "#efdfcc" },
+        : f.id === "pizza-house"
+          ? { day: "#ffffff", night: "#ffe6c4" }
+          : { day: "#ffffff", night: "#efdfcc" },
     interiorLightingProfile: { color: "#ffe1b0", intensity: 29 },
     npcDefinitions: [
       {

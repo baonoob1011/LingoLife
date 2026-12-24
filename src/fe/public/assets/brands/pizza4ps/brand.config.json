@@ -1,0 +1,23 @@
+{
+  "brandId": "pizza4ps",
+  "buildingId": "pizza-house",
+  "displayName": "Pizza 4P's",
+  "tagline": "Delivering WOW, Sharing Happiness",
+  "openingHours": "Daily 10:30 – 22:30",
+  "assets": {
+    "headerLogoSvg": "/assets/brands/pizza4ps/logo/logo_header.svg",
+    "headerLogoPng": "/assets/brands/pizza4ps/logo/logo-header.png",
+    "headerLogoWhitePng": "/assets/brands/pizza4ps/logo/logo-header-white.png",
+    "exteriorGlb": "/assets/3d/previews/pizza-house-exterior.glb",
+    "windowPreviewGlb": "/assets/3d/previews/pizza-house.glb"
+  },
+  "palette": {
+    "navy": "#242E52",
+    "warmWhite": "#FAF6EE",
+    "naturalWood": "#C99A6B",
+    "exposedBrick": "#B56E55",
+    "concrete": "#D4CFC7",
+    "blackSteel": "#1D1C1B",
+    "brushedBrass": "#CFA861"
+  }
+}

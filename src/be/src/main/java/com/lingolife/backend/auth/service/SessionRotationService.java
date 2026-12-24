@@ -11,14 +11,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@lombok.RequiredArgsConstructor
 public class SessionRotationService {
   private static final int REFRESH_LIFETIME_DAYS = 7;
   private final SessionRotationRepository repository;
   private final OpaqueTokens tokens = new OpaqueTokens();
-
-  public SessionRotationService(SessionRotationRepository repository) {
-    this.repository = repository;
-  }
 
   @Transactional
   public Optional<Rotation> rotate(String credential) {

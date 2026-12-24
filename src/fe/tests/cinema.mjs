@@ -37,7 +37,12 @@ test("YouTube IDs, shorts, watch, embed and short URLs", () => {
     assert.equal(videoId(raw), "");
 });
 test("all seat anchors are reachable and chairs block movement", () => {
-  assert.equal(new Set(seats.flat().map((s) => s.id)).size, 240);
+  assert.equal(seats.length, 3);
+  for (const room of seats) assert.ok(room.length >= 40 && room.length <= 60);
+  assert.equal(
+    new Set(seats.flat().map((s) => s.id)).size,
+    seats.flat().length,
+  );
   for (const s of seats.flat()) {
     const { x, z } = s.stand;
     assert.ok(!passable(s.room, s.x, s.z));

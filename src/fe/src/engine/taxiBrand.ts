@@ -9,6 +9,10 @@ export const TAXI_BRAND = {
   displayName: "Xanh SM Taxi",
   shortName: "XANH SM",
   stationName: "Xanh SM Taxi Station",
+  stationRendering: {
+    // Keep the thin facade panels clear of moving shadow-map self intersections.
+    receiveShadow: false,
+  },
   hailLabel: "Hail Xanh SM Taxi",
   enterLabel: "Enter Xanh SM Taxi",
   vehicleModel: "VinFast VF e34",
