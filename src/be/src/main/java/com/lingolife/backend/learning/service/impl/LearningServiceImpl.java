@@ -1,7 +1,7 @@
 package com.lingolife.backend.learning.service.impl;
 
 import com.lingolife.backend.common.enums.ErrorCode;
-import com.lingolife.backend.common.exception.DomainException;
+import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.learning.dto.request.RecordFeedbackRequest;
 import com.lingolife.backend.learning.dto.response.LearningFeedbackResponse;
 import com.lingolife.backend.learning.dto.response.LearningSessionResponse;
@@ -65,7 +65,7 @@ public class LearningServiceImpl implements LearningService {
     NpcLearningScenario scenario =
         scenarioRepository
             .findByScenarioCodeAndActiveTrue(scenarioCode)
-            .orElseThrow(() -> new DomainException(ErrorCode.SCENARIO_NOT_FOUND));
+            .orElseThrow(() -> new AppException(ErrorCode.SCENARIO_NOT_FOUND));
     return toScenarioDto(scenario, loadObjectives(scenario.getId()));
   }
 
@@ -76,7 +76,7 @@ public class LearningServiceImpl implements LearningService {
     NpcLearningScenario scenario =
         scenarioRepository
             .findByIdAndActiveTrue(scenarioId)
-            .orElseThrow(() -> new DomainException(ErrorCode.SCENARIO_NOT_FOUND));
+            .orElseThrow(() -> new AppException(ErrorCode.SCENARIO_NOT_FOUND));
     return toScenarioDto(scenario, loadObjectives(scenario.getId()));
   }
 
@@ -85,7 +85,7 @@ public class LearningServiceImpl implements LearningService {
     NpcLearningScenario scenario =
         scenarioRepository
             .findByIdAndActiveTrue(scenarioId)
-            .orElseThrow(() -> new DomainException(ErrorCode.SCENARIO_NOT_FOUND));
+            .orElseThrow(() -> new AppException(ErrorCode.SCENARIO_NOT_FOUND));
     NpcLearningSession session = new NpcLearningSession(playerId, scenario, conversationId);
     NpcLearningSession saved = sessionRepository.save(session);
     return learningMapper.toSessionDto(saved);
@@ -103,12 +103,12 @@ public class LearningServiceImpl implements LearningService {
   @Override
   public LearningFeedbackResponse recordFeedback(RecordFeedbackRequest command) {
     if (command.feedbackType() == LearningFeedbackType.PRONUNCIATION && command.score() == null) {
-      throw new DomainException(ErrorCode.PRONUNCIATION_SCORE_REQUIRED);
+      throw new AppException(ErrorCode.PRONUNCIATION_SCORE_REQUIRED);
     }
     NpcLearningSession session =
         sessionRepository
             .findByIdAndPlayerId(command.learningSessionId(), command.playerId())
-            .orElseThrow(() -> new DomainException(ErrorCode.LEARNING_SESSION_NOT_FOUND));
+            .orElseThrow(() -> new AppException(ErrorCode.LEARNING_SESSION_NOT_FOUND));
     NpcLearningFeedback feedback =
         new NpcLearningFeedback(
             session,
@@ -128,7 +128,7 @@ public class LearningServiceImpl implements LearningService {
     NpcLearningSession session =
         sessionRepository
             .findByIdAndPlayerId(sessionId, playerId)
-            .orElseThrow(() -> new DomainException(ErrorCode.LEARNING_SESSION_NOT_FOUND));
+            .orElseThrow(() -> new AppException(ErrorCode.LEARNING_SESSION_NOT_FOUND));
     if (session.getStatus() == LearningSessionStatus.IN_PROGRESS) {
       session.setStatus(
           abandoned ? LearningSessionStatus.ABANDONED : LearningSessionStatus.COMPLETED);
@@ -147,7 +147,7 @@ public class LearningServiceImpl implements LearningService {
     NpcLearningSession session =
         sessionRepository
             .findByIdAndPlayerId(sessionId, playerId)
-            .orElseThrow(() -> new DomainException(ErrorCode.LEARNING_SESSION_NOT_FOUND));
+            .orElseThrow(() -> new AppException(ErrorCode.LEARNING_SESSION_NOT_FOUND));
     return buildSummary(session);
   }
 

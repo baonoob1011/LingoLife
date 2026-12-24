@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.common.enums.ErrorCode;
-import com.lingolife.backend.common.exception.DomainException;
+import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.conversation.config.LlmProperties;
 import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
 import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
@@ -117,10 +117,10 @@ class ConversationServiceTest {
     limiter.checkAndConsume(playerA);
     limiter.checkAndConsume(playerA);
     assertThatThrownBy(() -> limiter.checkAndConsume(playerA))
-        .isInstanceOf(DomainException.class)
+        .isInstanceOf(AppException.class)
         .satisfies(
             ex -> {
-              DomainException de = (DomainException) ex;
+              AppException de = (AppException) ex;
               assertThat(de.getErrorCode()).isEqualTo(ErrorCode.AI_RATE_LIMIT_EXCEEDED);
               assertThat(de.getCode()).isEqualTo("AI_RATE_LIMIT_EXCEEDED");
               assertThat(de.getMessage()).isEqualTo(ErrorCode.AI_RATE_LIMIT_EXCEEDED.getMessage());

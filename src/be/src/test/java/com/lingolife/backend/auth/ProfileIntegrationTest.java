@@ -15,7 +15,7 @@ import com.lingolife.backend.auth.dto.request.LoginRequest;
 import com.lingolife.backend.auth.dto.request.RegisterRequest;
 import com.lingolife.backend.auth.service.AccountService;
 import com.lingolife.backend.auth.service.AuthService;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.exception.AppException;
 import jakarta.servlet.http.Cookie;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -114,7 +114,7 @@ class ProfileIntegrationTest {
     mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + access))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.username").value(newUsername));
-    assertThrows(AuthException.class, () -> login(username));
+    assertThrows(AppException.class, () -> login(username));
     assertFalse(login(newUsername).isBlank());
     assertFalse(login(username + "@example.com").isBlank());
     assertEquals(1L, version(userId));

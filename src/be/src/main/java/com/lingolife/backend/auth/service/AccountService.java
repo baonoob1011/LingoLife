@@ -9,7 +9,8 @@ import com.lingolife.backend.auth.dto.response.AccountResponse;
 import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import com.lingolife.backend.auth.mapper.AccountMapper;
 import com.lingolife.backend.auth.repository.AccountRepository;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.enums.ErrorCode;
+import com.lingolife.backend.common.exception.AppException;
 import jakarta.validation.Validator;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -76,7 +77,7 @@ public class AccountService {
         repository
             .findById(id)
             .filter(User::canAuthenticate)
-            .orElseThrow(AuthException::unauthorized);
+            .orElseThrow(AppException::unauthorized);
     return mapper.toResponse(user, repository.roles(id));
   }
 
@@ -87,7 +88,7 @@ public class AccountService {
         repository
             .findByIdForUpdate(id)
             .filter(User::canAuthenticate)
-            .orElseThrow(AuthException::unauthorized);
+            .orElseThrow(AppException::unauthorized);
     String username = request.username();
     String displayName = request.displayName().strip();
     if (current.username().equals(username) && current.displayName().equals(displayName)) {
@@ -106,8 +107,8 @@ public class AccountService {
         keycloak.rename(current.identitySubject(), username);
         keycloak.restoreUsernameOnRollback(current.identitySubject(), current.username());
       }
-    } catch (AuthException external) {
-      if (external.status() == HttpStatus.CONFLICT) {
+    } catch (AppException external) {
+      if (external.getStatus() == HttpStatus.CONFLICT) {
         throw usernameConflict();
       }
       throw external;
@@ -140,7 +141,7 @@ public class AccountService {
   @Transactional
   public AccountResponse enroll(AccountPrincipal principal, String role) {
     if (keycloak == null || !keycloak.issuer().equals(principal.issuer())) {
-      throw AuthException.unauthorized();
+      throw AppException.unauthorized();
     }
     var existing = repository.findByIdentity(principal.issuer(), principal.subject());
     if (existing.isPresent()) {
@@ -149,7 +150,7 @@ public class AccountService {
     }
     var identity = keycloak.user(principal.subject());
     if (!identity.path("enabled").asBoolean()) {
-      throw AuthException.unauthorized();
+      throw AppException.unauthorized();
     }
     String displayName =
         (identity.path("firstName").asText("") + " " + identity.path("lastName").asText(""))
@@ -161,10 +162,7 @@ public class AccountService {
         new IdentityProfile(
             identity.path("email").asText(), identity.path("username").asText(), displayName);
     if (!validator.validate(profile).isEmpty()) {
-      throw new AuthException(
-          HttpStatus.BAD_REQUEST,
-          "IDENTITY_PROFILE_INVALID",
-          "Keycloak profile must contain a valid email, username and display name");
+      throw new AppException(ErrorCode.IDENTITY_PROFILE_INVALID);
     }
     if (repository.identityFieldsExist(profile.email(), profile.username())) {
       throw accountConflict();
@@ -206,7 +204,7 @@ public class AccountService {
       User current = user.orElseThrow();
       var identity = keycloak.user(subject);
       if (!identity.path("enabled").asBoolean()) {
-        throw AuthException.unauthorized();
+        throw AppException.unauthorized();
       }
       // Read current provider state instead of trusting potentially stale JWT email claims.
       boolean verified =
@@ -219,28 +217,24 @@ public class AccountService {
 
   private void requireRegistered(Long id) {
     if (id == null) {
-      throw new AuthException(
-          HttpStatus.FORBIDDEN,
-          "ACCOUNT_NOT_REGISTERED",
-          "Enroll your Keycloak identity with /api/auth/enroll first");
+      throw new AppException(ErrorCode.ACCOUNT_NOT_REGISTERED);
     }
   }
 
-  private AuthException accountConflict() {
-    return new AuthException(
-        HttpStatus.CONFLICT,
-        "ACCOUNT_EXISTS",
+  private AppException accountConflict() {
+    return new AppException(
+        ErrorCode.ACCOUNT_EXISTS,
         "Email or username is already registered; identities are never linked by email alone");
   }
 
-  private AuthException usernameConflict() {
-    return new AuthException(HttpStatus.CONFLICT, "USERNAME_EXISTS", "Username is already in use");
+  private AppException usernameConflict() {
+    return new AppException(ErrorCode.USERNAME_EXISTS);
   }
 
   @Transactional(readOnly = true)
   public List<String> sessionRoles(Long sessionId, Long userId) {
     if (!repository.isSessionActive(sessionId, userId)) {
-      throw AuthException.unauthorized();
+      throw AppException.unauthorized();
     }
     return repository.roles(userId);
   }

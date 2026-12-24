@@ -19,7 +19,7 @@ import com.lingolife.backend.auth.service.AccountService;
 import com.lingolife.backend.auth.service.AdminBootstrapService;
 import com.lingolife.backend.auth.service.AdminUserService;
 import com.lingolife.backend.auth.service.AuthService;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.exception.AppException;
 import jakarta.servlet.http.Cookie;
 import java.util.ArrayList;
 import java.util.List;
@@ -310,7 +310,7 @@ class AdminUserIntegrationTest {
     mvc.perform(write(post("/api/admin/users/" + rejected + "/reject")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.approvalStatus").value("REJECTED"));
-    assertThrows(AuthException.class, () -> login("rejected"));
+    assertThrows(AppException.class, () -> login("rejected"));
     assertEquals(
         actor,
         database.queryForObject(
@@ -339,7 +339,7 @@ class AdminUserIntegrationTest {
     var first = login("user");
     var second = login("user");
     change(user, "LOCKED", 200);
-    assertThrows(AuthException.class, () -> login("user"));
+    assertThrows(AppException.class, () -> login("user"));
     for (String token : List.of(first.token().accessToken(), second.token().accessToken())) {
       mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
           .andExpect(status().isUnauthorized());
@@ -367,7 +367,7 @@ class AdminUserIntegrationTest {
         .andExpect(status().isUnauthorized());
     assertEquals("Bearer", login("user").token().tokenType());
     change(user, "INACTIVE", 200);
-    assertThrows(AuthException.class, () -> login("user"));
+    assertThrows(AppException.class, () -> login("user"));
     assertEquals(3, auditCount(user));
     assertEquals(
         3L, database.queryForObject("SELECT version FROM users WHERE id = ?", Long.class, user));
@@ -489,8 +489,8 @@ class AdminUserIntegrationTest {
       try {
         action.call();
         return 200;
-      } catch (AuthException error) {
-        return error.status().value();
+      } catch (AppException error) {
+        return error.getStatus().value();
       }
     };
   }

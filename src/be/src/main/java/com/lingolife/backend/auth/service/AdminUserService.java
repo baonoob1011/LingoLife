@@ -8,11 +8,11 @@ import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import com.lingolife.backend.auth.mapper.AccountMapper;
 import com.lingolife.backend.auth.repository.AccountRepository;
 import com.lingolife.backend.auth.repository.AdminUserRepository;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.enums.ErrorCode;
+import com.lingolife.backend.common.exception.AppException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,10 +45,8 @@ public class AdminUserService {
   public UserPageResponse pending(Long actorId, UserListQuery query) {
     requireAdmin(actorId);
     if (query.approvalStatus() != null && !"PENDING".equals(query.approvalStatus())) {
-      throw new AuthException(
-          HttpStatus.BAD_REQUEST,
-          "INVALID_REQUEST",
-          "Pending list requires PENDING approval status");
+      throw new AppException(
+          ErrorCode.INVALID_REQUEST, "Pending list requires PENDING approval status");
     }
     return page(
         actorId,
@@ -93,10 +91,10 @@ public class AdminUserService {
               && "APPROVED".equals(target.approvalStatus())
               && accounts.roles(targetId).contains("ADMIN");
       if (activeAdmin && administration.activeAdminCount() <= 1) {
-        throw conflict("LAST_ADMIN", "Cannot disable the last active administrator");
+        throw new AppException(ErrorCode.LAST_ADMIN);
       }
       if (actorId.equals(targetId)) {
-        throw conflict("SELF_STATUS_CHANGE", "Administrators cannot disable their own account");
+        throw new AppException(ErrorCode.SELF_STATUS_CHANGE);
       }
     }
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
@@ -116,7 +114,7 @@ public class AdminUserService {
     var roles = accounts.roles(targetId);
     if (!"PENDING".equals(target.approvalStatus())
         || !(roles.contains("ADMIN") || roles.contains("MODERATOR"))) {
-      throw conflict("NOT_PENDING", "Only pending ADMIN or MODERATOR accounts can be reviewed");
+      throw new AppException(ErrorCode.NOT_PENDING);
     }
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     administration.updateApproval(targetId, approval, now);
@@ -150,12 +148,11 @@ public class AdminUserService {
   }
 
   private void requireAdmin(Long actorId) {
-    User actor = accounts.findById(actorId).orElseThrow(AuthException::unauthorized);
+    User actor = accounts.findById(actorId).orElseThrow(AppException::unauthorized);
     if (!actor.canAuthenticate()
         || !"APPROVED".equals(actor.approvalStatus())
         || !accounts.roles(actorId).contains("ADMIN")) {
-      throw new AuthException(
-          HttpStatus.FORBIDDEN, "FORBIDDEN", "An active approved ADMIN is required");
+      throw new AppException(ErrorCode.FORBIDDEN, "An active approved ADMIN is required");
     }
   }
 
@@ -175,11 +172,7 @@ public class AdminUserService {
     return new UserPageResponse(content, query.page(), query.size(), total, pages);
   }
 
-  private AuthException notFound() {
-    return new AuthException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found");
-  }
-
-  private AuthException conflict(String code, String message) {
-    return new AuthException(HttpStatus.CONFLICT, code, message);
+  private AppException notFound() {
+    return new AppException(ErrorCode.USER_NOT_FOUND);
   }
 }

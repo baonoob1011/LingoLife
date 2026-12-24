@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.exception.AppException;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.Map;
@@ -249,7 +249,7 @@ class AuthIntegrationTest {
         .andExpect(status().isBadRequest());
     mvc.perform(write("/login", null).content("{"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
     mvc.perform(write("/refresh", null)).andExpect(status().isUnauthorized());
     mvc.perform(write("/refresh", null).cookie(new Cookie("lingolife_refresh", "invalid")))
         .andExpect(status().isUnauthorized());
@@ -308,7 +308,7 @@ class AuthIntegrationTest {
             try {
               auth.refresh(credential);
               return true;
-            } catch (AuthException rejected) {
+            } catch (AppException rejected) {
               return false;
             }
           };

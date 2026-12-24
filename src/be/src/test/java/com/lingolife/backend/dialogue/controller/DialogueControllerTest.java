@@ -11,11 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.common.enums.ErrorCode;
-import com.lingolife.backend.common.exception.DomainException;
+import com.lingolife.backend.common.exception.AppException;
+import com.lingolife.backend.common.exception.GlobalExceptionHandler;
 import com.lingolife.backend.conversation.enums.DialogueMode;
 import com.lingolife.backend.dialogue.dto.response.StartDialogueResponse;
 import com.lingolife.backend.dialogue.service.DialogueOrchestratorService;
-import com.lingolife.backend.exception.DomainApiExceptionHandler;
 import com.lingolife.backend.learning.controller.LearningController;
 import com.lingolife.backend.learning.service.LearningService;
 import java.util.List;
@@ -37,7 +37,7 @@ class DialogueControllerTest {
     mockMvc =
         MockMvcBuilders.standaloneSetup(
                 new DialogueController(dialogueService), new LearningController(learningService))
-            .setControllerAdvice(new DomainApiExceptionHandler())
+            .setControllerAdvice(new GlobalExceptionHandler())
             .build();
   }
 
@@ -91,8 +91,7 @@ class DialogueControllerTest {
     Long playerId = 1000003L;
 
     // 404 NPC_NOT_FOUND
-    when(dialogueService.startDialogue(any()))
-        .thenThrow(new DomainException(ErrorCode.NPC_NOT_FOUND));
+    when(dialogueService.startDialogue(any())).thenThrow(new AppException(ErrorCode.NPC_NOT_FOUND));
     mockMvc
         .perform(
             post("/api/dialogue/sessions")
@@ -106,7 +105,7 @@ class DialogueControllerTest {
         .andExpect(jsonPath("$.data").doesNotExist());
 
     // 409 CONVERSATION_ALREADY_CLOSED
-    doThrow(new DomainException(ErrorCode.CONVERSATION_ALREADY_CLOSED))
+    doThrow(new AppException(ErrorCode.CONVERSATION_ALREADY_CLOSED))
         .when(dialogueService)
         .sendMessage(any(), any());
     mockMvc
@@ -119,7 +118,7 @@ class DialogueControllerTest {
         .andExpect(jsonPath("$.code").value("CONVERSATION_ALREADY_CLOSED"));
 
     // 429 AI_RATE_LIMIT_EXCEEDED
-    doThrow(new DomainException(ErrorCode.AI_RATE_LIMIT_EXCEEDED))
+    doThrow(new AppException(ErrorCode.AI_RATE_LIMIT_EXCEEDED))
         .when(dialogueService)
         .sendMessage(any(), any());
     mockMvc

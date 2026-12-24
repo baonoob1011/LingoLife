@@ -3,7 +3,7 @@ package com.lingolife.backend.conversation.service.impl;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.lingolife.backend.common.enums.ErrorCode;
-import com.lingolife.backend.common.exception.DomainException;
+import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.conversation.config.LlmProperties;
 import com.lingolife.backend.conversation.service.PlayerRateLimiter;
 import java.time.Duration;
@@ -38,7 +38,7 @@ public class InMemoryPlayerRateLimiter implements PlayerRateLimiter {
         timestamps.pollFirst();
       }
       if (timestamps.size() >= limit) {
-        throw new DomainException(ErrorCode.AI_RATE_LIMIT_EXCEEDED);
+        throw new AppException(ErrorCode.AI_RATE_LIMIT_EXCEEDED);
       }
       timestamps.addLast(now);
     }

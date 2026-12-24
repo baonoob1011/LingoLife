@@ -1,7 +1,8 @@
 package com.lingolife.backend.auth.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lingolife.backend.auth.dto.response.AuthError;
+import com.lingolife.backend.common.dto.response.ApiResponse;
+import com.lingolife.backend.common.enums.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -24,26 +25,24 @@ public class AuthSecurityErrors implements AuthenticationEntryPoint, AccessDenie
       throws IOException {
     if (error instanceof OAuth2AuthenticationException oauth
         && "identity_provider_unavailable".equals(oauth.getError().getErrorCode())) {
-      write(
-          response,
-          503,
-          new AuthError("IDENTITY_PROVIDER_UNAVAILABLE", "Identity provider is unavailable"));
+      write(response, ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE);
       return;
     }
-    write(response, 401, new AuthError("UNAUTHORIZED", "Invalid credentials or session"));
+    write(response, ErrorCode.UNAUTHORIZED);
   }
 
   @Override
   public void handle(
       HttpServletRequest request, HttpServletResponse response, AccessDeniedException error)
       throws IOException {
-    write(response, 403, new AuthError("FORBIDDEN", "Request is not permitted"));
+    write(response, ErrorCode.FORBIDDEN);
   }
 
-  private void write(HttpServletResponse response, int status, AuthError error) throws IOException {
-    response.setStatus(status);
+  private void write(HttpServletResponse response, ErrorCode errorCode) throws IOException {
+    ApiResponse<Void> body = ApiResponse.error(errorCode);
+    response.setStatus(body.status());
     response.setContentType("application/json");
     response.setHeader("Cache-Control", "no-store");
-    json.writeValue(response.getOutputStream(), error);
+    json.writeValue(response.getOutputStream(), body);
   }
 }

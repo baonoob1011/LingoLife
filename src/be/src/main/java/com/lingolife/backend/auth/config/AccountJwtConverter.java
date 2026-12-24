@@ -3,7 +3,7 @@ package com.lingolife.backend.auth.config;
 import com.lingolife.backend.auth.dto.AccountPrincipal;
 import com.lingolife.backend.auth.infrastructure.KeycloakClient;
 import com.lingolife.backend.auth.service.AccountService;
-import com.lingolife.backend.exception.AuthException;
+import com.lingolife.backend.common.exception.AppException;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.convert.converter.Converter;
@@ -39,7 +39,7 @@ public class AccountJwtConverter implements Converter<Jwt, AbstractAuthenticatio
             || session == null
             || session.isBlank()
             || !"Bearer".equals(token.getClaimAsString("typ"))) {
-          throw AuthException.unauthorized();
+          throw AppException.unauthorized();
         }
         keycloak.requireActiveToken(token.getTokenValue(), subject);
         principal = accounts.keycloakPrincipal(keycloak.issuer(), subject, session);
@@ -56,9 +56,9 @@ public class AccountJwtConverter implements Converter<Jwt, AbstractAuthenticatio
       var authorities =
           roles.stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList();
       return UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
-    } catch (AuthException error) {
+    } catch (AppException error) {
       String code =
-          error.status().value() == 503 ? "identity_provider_unavailable" : "invalid_token";
+          error.getStatus().value() == 503 ? "identity_provider_unavailable" : "invalid_token";
       throw new OAuth2AuthenticationException(new OAuth2Error(code));
     } catch (IllegalArgumentException | NullPointerException invalid) {
       throw new OAuth2AuthenticationException("invalid_token");

@@ -1,7 +1,7 @@
 package com.lingolife.backend.npc.service.impl;
 
 import com.lingolife.backend.common.enums.ErrorCode;
-import com.lingolife.backend.common.exception.DomainException;
+import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.npc.dto.response.NpcEmployeeResponse;
 import com.lingolife.backend.npc.dto.response.NpcPromptProfileResponse;
 import com.lingolife.backend.npc.mapper.NpcMapper;
@@ -34,7 +34,7 @@ public class NpcDirectoryServiceImpl implements NpcDirectoryService {
     return employeeRepository
         .findByIdAndActiveTrue(npcId)
         .map(npcMapper::toEmployeeDto)
-        .orElseThrow(() -> new DomainException(ErrorCode.NPC_NOT_FOUND));
+        .orElseThrow(() -> new AppException(ErrorCode.NPC_NOT_FOUND));
   }
 
   @Override
@@ -43,7 +43,7 @@ public class NpcDirectoryServiceImpl implements NpcDirectoryService {
     return employeeRepository
         .findByNpcCodeAndActiveTrue(npcCode)
         .map(npcMapper::toEmployeeDto)
-        .orElseThrow(() -> new DomainException(ErrorCode.NPC_NOT_FOUND));
+        .orElseThrow(() -> new AppException(ErrorCode.NPC_NOT_FOUND));
   }
 
   @Override
@@ -52,6 +52,6 @@ public class NpcDirectoryServiceImpl implements NpcDirectoryService {
     return employeeRepository
         .findByIdAndActiveTrue(npcId)
         .map(npcMapper::toPromptProfileDto)
-        .orElseThrow(() -> new DomainException(ErrorCode.NPC_NOT_FOUND));
+        .orElseThrow(() -> new AppException(ErrorCode.NPC_NOT_FOUND));
   }
 }

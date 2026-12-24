@@ -2,7 +2,7 @@ package com.lingolife.backend.dialogue.service.impl;
 
 import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.common.enums.ErrorCode;
-import com.lingolife.backend.common.exception.DomainException;
+import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
 import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
 import com.lingolife.backend.conversation.dto.response.AllowedActionResponse;
@@ -217,7 +217,7 @@ public class DialogueOrchestratorServiceImpl implements DialogueOrchestratorServ
 
   private DialogueMode validateConversationMode(DialogueMode requested) {
     if (requested == DialogueMode.COACH) {
-      throw new DomainException(ErrorCode.INVALID_DIALOGUE_MODE);
+      throw new AppException(ErrorCode.INVALID_DIALOGUE_MODE);
     }
     return requested != null ? requested : DialogueMode.SCENARIO;
   }
@@ -227,7 +227,7 @@ public class DialogueOrchestratorServiceImpl implements DialogueOrchestratorServ
     ConversationSummaryResponse conversation =
         conversationService.getConversation(conversationId, playerId);
     if (conversation.status() != ConversationStatus.ACTIVE) {
-      throw new DomainException(ErrorCode.CONVERSATION_ALREADY_CLOSED);
+      throw new AppException(ErrorCode.CONVERSATION_ALREADY_CLOSED);
     }
     return conversation;
   }
@@ -246,7 +246,7 @@ public class DialogueOrchestratorServiceImpl implements DialogueOrchestratorServ
     if (npcCode != null && !npcCode.isBlank()) {
       return npcDirectoryService.getByCode(npcCode.trim());
     }
-    throw new DomainException(ErrorCode.NPC_IDENTIFIER_REQUIRED);
+    throw new AppException(ErrorCode.NPC_IDENTIFIER_REQUIRED);
   }
 
   private ScenarioResponse resolveOpeningScenario(

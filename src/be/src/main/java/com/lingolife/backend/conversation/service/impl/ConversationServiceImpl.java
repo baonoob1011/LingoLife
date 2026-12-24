@@ -2,7 +2,7 @@ package com.lingolife.backend.conversation.service.impl;
 
 import com.lingolife.backend.common.enums.EnglishLevel;
 import com.lingolife.backend.common.enums.ErrorCode;
-import com.lingolife.backend.common.exception.DomainException;
+import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.conversation.dto.request.LlmCoachRequest;
 import com.lingolife.backend.conversation.dto.request.LlmTurnRequest;
 import com.lingolife.backend.conversation.dto.response.ActionInvocationResponse;
@@ -241,13 +241,13 @@ public class ConversationServiceImpl implements ConversationService {
   private NpcConversation requireOwnedConversation(Long conversationId, Long playerId) {
     return conversationRepository
         .findByIdAndPlayerId(conversationId, playerId)
-        .orElseThrow(() -> new DomainException(ErrorCode.CONVERSATION_NOT_FOUND));
+        .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
   }
 
   private NpcConversation requireActiveOwnedConversation(Long conversationId, Long playerId) {
     NpcConversation conversation = requireOwnedConversation(conversationId, playerId);
     if (conversation.getStatus() != ConversationStatus.ACTIVE) {
-      throw new DomainException(ErrorCode.CONVERSATION_ALREADY_CLOSED);
+      throw new AppException(ErrorCode.CONVERSATION_ALREADY_CLOSED);
     }
     return conversation;
   }

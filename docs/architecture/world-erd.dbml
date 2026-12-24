@@ -1,0 +1,750 @@
+// =============================================================================
+// LifeLingo Full Database ERD (DBML for dbdiagram.io)
+// Includes: Existing NPC / Conversation / Player schema + 3D World Entity Architecture
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Existing Enums
+// -----------------------------------------------------------------------------
+Enum conversation_status {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+Enum sender_type {
+  PLAYER
+  NPC
+  SYSTEM
+}
+
+Enum english_level {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+Enum npc_activity {
+  IDLE
+  WORKING
+  WALKING
+  SERVING
+  BREAK
+  CLEANING
+}
+
+// -----------------------------------------------------------------------------
+// New 3D World Architecture Enums
+// -----------------------------------------------------------------------------
+Enum world_entity_status {
+  ACTIVE
+  INACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+Enum asset_type {
+  GLB
+  GLTF
+  TEXTURE
+  HDRI
+  AUDIO
+  ANIMATION
+  PROCEDURAL
+}
+
+Enum scene_type {
+  OUTDOOR
+  INTERIOR_CUSTOM
+  INTERIOR_GLB
+  AUDITORIUM
+}
+
+Enum spawn_type {
+  PLAYER_ENTRY
+  PLAYER_EXIT
+  NPC_SPAWN
+  TALK_POINT
+  VEHICLE_SPAWN
+}
+
+Enum transition_type {
+  ENTER_BUILDING
+  EXIT_BUILDING
+  ROOM_PORTAL
+  TELEPORT
+}
+
+Enum coordinate_space {
+  WORLD
+  SCENE
+  LOCAL
+}
+
+Enum object_component_type {
+  COLLIDER
+  INTERACTABLE
+  OPENABLE
+  PICKABLE
+  CONTAINER
+  INVENTORY
+  SEAT
+  PAYMENT
+  DISPLAY
+  ANIMATION
+  AUDIO
+  LEARNING
+  STORAGE
+  TELEPORT
+  LIGHT
+  EQUIPMENT
+  SIGNAGE
+}
+
+Enum object_state_scope {
+  PERSISTENT_WORLD
+  SHARED_RUNTIME
+  PLAYER_SCOPED
+}
+
+Enum interaction_action_type {
+  OPEN
+  CLOSE
+  PICK_UP
+  PUT_DOWN
+  BUY
+  SELL
+  SIT
+  STAND
+  TALK
+  PAY
+  READ
+  INSPECT
+  USE
+  ENTER
+  EXIT
+  TURN_ON
+  TURN_OFF
+  SIP
+  EAT
+  POINT
+}
+
+// -----------------------------------------------------------------------------
+// Existing Player, NPC & Conversation Tables (Preserved)
+// -----------------------------------------------------------------------------
+Table players {
+  id bigint [pk]
+  username varchar(100) [unique, not null]
+  english_level english_level [default: 'A1']
+  created_at timestamptz [default: `now()`]
+}
+
+Table npc_roles {
+  id bigint [pk]
+  role_code varchar(50) [unique, not null]
+  role_name varchar(100) [not null]
+  description text
+  system_prompt text [not null]
+  is_active boolean [default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+}
+
+Table npc_employees {
+  id bigint [pk]
+  npc_code varchar(100) [unique, not null]
+  building_id bigint [not null]
+  role_id bigint [not null]
+  name varchar(100) [not null]
+  gender varchar(20)
+  personality text
+  backstory text
+  model_key varchar(255) [not null]
+  voice_key varchar(100)
+  language varchar(10) [default: 'en-US']
+  english_level english_level [default: 'A2']
+  spawn_x double [not null]
+  spawn_y double [not null]
+  spawn_z double [not null]
+  rotation_y double [default: 0]
+  interaction_radius float [default: 2.5]
+  is_active boolean [default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+}
+
+Table npc_waypoints {
+  id bigint [pk]
+  building_id bigint [not null]
+  waypoint_code varchar(100) [not null]
+  waypoint_name varchar(100)
+  waypoint_type varchar(50)
+  position_x double [not null]
+  position_y double [not null]
+  position_z double [not null]
+  rotation_y double
+  is_active boolean [default: true]
+
+  indexes {
+    (building_id, waypoint_code) [unique]
+  }
+}
+
+Table npc_schedules {
+  id bigint [pk]
+  npc_id bigint [not null]
+  waypoint_id bigint
+  day_of_week smallint [not null]
+  start_time time [not null]
+  end_time time [not null]
+  activity npc_activity [not null]
+  animation_key varchar(100)
+  is_active boolean [default: true]
+
+  indexes {
+    (npc_id, day_of_week, start_time)
+  }
+}
+
+Table npc_knowledge {
+  id bigint [pk]
+  npc_id bigint [not null]
+  topic varchar(100) [not null]
+  content text [not null]
+  language varchar(10) [default: 'en-US']
+  is_active boolean [default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+}
+
+Table npc_actions {
+  id bigint [pk]
+  role_id bigint [not null]
+  action_code varchar(100) [not null]
+  action_name varchar(100) [not null]
+  description text
+  parameters_schema jsonb
+  is_active boolean [default: true]
+
+  indexes {
+    (role_id, action_code) [unique]
+  }
+}
+
+Table npc_conversations {
+  id uuid [pk]
+  player_id bigint [not null]
+  npc_id bigint [not null]
+  status conversation_status [default: 'ACTIVE']
+  english_level english_level
+  summary text
+  started_at timestamptz [default: `now()`]
+  ended_at timestamptz
+  last_activity_at timestamptz
+
+  indexes {
+    (player_id, npc_id)
+    (npc_id, status)
+  }
+}
+
+Table npc_messages {
+  id bigint [pk]
+  conversation_id uuid [not null]
+  sender sender_type [not null]
+  content text [not null]
+  translated_content text
+  grammar_feedback text
+  suggested_response text
+  created_at timestamptz [default: `now()`]
+
+  indexes {
+    (conversation_id, created_at)
+  }
+}
+
+Table npc_player_relationships {
+  id bigint [pk]
+  npc_id bigint [not null]
+  player_id bigint [not null]
+  familiarity_score integer [default: 0]
+  interaction_count integer [default: 0]
+  first_interaction_at timestamptz
+  last_interaction_at timestamptz
+
+  indexes {
+    (npc_id, player_id) [unique]
+  }
+}
+
+Table npc_memories {
+  id bigint [pk]
+  relationship_id bigint [not null]
+  memory_type varchar(50)
+  memory_content text [not null]
+  importance smallint [default: 1]
+  created_at timestamptz [default: `now()`]
+  expires_at timestamptz
+  is_active boolean [default: true]
+}
+
+// -----------------------------------------------------------------------------
+// New 3D World Domain Tables
+// -----------------------------------------------------------------------------
+Table worlds {
+  id bigint [pk]
+  code varchar(80) [unique, not null]
+  name varchar(150) [not null]
+  coordinate_system varchar(40) [not null, default: 'THREE_Y_UP_METERS']
+  spawn_x double [not null]
+  spawn_y double [not null]
+  spawn_z double [not null]
+  min_x double [not null]
+  min_y double [not null]
+  min_z double [not null]
+  max_x double [not null]
+  max_y double [not null]
+  max_z double [not null]
+  status world_entity_status [not null, default: 'ACTIVE']
+  metadata jsonb
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+}
+
+Table world_zones {
+  id bigint [pk]
+  world_id bigint [not null]
+  code varchar(80) [unique, not null]
+  name varchar(150) [not null]
+  zone_type varchar(40) [not null, default: 'DISTRICT']
+  chunk_x integer [not null]
+  chunk_z integer [not null]
+  center_x double [not null]
+  center_y double [not null]
+  center_z double [not null]
+  width double [not null]
+  depth double [not null]
+  status world_entity_status [not null, default: 'ACTIVE']
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (world_id, chunk_x, chunk_z) [unique]
+    (world_id)
+  }
+}
+
+// -----------------------------------------------------------------------------
+// New Asset Domain Tables
+// -----------------------------------------------------------------------------
+Table asset_categories {
+  id bigint [pk]
+  code varchar(80) [unique, not null]
+  name varchar(120) [not null]
+  description text
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+}
+
+Table assets {
+  id bigint [pk]
+  category_id bigint [not null]
+  code varchar(100) [unique, not null]
+  name varchar(150) [not null]
+  asset_type asset_type [not null]
+  uri varchar(500) [not null]
+  pivot_convention varchar(40) [not null, default: 'BOTTOM_CENTER']
+  default_scale_x double [not null, default: 1]
+  default_scale_y double [not null, default: 1]
+  default_scale_z double [not null, default: 1]
+  status world_entity_status [not null, default: 'ACTIVE']
+  metadata jsonb
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (category_id)
+    (asset_type)
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Building Domain Tables (Merged with existing buildings table)
+// -----------------------------------------------------------------------------
+Table building_types {
+  id bigint [pk]
+  code varchar(60) [unique, not null]
+  name varchar(120) [not null]
+  icon_key varchar(40)
+  learning_category varchar(60)
+  description text
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+}
+
+Table buildings {
+  id bigint [pk]
+  world_id bigint [not null]
+  zone_id bigint [not null]
+  building_type_id bigint [not null]
+  exterior_asset_id bigint
+  code varchar(80) [unique, not null]
+  display_name varchar(150) [not null]
+  pos_x double [not null]
+  pos_y double [not null]
+  pos_z double [not null]
+  rot_x double [not null, default: 0]
+  rot_y double [not null, default: 0]
+  rot_z double [not null, default: 0]
+  scale_x double [not null, default: 1]
+  scale_y double [not null, default: 1]
+  scale_z double [not null, default: 1]
+  facing_side integer [not null, default: -1]
+  width double [not null]
+  height double
+  depth double [not null]
+  footprint_rear_z double [not null]
+  status world_entity_status [not null, default: 'ACTIVE']
+  metadata jsonb
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (world_id)
+    (zone_id)
+    (building_type_id)
+  }
+}
+
+Table building_floors {
+  id bigint [pk]
+  building_id bigint [not null]
+  floor_number integer [not null]
+  code varchar(80) [not null]
+  name varchar(120) [not null]
+  elevation_y double [not null]
+  ceiling_height double [not null, default: 4.0]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (building_id, floor_number) [unique]
+  }
+}
+
+Table building_entrances {
+  id bigint [pk]
+  building_id bigint [not null]
+  floor_id bigint
+  code varchar(80) [not null]
+  name varchar(120) [not null]
+  pos_x double [not null]
+  pos_y double [not null]
+  pos_z double [not null]
+  trigger_radius double [not null, default: 1.15]
+  facing_yaw double [not null, default: 0]
+  target_scene_code varchar(80)
+  target_spawn_code varchar(80)
+  is_primary boolean [not null, default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (building_id, code) [unique]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Scene Domain Tables
+// -----------------------------------------------------------------------------
+Table scenes {
+  id bigint [pk]
+  world_id bigint [not null]
+  building_id bigint
+  floor_id bigint
+  shell_asset_id bigint
+  code varchar(80) [unique, not null]
+  name varchar(150) [not null]
+  scene_type scene_type [not null]
+  min_x double [not null]
+  min_y double [not null]
+  min_z double [not null]
+  max_x double [not null]
+  max_y double [not null]
+  max_z double [not null]
+  status world_entity_status [not null, default: 'ACTIVE']
+  ambient_config jsonb
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (world_id)
+    (building_id)
+  }
+}
+
+Table scene_zones {
+  id bigint [pk]
+  scene_id bigint [not null]
+  code varchar(80) [not null]
+  name varchar(150) [not null]
+  zone_type varchar(40) [not null, default: 'FUNCTIONAL']
+  min_x double [not null]
+  min_y double [not null]
+  min_z double [not null]
+  max_x double [not null]
+  max_y double [not null]
+  max_z double [not null]
+  is_restricted boolean [not null, default: false]
+  metadata jsonb
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (scene_id, code) [unique]
+  }
+}
+
+Table spawn_points {
+  id bigint [pk]
+  scene_id bigint [not null]
+  code varchar(80) [not null]
+  spawn_type spawn_type [not null]
+  pos_x double [not null]
+  pos_y double [not null]
+  pos_z double [not null]
+  rot_x double [not null, default: 0]
+  rot_y double [not null, default: 0]
+  rot_z double [not null, default: 0]
+  scale_x double [not null, default: 1]
+  scale_y double [not null, default: 1]
+  scale_z double [not null, default: 1]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (scene_id, code) [unique]
+  }
+}
+
+Table scene_transitions {
+  id bigint [pk]
+  from_scene_id bigint [not null]
+  to_scene_id bigint [not null]
+  target_spawn_point_id bigint
+  code varchar(100) [unique, not null]
+  transition_type transition_type [not null]
+  trigger_x double [not null]
+  trigger_y double [not null]
+  trigger_z double [not null]
+  trigger_radius double [not null, default: 1.25]
+  prompt_label varchar(150)
+  conditions jsonb
+  is_active boolean [not null, default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (from_scene_id)
+    (to_scene_id)
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Flexible Object, Component & State Domain Tables
+// -----------------------------------------------------------------------------
+Table object_categories {
+  id bigint [pk]
+  parent_category_id bigint
+  code varchar(80) [unique, not null]
+  name varchar(120) [not null]
+  description text
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (parent_category_id)
+  }
+}
+
+Table object_definitions {
+  id bigint [pk]
+  category_id bigint [not null]
+  asset_id bigint
+  code varchar(100) [unique, not null]
+  name varchar(150) [not null]
+  description text
+  schema_version integer [not null, default: 1]
+  default_properties jsonb
+  status world_entity_status [not null, default: 'ACTIVE']
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (category_id)
+    (asset_id)
+  }
+}
+
+Table object_components {
+  id bigint [pk]
+  object_definition_id bigint [not null]
+  component_type object_component_type [not null]
+  schema_version integer [not null, default: 1]
+  config jsonb
+  is_enabled boolean [not null, default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (object_definition_id, component_type) [unique]
+  }
+}
+
+Table object_instances {
+  id bigint [pk]
+  scene_id bigint [not null]
+  scene_zone_id bigint
+  object_definition_id bigint [not null]
+  parent_instance_id bigint
+  code varchar(120) [unique, not null]
+  name varchar(150) [not null]
+  coordinate_space coordinate_space [not null, default: 'SCENE']
+  pos_x double [not null]
+  pos_y double [not null]
+  pos_z double [not null]
+  rot_x double [not null, default: 0]
+  rot_y double [not null, default: 0]
+  rot_z double [not null, default: 0]
+  scale_x double [not null, default: 1]
+  scale_y double [not null, default: 1]
+  scale_z double [not null, default: 1]
+  property_overrides jsonb
+  status world_entity_status [not null, default: 'ACTIVE']
+  version bigint [not null, default: 0]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (scene_id)
+    (scene_zone_id)
+    (object_definition_id)
+    (parent_instance_id)
+  }
+}
+
+Table object_states {
+  id bigint [pk]
+  object_instance_id bigint [not null]
+  state_scope object_state_scope [not null, default: 'PERSISTENT_WORLD']
+  player_id bigint
+  state_payload jsonb [not null]
+  version bigint [not null, default: 0]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (object_instance_id)
+    (player_id)
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Interaction Domain Tables
+// -----------------------------------------------------------------------------
+Table interaction_definitions {
+  id bigint [pk]
+  code varchar(80) [unique, not null]
+  action_type interaction_action_type [not null]
+  display_name varchar(120) [not null]
+  default_radius double [not null, default: 2.0]
+  animation_key varchar(100)
+  sound_key varchar(100)
+  default_config jsonb
+  is_enabled boolean [not null, default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+}
+
+Table object_interactions {
+  id bigint [pk]
+  object_definition_id bigint
+  object_instance_id bigint
+  interaction_definition_id bigint [not null]
+  display_label_override varchar(150)
+  interaction_radius double
+  conditions jsonb
+  config_override jsonb
+  learning_scenario_id bigint
+  vocabulary_key varchar(100)
+  xp_reward integer [not null, default: 0]
+  is_enabled boolean [not null, default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (object_definition_id)
+    (object_instance_id)
+    (interaction_definition_id)
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Relationships (Existing + New World Architecture)
+// -----------------------------------------------------------------------------
+// Existing NPC & Conversation Refs
+Ref: npc_employees.building_id > buildings.id
+Ref: npc_employees.role_id > npc_roles.id
+Ref: npc_waypoints.building_id > buildings.id
+Ref: npc_schedules.npc_id > npc_employees.id
+Ref: npc_schedules.waypoint_id > npc_waypoints.id
+Ref: npc_knowledge.npc_id > npc_employees.id
+Ref: npc_actions.role_id > npc_roles.id
+Ref: npc_conversations.player_id > players.id
+Ref: npc_conversations.npc_id > npc_employees.id
+Ref: npc_messages.conversation_id > npc_conversations.id
+Ref: npc_player_relationships.npc_id > npc_employees.id
+Ref: npc_player_relationships.player_id > players.id
+Ref: npc_memories.relationship_id > npc_player_relationships.id
+
+// World & Building Refs
+Ref: world_zones.world_id > worlds.id
+Ref: assets.category_id > asset_categories.id
+Ref: buildings.world_id > worlds.id
+Ref: buildings.zone_id > world_zones.id
+Ref: buildings.building_type_id > building_types.id
+Ref: buildings.exterior_asset_id > assets.id
+Ref: building_floors.building_id > buildings.id
+Ref: building_entrances.building_id > buildings.id
+Ref: building_entrances.floor_id > building_floors.id
+
+// Scene & Transition Refs
+Ref: scenes.world_id > worlds.id
+Ref: scenes.building_id > buildings.id
+Ref: scenes.floor_id > building_floors.id
+Ref: scenes.shell_asset_id > assets.id
+Ref: scene_zones.scene_id > scenes.id
+Ref: spawn_points.scene_id > scenes.id
+Ref: scene_transitions.from_scene_id > scenes.id
+Ref: scene_transitions.to_scene_id > scenes.id
+Ref: scene_transitions.target_spawn_point_id > spawn_points.id
+
+// Object, Component, State & Interaction Refs
+Ref: object_categories.parent_category_id > object_categories.id
+Ref: object_definitions.category_id > object_categories.id
+Ref: object_definitions.asset_id > assets.id
+Ref: object_components.object_definition_id > object_definitions.id
+Ref: object_instances.scene_id > scenes.id
+Ref: object_instances.scene_zone_id > scene_zones.id
+Ref: object_instances.object_definition_id > object_definitions.id
+Ref: object_instances.parent_instance_id > object_instances.id
+Ref: object_states.object_instance_id > object_instances.id
+Ref: object_states.player_id > players.id
+Ref: object_interactions.object_definition_id > object_definitions.id
+Ref: object_interactions.object_instance_id > object_instances.id
+Ref: object_interactions.interaction_definition_id > interaction_definitions.id
