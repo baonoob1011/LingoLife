@@ -42,3 +42,5 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 Owner-approved taxi-stand exterior repair is tracked in [taxi-station-rendering-repair.md](taxi-station-rendering-repair.md). Geometry repaired and approach views reviewed. Wave 3 gameplay remains backlog.
 
 Street-only TGDD and Honda HEAD visual fixes are tracked in [storefront QA](storefront-qa/README.md). The TGDD playable interior remains deferred.
+
+FPT Shop (`gift-shop`), PNJ (`medical-clinic`) và Vinmec (`dental-clinic`) hiện chỉ được tích hợp mặt tiền, tên/nhóm trên minimap, prompt vào cửa và điểm đến GrabBike. Nội thất hiện tại được giữ nguyên. SRS riêng, gameplay học tập, catalog và rà soát giấy phép thương hiệu còn chờ; các địa điểm vẫn ở backlog Wave 2/3.

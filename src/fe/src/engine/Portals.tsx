@@ -18,7 +18,9 @@ import { conversation, people } from "./people";
 import { CafeInterior } from "./CafeInterior";
 import { PHARMACY_BRAND } from "./pharmacyBrand";
 import { BARBER_BRAND } from "./barberBrand";
+import { VINMEC_BRAND } from "./vinmecBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
+import { PNJ_BRAND } from "./pnjBrand";
 import { preloadRealCafeAssets } from "./RealCafeAssets";
 import { startCafeLofi, stopCafeLofi } from "./lofi";
 import {
@@ -170,7 +172,11 @@ function resolveAction(camera: Camera): ActionTarget {
                 ? BARBER_BRAND.enterPrompt
                 : entry.id === "auto-repair"
                   ? HONDA_HEAD_BRAND.enterPrompt
-                  : "Enter " + entry.name,
+                  : entry.id === VINMEC_BRAND.buildingId
+                    ? VINMEC_BRAND.enterPrompt
+                    : entry.id === PNJ_BRAND.buildingId
+                      ? PNJ_BRAND.enterPrompt
+                      : "Enter " + entry.name,
         }
       : { kind: "none", label: "" };
   }

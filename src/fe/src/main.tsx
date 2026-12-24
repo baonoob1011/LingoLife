@@ -405,7 +405,7 @@ function App() {
                 ? "W A S D · Walk    Drag · Look    [Q] Chỉ tay    [E] Inspect / Talk"
                 : visit?.building.id === "gas-station"
                   ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
-                  : "W A S D   ·   Walk      ← →   ·   Turn")}
+                  : "W A S D · Walk    Drag / Double-click · Look    ← → · Turn")}
       </output>
     </>
   );

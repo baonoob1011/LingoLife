@@ -1,0 +1,30 @@
+[
+  {
+    "label": "vinmec.com official",
+    "url": "https://www.vinmec.com/static/uploads/logo_2bd10ad933.svg",
+    "outName": "vinmec-site-0.svg",
+    "bytes": 18853,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "label": "Commons File:Vinmec-IMG 0074-08032012.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Vinmec-IMG_0074-08032012.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "outName": "vinmec-commons-File_Vinmec_IMG_0074_08032012_jpg.png",
+    "bytes": 1877755,
+    "contentType": "image/jpeg"
+  },
+  {
+    "label": "Commons File:Timescity evening 1.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Timescity_evening_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "outName": "vinmec-commons-File_Timescity_evening_1_jpg.png",
+    "bytes": 274872,
+    "contentType": "image/jpeg"
+  },
+  {
+    "label": "vnlogos Vinmec PNG",
+    "url": "https://cdn.jsdelivr.net/npm/vnlogos@0.11.0/logos/brands/vinmec.png",
+    "outName": "vinmec-vnlogos.png",
+    "bytes": 22548,
+    "contentType": "image/png"
+  }
+]
