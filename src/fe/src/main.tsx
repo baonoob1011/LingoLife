@@ -22,6 +22,7 @@ import {
 } from "./engine/cafeSimulation";
 import {
   AmbientListener,
+  CafeMasteryHud,
   GreetingBanner,
   Guide,
   ObjectVocabCard,
@@ -348,6 +349,7 @@ function App() {
         }
       />
       <GasExitSummary />
+      <CafeMasteryHud />
       <div className={"transition" + (loading ? " active" : "")}>
         {loading ? "Loading…" : ""}
       </div>
@@ -392,10 +394,11 @@ function App() {
             (!visit && word) ||
             (seated
               ? "[E] Order with Maya      Drag · Look      [Space / Esc] Stand Up"
-              : visit?.building.id === "cafe" ||
-                  visit?.building.id === "gas-station"
-                ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
-                : "W A S D   ·   Walk      ← →   ·   Turn")}
+              : visit?.building.id === "cafe"
+                ? "W A S D · Walk    Drag · Look    [Q] Chỉ tay    [E] Inspect / Talk"
+                : visit?.building.id === "gas-station"
+                  ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
+                  : "W A S D   ·   Walk      ← →   ·   Turn")}
       </output>
     </>
   );

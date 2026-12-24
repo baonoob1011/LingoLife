@@ -5,6 +5,11 @@ import type { Building } from "../../engine/buildings";
 import { speak, stopSpeaking, listen } from "../taxi";
 import { Desk } from "./Desk";
 import { TableService } from "./TableService";
+import { CafeAiStudio } from "./CafeAiStudio";
+import {
+  CAFE_MASTERY_CHANGED_EVENT,
+  promoteSpokenVocabToMastered,
+} from "./cafePassiveData";
 import {
   baristaPersona,
   cafeShopGuide,
@@ -59,7 +64,7 @@ const lessons: Record<string, Lesson> = {
 };
 
 type PracticeMode = "guided" | "assisted" | "real";
-type PanelTab = "prep" | "talk" | "vocab";
+type PanelTab = "prep" | "talk" | "ai" | "vocab";
 
 type ChatMessage = {
   id: number;
@@ -87,11 +92,11 @@ function initialMessages(scenario: CoffeeScenario): ChatMessage[] {
   ];
 }
 
-function CafePractice() {
+function CafePractice({ initialTab = "talk" }: { initialTab?: PanelTab }) {
   const [progress, setProgress] = useState<CafeProgress>(() =>
     loadCafeProgress(),
   );
-  const [tab, setTab] = useState<PanelTab>("talk");
+  const [tab, setTab] = useState<PanelTab>(initialTab);
   const [mode, setMode] = useState<PracticeMode>("guided");
   const [scenarioIndex, setScenarioIndex] = useState(0);
   const scenario = coffeeScenarios[scenarioIndex];
@@ -185,6 +190,7 @@ function CafePractice() {
     }
 
     const { natural, xp } = evaluateNaturalness(reply);
+    promoteSpokenVocabToMastered(reply);
     const nextStep = step + 1;
     const isFinished = nextStep >= scenario.steps.length;
     const npcReply = isFinished
@@ -233,6 +239,7 @@ function CafePractice() {
           ? prev
           : { ...prev, completed: [...prev.completed, scenario.id] },
       );
+      window.dispatchEvent(new Event(CAFE_MASTERY_CHANGED_EVENT));
       if (
         [
           "order-drink",
@@ -271,7 +278,7 @@ function CafePractice() {
             {baristaPersona.name} · {baristaPersona.role}
           </strong>
           <small>
-            Starbucks Coffee · {progress.completed.length}/
+            Juniper Coffee · {progress.completed.length}/
             {coffeeScenarios.length} done
           </small>
         </div>
@@ -320,7 +327,15 @@ function CafePractice() {
           aria-selected={tab === "talk"}
           onClick={() => setTab("talk")}
         >
-          ② Giao tiếp
+          ② Kịch bản
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "ai"}
+          onClick={() => setTab("ai")}
+        >
+          ✨ Tự do & Gia sư
         </button>
         <button
           type="button"
@@ -331,6 +346,15 @@ function CafePractice() {
           ③ Sổ từ ({progress.savedPhrases.length})
         </button>
       </div>
+
+      {tab === "ai" && (
+        <CafeAiStudio
+          showVi={showVi}
+          voiceOn={voiceOn}
+          rate={rate}
+          onSavePhrase={toggleSavedPhrase}
+        />
+      )}
 
       {tab === "prep" && (
         <div className="prepPane">
@@ -415,7 +439,7 @@ function CafePractice() {
       {tab === "vocab" && (
         <div className="vocabDrawer">
           <div className="cafeMissionTop">
-            <span>Sổ từ vựng Starbucks Coffee</span>
+            <span>Sổ từ vựng Juniper Coffee</span>
             <button type="button" onClick={() => setTab("talk")}>
               Quay lại
             </button>
@@ -833,7 +857,7 @@ function CafePractice() {
           ) : (
             <div className="recapCard">
               <div className="recapHead">
-                <strong>🧾 Starbucks Receipt · +{earnedXp} XP</strong>
+                <strong>🧾 Juniper Coffee Receipt · +{earnedXp} XP</strong>
                 <small>
                   {progress.completed.length}/{coffeeScenarios.length} bài xong
                 </small>
@@ -955,7 +979,7 @@ export function Practice({
   target = "barista",
 }: {
   building: Building;
-  target?: "barista" | "server";
+  target?: "barista" | "server" | "ai";
 }) {
   return (
     <div className="practice" role="dialog" aria-label={building.name}>
@@ -974,7 +998,7 @@ export function Practice({
         target === "server" ? (
           <TableService />
         ) : (
-          <CafePractice />
+          <CafePractice initialTab={target === "ai" ? "ai" : "talk"} />
         )
       ) : (
         <BasicPractice building={building} />

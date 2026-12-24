@@ -26,6 +26,8 @@ import {
 import { people } from "./people";
 import { Resident } from "./Residents";
 import { CafeActors } from "./CafeActors";
+import { CafeObjectHighlights } from "./CafeObjectHighlights";
+import { CafePointHand } from "./CafePointHand";
 
 const PENDANT_X = [-3, 0, 3];
 const PENDANT_Z = [-2, -6, -10];
@@ -2094,6 +2096,8 @@ function RealCafeContent({
         <planeGeometry args={[0.66, 0.26]} />
         <meshBasicMaterial map={signs.employees} />
       </mesh>
+      <CafeObjectHighlights />
+      <CafePointHand />
     </group>
   );
 }

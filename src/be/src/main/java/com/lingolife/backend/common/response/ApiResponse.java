@@ -2,6 +2,7 @@ package com.lingolife.backend.common.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.lingolife.backend.common.enums.ApiCode;
+import com.lingolife.backend.common.enums.ErrorCode;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,21 @@ public record ApiResponse<T>(
     List<FieldErrorDetail> safeErrors =
         errors == null || errors.isEmpty() ? null : List.copyOf(errors);
     return new ApiResponse<>(false, status.value(), code, message, null, safeErrors, Instant.now());
+  }
+
+  public static <T> ApiResponse<T> error(ErrorCode errorCode) {
+    return error(errorCode.getStatus(), errorCode.getCode(), errorCode.getMessage(), null);
+  }
+
+  public static <T> ApiResponse<T> error(ErrorCode errorCode, String message) {
+    String resolved = (message == null || message.isBlank()) ? errorCode.getMessage() : message;
+    return error(errorCode.getStatus(), errorCode.getCode(), resolved, null);
+  }
+
+  public static <T> ApiResponse<T> error(
+      ErrorCode errorCode, String message, List<FieldErrorDetail> errors) {
+    String resolved = (message == null || message.isBlank()) ? errorCode.getMessage() : message;
+    return error(errorCode.getStatus(), errorCode.getCode(), resolved, errors);
   }
 
   public ResponseEntity<ApiResponse<T>> toResponseEntity() {

@@ -10,7 +10,7 @@ export type ObjectVocabEntry = {
   related: string[];
 };
 
-export type VocabStage = "encountered" | "practiced";
+export type VocabStage = "encountered" | "practiced" | "mastered";
 
 export type AmbientLine = {
   speaker: string;
@@ -265,7 +265,31 @@ export const AMBIENT_SCENES: AmbientScene[] = [
   },
 ];
 
+export const CAFE_MASTERY_CHANGED_EVENT = "lingolife:cafe-mastery-changed";
+export const CAFE_AI_ACTIVITY_EVENT = "lingolife:cafe-ai-activity";
+
 const VOCAB_STAGE_KEY = "lingolife.cafe.vocabStages.v1";
+const STAGE_RANK: Record<VocabStage, number> = {
+  encountered: 1,
+  practiced: 2,
+  mastered: 3,
+};
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Precompiled whole-word vocabulary matchers (built once at module load). */
+const COMPILED_VOCAB_MATCHERS = Object.values(CAFE_OBJECT_VOCAB).map(
+  (entry) => ({
+    id: entry.id,
+    word: entry.word,
+    patterns: [entry.word, entry.expression, ...entry.related]
+      .map((p) => p.trim().toLowerCase())
+      .filter((p) => p.length >= 4)
+      .map((p) => new RegExp(`\\b${escapeRegExp(p)}\\b`, "i")),
+  }),
+);
 
 export function loadVocabStages(): Record<string, VocabStage> {
   try {
@@ -274,11 +298,22 @@ export function loadVocabStages(): Record<string, VocabStage> {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const clean: Record<string, VocabStage> = {};
     for (const [k, v] of Object.entries(parsed)) {
-      if (v === "encountered" || v === "practiced") clean[k] = v;
+      if (v === "encountered" || v === "practiced" || v === "mastered") {
+        clean[k] = v;
+      }
     }
     return clean;
   } catch {
     return {};
+  }
+}
+
+function persistVocabStages(next: Record<string, VocabStage>) {
+  try {
+    window.localStorage.setItem(VOCAB_STAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(CAFE_MASTERY_CHANGED_EVENT));
+  } catch {
+    // ignore storage errors
   }
 }
 
@@ -287,12 +322,43 @@ export function markVocabStage(
   stage: VocabStage,
 ): Record<string, VocabStage> {
   const current = loadVocabStages();
-  if (current[id] === "practiced" && stage === "encountered") return current;
+  const prev = current[id];
+  if (prev && STAGE_RANK[prev] >= STAGE_RANK[stage]) return current;
   const next = { ...current, [id]: stage };
-  try {
-    window.localStorage.setItem(VOCAB_STAGE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage errors
-  }
+  persistVocabStages(next);
   return next;
+}
+
+/**
+ * Promotes matching cafe object vocabulary entries to `mastered` in a single
+ * batched localStorage write when the learner uses whole vocabulary words/phrases
+ * in real spoken/typed NPC dialogue.
+ */
+export function promoteSpokenVocabToMastered(
+  utterance: string,
+  extraMatchedTerms: string[] = [],
+): string[] {
+  const normalized = [utterance, ...extraMatchedTerms]
+    .join(" ")
+    .toLowerCase()
+    .trim();
+  if (!normalized) return [];
+
+  const stages = loadVocabStages();
+  let changed = false;
+  const promoted: string[] = [];
+
+  for (const matcher of COMPILED_VOCAB_MATCHERS) {
+    if (matcher.patterns.some((rx) => rx.test(normalized))) {
+      if (stages[matcher.id] !== "mastered") {
+        stages[matcher.id] = "mastered";
+        changed = true;
+        promoted.push(matcher.word);
+      }
+    }
+  }
+  if (changed) {
+    persistVocabStages(stages);
+  }
+  return promoted;
 }

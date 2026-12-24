@@ -1,0 +1,456 @@
+/* Reusable Juniper Coffee AI Studio, 3D Hover Pill, Shop Mastery & Exit Summary */
+.cafeHoverPill {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(18, 39, 34, 0.92);
+  border: 1px solid rgba(245, 200, 91, 0.58);
+  color: #fff8e6;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  z-index: 22;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.cafeHoverPill small {
+  color: #f5c85b;
+  font-weight: 600;
+}
+
+.cafeTopRightHud {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 24;
+}
+
+.cafePointBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(20, 44, 38, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #e9f3ef;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.cafePointBtn:hover {
+  background: rgba(30, 62, 53, 0.96);
+}
+
+.cafePointBtn.active {
+  background: #f5c85b;
+  border-color: #ffe8a3;
+  color: #142822;
+}
+
+.cafeMasteryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(20, 44, 38, 0.92);
+  border: 1px solid rgba(245, 200, 91, 0.45);
+  color: #fff6df;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.cafePointReticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 21;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.cafePointDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.cafePointReticle.locked {
+  transform: translate(-50%, -50%) scale(1.25);
+  border-color: #f5c85b;
+  box-shadow: 0 0 14px rgba(245, 200, 91, 0.65);
+}
+
+.cafePointReticle.locked .cafePointDot {
+  background: #ffe082;
+}
+
+.cafePointReticle.learned {
+  transform: translate(-50%, -50%) scale(1.15);
+  border-color: #34d399;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.5);
+}
+
+.cafePointReticle.learned .cafePointDot {
+  background: #6ee7b7;
+}
+
+.cafeMasteryBtn:hover {
+  background: rgba(30, 62, 53, 0.96);
+}
+
+.cafeMasteryModal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(490px, calc(100vw - 28px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, #132823, #0e1d19);
+  color: #f4f1ea;
+  border: 1px solid rgba(245, 200, 91, 0.45);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  z-index: 42;
+}
+
+.cafeMasteryHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cafeMasteryHead h3 {
+  margin: 0;
+  font-size: 16.5px;
+  color: #ffe294;
+}
+
+.cafeMasteryBar {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin: 8px 0 14px;
+}
+
+.cafeMasteryFill {
+  height: 100%;
+  background: linear-gradient(90deg, #34d399, #f5c85b);
+  transition: width 0.25s ease;
+}
+
+.cafeMasteryStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.cafeMasteryStat {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  padding: 8px;
+  text-align: center;
+}
+
+.cafeMasteryStat strong {
+  display: block;
+  font-size: 16px;
+  color: #ffe294;
+}
+
+.cafeMasteryStat small {
+  font-size: 11px;
+  color: #c2d4cd;
+}
+
+.cafeCollectionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.cafeCollectionItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #eef3f0;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cafeCollectionItem.locked {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.cafeCollectionItem.mastered {
+  border-color: rgba(245, 200, 91, 0.6);
+  background: rgba(245, 200, 91, 0.12);
+}
+
+/* AI Free Talk & Coach Studio inside CafePractice */
+.cafeAiStudio {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cafeAiTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cafeAiModeSwitch {
+  display: inline-flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.cafeAiModeSwitch button {
+  border: none;
+  background: transparent;
+  color: #c9d8d2;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cafeAiModeSwitch button.active {
+  background: #f5c85b;
+  color: #142822;
+}
+
+.cafeAiLevelPills {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.cafeAiLevelPills button {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #d6e4de;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cafeAiLevelPills button.active {
+  background: #1f7a5c;
+  border-color: #5eead4;
+  color: #ffffff;
+}
+
+.cafeAiLog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.cafeAiBubble {
+  padding: 9px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.cafeAiBubble.npc {
+  background: rgba(30, 57, 50, 0.9);
+  border: 1px solid rgba(245, 200, 91, 0.28);
+  align-self: flex-start;
+  max-width: 92%;
+}
+
+.cafeAiBubble.user {
+  background: rgba(245, 200, 91, 0.18);
+  border: 1px solid rgba(245, 200, 91, 0.4);
+  align-self: flex-end;
+  max-width: 88%;
+}
+
+.cafeAiBubble.coach {
+  background: rgba(27, 56, 86, 0.88);
+  border: 1px solid rgba(110, 197, 245, 0.45);
+  align-self: stretch;
+}
+
+.cafeAiFeedback {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(245, 200, 91, 0.14);
+  color: #ffe6a3;
+  font-size: 11.5px;
+}
+
+.cafeAiChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cafeAiChips button {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(245, 200, 91, 0.35);
+  color: #fff6df;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.cafeAiChips button:hover {
+  background: rgba(245, 200, 91, 0.22);
+}
+
+.cafeAiForm {
+  display: flex;
+  gap: 6px;
+}
+
+.cafeAiForm input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.32);
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.cafeAiSaveBtn {
+  margin-top: 6px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(245, 200, 91, 0.5);
+  background: rgba(245, 200, 91, 0.16);
+  color: #ffe599;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cafeModalCloseBtn {
+  margin-top: 0;
+}
+
+.cafeMasteryCount {
+  color: #f5c85b;
+}
+
+.cafeMasteryTip {
+  display: block;
+  color: #b8cfc7;
+  margin-bottom: 8px;
+}
+
+.cafeExitNote {
+  font-size: 13px;
+  color: #d5e4de;
+  margin: 0 0 12px;
+}
+
+.cafeAiHint {
+  color: #c2d4cd;
+  font-size: 11.5px;
+}
+
+.cafeCoachTitle {
+  color: #8ad4ff;
+  display: block;
+}
+
+.cafeCoachExample {
+  margin-top: 6px;
+  color: #ffe599;
+}
+
+.cafeCoachTip {
+  display: block;
+  color: #cde4f5;
+}
+
+.cafeAiViSub {
+  display: block;
+  color: #c2d4cd;
+  margin-top: 4px;
+}
+
+.cafeAiStatusWarn {
+  color: #ffe599;
+}
+
+.cafeAiStatusErr {
+  color: #ffb4a2;
+}
+
+.cafeHoverPill:focus-visible,
+.cafePointBtn:focus-visible,
+.cafeMasteryBtn:focus-visible,
+.cafeCollectionItem:focus-visible,
+.cafeAiSaveBtn:focus-visible,
+.cafeAiModeSwitch button:focus-visible,
+.cafeAiLevelPills button:focus-visible,
+.cafeAiChips button:focus-visible {
+  outline: 2px solid #f5c85b;
+  outline-offset: 2px;
+}
