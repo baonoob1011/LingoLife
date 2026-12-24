@@ -26,6 +26,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cells, kit, sites } from "./city";
 import { fleet } from "./traffic";
 import { TAXI_BRAND } from "./taxiBrand";
+import { HOTEL_BRAND } from "./hotelBrand";
+import { MIXUE_BRAND } from "./mixueBrand";
+import { PHOTOISM_BRAND } from "./photoismBrand";
+import { POLICE_STATION_BRAND } from "./policeStationBrand";
+import { TGDD_BRAND } from "./tgddBrand";
+import { HONDA_HEAD_BRAND } from "./hondaBrand";
 const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
 const exteriors = new Map(
   cells.flatMap((c) =>
@@ -65,6 +71,14 @@ function Batch({ asset, items }: { asset: string; items: Instance[] }) {
             if (mat instanceof MeshStandardMaterial) {
               if (mat.map) mat.map.anisotropy = 8;
               if (mat.emissiveMap) mat.emissiveMap.anisotropy = 8;
+              if (
+                mat.name.startsWith("PH_Glass") ||
+                mat.name.startsWith(POLICE_STATION_BRAND.glassPrefix) ||
+                mat.name.startsWith(TGDD_BRAND.glassPrefix)
+              ) {
+                mat.depthWrite = false;
+                child.castShadow = false;
+              }
             }
           }
         }
@@ -321,11 +335,17 @@ export const CityScene = memo(
       <>
         <Meter quality={quality} onScale={onScale} />
         <Entrances night={night} />
-        {content.windows.map((b) => (
-          <Suspense key={b.id} fallback={null}>
-            <ShopWindow building={b} night={night} />
-          </Suspense>
-        ))}
+        {content.windows
+          .filter(
+            (b) =>
+              b.id !== HOTEL_BRAND.buildingId &&
+              b.id !== MIXUE_BRAND.buildingId,
+          )
+          .map((b) => (
+            <Suspense key={b.id} fallback={null}>
+              <ShopWindow building={b} night={night} />
+            </Suspense>
+          ))}
         {[...content.batches].map(([key, items]) => (
           <Suspense key={key} fallback={null}>
             <Batch asset={key} items={items} />
@@ -337,10 +357,21 @@ export const CityScene = memo(
               s.id !== "cinema" &&
               s.id !== "pharmacy" &&
               s.id !== "gym" &&
+              s.id !== HOTEL_BRAND.buildingId &&
+              s.id !== MIXUE_BRAND.buildingId &&
+              s.id !== PHOTOISM_BRAND.buildingId &&
               s.id !== "taxi-stand" &&
               s.id !== "gas-station" &&
               s.id !== "fast-food" &&
+              s.id !== "bakery" &&
               s.id !== "pizza-house" &&
+              s.id !== "union-bank" &&
+              s.id !== "barber-shop" &&
+              s.id !== "post-office" &&
+              s.id !== "public-park" &&
+              s.id !== POLICE_STATION_BRAND.buildingId &&
+              s.id !== TGDD_BRAND.buildingId &&
+              s.id !== HONDA_HEAD_BRAND.buildingId &&
               Math.hypot(s.entrance[0] - gx, s.entrance[1] - gz) < 58,
           )
           .map((s) => (

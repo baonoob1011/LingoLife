@@ -39,7 +39,7 @@
     "exterior": "/assets/3d/previews/union-bank-exterior.glb",
     "asset": "/assets/3d/previews/union-bank.glb",
     "staffDepth": 6.789874999999999,
-    "triangles": 4438
+    "triangles": 612
   },
   "medical-clinic": {
     "exterior": "/assets/3d/previews/medical-clinic-exterior.glb",
@@ -93,7 +93,7 @@
     "exterior": "/assets/3d/previews/ice-cream-shop-exterior.glb",
     "asset": "/assets/3d/previews/ice-cream-shop.glb",
     "staffDepth": 6.789874999999999,
-    "triangles": 6143
+    "triangles": 6038
   },
   "convenience-store": {
     "exterior": "/assets/3d/previews/convenience-store-exterior.glb",
@@ -120,7 +120,7 @@
     "triangles": 4341
   },
   "flower-shop": {
-    "exterior": null,
+    "exterior": "/assets/3d/previews/flower-shop-exterior.glb",
     "asset": "/assets/3d/previews/flower-shop.glb",
     "staffDepth": 6.673374999999998,
     "triangles": 6002
@@ -129,7 +129,7 @@
     "exterior": "/assets/3d/previews/pet-shop-exterior.glb",
     "asset": "/assets/3d/previews/pet-shop.glb",
     "staffDepth": 7.139374999999999,
-    "triangles": 3869
+    "triangles": 3516
   },
   "gift-shop": {
     "exterior": "/assets/3d/previews/gift-shop-exterior.glb",
@@ -141,19 +141,19 @@
     "exterior": "/assets/3d/previews/hotel-exterior.glb",
     "asset": "/assets/3d/previews/hotel.glb",
     "staffDepth": 6.323874999999999,
-    "triangles": 4261
+    "triangles": 8824
   },
   "public-park": {
-    "exterior": null,
+    "exterior": "/assets/3d/previews/public-park-exterior.glb",
     "asset": "/assets/3d/previews/public-park.glb",
     "staffDepth": 6.789874999999999,
-    "triangles": 4693
+    "triangles": 1428
   },
   "post-office": {
     "exterior": "/assets/3d/previews/post-office-exterior.glb",
     "asset": "/assets/3d/previews/post-office.glb",
     "staffDepth": 6.789874999999999,
-    "triangles": 4224
+    "triangles": 1704
   },
   "police-station": {
     "exterior": "/assets/3d/previews/police-station-exterior.glb",

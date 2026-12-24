@@ -1,0 +1,33 @@
+{
+  "brandId": "30shine",
+  "buildingId": "barber-shop",
+  "displayName": "30Shine",
+  "subtitle": "Men's Hair Salon",
+  "shortName": "30SHINE",
+  "enterPrompt": "Enter 30Shine",
+  "tagline": "MEN'S HAIR SALON · HAIRCUT & STYLING · WALK-INS WELCOME",
+  "colors": {
+    "obsidian": "#12151A",
+    "charcoal": "#1E232B",
+    "royalBlue": "#15397F",
+    "accentBlue": "#A0C9EB",
+    "white": "#FFFFFF",
+    "offWhite": "#F4F6F9",
+    "brushedAluminum": "#CFD6DF",
+    "warmLed": "#FFF5E0"
+  },
+  "assets": {
+    "logoPng": "/assets/brands/30shine/logo/30shine-logo.png",
+    "storefrontSign": "/assets/brands/30shine/textures/storefront-sign.png",
+    "serviceBoard": "/assets/brands/30shine/textures/service-board.png",
+    "hairstylePoster": "/assets/brands/30shine/textures/hairstyle-poster.png",
+    "entranceDecal": "/assets/brands/30shine/textures/entrance-decal.png",
+    "upperWindowGlass": "/assets/brands/30shine/textures/upper-window-glass.png",
+    "productAtlas": "/assets/brands/30shine/textures/salon-products.png"
+  },
+  "source": {
+    "officialWebsite": "https://30shine.com/",
+    "logoAssetUrl": "https://30shine.com/logo-new.png"
+  },
+  "licenseStatus": "OFFICIAL_BRAND_ASSET_TRADEMARK_30SHINE"
+}

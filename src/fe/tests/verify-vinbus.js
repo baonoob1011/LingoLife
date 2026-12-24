@@ -52,7 +52,8 @@ async function stageBusAndLook(lx, ly, lz, tx = 0, ty = 1.4, tz = 0, nextToTaxi 
   await page.evaluate(
     ([px, py, pz, ttx, tty, ttz, withTaxi]) => {
       const fleet = window.__testFleet;
-      const bus = fleet[4];
+      const busIndex = fleet.findIndex((c) => c.kind === "bus");
+      const bus = fleet[busIndex];
       bus.x = 0;
       bus.z = -1.6;
       bus.yaw = 0;

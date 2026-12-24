@@ -39,6 +39,36 @@ for (const b of portals)
         roomClear(r, 0, r.spawn[1] + ((r.talk[1] - r.spawn[1]) * i) / 100),
       );
   });
+test("TGDD streams the electronics display with its branded wall", () => {
+  const shop = registry.find((b) => b.id === "pet-shop");
+  const bytes = readFileSync("public" + shop.storefrontPreviewAsset);
+  const gltf = JSON.parse(
+    bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)),
+  );
+  assert.deepEqual(
+    gltf.nodes.map((node) => node.name),
+    ["ElectronicsWindow"],
+  );
+  const parts = gltf.meshes[0].primitives;
+  const wall = parts.find(
+    (part) => gltf.materials[part.material].name === "ShowroomLogo",
+  );
+  const texture =
+    gltf.materials[wall.material].pbrMetallicRoughness.baseColorTexture;
+  assert.equal(
+    gltf.images[gltf.textures[texture.index].source].name,
+    "interior-main-wall",
+  );
+  const triangles = parts.reduce(
+    (total, part) => total + gltf.accessors[part.indices].count / 3,
+    0,
+  );
+  const manifest = JSON.parse(
+    readFileSync("public/assets/3d/previews/index.json", "utf8"),
+  );
+  assert.equal(triangles, manifest[shop.id].triangles);
+  assert.ok(triangles < 4000);
+});
 test("Street displays are standalone, bounded, lightweight and distinct from gameplay assets", () => {
   const urls = new Set();
   for (const b of registry) {

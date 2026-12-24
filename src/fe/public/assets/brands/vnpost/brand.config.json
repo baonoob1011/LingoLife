@@ -1,0 +1,21 @@
+{
+  "brandId": "vnpost",
+  "buildingId": "post-office",
+  "displayName": "Vietnam Post",
+  "vietnameseName": "Bưu Điện Việt Nam",
+  "tagline": "Postal Services · Express Delivery · Parcel Collection",
+  "openingHours": "Mon–Sat 07:30 – 18:00 · Lockers 24/7",
+  "assets": {
+    "logoPng": "/assets/brands/vnpost/logo/vnpost-wiki.png",
+    "exteriorGlb": "/assets/3d/previews/post-office-exterior.glb",
+    "windowPreviewGlb": "/assets/3d/previews/post-office.glb"
+  },
+  "palette": {
+    "brandYellow": "#F9AE16",
+    "deepYellow": "#E09100",
+    "brandBlue": "#004B8D",
+    "deepNavy": "#00315E",
+    "creamCladding": "#FAF3DC",
+    "aluminum": "#C2C9D1"
+  }
+}

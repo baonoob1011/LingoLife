@@ -1,0 +1,44 @@
+{
+  "buildingId": "pet-shop",
+  "category": "ELECTRONICS_STORE",
+  "brandId": "thegioididong",
+  "displayName": "The Gioi Di Dong",
+  "domain": "thegioididong.com",
+  "enterPrompt": "Enter The Gioi Di Dong",
+  "openingHours": "08:00 – 22:00",
+  "palette": {
+    "brandYellow": "#FFD400",
+    "brandBlack": "#111214",
+    "panelCharcoal": "#1E2228",
+    "aluminumBlack": "#181B20",
+    "accentGray": "#3A404A",
+    "showroomWhite": "#F5F6F8"
+  },
+  "simulatedPromotions": [
+    { "category": "Smartphones", "label": "Flagship Phones — 0% Installment", "simPrice": "From $299 (Sim)" },
+    { "category": "Laptops", "label": "MacBook & Windows Ultrabooks", "simPrice": "From $599 (Sim)" },
+    { "category": "Tablets", "label": "iPad & Android Tablets", "simPrice": "From $249 (Sim)" },
+    { "category": "Smartwatches", "label": "Smartwatches & Wireless Earbuds", "simPrice": "From $49 (Sim)" }
+  ],
+  "educationalLabels": [
+    "Smartphones",
+    "Laptops",
+    "Tablets",
+    "Smartwatches",
+    "Accessories",
+    "New Arrivals",
+    "Special Offers",
+    "Customer Service",
+    "Warranty Service",
+    "Trade-in Program",
+    "Installment Payment",
+    "Product Consultation",
+    "Checkout",
+    "Entrance",
+    "Exit"
+  ],
+  "officialSources": {
+    "primaryLogo": "Wikimedia Commons — File:Logo Thegioididong.png (1200x360, official wordmark & human symbol)",
+    "iconLogo": "vnlogos CDN — the-gioi-di-dong.png (official yellow-circle human symbol)"
+  }
+}

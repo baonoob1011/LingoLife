@@ -1,0 +1,28 @@
+{
+  "dayMetrics": {
+    "fps": 59.41,
+    "frameTimeMs": 16.83,
+    "drawCalls": 157,
+    "triangles": 150547,
+    "textures": 181,
+    "geometries": 1076,
+    "memory": {
+      "usedJSHeapMB": 166.56,
+      "totalJSHeapMB": 215.82
+    }
+  },
+  "nightMetrics": {
+    "fps": 60.2,
+    "frameTimeMs": 16.61,
+    "drawCalls": 158,
+    "triangles": 153167,
+    "textures": 192,
+    "geometries": 1092,
+    "memory": {
+      "usedJSHeapMB": 157.59,
+      "totalJSHeapMB": 220.59
+    }
+  },
+  "promptText": "[E] Enter The Gioi Di Dong",
+  "errors": []
+}

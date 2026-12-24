@@ -1,0 +1,35 @@
+{
+  "brandId": "honda-head",
+  "buildingId": "auto-repair",
+  "displayName": "Honda HEAD",
+  "shortName": "HONDA HEAD",
+  "vietnameseSubtitle": "CỬA HÀNG BÁN XE VÀ DỊCH VỤ DO HONDA ỦY NHIỆM",
+  "enterPrompt": "Enter Honda HEAD",
+  "category": "MOTORCYCLE_DEALERSHIP",
+  "colors": {
+    "hondaRed": "#CC0000",
+    "deepRed": "#990000",
+    "white": "#FFFFFF",
+    "silver": "#D4DBE2",
+    "charcoal": "#1A1E24",
+    "floorGray": "#CBD2DA"
+  },
+  "assets": {
+    "wingSvg": "/assets/brands/honda/logo/honda-wing.svg",
+    "wordmarkSvg": "/assets/brands/honda/logo/honda-wordmark.svg",
+    "storefrontSign": "/assets/brands/honda/textures/storefront-sign.png",
+    "showroomPoster": "/assets/brands/honda/textures/showroom-poster.png",
+    "serviceBoard": "/assets/brands/honda/textures/service-board.png",
+    "receptionDecal": "/assets/brands/honda/textures/reception-decal.png",
+    "specStand": "/assets/brands/honda/textures/bike-spec-stand.png",
+    "partsAtlas": "/assets/brands/honda/textures/honda-parts-atlas.png"
+  },
+  "sources": {
+    "officialWebsite": "https://www.honda.com.vn/",
+    "wingLogoPage": "https://commons.wikimedia.org/wiki/File:Honda_Logo.svg",
+    "wingLogoUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Honda_Logo.svg",
+    "wordmarkPage": "https://commons.wikimedia.org/wiki/File:Honda_logo.svg",
+    "wordmarkUrl": "https://upload.wikimedia.org/wikipedia/commons/7/76/Honda_logo.svg"
+  },
+  "licenseStatus": "PUBLIC_DOMAIN_TEXTLOGO_TRADEMARK_HONDA_MOTOR_CO"
+}

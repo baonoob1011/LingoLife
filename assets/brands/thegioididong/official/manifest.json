@@ -1,0 +1,14 @@
+[
+  {
+    "label": "Wikimedia Commons File:Logo Thegioididong.png",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Logo_Thegioididong.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "outName": "tgdd-logo-commons.png",
+    "bytes": 18606
+  },
+  {
+    "label": "vnlogos PNG",
+    "url": "https://cdn.jsdelivr.net/npm/vnlogos@0.11.0/logos/brands/the-gioi-di-dong.png",
+    "outName": "tgdd-logo-vnlogos.png",
+    "bytes": 13179
+  }
+]

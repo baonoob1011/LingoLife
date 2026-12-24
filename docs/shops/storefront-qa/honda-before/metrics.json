@@ -1,0 +1,13 @@
+{
+  "phase": "before",
+  "dayMetrics": {
+    "fps": 60.25,
+    "frameTimeMs": 16.6,
+    "drawCalls": 140,
+    "triangles": 120629,
+    "textures": 171,
+    "geometries": 1088,
+    "heapMiB": 138.8352813720703
+  },
+  "promptText": "[E] Enter Honda HEAD"
+}

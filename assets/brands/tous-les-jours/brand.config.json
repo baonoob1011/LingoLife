@@ -1,0 +1,46 @@
+{
+  "brandId": "tous-les-jours",
+  "buildingId": "bakery",
+  "displayName": "Tous les Jours",
+  "tagline": "ARTISAN BAKERY · FRESHLY BAKED EVERY DAY",
+  "openingHours": "06:30 – 21:30",
+  "colors": {
+    "darkGreen": "#154734",
+    "forestGreen": "#0F3828",
+    "cream": "#F4EFE6",
+    "white": "#FFFFFF",
+    "naturalWood": "#B98350",
+    "matteBlack": "#1C1F22",
+    "warmGold": "#E6B87D"
+  },
+  "logoAspectRatios": {
+    "green": 2.4714,
+    "white": 3.7383
+  },
+  "assets": {
+    "logoGreenPng": "/assets/brands/tous-les-jours/logo/tlj-logo-green.png",
+    "logoWhitePng": "/assets/brands/tous-les-jours/logo/tlj-logo-white.png",
+    "fasciaSign": "/assets/brands/tous-les-jours/textures/storefront-fascia.png",
+    "outdoorMenu": "/assets/brands/tous-les-jours/textures/outdoor-menu.png",
+    "promoBread": "/assets/brands/tous-les-jours/textures/promo-bread.png",
+    "promoCakes": "/assets/brands/tous-les-jours/textures/promo-cakes.png",
+    "takeawayBox": "/assets/brands/tous-les-jours/textures/takeaway-box.png",
+    "upperWindowGlass": "/assets/brands/tous-les-jours/textures/upper-window-glass.png"
+  },
+  "menuHighlights": [
+    { "name": "Butter Croissant", "category": "FRESH BREAD", "price": "$3.25" },
+    { "name": "French Baguette", "category": "FRESH BREAD", "price": "$3.50" },
+    { "name": "Pain au Chocolat", "category": "FRESH BREAD", "price": "$3.75" },
+    { "name": "Glazed Donut", "category": "CAKES & PASTRIES", "price": "$2.95" },
+    { "name": "Club Sandwich", "category": "FRESH BREAD", "price": "$6.50" },
+    { "name": "Strawberry Cloud Cake", "category": "BIRTHDAY CAKES", "price": "$28.00" },
+    { "name": "Chocolate Ganache Cake", "category": "CAKES & PASTRIES", "price": "$5.50" },
+    { "name": "New York Cheesecake", "category": "CAKES & PASTRIES", "price": "$5.25" },
+    { "name": "French Macarons (6pc)", "category": "CAKES & PASTRIES", "price": "$9.50" }
+  ],
+  "sourceUrls": [
+    "https://cdn.prod.website-files.com/649249d29a20bd6bc3deac45/69dd3cc2791a2616fd6199cf_4.0%20BI_Logo_Bakery_Green_02-p-1080.png",
+    "https://cdn.prod.website-files.com/649249d29a20bd6bc3deac45/69692d28520bdc4d4d281abe_4.0%20BI_Logo_Full_White-p-800.png"
+  ],
+  "disclaimer": "LifeLingo is an independent educational 3D language-learning simulation and is not officially affiliated with CJ Foodville / Tous les Jours."
+}
