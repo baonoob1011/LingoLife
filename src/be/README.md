@@ -4,7 +4,7 @@ Chạy PowerShell 7 trong `src/be`. Dự án dùng Java 21, Maven 3, PostgreSQL 
 
 ```powershell
 . ./local.ps1
-# Cấu hình AUTH_JWT_SECRET và AUTH_COOKIE_SECURE trong .env trước khi chạy.
+# Cấu hình Cognito và AUTH_COOKIE_SECURE trong .env trước khi chạy.
 mvn spring-boot:run
 ```
 
@@ -30,7 +30,7 @@ Sau khi dừng API, dừng PostgreSQL cluster bằng:
 
 ## Xác thực tài khoản
 
-Các API đăng ký, đăng nhập, làm mới access token, đăng xuất và tài khoản hiện tại nằm dưới `/api/auth`. Cấu hình khóa `AUTH_JWT_SECRET` độc lập và cấu hình bảo mật cookie trước khi chạy; xem [.env.example](.env.example) và [tài liệu API xác thực](../../docs/auth/README.md).
+Các API đăng ký, đăng nhập, làm mới access token, đăng xuất và tài khoản hiện tại nằm dưới `/api/auth`. Cấu hình Cognito và cookie trong `.env` trước khi chạy; xem [tài liệu API xác thực](../../docs/auth/README.md).
 
 Kiểm thử tích hợp dùng `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD` để kết nối tới PostgreSQL database riêng dành cho test.
 
@@ -58,4 +58,4 @@ Run node tests/store-api.js from src/fe against the local test server for guest 
 - auth.repository chỉ chứa Spring Data JpaRepository interfaces. Các thao tác phối hợp nhiều repository và ánh xạ persistence nằm trong auth.infrastructure.persistence.
 - auth.enums định nghĩa role, trạng thái tài khoản, trạng thái phê duyệt và sự kiện bảo mật. Chuyển sang tên enum tại biên API/database để giữ tương thích dữ liệu hiện tại.
 - Business exception dùng common.exception.AppException với common.enums.ErrorCode; GlobalExceptionHandler chuyển thành ApiResponse. Không truyền message cứng từ service.
-- TTL mặc định cho access token, refresh token, session lần lượt là 900 giây, 7 ngày, 30 ngày; cấu hình qua AUTH_ACCESS_LIFETIME_SECONDS, AUTH_REFRESH_LIFETIME_DAYS, AUTH_SESSION_LIFETIME_DAYS. Keycloak HTTP timeouts và biên refresh service token nằm trong .env.example.
+- Access token do Cognito cấp. Thời hạn refresh cookie của backend được cấu hình bằng `AUTH_REFRESH_LIFETIME_DAYS`.

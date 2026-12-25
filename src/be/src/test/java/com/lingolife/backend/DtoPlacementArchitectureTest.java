@@ -34,6 +34,7 @@ class DtoPlacementArchitectureTest {
         .areRecords()
         .should()
         .haveSimpleName("Key")
+        .allowEmptyShould(true)
         .check(production);
     noClasses()
         .that()

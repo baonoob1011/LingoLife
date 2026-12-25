@@ -23,6 +23,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.InvalidParameterException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.InvalidPasswordException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.PasswordResetRequiredException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.TooManyRequestsException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotConfirmedException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 
 /**
  * Single system-wide exception handler translating all application, validation, security,
@@ -120,6 +128,30 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(AccessDeniedException.class)
   public ResponseEntity<ApiResponse<Void>> handleAccessDenied() {
     return ApiResponse.<Void>error(ErrorCode.FORBIDDEN).toResponseEntity();
+  }
+
+  @ExceptionHandler({NotAuthorizedException.class, UserNotFoundException.class})
+  public ResponseEntity<ApiResponse<Void>> handleCognitoUnauthorized() {
+    return ApiResponse.<Void>error(ErrorCode.UNAUTHORIZED).toResponseEntity();
+  }
+
+  @ExceptionHandler({InvalidParameterException.class, InvalidPasswordException.class})
+  public ResponseEntity<ApiResponse<Void>> handleCognitoBadRequest() {
+    return ApiResponse.<Void>error(ErrorCode.IDENTITY_REQUEST_REJECTED).toResponseEntity();
+  }
+
+  @ExceptionHandler({UserNotConfirmedException.class, PasswordResetRequiredException.class})
+  public ResponseEntity<ApiResponse<Void>> handleCognitoAccountState(
+      CognitoIdentityProviderException ex) {
+    return ApiResponse.<Void>error(ErrorCode.FORBIDDEN, ex.awsErrorDetails().errorMessage())
+        .toResponseEntity();
+  }
+
+  @ExceptionHandler({TooManyRequestsException.class, CognitoIdentityProviderException.class})
+  public ResponseEntity<ApiResponse<Void>> handleCognitoUnavailable(
+      CognitoIdentityProviderException ex) {
+    LOG.warn("Cognito error: {}", ex.getMessage());
+    return ApiResponse.<Void>error(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE).toResponseEntity();
   }
 
   @ExceptionHandler(DuplicateKeyException.class)
