@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { current, distance } from "../../engine/city";
+import { inChurchPrecinct, inEuropeanPark } from "../../engine/southExtension";
 import {
   getPlayerMapPosition,
   worldToMap,
@@ -43,13 +44,26 @@ export function MiniMap({
 
   const destination = findMapLocation(destinationId);
   const cell = current(x, z);
-  const district = cell?.district ?? "Maple Street";
-  const street =
+  let district = cell?.district ?? "Maple Street";
+  let street =
     Math.abs(z) < 16
       ? "Maple Street"
       : z < 0
         ? "North Avenue"
         : "South Boulevard";
+
+  if (inEuropeanPark(x, z)) {
+    district = "Jardin Royal Park";
+    street =
+      z < 37.2
+        ? "Swan Lake"
+        : z < 52.8
+          ? "Versailles Rose Garden"
+          : "La Victoire Plaza";
+  } else if (inChurchPrecinct(x, z)) {
+    district = "St. Maple Cathedral";
+    street = "Cathedral Precinct";
+  }
 
   const navRoute = useMemo(() => {
     if (!destination) return null;
@@ -258,7 +272,9 @@ export function MiniMap({
         >
           <span>
             {navRoute.arrived
-              ? `${destination.name} · Press E to enter`
+              ? destination.outdoor
+                ? `${destination.name} · Arrived`
+                : `${destination.name} · Press E to enter`
               : `${destination.name} · ${navRoute.totalMeters} m`}
           </span>
           <strong>×</strong>

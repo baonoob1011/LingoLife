@@ -37,7 +37,7 @@ export function MapCaptureService({ active }: { active: boolean }) {
 
       const wb = getWorldBounds();
       const maxTex = gl.capabilities.maxTextureSize || 1024;
-      const size = Math.min(maxTex, 1280);
+      const size = Math.min(maxTex, 1536);
 
       const ortho = new OrthographicCamera(
         -wb.halfSpan,
@@ -135,8 +135,16 @@ export function MapCaptureService({ active }: { active: boolean }) {
       timer = window.setTimeout(captureNow, 120);
     });
 
-    // One readback after streaming settles; manual refresh supersedes it.
-    if (!getCapturedMap()) timer = window.setTimeout(captureNow, 2400);
+    // One readback after streaming settles (or if world bounds expanded); manual refresh supersedes it.
+    const existing = getCapturedMap();
+    const expectedBounds = getWorldBounds();
+    const boundsChanged =
+      !existing ||
+      Math.abs(existing.bounds.minX - expectedBounds.minX) > 0.01 ||
+      Math.abs(existing.bounds.maxX - expectedBounds.maxX) > 0.01 ||
+      Math.abs(existing.bounds.minZ - expectedBounds.minZ) > 0.01 ||
+      Math.abs(existing.bounds.maxZ - expectedBounds.maxZ) > 0.01;
+    if (boundsChanged) timer = window.setTimeout(captureNow, 2400);
     return () => {
       unsubscribe();
       window.clearTimeout(timer);
