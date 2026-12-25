@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePortal } from "../../engine/Portals";
-import { playerRoomPos } from "../../engine/cafeObjects";
 import { useDeliveryStore, useInventoryStore } from "../../engine/carriedState";
 import {
   computeGasQuote,
@@ -12,14 +11,8 @@ import {
   type GasFulfillment,
   type GasOrderItemId,
 } from "../../engine/gas/state";
-import { listen, speak, stopSpeaking } from "../taxi";
-import {
-  GAS_AMBIENT_DIALOGUES,
-  GAS_PRONUNCIATION_TRAPS,
-  GAS_QUESTS,
-  GAS_SCENARIOS,
-  GAS_VOCAB,
-} from "./data";
+import { speak, stopSpeaking } from "../taxi";
+import { GAS_QUESTS, GAS_VOCAB } from "./data";
 import "./gas.css";
 
 function fmtUsd(cents: number) {
@@ -76,233 +69,6 @@ const PRODUCT_CARDS: {
     price: "$8",
   },
 ];
-
-/** Auto greeting from Alex Miller when entering Station Gas Bá Dơ. */
-export function GasGreetingBanner({ time }: { time: string }) {
-  const talking = usePortal((s) => s.talking);
-  const [visible, setVisible] = useState(false);
-  const [showVi, setShowVi] = useState(true);
-
-  const greeting = useMemo(() => {
-    const salutation =
-      time === "Evening" || time === "Night"
-        ? "Good evening"
-        : time === "Afternoon"
-          ? "Good afternoon"
-          : "Good morning";
-    return {
-      en: `${salutation}! Welcome to Station Gas Bá Dơ. Need a cylinder exchange or home delivery?`,
-      vi: "Chào bạn! Chào mừng tới Station Gas Bá Dơ. Bạn cần đổi bình gas hay đặt giao tận nhà ạ?",
-    };
-  }, [time]);
-
-  useEffect(() => {
-    let hideTimer = 0;
-    const speakTimer = window.setTimeout(() => {
-      if (usePortal.getState().talking) return;
-      setVisible(true);
-      usePortal.setState({ greeting: true });
-      speak(greeting.en, { gender: "male", rate: 0.96 });
-      hideTimer = window.setTimeout(() => {
-        setVisible(false);
-        usePortal.setState({ greeting: false });
-      }, 6500);
-    }, 260);
-    return () => {
-      window.clearTimeout(speakTimer);
-      window.clearTimeout(hideTimer);
-      usePortal.setState({ greeting: false });
-      stopSpeaking();
-    };
-  }, [greeting]);
-
-  useEffect(() => {
-    if (talking) setVisible(false);
-  }, [talking]);
-
-  if (!visible || talking) return null;
-
-  return (
-    <div className="gasCaptionBar" role="status" aria-live="polite">
-      <div className="gasCaptionHead">
-        <strong>Alex Miller · Station Gas Bá Dơ</strong>
-        <div className="gasHeadBtns">
-          <button
-            type="button"
-            onClick={() => speak(greeting.en, { gender: "male", rate: 0.96 })}
-          >
-            Replay
-          </button>
-          <button
-            type="button"
-            aria-pressed={showVi}
-            onClick={() => setShowVi((v) => !v)}
-          >
-            VI
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setVisible(false);
-              usePortal.setState({ greeting: false });
-              stopSpeaking();
-            }}
-          >
-            ×
-          </button>
-        </div>
-      </div>
-      <p>{greeting.en}</p>
-      {showVi && <p className="gasCaptionVi">{greeting.vi}</p>}
-    </div>
-  );
-}
-
-/** Live Bá Dơ loading subtitles + 5 cached spatial ambient listening dialogues (FR-CGS-06 & FR-CGS-08). */
-export function GasAmbientListener({ enabled }: { enabled: boolean }) {
-  const caption = useGasSim((s) => s.caption);
-  const talking = usePortal((s) => s.talking);
-  const greeting = usePortal((s) => s.greeting);
-  const inspectingId = usePortal((s) => s.inspectingId);
-  const [showVi, setShowVi] = useState(true);
-  const [ambientIdx, setAmbientIdx] = useState(0);
-  const [showAmbient, setShowAmbient] = useState(false);
-
-  useEffect(() => {
-    if (!caption) return;
-    if (!usePortal.getState().talking) {
-      speak(caption.en, { gender: "male", rate: 0.98 });
-    }
-    const t = window.setTimeout(() => {
-      if (useGasSim.getState().caption?.id === caption.id) {
-        useGasSim.setState({ caption: null });
-      }
-    }, 6500);
-    return () => window.clearTimeout(t);
-  }, [caption]);
-
-  useEffect(() => {
-    if (!enabled) {
-      setShowAmbient(false);
-      return;
-    }
-    const timer = window.setInterval(() => {
-      if (
-        usePortal.getState().talking ||
-        usePortal.getState().greeting ||
-        usePortal.getState().inspectingId ||
-        useGasSim.getState().caption
-      ) {
-        return;
-      }
-      let nearestIdx = 0;
-      let nearestDist = Infinity;
-      GAS_AMBIENT_DIALOGUES.forEach((d, idx) => {
-        const dist = Math.hypot(
-          playerRoomPos.x - d.pos[0],
-          playerRoomPos.z - d.pos[1],
-        );
-        if (dist < nearestDist) {
-          nearestDist = dist;
-          nearestIdx = idx;
-        }
-      });
-      setAmbientIdx((prev) =>
-        prev === nearestIdx
-          ? (prev + 1) % GAS_AMBIENT_DIALOGUES.length
-          : nearestIdx,
-      );
-      setShowAmbient(true);
-    }, 16000);
-    return () => window.clearInterval(timer);
-  }, [enabled]);
-
-  if (talking || greeting || inspectingId) return null;
-
-  if (caption) {
-    return (
-      <div className="gasCaptionBar" role="status" aria-live="polite">
-        <div className="gasCaptionHead">
-          <strong>🎙️ {caption.speaker}</strong>
-          <div className="gasHeadBtns">
-            <button
-              type="button"
-              onClick={() => speak(caption.en, { gender: "male", rate: 0.96 })}
-            >
-              Replay
-            </button>
-            <button
-              type="button"
-              aria-pressed={showVi}
-              onClick={() => setShowVi((v) => !v)}
-            >
-              VI
-            </button>
-            <button
-              type="button"
-              onClick={() => useGasSim.setState({ caption: null })}
-            >
-              ×
-            </button>
-          </div>
-        </div>
-        <p>{caption.en}</p>
-        {showVi && <p className="gasCaptionVi">{caption.vi}</p>}
-      </div>
-    );
-  }
-
-  if (!enabled || !showAmbient) return null;
-  const amb = GAS_AMBIENT_DIALOGUES[ambientIdx];
-  const spatialDist = Math.hypot(
-    playerRoomPos.x - amb.pos[0],
-    playerRoomPos.z - amb.pos[1],
-  );
-  const spatialVol = Math.max(0.28, Math.min(1, 1.1 - spatialDist / 10));
-
-  return (
-    <div className="gasCaptionBar" role="status" aria-live="polite">
-      <div className="gasCaptionHead">
-        <strong>
-          🎧 Overhear · {amb.zone} ({amb.level})
-        </strong>
-        <div className="gasHeadBtns">
-          <button
-            type="button"
-            onClick={() =>
-              speak(`${amb.enA} ${amb.enB}`, {
-                gender: amb.genderA,
-                rate: 0.95,
-                volume: spatialVol,
-              })
-            }
-          >
-            🔊 Listen
-          </button>
-          <button
-            type="button"
-            aria-pressed={showVi}
-            onClick={() => setShowVi((v) => !v)}
-          >
-            VI
-          </button>
-          <button type="button" onClick={() => setShowAmbient(false)}>
-            ×
-          </button>
-        </div>
-      </div>
-      <p>
-        <strong>{amb.speakerA}:</strong> {amb.enA}
-      </p>
-      {showVi && <p className="gasCaptionVi">{amb.viA}</p>}
-      <p>
-        <strong>{amb.speakerB}:</strong> {amb.enB}
-      </p>
-      {showVi && <p className="gasCaptionVi">{amb.viB}</p>}
-      <small style={{ color: "#ffe285" }}>Key: {amb.keyExpr}</small>
-    </div>
-  );
-}
 
 /** Object Vocabulary Card for inspecting all 18 Gas Shop objects (FR-CGS-02). */
 export function GasObjectVocabCard({ objectId }: { objectId: string }) {
@@ -398,12 +164,10 @@ export function GasObjectVocabCard({ objectId }: { objectId: string }) {
   );
 }
 
-/** Professional 3-Tab Counter Panel: 🛒 Đặt Gas · 💬 Luyện nói (9) · 📖 Hướng dẫn & Từ */
+/** 2-Tab Counter Panel: 🛒 Đặt Gas · 📖 Sổ từ */
 export function GasPanel() {
-  const [tab, setTab] = useState<"order" | "practice" | "guide">("order");
+  const [tab, setTab] = useState<"order" | "guide">("order");
   const [guideSub, setGuideSub] = useState<"steps" | "vocab">("steps");
-  const [cefr, setCefr] = useState<"A1" | "A2" | "B1" | "B2">("A1");
-  const [showVi, setShowVi] = useState(true);
 
   // Order builder state
   const [itemId, setItemId] = useState<GasOrderItemId>("gas-12kg-exchange");
@@ -437,30 +201,13 @@ export function GasPanel() {
     }, delayMs);
   }
 
-  // Guided scenario chat state
-  const [scenarioId, setScenarioId] = useState(GAS_SCENARIOS[0].id);
-  const [userText, setUserText] = useState("");
-  const [micStatus, setMicStatus] = useState("");
-  const [npcReply, setNpcReply] = useState<{
-    en: string;
-    vi: string;
-    upgrade?: string;
-    passed?: boolean;
-  } | null>(null);
-
   const submitOrder = useGasSim((s) => s.submitOrder);
   const latestReceipt = useGasSim((s) => s.latestReceipt);
   const walletCents = useGasSim((s) => s.walletCents);
   const vocabStages = useGasSim((s) => s.vocabStages);
   const savedWords = useGasSim((s) => s.savedWords);
-  const completedScenarios = useGasSim((s) => s.completedScenarios);
   const completedQuests = useGasSim((s) => s.completedQuests);
   const recordSpokenLine = useGasSim((s) => s.recordSpokenLine);
-  const completeScenario = useGasSim((s) => s.completeScenario);
-
-  const scenario =
-    GAS_SCENARIOS.find((s) => s.id === scenarioId) ?? GAS_SCENARIOS[0];
-  const filteredScenarios = GAS_SCENARIOS.filter((s) => s.level === cefr);
 
   const quote = useMemo(
     () =>
@@ -537,49 +284,6 @@ export function GasPanel() {
     }
   }
 
-  function handleScenarioSubmit(raw: string) {
-    const clean = raw.trim();
-    if (!clean) return;
-    setUserText("");
-    const matched = scenario.matchPattern.test(clean);
-    recordSpokenLine(clean, matched ? scenario.practicedVocab : []);
-    if (matched) {
-      completeScenario(scenario.id, scenario.xp);
-      setNpcReply({
-        en: scenario.replyOkEn,
-        vi: scenario.replyOkVi,
-        upgrade: scenario.naturalUpgrade,
-        passed: true,
-      });
-      const triggersBike = Boolean(
-        scenario.autoOrder &&
-        isLargeCylinder(scenario.autoOrder.itemId) &&
-        scenario.autoOrder.fulfillment !== "pickup",
-      );
-      if (scenario.autoOrder) {
-        submitOrder({
-          ...scenario.autoOrder,
-          hasEmptyTank: true,
-          checkSealAndWeight: true,
-        });
-      }
-      speak(scenario.replyOkEn, {
-        gender: "male",
-        rate: cefr === "A1" ? 0.86 : cefr === "A2" ? 0.94 : 1.0,
-      });
-      if (triggersBike) {
-        scheduleCloseForWatch(1800);
-      }
-    } else {
-      setNpcReply({
-        en: scenario.replyHintEn,
-        vi: scenario.replyHintVi,
-        passed: false,
-      });
-      speak(scenario.replyHintEn, { gender: "male", rate: 0.92 });
-    }
-  }
-
   const breakdownParts: string[] = [
     `Gas ${fmtUsd(quote.gasSubtotalCents)}`,
     ...(quote.depositCents > 0 ? [`Cọc vỏ ${fmtUsd(quote.depositCents)}`] : []),
@@ -609,21 +313,10 @@ export function GasPanel() {
               <span>Alex</span>
               <span>·</span>
               <span className="gasWalletTag">Ví {fmtUsd(walletCents)}</span>
-              <span>·</span>
-              <span>
-                {completedScenarios.length}/{GAS_SCENARIOS.length} bài
-              </span>
             </small>
           </div>
         </div>
         <div className="gasHeadBtns">
-          <button
-            type="button"
-            aria-pressed={showVi}
-            onClick={() => setShowVi((v) => !v)}
-          >
-            VI
-          </button>
           <button
             type="button"
             className="gasClose"
@@ -637,7 +330,7 @@ export function GasPanel() {
         </div>
       </div>
 
-      {/* Primary 3-Tab Switcher */}
+      {/* Primary 2-Tab Switcher */}
       <div className="gasTabs">
         <button
           type="button"
@@ -645,13 +338,6 @@ export function GasPanel() {
           onClick={() => setTab("order")}
         >
           🛒 Đặt Gas
-        </button>
-        <button
-          type="button"
-          className={tab === "practice" ? "active" : ""}
-          onClick={() => setTab("practice")}
-        >
-          💬 Luyện nói ({completedScenarios.length}/9)
         </button>
         <button
           type="button"
@@ -863,169 +549,7 @@ export function GasPanel() {
         </>
       )}
 
-      {/* TAB 2: DEDICATED ENGLISH SPEAKING & 9 SCENARIOS */}
-      {tab === "practice" && (
-        <>
-          <div className="gasBody">
-            <div>
-              <p className="gasSectionLabel">Trình độ CEFR</p>
-              <div
-                className="gasSegmented"
-                style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
-              >
-                {(["A1", "A2", "B1", "B2"] as const).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    className={cefr === lvl ? "selected" : ""}
-                    onClick={() => {
-                      setCefr(lvl);
-                      const first = GAS_SCENARIOS.find((s) => s.level === lvl);
-                      if (first) {
-                        setScenarioId(first.id);
-                        setNpcReply(null);
-                      }
-                    }}
-                  >
-                    {lvl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="gasChips">
-              {filteredScenarios.map((sc) => (
-                <button
-                  key={sc.id}
-                  type="button"
-                  className={`gasChip ${scenarioId === sc.id ? "selected" : ""}`}
-                  onClick={() => {
-                    setScenarioId(sc.id);
-                    setNpcReply(null);
-                    speak(sc.npcOpeningEn, { gender: "male", rate: 0.94 });
-                  }}
-                >
-                  {completedScenarios.includes(sc.id) ? "✅ " : ""}
-                  {sc.title}
-                </button>
-              ))}
-            </div>
-
-            <div className="gasNpcBubble">
-              <div className="gasNpcBubbleHead">
-                <strong>Alex Miller · {scenario.level}</strong>
-                <button
-                  type="button"
-                  onClick={() =>
-                    speak(scenario.npcOpeningEn, { gender: "male", rate: 0.94 })
-                  }
-                >
-                  🔊 Nghe
-                </button>
-              </div>
-              <p style={{ margin: "0 0 4px", fontSize: 13.5 }}>
-                {scenario.npcOpeningEn}
-              </p>
-              {showVi && (
-                <p style={{ margin: 0, fontSize: 12, color: "#adc6e0" }}>
-                  {scenario.npcOpeningVi}
-                </p>
-              )}
-              <div
-                style={{
-                  marginTop: 7,
-                  paddingTop: 6,
-                  borderTop: "1px solid rgba(255,255,255,0.12)",
-                  fontSize: 11.5,
-                  color: "#ffe285",
-                }}
-              >
-                🎯 Mục tiêu: {scenario.objectiveVi}
-              </div>
-            </div>
-
-            <div>
-              <p className="gasSectionLabel">
-                Gợi ý câu nói tự nhiên (bấm chọn nhanh hoặc đọc theo)
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {scenario.ideaCards.map((idea, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className="gasIdeaBtn"
-                    onClick={() => handleScenarioSubmit(idea.en)}
-                  >
-                    💡 “{idea.en}”{showVi && <small>{idea.vi}</small>}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {npcReply && (
-              <div className="gasFeedback">
-                <strong>Alex Miller:</strong> {npcReply.en}
-                {showVi && (
-                  <div style={{ fontSize: 12, color: "#bdecd2", marginTop: 3 }}>
-                    {npcReply.vi}
-                  </div>
-                )}
-                {npcReply.upgrade && (
-                  <div
-                    style={{
-                      marginTop: 7,
-                      paddingTop: 6,
-                      borderTop: "1px solid rgba(255,255,255,0.18)",
-                      color: "#ffe285",
-                      fontSize: 12,
-                    }}
-                  >
-                    ✨ {npcReply.upgrade}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="gasFooter">
-            {micStatus && (
-              <small style={{ color: "#ffe285" }}>{micStatus}</small>
-            )}
-            <div className="gasInputRow">
-              <button
-                type="button"
-                className="gasSecondaryBtn"
-                onClick={() =>
-                  listen(
-                    (spoken) => handleScenarioSubmit(spoken),
-                    (msg) => setMicStatus(msg),
-                  )
-                }
-              >
-                🎤 Nói
-              </button>
-              <input
-                value={userText}
-                onChange={(e) => setUserText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleScenarioSubmit(userText);
-                }}
-                placeholder="Gõ hoặc nói câu tiếng Anh của bạn..."
-              />
-              <button
-                type="button"
-                className="gasPrimaryBtn"
-                style={{ width: "auto", padding: "8px 14px" }}
-                onClick={() => handleScenarioSubmit(userText)}
-              >
-                Gửi
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* TAB 3: GUIDE, PRONUNCIATION, VOCAB & QUESTS */}
+      {/* TAB 2: GUIDE, VOCAB & QUESTS */}
       {tab === "guide" && (
         <div className="gasBody">
           <div
@@ -1037,7 +561,7 @@ export function GasPanel() {
               className={guideSub === "steps" ? "selected" : ""}
               onClick={() => setGuideSub("steps")}
             >
-              Quy trình & Phát âm
+              Quy trình
             </button>
             <button
               type="button"
@@ -1049,63 +573,27 @@ export function GasPanel() {
           </div>
 
           {guideSub === "steps" ? (
-            <>
-              <div className="gasCard">
-                <h4>Quy trình mua & giao bình gas bằng tiếng Anh</h4>
-                <ol className="gasSteps">
-                  <li>
-                    <strong>Chọn cỡ bình</strong>: <em>12kg exchange</em> ($18)
-                    hay <em>new cylinder + deposit</em> ($45, hoàn $27 cọc vỏ).
-                  </li>
-                  <li>
-                    <strong>Chọn giao hàng</strong>: <em>Standard</em> ($2, miễn
-                    phí từ 2 bình lớn) hoặc <em>Express 30p</em> ($5).
-                  </li>
-                  <li>
-                    <strong>Kiểm tra an toàn</strong>: <em>safety seal</em> (tem
-                    niêm phong) & cân điện tử <em>weight scale</em>.
-                  </li>
-                  <li>
-                    <strong>Bá Dơ giao bằng xe máy</strong>: Xem Bá Dơ cân bình,
-                    chằng lên xe máy rồi ra ngoài phố bấm cho xe chạy đi giao!
-                  </li>
-                </ol>
-              </div>
-
-              <div>
-                <p className="gasSectionLabel">
-                  6 Bẫy phát âm hay sai (chạm để nghe chuẩn)
-                </p>
-                <div className="gasTrapGrid">
-                  {GAS_PRONUNCIATION_TRAPS.map((t) => (
-                    <button
-                      key={t.word}
-                      type="button"
-                      className="gasTrapTile"
-                      onClick={() =>
-                        speak(t.word, { gender: "male", rate: 0.88 })
-                      }
-                    >
-                      <div style={{ fontWeight: 800, color: "#ffe285" }}>
-                        🔊 {t.word}
-                      </div>
-                      <div style={{ fontSize: 11, color: "#9ec0e6" }}>
-                        {t.ipa}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 11,
-                          color: "#c2d4e6",
-                          marginTop: 2,
-                        }}
-                      >
-                        {t.tip}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
+            <div className="gasCard">
+              <h4>Quy trình mua & giao bình gas</h4>
+              <ol className="gasSteps">
+                <li>
+                  <strong>Chọn cỡ bình</strong>: <em>12kg exchange</em> ($18)
+                  hay <em>new cylinder + deposit</em> ($45, hoàn $27 cọc vỏ).
+                </li>
+                <li>
+                  <strong>Chọn giao hàng</strong>: <em>Standard</em> ($2, miễn
+                  phí từ 2 bình lớn) hoặc <em>Express 30p</em> ($5).
+                </li>
+                <li>
+                  <strong>Kiểm tra an toàn</strong>: <em>safety seal</em> (tem
+                  niêm phong) & cân điện tử <em>weight scale</em>.
+                </li>
+                <li>
+                  <strong>Bá Dơ giao bằng xe máy</strong>: Xem Bá Dơ cân bình,
+                  chằng lên xe máy rồi ra ngoài phố bấm cho xe chạy đi giao!
+                </li>
+              </ol>
+            </div>
           ) : (
             <>
               <div className="gasCard">
@@ -1312,10 +800,6 @@ export function GasExitSummary() {
         <div className="gasQuoteLine">
           <span>Từ đã thực hành nói/gõ (Practiced)</span>
           <strong>{snap.practicedWords.length} từ</strong>
-        </div>
-        <div className="gasQuoteLine">
-          <span>Kịch bản hoàn thành</span>
-          <strong>{snap.completedScenarios.length} / 9</strong>
         </div>
         <div className="gasQuoteLine">
           <span>Đã chi tiêu</span>

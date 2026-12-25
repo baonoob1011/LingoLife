@@ -7,18 +7,12 @@ import {
   markVocabStage,
   type VocabStage,
 } from "./cafePassiveData";
-import { loadCafeProgress, saveCafeProgress } from "./lessons";
 
 export function ObjectVocabCard({ objectId }: { objectId: string }) {
   const entry = CAFE_OBJECT_VOCAB[objectId];
   const [showVi, setShowVi] = useState(false);
   const [stage, setStage] = useState<VocabStage>(
     () => loadVocabStages()[objectId] ?? "encountered",
-  );
-  const [saved, setSaved] = useState(() =>
-    entry
-      ? loadCafeProgress().savedPhrases.some((p) => p.en === entry.word)
-      : false,
   );
 
   useEffect(() => {
@@ -34,17 +28,6 @@ export function ObjectVocabCard({ objectId }: { objectId: string }) {
   function markPracticed() {
     const next = markVocabStage(entry.id, "practiced");
     setStage(next[entry.id] ?? "practiced");
-  }
-
-  function toggleSave() {
-    const progress = loadCafeProgress();
-    const exists = progress.savedPhrases.some((p) => p.en === entry.word);
-    const savedPhrases = exists
-      ? progress.savedPhrases.filter((p) => p.en !== entry.word)
-      : [...progress.savedPhrases, { en: entry.word, vi: entry.meaningVi }];
-    saveCafeProgress({ ...progress, savedPhrases });
-    setSaved(!exists);
-    if (!exists) markPracticed();
   }
 
   return (
@@ -151,9 +134,6 @@ export function ObjectVocabCard({ objectId }: { objectId: string }) {
           </div>
         </div>
 
-        <button type="button" className="startTalkBtn" onClick={toggleSave}>
-          {saved ? "★ Saved in Café Notebook" : "☆ Save to Café Notebook"}
-        </button>
       </section>
     </div>
   );

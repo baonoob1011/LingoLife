@@ -23,24 +23,20 @@ public enum ErrorCode {
   // Auth / Security / Account Administration
   UNAUTHORIZED("Invalid credentials or session", HttpStatus.UNAUTHORIZED),
   FORBIDDEN("Request is not permitted", HttpStatus.FORBIDDEN),
-  ACCOUNT_NOT_REGISTERED(
-      "Enroll your Keycloak identity with /api/auth/enroll first", HttpStatus.FORBIDDEN),
+  ACCOUNT_NOT_REGISTERED("Account is not linked to Cognito", HttpStatus.FORBIDDEN),
   USER_NOT_FOUND("User not found", HttpStatus.NOT_FOUND),
   ACCOUNT_EXISTS("Email or username is already registered", HttpStatus.CONFLICT),
   USERNAME_EXISTS("Username is already in use", HttpStatus.CONFLICT),
   LAST_ADMIN("Cannot disable the last active administrator", HttpStatus.CONFLICT),
   SELF_STATUS_CHANGE("Administrators cannot disable their own account", HttpStatus.CONFLICT),
   NOT_PENDING("Only pending ADMIN or MODERATOR accounts can be reviewed", HttpStatus.CONFLICT),
-  IDENTITY_REQUEST_REJECTED(
-      "Keycloak rejected the account fields; check realm user-profile settings",
-      HttpStatus.BAD_REQUEST),
+  IDENTITY_REQUEST_REJECTED("Cognito rejected the account fields", HttpStatus.BAD_REQUEST),
   IDENTITY_PROFILE_INVALID(
-      "Keycloak profile must contain a valid email, username and display name",
+      "Identity profile must contain a valid email, username and display name",
       HttpStatus.BAD_REQUEST),
   IDENTITY_PROVIDER_UNAVAILABLE("Identity provider is unavailable", HttpStatus.SERVICE_UNAVAILABLE),
   EMAIL_VERIFICATION_SEND_FAILED(
-      "Could not send the verification email; check Keycloak SMTP and client permissions",
-      HttpStatus.SERVICE_UNAVAILABLE),
+      "Could not send the verification email", HttpStatus.SERVICE_UNAVAILABLE),
 
   AUTH_TOKEN_CONFIGURATION_INVALID(
       "Auth token lifetimes must be positive and refresh lifetime must not exceed session lifetime",
@@ -61,37 +57,14 @@ public enum ErrorCode {
       "Invalid bootstrap admin configuration; use the registration field and password requirements",
       INTERNAL_ERROR),
   BOOTSTRAP_ROLE_ASSIGNMENT_FAILED("Could not assign the bootstrap ADMIN role", INTERNAL_ERROR),
-  BOOTSTRAP_KEYCLOAK_CONFIGURATION_INVALID(
-      "Valid bootstrap admin configuration is required for Keycloak provisioning", INTERNAL_ERROR),
   BOOTSTRAP_MIGRATION_REQUIRED(
       "Existing local administrator requires explicit migration with matching bootstrap credentials",
       INTERNAL_ERROR),
   BOOTSTRAP_IDENTITY_MISMATCH(
-      "Explicit Keycloak bootstrap subject does not match configured administrator",
-      INTERNAL_ERROR),
+      "Bootstrap identity subject does not match configured administrator", INTERNAL_ERROR),
   BOOTSTRAP_ACCOUNT_CONFLICT(
       "Bootstrap admin email or username is already in use; choose unused credentials. Existing users are never promoted automatically",
-      INTERNAL_ERROR),
-
-  // NPC
-  NPC_NOT_FOUND("Không tìm thấy nhân viên NPC đang hoạt động", HttpStatus.NOT_FOUND),
-
-  // Conversation / AI
-  CONVERSATION_NOT_FOUND("Không tìm thấy phiên hội thoại", HttpStatus.NOT_FOUND),
-  CONVERSATION_ALREADY_CLOSED("Phiên hội thoại đã kết thúc", HttpStatus.CONFLICT),
-  AI_RATE_LIMIT_EXCEEDED(
-      "Bạn đang hỏi quá nhanh, vui lòng đợi vài giây rồi thử lại", HttpStatus.TOO_MANY_REQUESTS),
-
-  // Learning
-  SCENARIO_NOT_FOUND("Không tìm thấy kịch bản học tập", HttpStatus.NOT_FOUND),
-  LEARNING_SESSION_NOT_FOUND("Không tìm thấy phiên học tập", HttpStatus.NOT_FOUND),
-  PRONUNCIATION_SCORE_REQUIRED(
-      "Phản hồi phát âm cần dữ liệu chấm điểm giọng nói hợp lệ", HttpStatus.BAD_REQUEST),
-
-  // Dialogue
-  NPC_IDENTIFIER_REQUIRED(
-      "Cần cung cấp npcId hoặc npcCode để bắt đầu hội thoại", HttpStatus.BAD_REQUEST),
-  INVALID_DIALOGUE_MODE("Chế độ COACH cần gọi qua endpoint /coach riêng", HttpStatus.BAD_REQUEST);
+      INTERNAL_ERROR);
 
   private final String message;
   private final HttpStatus status;

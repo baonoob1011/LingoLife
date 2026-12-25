@@ -28,8 +28,28 @@ Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
 - Backend follows Controller → Service → Repository → Database. Controllers handle HTTP, services own business rules and transactions, repositories handle persistence. Exchange DTOs through mappers. Use constructor injection.
 - Frontend separates presentation, feature logic, infrastructure and the 3D engine. UI uses feature services and hooks. Engine code has no dependency on pages or business UI.
 
+## Controller Layer Rules
+
+1. Controllers must remain thin.
+2. Controllers must not implement business logic.
+3. Controllers must not access Repository or EntityManager directly.
+4. Controllers must not contain SQL or JPQL queries.
+5. Controllers must not implement authentication or authorization business rules.
+6. Controllers must delegate all business operations to Service interfaces.
+7. Controllers must not manage database transactions.
+8. Controllers must not contain complex data transformations.
+9. Controllers are responsible for HTTP request/response mapping only.
+10. Reusable HTTP infrastructure logic must be extracted into appropriate components when it becomes complex.
+11. Controllers must not bypass Service layers.
+12. All new or modified controllers must follow these rules.
+
+## AI Agent Enforcement
+
+Every AI coding agent working in this repository must read and follow this root `AGENTS.md` and the applicable module `AGENTS.md` before modifying code. Agents must respect the existing three-tier architecture, keep business logic out of controllers, preserve architectural boundaries, avoid duplicate classes or responsibilities, and report existing architectural violations instead of silently introducing or expanding them.
+
 ## Engineering
 - JPA entities and mapped superclasses use Lombok for ordinary accessors and equivalent generated constructors. Preserve validation, domain initialization, constructor contracts and restricted access to identity/audit fields. Do not use @Data on JPA entities.
+- Put Lombok `@Getter` and `@Setter` on the entity or mapped-superclass declaration, not on individual fields. Use class-level `@Setter` only when every generated setter is valid; otherwise expose deliberate domain mutators and keep identity, audit, relationship, version, and invariant-controlled state non-writable. Do not declare Hibernate `@Check` on entity/table classes; define database CHECK constraints in the idempotent backend `schema-extras.sql`.
 - Use explicit imports at the top of Java files and short type names in declarations, annotations and method bodies. Do not inline fully qualified class names. Only use qualification to resolve an actual simple-name collision. Never use wildcard imports.
 - Backend uses Lombok for ordinary getters/setters and constructor injection. Follow the entity-specific safeguards in src/be/AGENTS.md.
 - Follow SOLID, DRY, KISS and YAGNI. Use clear English names, small focused functions and existing patterns. Avoid unused code, wildcard imports and needless abstractions.
@@ -42,5 +62,5 @@ Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
 ## Adding a feature
 1. Identify the feature boundary and public contract, including permissions and validation.
 2. Implement the smallest vertical slice using existing conventions and JPA entity changes where needed.
-3. Add tests and architecture checks as appropriate. Update relevant documentation and environment examples.
+3. Add tests and architecture checks as appropriate. Update relevant documentation and runtime configuration guidance.
 4. Run the affected quality gates and report the results.

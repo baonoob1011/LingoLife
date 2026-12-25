@@ -1,96 +1,42 @@
 spring:
   threads:
     virtual:
-      enabled: ${SPRING_THREADS_VIRTUAL_ENABLED}
-  cache:
-    type: ${SPRING_CACHE_TYPE}
-    caffeine:
-      spec: ${SPRING_CACHE_CAFFEINE_SPEC}
+      enabled: ${SPRING_THREADS_VIRTUAL_ENABLED:true}
   config:
     import:
       - optional:file:.env[.properties]
       - optional:file:src/be/.env[.properties]
   datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: ${SPRING_DATASOURCE_URL:}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
-    # Code-first: Hibernate creates and evolves the schema from the JPA entities.
-    open-in-view: ${SPRING_JPA_OPEN_IN_VIEW}
-    defer-datasource-initialization: ${SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION}
+    open-in-view: false
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
-    properties:
-      hibernate:
-        schema_update:
-          unique_constraint_strategy: ${SPRING_JPA_HIBERNATE_UNIQUE_CONSTRAINT_STRATEGY}
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
   sql:
     init:
-      # Runs after Hibernate: functional/partial indexes, composite FK and seed data.
-      mode: ${SPRING_SQL_INIT_MODE}
-      data-locations: ${SPRING_SQL_INIT_DATA_LOCATIONS}
-      separator: ${SPRING_SQL_INIT_SEPARATOR}
-
-grabbike:
-  base-fare-vnd: ${GRABBIKE_BASE_FARE_VND}
-  per-meter-vnd: ${GRABBIKE_PER_METER_VND}
-  min-fare-vnd: ${GRABBIKE_MIN_FARE_VND}
-  round-step-vnd: ${GRABBIKE_ROUND_STEP_VND}
-  aoi-radius: ${GRABBIKE_AOI_RADIUS}
-
-lingolife:
-  llm:
-    provider: ${LLM_PROVIDER}
-    api-url: ${LLM_API_URL}
-    api-key: ${GEMINI_API_KEY}
-    model: ${LLM_MODEL}
-    temperature: ${LLM_TEMPERATURE}
-    timeout-seconds: ${LLM_TIMEOUT_SECONDS}
-    max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS}
-    thinking-budget: ${LLM_THINKING_BUDGET}
-    max-requests-per-minute-per-player: ${LLM_MAX_RPM_PER_PLAYER}
+      mode: ${SPRING_SQL_INIT_MODE:never}
 
 auth:
-  provider: ${AUTH_PROVIDER}
-  jwt-secret: ${AUTH_JWT_SECRET}
-  issuer: ${AUTH_ISSUER}
-  audience: ${AUTH_AUDIENCE}
-  access-lifetime-seconds: ${AUTH_ACCESS_LIFETIME_SECONDS}
-  refresh-lifetime-days: ${AUTH_REFRESH_LIFETIME_DAYS}
-  session-lifetime-days: ${AUTH_SESSION_LIFETIME_DAYS}
-  cookie-secure: ${AUTH_COOKIE_SECURE}
-  bootstrap-admin:
-    enabled: ${AUTH_BOOTSTRAP_ADMIN_ENABLED}
-    email: ${AUTH_BOOTSTRAP_ADMIN_EMAIL}
-    username: ${AUTH_BOOTSTRAP_ADMIN_USERNAME}
-    password: ${AUTH_BOOTSTRAP_ADMIN_PASSWORD}
-    display-name: ${AUTH_BOOTSTRAP_ADMIN_DISPLAY_NAME}
+  cookie:
+    name: ${AUTH_COOKIE_NAME:}
+    path: ${AUTH_COOKIE_PATH:}
+    same-site: ${AUTH_COOKIE_SAME_SITE:}
+    secure: ${AUTH_COOKIE_SECURE:}
+    refresh-lifetime-days: ${AUTH_REFRESH_LIFETIME_DAYS:}
+
+cognito:
+  region: ${COGNITO_REGION:}
+  user-pool-id: ${COGNITO_USER_POOL_ID:}
+  client-id: ${COGNITO_CLIENT_ID:}
+  client-secret: ${COGNITO_CLIENT_SECRET:}
+  issuer: ${COGNITO_ISSUER:}
+  jwk-set-uri: ${COGNITO_JWK_SET_URI:}
 
 springdoc:
   api-docs:
-    enabled: ${API_DOCS_ENABLED}
+    enabled: ${API_DOCS_ENABLED:true}
   swagger-ui:
-    enabled: ${API_DOCS_ENABLED}
-    path: ${SPRINGDOC_SWAGGER_UI_PATH}
-    disable-swagger-default-url: ${SPRINGDOC_SWAGGER_UI_DISABLE_DEFAULT_URL}
-    persist-authorization: ${SPRINGDOC_SWAGGER_UI_PERSIST_AUTHORIZATION}
-    with-credentials: ${SPRINGDOC_SWAGGER_UI_WITH_CREDENTIALS}
-    tags-sorter: ${SPRINGDOC_SWAGGER_UI_TAGS_SORTER}
-    operations-sorter: ${SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER}
-    oauth:
-      client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID}
-      use-pkce-with-authorization-code-grant: ${SPRINGDOC_SWAGGER_UI_OAUTH_USE_PKCE}
-      scopes: ${SPRINGDOC_SWAGGER_UI_OAUTH_SCOPES}
-  paths-to-match: ${SPRINGDOC_PATHS_TO_MATCH}
-
-keycloak:
-  url: ${KEYCLOAK_URL}
-  realm: ${KEYCLOAK_REALM}
-  issuer-uri: ${KEYCLOAK_ISSUER_URI}
-  audience: ${KEYCLOAK_AUDIENCE}
-  client-id: ${KEYCLOAK_CLIENT_ID}
-  client-secret: ${KEYCLOAK_CLIENT_SECRET}
-  frontend-client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID}
-  connect-timeout-millis: ${KEYCLOAK_CONNECT_TIMEOUT_MILLIS}
-  read-timeout-millis: ${KEYCLOAK_READ_TIMEOUT_MILLIS}
-  token-refresh-skew-seconds: ${KEYCLOAK_TOKEN_REFRESH_SKEW_SECONDS}
+    enabled: ${API_DOCS_ENABLED:true}
+    path: /swagger-ui.html

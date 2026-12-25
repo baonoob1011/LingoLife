@@ -1,0 +1,1376 @@
+// =============================================================================
+// LifeLingo V5 — Hardened PostgreSQL Database Architecture (48 Tables)
+// =============================================================================
+// Source of Truth: LifeLingo_Database_V5.dbml + LifeLingo_V5_constraints.sql
+//
+// Conventions:
+//   - Physical table names: plural snake_case across all 48 tables.
+//   - Primary keys: bigint IDENTITY (DBML `increment` -> PostgreSQL IDENTITY/BIGSERIAL).
+//   - Timestamps: `timestamptz` (UTC) for absolute event timestamps; `time(0)` for
+//     recurring virtual-city world-clock schedules (`npc_schedules`).
+//   - 3D Coordinates: right-handed Y-up meters (`1.0 = 1m`), finite `float8`
+//     (NaN, +Infinity, -Infinity rejected via `abs(col) < 'Infinity'::float8`).
+//   - Rotations: finite radians (`float8`).
+//   - Player Identity: `player_id` across conversation, relationship, learning,
+//     and object_states tables uniformly references `users.id`. `player_profiles`
+//     is a strict 1:1 extension keyed by `user_id -> users.id`.
+//
+// PostgreSQL-specific objects maintained in `LifeLingo_V5_constraints.sql`
+// (because DBML cannot express partial/expression indexes, GiST exclusions,
+// triggers, functions, or role grants):
+//   - Expression unique indexes: `users_email_unique`, `users_username_unique`
+//   - Partial unique indexes: `refresh_tokens_one_active`,
+//     `uk_npc_conversations_one_active`, `uk_npc_messages_conv_client_id`,
+//     `uk_object_interactions_def_action`, `uk_object_interactions_inst_action`,
+//     `uk_object_states_shared`, `uk_object_states_player`
+//   - Partial lookup indexes: `auth_sessions_user_active`, `idx_npcs_building_active`,
+//     `idx_npc_schedules_active_lookup`, `idx_npc_memories_relevant`,
+//     `idx_npc_memories_active_expiry`
+//   - Exclusion constraint: `excl_npc_schedules_no_overlap` (btree_gist)
+//   - Triggers: hierarchy cycle prevention (`object_categories`, `object_instances`),
+//     NPC spawn_type guard (`npcs`, `spawn_points`), append-only audit guard
+//     (`security_audit_logs`)
+//   - Functions: `append_npc_message`, `complete_learning_objective_and_award_xp`,
+//     `resolve_npc_waypoint`
+//   - Least-privilege roles: `lifelingo_migrator`, `lifelingo_app`, `lifelingo_readonly`
+// =============================================================================
+
+Project LifeLingo_V5 {
+  database_type: 'PostgreSQL'
+  Note: 'Hardened 48-table V5 PostgreSQL database architecture for the LifeLingo 3D English-learning virtual city.'
+}
+
+// =============================================================================
+// 1. AUTHENTICATION, AUTHORIZATION & SECURITY (9 Tables)
+// =============================================================================
+
+Table "users" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "approval_status" varchar(20) [not null, default: 'NOT_REQUIRED']
+  "display_name" varchar(120) [not null]
+  "email" varchar(254) [not null]
+  "email_verified" boolean [not null, default: false]
+  "identity_issuer" varchar(512)
+  "identity_subject" varchar(255)
+  "password_changed_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "password_hash" varchar(255)
+  "status" varchar(20) [not null, default: 'ACTIVE']
+  "username" varchar(64) [not null]
+  "version" bigint [not null, default: 0]
+
+  Checks {
+    `approval_status IN ('NOT_REQUIRED', 'PENDING', 'APPROVED', 'REJECTED')` [name: 'users_approval_status_check']
+    `identity_subject IS NOT NULL OR password_hash IS NOT NULL` [name: 'users_identity_or_password']
+    `(identity_issuer IS NULL) = (identity_subject IS NULL)` [name: 'users_identity_pair']
+    `status IN ('ACTIVE', 'INACTIVE', 'LOCKED')` [name: 'users_status_check']
+    `version >= 0` [name: 'chk_users_version_nonnegative']
+    `length(trim(email)) > 0 AND length(trim(username)) > 0` [name: 'chk_users_nonblank_identity']
+  }
+
+  Indexes {
+    (identity_issuer, identity_subject) [type: btree, unique, name: "users_external_identity_unique"]
+  }
+}
+
+Table "auth_sessions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "device_name" varchar(120)
+  "expires_at" timestamptz [not null]
+  "last_active_at" timestamptz [not null]
+  "revoke_reason" varchar(64)
+  "revoked_at" timestamptz
+  "user_agent" varchar(512)
+  "user_id" bigint [not null]
+
+  Checks {
+    `expires_at > created_at` [name: 'auth_sessions_check']
+    `(revoked_at IS NULL) = (revoke_reason IS NULL)` [name: 'auth_sessions_check1']
+    `revoked_at IS NULL OR revoked_at >= created_at` [name: 'chk_auth_sessions_revoked_after_created']
+  }
+
+  Indexes {
+    expires_at [type: btree, name: "auth_sessions_expiry"]
+    user_id [type: btree, name: "idx_auth_sessions_user_id"]
+  }
+}
+
+Table "refresh_tokens" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "consumed_at" timestamptz
+  "expires_at" timestamptz [not null]
+  "issued_at" timestamptz [not null]
+  "parent_token_id" bigint [unique]
+  "revoked_at" timestamptz
+  "token_family_id" bigint [not null]
+  "token_hash" bytea [unique, not null]
+  "session_id" bigint [not null]
+
+  Checks {
+    `expires_at > issued_at` [name: 'refresh_tokens_check']
+    `octet_length(token_hash) = 32` [name: 'refresh_tokens_token_hash_check']
+    `consumed_at IS NULL OR consumed_at >= issued_at` [name: 'chk_refresh_tokens_consumed_after_issued']
+    `revoked_at IS NULL OR revoked_at >= issued_at` [name: 'chk_refresh_tokens_revoked_after_issued']
+    `parent_token_id IS NULL OR parent_token_id <> id` [name: 'chk_refresh_tokens_no_self_parent']
+  }
+
+  Indexes {
+    (id, session_id, token_family_id) [unique, name: "refresh_tokens_id_session_id_token_family_id_key"]
+    (session_id, token_family_id) [type: btree, name: "refresh_tokens_session"]
+  }
+}
+
+Table "verification_tokens" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "consumed_at" timestamptz
+  "expires_at" timestamptz [not null]
+  "token_hash" bytea [unique, not null]
+  "token_type" varchar(24) [not null]
+  "user_id" bigint [not null]
+
+  Checks {
+    `expires_at > created_at` [name: 'verification_tokens_check']
+    `octet_length(token_hash) = 32` [name: 'verification_tokens_token_hash_check']
+    `token_type IN ('EMAIL_VERIFICATION', 'PASSWORD_RESET')` [name: 'verification_tokens_token_type_check']
+    `consumed_at IS NULL OR consumed_at >= created_at` [name: 'chk_verification_tokens_consumed_after_created']
+  }
+
+  Indexes {
+    expires_at [type: btree, name: "verification_tokens_expiry"]
+    (user_id, token_type) [type: btree, name: "verification_tokens_user_type"]
+  }
+}
+
+Table "roles" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "description" text [not null]
+  "name" varchar(64) [unique, not null]
+}
+
+Table "permissions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "description" text [not null]
+  "name" varchar(64) [unique, not null]
+}
+
+Table "user_roles" {
+  "user_id" bigint [not null]
+  "role_id" bigint [not null]
+
+  Indexes {
+    (user_id, role_id) [pk, name: "user_roles_pkey"]
+    role_id [type: btree, name: "idx_user_roles_role_id"]
+  }
+}
+
+Table "role_permissions" {
+  "role_id" bigint [not null]
+  "permission_id" bigint [not null]
+
+  Indexes {
+    (role_id, permission_id) [pk, name: "role_permissions_pkey"]
+    permission_id [type: btree, name: "idx_role_permissions_permission_id"]
+  }
+}
+
+Table "security_audit_logs" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "event_type" varchar(64) [not null]
+  "result" varchar(24) [not null]
+  "actor_user_id" bigint
+  "user_id" bigint
+
+  Checks {
+    `length(trim(event_type)) > 0 AND length(trim(result)) > 0` [name: 'chk_security_audit_logs_nonblank']
+  }
+
+  Indexes {
+    (actor_user_id, created_at) [type: btree, name: "security_audit_logs_actor_created"]
+    created_at [type: btree, name: "security_audit_logs_created"]
+    (user_id, created_at) [type: btree, name: "security_audit_logs_user_created"]
+  }
+}
+
+// =============================================================================
+// 2. PLAYER PROFILE (1 Table — New in V5)
+// =============================================================================
+
+Table "player_profiles" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "user_id" bigint [unique, not null]
+  "english_level" varchar(8) [not null, default: 'A1']
+  "total_xp" bigint [not null, default: 0]
+  "avatar_asset_id" bigint
+  "preferred_language" varchar(16) [not null, default: 'en-US']
+  "version" bigint [not null, default: 0]
+
+  Checks {
+    `english_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')` [name: 'chk_player_profiles_english_level']
+    `total_xp >= 0` [name: 'chk_player_profiles_total_xp_nonnegative']
+    `version >= 0` [name: 'chk_player_profiles_version_nonnegative']
+    `length(trim(preferred_language)) > 0` [name: 'chk_player_profiles_preferred_language']
+  }
+
+  Indexes {
+    avatar_asset_id [type: btree, name: "idx_player_profiles_avatar_asset_id"]
+  }
+}
+
+// =============================================================================
+// 3. WORLD, SPATIAL & NAVIGATION (10 Tables)
+// =============================================================================
+
+Table "worlds" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "max_x" float8 [not null]
+  "max_y" float8 [not null]
+  "max_z" float8 [not null]
+  "min_x" float8 [not null]
+  "min_y" float8 [not null]
+  "min_z" float8 [not null]
+  "code" varchar(80) [unique, not null]
+  "coordinate_system" varchar(40) [not null, default: 'RIGHT_HANDED_Y_UP_METERS']
+  "spawn_x" float8 [not null]
+  "spawn_y" float8 [not null]
+  "spawn_z" float8 [not null]
+  "metadata" jsonb
+  "name" varchar(150) [not null]
+  "status" varchar(20) [not null, default: 'ACTIVE']
+
+  Checks {
+    `status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED')` [name: 'worlds_status_check']
+    `abs(min_x) < 'Infinity'::float8 AND abs(max_x) < 'Infinity'::float8 AND abs(min_y) < 'Infinity'::float8 AND abs(max_y) < 'Infinity'::float8 AND abs(min_z) < 'Infinity'::float8 AND abs(max_z) < 'Infinity'::float8` [name: 'chk_worlds_bounds_finite']
+    `min_x < max_x AND min_y < max_y AND min_z < max_z` [name: 'chk_worlds_bounds_order']
+    `abs(spawn_x) < 'Infinity'::float8 AND abs(spawn_y) < 'Infinity'::float8 AND abs(spawn_z) < 'Infinity'::float8` [name: 'chk_worlds_spawn_finite']
+    `metadata IS NULL OR jsonb_typeof(metadata) = 'object'` [name: 'chk_worlds_metadata_object']
+  }
+}
+
+Table "world_zones" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "center_x" float8 [not null]
+  "center_y" float8 [not null]
+  "center_z" float8 [not null]
+  "chunk_x" integer [not null]
+  "chunk_z" integer [not null]
+  "code" varchar(80) [unique, not null]
+  "depth" float8 [not null]
+  "name" varchar(150) [not null]
+  "status" varchar(20) [not null, default: 'ACTIVE']
+  "width" float8 [not null]
+  "zone_type" varchar(40) [not null]
+  "world_id" bigint [not null]
+
+  Checks {
+    `status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED')` [name: 'world_zones_status_check']
+    `abs(center_x) < 'Infinity'::float8 AND abs(center_y) < 'Infinity'::float8 AND abs(center_z) < 'Infinity'::float8` [name: 'chk_world_zones_center_finite']
+    `abs(width) < 'Infinity'::float8 AND width > 0 AND abs(depth) < 'Infinity'::float8 AND depth > 0` [name: 'chk_world_zones_dimensions_positive']
+  }
+
+  Indexes {
+    (id, world_id) [unique, name: "uk_world_zones_id_world"]
+    (world_id, chunk_x, chunk_z) [unique, name: "uk_world_zones_world_chunk"]
+  }
+}
+
+Table "building_types" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(60) [unique, not null]
+  "description" text
+  "icon_key" varchar(40)
+  "learning_category" varchar(60)
+  "name" varchar(120) [not null]
+}
+
+Table "buildings" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(80) [unique, not null]
+  "depth" float8 [not null]
+  "display_name" varchar(150) [not null]
+  "facing_side" integer [not null]
+  "footprint_rear_z" float8 [not null]
+  "height" float8
+  "metadata" jsonb
+  "status" varchar(20) [not null, default: 'ACTIVE']
+  "pos_x" float8 [not null]
+  "pos_y" float8 [not null]
+  "pos_z" float8 [not null]
+  "rot_x" float8 [not null, default: 0]
+  "rot_y" float8 [not null, default: 0]
+  "rot_z" float8 [not null, default: 0]
+  "scale_x" float8 [not null, default: 1]
+  "scale_y" float8 [not null, default: 1]
+  "scale_z" float8 [not null, default: 1]
+  "width" float8 [not null]
+  "building_type_id" bigint [not null]
+  "exterior_asset_id" bigint
+  "world_id" bigint [not null]
+  "zone_id" bigint [not null]
+
+  Checks {
+    `status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED')` [name: 'buildings_status_check']
+    `facing_side IN (-1, 1)` [name: 'chk_buildings_facing_side']
+    `abs(width) < 'Infinity'::float8 AND width > 0 AND abs(depth) < 'Infinity'::float8 AND depth > 0 AND (height IS NULL OR (abs(height) < 'Infinity'::float8 AND height > 0))` [name: 'chk_buildings_dimensions_positive']
+    `abs(footprint_rear_z) < 'Infinity'::float8` [name: 'chk_buildings_footprint_finite']
+    `abs(pos_x) < 'Infinity'::float8 AND abs(pos_y) < 'Infinity'::float8 AND abs(pos_z) < 'Infinity'::float8 AND abs(rot_x) < 'Infinity'::float8 AND abs(rot_y) < 'Infinity'::float8 AND abs(rot_z) < 'Infinity'::float8` [name: 'chk_buildings_transform_finite']
+    `abs(scale_x) < 'Infinity'::float8 AND scale_x > 0 AND abs(scale_y) < 'Infinity'::float8 AND scale_y > 0 AND abs(scale_z) < 'Infinity'::float8 AND scale_z > 0` [name: 'chk_buildings_scale_positive']
+    `metadata IS NULL OR jsonb_typeof(metadata) = 'object'` [name: 'chk_buildings_metadata_object']
+  }
+
+  Indexes {
+    (id, world_id) [unique, name: "uk_buildings_id_world"]
+    building_type_id [type: btree, name: "idx_buildings_type_id"]
+    exterior_asset_id [type: btree, name: "idx_buildings_exterior_asset_id"]
+    (world_id, status) [type: btree, name: "idx_buildings_world_status"]
+    (zone_id, status) [type: btree, name: "idx_buildings_zone_status"]
+  }
+}
+
+Table "building_floors" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "ceiling_height" float8 [not null]
+  "code" varchar(80) [not null]
+  "elevation_y" float8 [not null]
+  "floor_number" integer [not null]
+  "name" varchar(120) [not null]
+  "building_id" bigint [not null]
+
+  Checks {
+    `abs(ceiling_height) < 'Infinity'::float8 AND ceiling_height > 0` [name: 'chk_building_floors_ceiling_positive']
+    `abs(elevation_y) < 'Infinity'::float8` [name: 'chk_building_floors_elevation_finite']
+  }
+
+  Indexes {
+    (id, building_id) [unique, name: "uk_building_floors_id_building"]
+    (building_id, floor_number) [unique, name: "uk_building_floors_building_num"]
+    (building_id, code) [unique, name: "uk_building_floors_building_code"]
+  }
+}
+
+Table "scenes" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "ambient_config" jsonb
+  "max_x" float8 [not null]
+  "max_y" float8 [not null]
+  "max_z" float8 [not null]
+  "min_x" float8 [not null]
+  "min_y" float8 [not null]
+  "min_z" float8 [not null]
+  "code" varchar(80) [unique, not null]
+  "name" varchar(150) [not null]
+  "scene_type" varchar(24) [not null]
+  "status" varchar(20) [not null, default: 'ACTIVE']
+  "building_id" bigint
+  "floor_id" bigint
+  "shell_asset_id" bigint
+  "world_id" bigint [not null]
+
+  Checks {
+    `scene_type IN ('OUTDOOR', 'INTERIOR_CUSTOM', 'INTERIOR_GLB', 'AUDITORIUM')` [name: 'scenes_scene_type_check']
+    `status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED')` [name: 'scenes_status_check']
+    `floor_id IS NULL OR building_id IS NOT NULL` [name: 'chk_scenes_floor_requires_building']
+    `(scene_type = 'OUTDOOR' AND building_id IS NULL) OR (scene_type <> 'OUTDOOR' AND building_id IS NOT NULL)` [name: 'chk_scenes_type_building_pairing']
+    `abs(min_x) < 'Infinity'::float8 AND abs(max_x) < 'Infinity'::float8 AND abs(min_y) < 'Infinity'::float8 AND abs(max_y) < 'Infinity'::float8 AND abs(min_z) < 'Infinity'::float8 AND abs(max_z) < 'Infinity'::float8` [name: 'chk_scenes_bounds_finite']
+    `min_x < max_x AND min_y < max_y AND min_z < max_z` [name: 'chk_scenes_bounds_order']
+    `ambient_config IS NULL OR jsonb_typeof(ambient_config) = 'object'` [name: 'chk_scenes_ambient_object']
+  }
+
+  Indexes {
+    (id, building_id) [unique, name: "uk_scenes_id_building"]
+    building_id [type: btree, name: "idx_scenes_building_id"]
+    floor_id [type: btree, name: "idx_scenes_floor_id"]
+    shell_asset_id [type: btree, name: "idx_scenes_shell_asset_id"]
+    (world_id, status) [type: btree, name: "idx_scenes_world_status"]
+  }
+}
+
+Table "scene_zones" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "max_x" float8 [not null]
+  "max_y" float8 [not null]
+  "max_z" float8 [not null]
+  "min_x" float8 [not null]
+  "min_y" float8 [not null]
+  "min_z" float8 [not null]
+  "code" varchar(80) [not null]
+  "metadata" jsonb
+  "name" varchar(150) [not null]
+  "is_restricted" boolean [not null, default: false]
+  "zone_type" varchar(40) [not null]
+  "scene_id" bigint [not null]
+
+  Checks {
+    `abs(min_x) < 'Infinity'::float8 AND abs(max_x) < 'Infinity'::float8 AND abs(min_y) < 'Infinity'::float8 AND abs(max_y) < 'Infinity'::float8 AND abs(min_z) < 'Infinity'::float8 AND abs(max_z) < 'Infinity'::float8` [name: 'chk_scene_zones_bounds_finite']
+    `min_x < max_x AND min_y < max_y AND min_z < max_z` [name: 'chk_scene_zones_bounds_order']
+    `metadata IS NULL OR jsonb_typeof(metadata) = 'object'` [name: 'chk_scene_zones_metadata_object']
+  }
+
+  Indexes {
+    (id, scene_id) [unique, name: "uk_scene_zones_id_scene"]
+    (scene_id, code) [unique, name: "uk_scene_zones_scene_code"]
+  }
+}
+
+Table "spawn_points" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(80) [not null]
+  "spawn_type" varchar(24) [not null]
+  "pos_x" float8 [not null]
+  "pos_y" float8 [not null]
+  "pos_z" float8 [not null]
+  "rot_x" float8 [not null, default: 0]
+  "rot_y" float8 [not null, default: 0]
+  "rot_z" float8 [not null, default: 0]
+  "scale_x" float8 [not null, default: 1]
+  "scale_y" float8 [not null, default: 1]
+  "scale_z" float8 [not null, default: 1]
+  "scene_id" bigint [not null]
+
+  Checks {
+    `spawn_type IN ('PLAYER_ENTRY', 'PLAYER_EXIT', 'NPC_SPAWN', 'TALK_POINT', 'VEHICLE_SPAWN')` [name: 'spawn_points_spawn_type_check']
+    `abs(pos_x) < 'Infinity'::float8 AND abs(pos_y) < 'Infinity'::float8 AND abs(pos_z) < 'Infinity'::float8 AND abs(rot_x) < 'Infinity'::float8 AND abs(rot_y) < 'Infinity'::float8 AND abs(rot_z) < 'Infinity'::float8` [name: 'chk_spawn_points_transform_finite']
+    `abs(scale_x) < 'Infinity'::float8 AND scale_x > 0 AND abs(scale_y) < 'Infinity'::float8 AND scale_y > 0 AND abs(scale_z) < 'Infinity'::float8 AND scale_z > 0` [name: 'chk_spawn_points_scale_positive']
+  }
+
+  Indexes {
+    (id, scene_id) [unique, name: "uk_spawn_points_id_scene"]
+    (scene_id, code) [unique, name: "uk_spawn_points_scene_code"]
+    (scene_id, spawn_type) [type: btree, name: "idx_spawn_points_scene_type"]
+  }
+}
+
+Table "building_entrances" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(80) [not null]
+  "facing_yaw" float8 [not null, default: 0]
+  "name" varchar(120) [not null]
+  "pos_x" float8 [not null]
+  "pos_y" float8 [not null]
+  "pos_z" float8 [not null]
+  "is_primary" boolean [not null, default: true]
+  "target_scene_id" bigint
+  "target_spawn_point_id" bigint
+  "trigger_radius" float8 [not null]
+  "building_id" bigint [not null]
+  "floor_id" bigint
+
+  Checks {
+    `target_spawn_point_id IS NULL OR target_scene_id IS NOT NULL` [name: 'chk_building_entrances_spawn_requires_scene']
+    `abs(pos_x) < 'Infinity'::float8 AND abs(pos_y) < 'Infinity'::float8 AND abs(pos_z) < 'Infinity'::float8 AND abs(facing_yaw) < 'Infinity'::float8` [name: 'chk_building_entrances_pos_finite']
+    `abs(trigger_radius) < 'Infinity'::float8 AND trigger_radius > 0` [name: 'chk_building_entrances_radius_positive']
+  }
+
+  Indexes {
+    (building_id, code) [unique, name: "uk_building_entrances_building_code"]
+    floor_id [type: btree, name: "idx_building_entrances_floor_id"]
+    target_scene_id [type: btree, name: "idx_building_entrances_target_scene"]
+    target_spawn_point_id [type: btree, name: "idx_building_entrances_target_spawn"]
+  }
+}
+
+Table "scene_transitions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "code" varchar(100) [unique, not null]
+  "conditions" jsonb
+  "prompt_label" varchar(150)
+  "transition_type" varchar(24) [not null]
+  "trigger_x" float8 [not null]
+  "trigger_y" float8 [not null]
+  "trigger_z" float8 [not null]
+  "trigger_radius" float8 [not null]
+  "from_scene_id" bigint [not null]
+  "target_spawn_point_id" bigint
+  "to_scene_id" bigint [not null]
+
+  Checks {
+    `transition_type IN ('ENTER_BUILDING', 'EXIT_BUILDING', 'ROOM_PORTAL', 'TELEPORT')` [name: 'scene_transitions_transition_type_check']
+    `abs(trigger_x) < 'Infinity'::float8 AND abs(trigger_y) < 'Infinity'::float8 AND abs(trigger_z) < 'Infinity'::float8` [name: 'chk_scene_transitions_trigger_finite']
+    `abs(trigger_radius) < 'Infinity'::float8 AND trigger_radius > 0` [name: 'chk_scene_transitions_radius_positive']
+    `conditions IS NULL OR jsonb_typeof(conditions) = 'object'` [name: 'chk_scene_transitions_conditions_object']
+  }
+
+  Indexes {
+    (from_scene_id, is_active) [type: btree, name: "idx_scene_transitions_from_active"]
+    to_scene_id [type: btree, name: "idx_scene_transitions_to_scene"]
+    target_spawn_point_id [type: btree, name: "idx_scene_transitions_target_spawn"]
+  }
+}
+
+// =============================================================================
+// 4. ASSETS & OBJECTS (9 Tables)
+// =============================================================================
+
+Table "asset_categories" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(80) [unique, not null]
+  "description" text
+  "name" varchar(120) [not null]
+}
+
+Table "assets" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "asset_type" varchar(24) [not null]
+  "code" varchar(100) [unique, not null]
+  "default_scale_x" float8 [not null, default: 1]
+  "default_scale_y" float8 [not null, default: 1]
+  "default_scale_z" float8 [not null, default: 1]
+  "metadata" jsonb
+  "name" varchar(150) [not null]
+  "pivot_convention" varchar(40) [not null, default: 'BOTTOM_CENTER']
+  "status" varchar(20) [not null, default: 'ACTIVE']
+  "uri" varchar(500) [not null]
+  "category_id" bigint [not null]
+
+  Checks {
+    `asset_type IN ('GLB', 'GLTF', 'TEXTURE', 'HDRI', 'AUDIO', 'ANIMATION', 'PROCEDURAL')` [name: 'assets_asset_type_check']
+    `status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED')` [name: 'assets_status_check']
+    `abs(default_scale_x) < 'Infinity'::float8 AND default_scale_x > 0 AND abs(default_scale_y) < 'Infinity'::float8 AND default_scale_y > 0 AND abs(default_scale_z) < 'Infinity'::float8 AND default_scale_z > 0` [name: 'chk_assets_default_scale_positive']
+    `metadata IS NULL OR jsonb_typeof(metadata) = 'object'` [name: 'chk_assets_metadata_object']
+  }
+
+  Indexes {
+    asset_type [type: btree, name: "idx_assets_asset_type"]
+    category_id [type: btree, name: "idx_assets_category_id"]
+  }
+}
+
+Table "object_categories" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(80) [unique, not null]
+  "description" text
+  "name" varchar(120) [not null]
+  "parent_category_id" bigint
+
+  Checks {
+    `parent_category_id IS NULL OR parent_category_id <> id` [name: 'chk_object_categories_no_self_parent']
+  }
+
+  Indexes {
+    parent_category_id [type: btree, name: "idx_object_categories_parent_id"]
+  }
+}
+
+Table "object_definitions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(100) [unique, not null]
+  "default_properties" jsonb
+  "description" text
+  "name" varchar(150) [not null]
+  "schema_version" integer [not null, default: 1]
+  "status" varchar(20) [not null, default: 'ACTIVE']
+  "asset_id" bigint
+  "category_id" bigint [not null]
+
+  Checks {
+    `schema_version >= 1` [name: 'chk_object_definitions_schema_version']
+    `status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED')` [name: 'object_definitions_status_check']
+    `default_properties IS NULL OR jsonb_typeof(default_properties) = 'object'` [name: 'chk_object_definitions_props_object']
+  }
+
+  Indexes {
+    asset_id [type: btree, name: "idx_object_definitions_asset_id"]
+    category_id [type: btree, name: "idx_object_definitions_category_id"]
+  }
+}
+
+Table "object_components" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "component_type" varchar(30) [not null]
+  "config" jsonb
+  "is_enabled" boolean [not null, default: true]
+  "schema_version" integer [not null, default: 1]
+  "object_definition_id" bigint [not null]
+
+  Checks {
+    `schema_version >= 1` [name: 'chk_object_components_schema_version']
+    `component_type IN ('COLLIDER', 'INTERACTABLE', 'OPENABLE', 'PICKABLE', 'CONTAINER', 'INVENTORY', 'SEAT', 'PAYMENT', 'DISPLAY', 'ANIMATION', 'AUDIO', 'LEARNING', 'STORAGE', 'TELEPORT', 'LIGHT', 'EQUIPMENT', 'SIGNAGE')` [name: 'object_components_component_type_check']
+    `config IS NULL OR jsonb_typeof(config) = 'object'` [name: 'chk_object_components_config_object']
+  }
+
+  Indexes {
+    (object_definition_id, component_type) [unique, name: "uk_object_components_def_type"]
+  }
+}
+
+Table "object_instances" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "code" varchar(120) [unique, not null]
+  "coordinate_space" varchar(16) [not null]
+  "name" varchar(150) [not null]
+  "property_overrides" jsonb
+  "status" varchar(20) [not null, default: 'ACTIVE']
+  "pos_x" float8 [not null]
+  "pos_y" float8 [not null]
+  "pos_z" float8 [not null]
+  "rot_x" float8 [not null, default: 0]
+  "rot_y" float8 [not null, default: 0]
+  "rot_z" float8 [not null, default: 0]
+  "scale_x" float8 [not null, default: 1]
+  "scale_y" float8 [not null, default: 1]
+  "scale_z" float8 [not null, default: 1]
+  "version" bigint [not null, default: 0]
+  "object_definition_id" bigint [not null]
+  "parent_instance_id" bigint
+  "scene_id" bigint [not null]
+  "scene_zone_id" bigint
+
+  Checks {
+    `parent_instance_id IS NULL OR parent_instance_id <> id` [name: 'chk_object_instances_no_self_parent']
+    `coordinate_space IN ('WORLD', 'SCENE', 'LOCAL')` [name: 'object_instances_coordinate_space_check']
+    `(parent_instance_id IS NULL AND coordinate_space IN ('WORLD', 'SCENE')) OR (parent_instance_id IS NOT NULL AND coordinate_space = 'LOCAL')` [name: 'chk_object_instances_coord_space_parent']
+    `status IN ('ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED')` [name: 'object_instances_status_check']
+    `abs(pos_x) < 'Infinity'::float8 AND abs(pos_y) < 'Infinity'::float8 AND abs(pos_z) < 'Infinity'::float8 AND abs(rot_x) < 'Infinity'::float8 AND abs(rot_y) < 'Infinity'::float8 AND abs(rot_z) < 'Infinity'::float8` [name: 'chk_object_instances_transform_finite']
+    `abs(scale_x) < 'Infinity'::float8 AND scale_x > 0 AND abs(scale_y) < 'Infinity'::float8 AND scale_y > 0 AND abs(scale_z) < 'Infinity'::float8 AND scale_z > 0` [name: 'chk_object_instances_scale_positive']
+    `version >= 0` [name: 'chk_object_instances_version_nonnegative']
+    `property_overrides IS NULL OR jsonb_typeof(property_overrides) = 'object'` [name: 'chk_object_instances_overrides_object']
+  }
+
+  Indexes {
+    (id, scene_id) [unique, name: "uk_object_instances_id_scene"]
+    object_definition_id [type: btree, name: "idx_object_instances_def_id"]
+    parent_instance_id [type: btree, name: "idx_object_instances_parent_id"]
+    (scene_id, status) [type: btree, name: "idx_object_instances_scene_status"]
+    scene_zone_id [type: btree, name: "idx_object_instances_zone_id"]
+  }
+}
+
+Table "interaction_definitions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "action_type" varchar(24) [not null]
+  "animation_key" varchar(100)
+  "code" varchar(80) [unique, not null]
+  "default_config" jsonb
+  "default_radius" float8 [not null]
+  "display_name" varchar(120) [not null]
+  "is_enabled" boolean [not null, default: true]
+  "sound_key" varchar(100)
+
+  Checks {
+    `action_type IN ('OPEN', 'CLOSE', 'PICK_UP', 'PUT_DOWN', 'BUY', 'SELL', 'SIT', 'STAND', 'TALK', 'PAY', 'READ', 'INSPECT', 'USE', 'ENTER', 'EXIT', 'TURN_ON', 'TURN_OFF', 'SIP', 'EAT', 'POINT')` [name: 'interaction_definitions_action_type_check']
+    `abs(default_radius) < 'Infinity'::float8 AND default_radius > 0` [name: 'chk_interaction_definitions_radius_positive']
+    `default_config IS NULL OR jsonb_typeof(default_config) = 'object'` [name: 'chk_interaction_definitions_config_object']
+  }
+}
+
+Table "object_interactions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "conditions" jsonb
+  "config_override" jsonb
+  "display_label_override" varchar(150)
+  "is_enabled" boolean [not null, default: true]
+  "interaction_radius" float8
+  "learning_scenario_id" bigint
+  "vocabulary_key" varchar(100)
+  "xp_reward" integer [not null, default: 0]
+  "interaction_definition_id" bigint [not null]
+  "object_definition_id" bigint
+  "object_instance_id" bigint
+
+  Checks {
+    `((object_definition_id IS NOT NULL)::int + (object_instance_id IS NOT NULL)::int) = 1` [name: 'chk_object_interactions_exclusive_target']
+    `xp_reward >= 0` [name: 'chk_object_interactions_xp_nonnegative']
+    `interaction_radius IS NULL OR (abs(interaction_radius) < 'Infinity'::float8 AND interaction_radius > 0)` [name: 'chk_object_interactions_radius_positive']
+    `conditions IS NULL OR jsonb_typeof(conditions) = 'object'` [name: 'chk_object_interactions_conditions_object']
+    `config_override IS NULL OR jsonb_typeof(config_override) = 'object'` [name: 'chk_object_interactions_config_object']
+  }
+
+  Indexes {
+    interaction_definition_id [type: btree, name: "idx_object_interactions_action_id"]
+    learning_scenario_id [type: btree, name: "idx_object_interactions_scenario_id"]
+    object_definition_id [type: btree, name: "idx_object_interactions_def_id"]
+    object_instance_id [type: btree, name: "idx_object_interactions_inst_id"]
+  }
+}
+
+Table "object_states" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "player_id" bigint
+  "state_payload" jsonb [not null]
+  "state_scope" varchar(24) [not null]
+  "version" bigint [not null, default: 0]
+  "object_instance_id" bigint [not null]
+
+  Checks {
+    `state_scope IN ('PERSISTENT_WORLD', 'SHARED_RUNTIME', 'PLAYER_SCOPED')` [name: 'object_states_state_scope_check']
+    `(state_scope = 'PLAYER_SCOPED' AND player_id IS NOT NULL) OR (state_scope IN ('PERSISTENT_WORLD', 'SHARED_RUNTIME') AND player_id IS NULL)` [name: 'chk_object_states_scope_owner_pairing']
+    `jsonb_typeof(state_payload) = 'object'` [name: 'chk_object_states_payload_object']
+    `version >= 0` [name: 'chk_object_states_version_nonnegative']
+  }
+
+  Indexes {
+    object_instance_id [type: btree, name: "idx_object_states_instance_id"]
+    player_id [type: btree, name: "idx_object_states_player_id"]
+  }
+}
+
+// =============================================================================
+// 5. NPC CORE, BEHAVIORS, ROUTINES, WAYPOINTS & SCHEDULES (10 Tables)
+// =============================================================================
+
+Table "npc_roles" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "description" text
+  "role_code" varchar(50) [unique, not null]
+  "role_name" varchar(100) [not null]
+  "system_prompt" text [not null]
+}
+
+Table "npcs" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "npc_type" varchar(30) [not null, default: 'EMPLOYEE']
+  "backstory" text
+  "building_id" bigint
+  "scene_id" bigint [not null]
+  "spawn_point_id" bigint
+  "description" text
+  "interaction_radius" float8 [not null]
+  "language" varchar(10) [not null, default: 'en-US']
+  "model_asset_id" bigint
+  "model_key" varchar(255) [not null]
+  "name" varchar(100) [not null]
+  "npc_code" varchar(100) [unique, not null]
+  "personality" text
+  "voice_key" varchar(100)
+  "role_id" bigint [not null]
+
+  Checks {
+    `npc_type IN ('EMPLOYEE', 'PEDESTRIAN', 'DRIVER', 'CUSTOMER', 'GUIDE', 'VENDOR', 'OTHER')` [name: 'chk_npcs_npc_type']
+    `abs(interaction_radius) < 'Infinity'::float8 AND interaction_radius > 0` [name: 'chk_npcs_interaction_radius_positive']
+    `length(trim(model_key)) > 0` [name: 'chk_npcs_model_key_nonblank']
+  }
+
+  Indexes {
+    (id, role_id) [unique, name: "uk_npcs_id_role"]
+    (id, scene_id) [unique, name: "uk_npcs_id_scene"]
+    (scene_id, is_active) [type: btree, name: "idx_npcs_scene_active"]
+    building_id [type: btree, name: "idx_npcs_building_id"]
+    role_id [type: btree, name: "idx_npcs_role_id"]
+    spawn_point_id [type: btree, name: "idx_npcs_spawn_point_id"]
+    model_asset_id [type: btree, name: "idx_npcs_model_asset_id"]
+  }
+}
+
+Table "npc_actions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "action_code" varchar(100) [not null]
+  "action_name" varchar(100) [not null]
+  "is_active" boolean [not null, default: true]
+  "description" text
+  "parameters_schema" jsonb
+  "requires_confirmation" boolean [not null, default: false]
+  "role_id" bigint [not null]
+
+  Checks {
+    `parameters_schema IS NULL OR jsonb_typeof(parameters_schema) = 'object'` [name: 'chk_npc_actions_schema_object']
+  }
+
+  Indexes {
+    (id, role_id) [unique, name: "uk_npc_actions_id_role"]
+    (role_id, action_code) [unique, name: "uk_npc_actions_role_code"]
+  }
+}
+
+Table "npc_knowledge" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "building_id" bigint
+  "content" text [not null]
+  "language" varchar(10) [not null, default: 'en-US']
+  "npc_id" bigint
+  "priority" integer [not null, default: 0]
+  "role_id" bigint
+  "topic" varchar(100) [not null]
+
+  Checks {
+    `priority >= 0` [name: 'chk_npc_knowledge_priority']
+    `((npc_id IS NOT NULL)::int + (role_id IS NOT NULL)::int + (building_id IS NOT NULL)::int) = 1` [name: 'chk_npc_knowledge_single_owner']
+  }
+
+  Indexes {
+    building_id [type: btree, name: "idx_npc_knowledge_building_id"]
+    npc_id [type: btree, name: "idx_npc_knowledge_npc_id"]
+    role_id [type: btree, name: "idx_npc_knowledge_role_id"]
+  }
+}
+
+Table "npc_animations" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "animation_code" varchar(100) [unique, not null]
+  "animation_name" varchar(100) [not null]
+  "animation_type" varchar(30) [not null]
+  "asset_id" bigint
+  "asset_key" varchar(255) [not null]
+  "duration_seconds" float8
+  "is_loop" boolean [not null, default: false]
+
+  Checks {
+    `animation_type IN ('IDLE', 'LOCOMOTION', 'INTERACTION', 'WORK', 'EMOTE')` [name: 'npc_animations_animation_type_check']
+    `duration_seconds IS NULL OR (abs(duration_seconds) < 'Infinity'::float8 AND duration_seconds > 0)` [name: 'chk_npc_animations_duration_positive']
+  }
+
+  Indexes {
+    asset_id [type: btree, name: "idx_npc_animations_asset_id"]
+  }
+}
+
+Table "npc_waypoints" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "scene_id" bigint [not null]
+  "building_id" bigint
+  "position_x" float8 [not null]
+  "position_y" float8 [not null]
+  "position_z" float8 [not null]
+  "rotation_y" float8 [not null, default: 0]
+  "priority" integer [not null, default: 0]
+  "waypoint_code" varchar(100) [not null]
+  "waypoint_name" varchar(100)
+  "waypoint_type" varchar(50) [not null]
+
+  Checks {
+    `waypoint_type IN ('SPAWN', 'COUNTER', 'WORKSTATION', 'SERVING_AREA', 'BREAK_AREA', 'ENTRANCE', 'EXIT', 'PATROL_POINT', 'SEAT')` [name: 'npc_waypoints_waypoint_type_check']
+    `abs(position_x) < 'Infinity'::float8 AND abs(position_y) < 'Infinity'::float8 AND abs(position_z) < 'Infinity'::float8 AND abs(rotation_y) < 'Infinity'::float8` [name: 'chk_npc_waypoints_pos_finite']
+    `priority >= 0` [name: 'chk_npc_waypoints_priority_nonnegative']
+  }
+
+  Indexes {
+    (id, scene_id) [unique, name: "uk_npc_waypoints_id_scene"]
+    (scene_id, waypoint_code) [unique, name: "uk_npc_waypoints_scene_code"]
+    (scene_id, waypoint_type, is_active, priority) [type: btree, name: "idx_npc_waypoints_scene_type_resolve"]
+    building_id [type: btree, name: "idx_npc_waypoints_building_id"]
+  }
+}
+
+Table "npc_routines" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "description" text
+  "routine_code" varchar(100) [not null]
+  "routine_name" varchar(100) [not null]
+  "role_id" bigint [not null]
+
+  Indexes {
+    (id, role_id) [unique, name: "uk_npc_routines_id_role"]
+    (role_id, routine_code) [unique, name: "uk_npc_routines_role_code"]
+  }
+}
+
+Table "npc_routine_steps" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "activity" varchar(30) [not null]
+  "duration_seconds" integer [not null]
+  "sequence_number" integer [not null]
+  "waypoint_selector" varchar(50)
+  "waypoint_tag" varchar(80)
+  "animation_id" bigint
+  "routine_id" bigint [not null]
+
+  Checks {
+    `activity IN ('IDLE', 'WORKING', 'SERVING', 'CLEANING', 'BREAK', 'OFF_DUTY')` [name: 'npc_routine_steps_activity_check']
+    `duration_seconds >= 1` [name: 'npc_routine_steps_duration_seconds_check']
+    `sequence_number >= 1` [name: 'npc_routine_steps_sequence_number_check']
+    `waypoint_selector IS NULL OR waypoint_selector IN ('SPAWN', 'COUNTER', 'WORKSTATION', 'SERVING_AREA', 'BREAK_AREA', 'ENTRANCE', 'EXIT', 'PATROL_POINT', 'SEAT')` [name: 'chk_npc_routine_steps_waypoint_selector']
+    `waypoint_tag IS NULL OR waypoint_selector IS NOT NULL` [name: 'chk_npc_routine_steps_tag_requires_selector']
+  }
+
+  Indexes {
+    (routine_id, sequence_number) [unique, name: "uk_npc_routine_steps_routine_seq"]
+    animation_id [type: btree, name: "idx_npc_routine_steps_animation_id"]
+  }
+}
+
+Table "npc_behaviors" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "behavior_code" varchar(100) [not null]
+  "behavior_name" varchar(100) [not null]
+  "conditions" jsonb
+  "cooldown_seconds" integer [not null, default: 0]
+  "priority" integer [not null, default: 0]
+  "trigger_type" varchar(40) [not null]
+  "role_id" bigint [not null]
+  "target_action_id" bigint
+  "target_routine_id" bigint
+
+  Checks {
+    `cooldown_seconds >= 0` [name: 'npc_behaviors_cooldown_seconds_check']
+    `priority >= 0` [name: 'npc_behaviors_priority_check']
+    `trigger_type IN ('PLAYER_ENTER_RADIUS', 'PLAYER_INTERACT', 'SCHEDULE_START', 'IDLE_TIMEOUT', 'ORDER_RECEIVED', 'QUEUE_WAIT')` [name: 'npc_behaviors_trigger_type_check']
+    `((target_action_id IS NOT NULL)::int + (target_routine_id IS NOT NULL)::int) = 1` [name: 'chk_npc_behaviors_single_target']
+    `conditions IS NULL OR jsonb_typeof(conditions) = 'object'` [name: 'chk_npc_behaviors_conditions_object']
+  }
+
+  Indexes {
+    (role_id, behavior_code) [unique, name: "uk_npc_behaviors_role_code"]
+    target_action_id [type: btree, name: "idx_npc_behaviors_target_action"]
+    target_routine_id [type: btree, name: "idx_npc_behaviors_target_routine"]
+  }
+}
+
+Table "npc_schedules" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "activity" varchar(30) [not null]
+  "animation_id" bigint
+  "day_of_week" varchar(16) [not null]
+  "start_time" time(0) [not null]
+  "end_time" time(0) [not null]
+  "npc_id" bigint [not null]
+  "role_id" bigint [not null]
+  "scene_id" bigint [not null]
+  "routine_id" bigint
+  "waypoint_id" bigint
+
+  Checks {
+    `activity IN ('IDLE', 'WORKING', 'SERVING', 'CLEANING', 'BREAK', 'OFF_DUTY')` [name: 'npc_schedules_activity_check']
+    `day_of_week IN ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')` [name: 'npc_schedules_day_of_week_check']
+    `end_time > start_time` [name: 'chk_npc_schedules_time_order']
+  }
+
+  Indexes {
+    (npc_id, day_of_week, start_time) [type: btree, name: "idx_npc_schedules_npc_day_start"]
+    routine_id [type: btree, name: "idx_npc_schedules_routine_id"]
+    waypoint_id [type: btree, name: "idx_npc_schedules_waypoint_id"]
+    animation_id [type: btree, name: "idx_npc_schedules_animation_id"]
+  }
+}
+
+// =============================================================================
+// 6. CONVERSATION, RELATIONSHIPS & MEMORY (4 Tables)
+// =============================================================================
+
+Table "npc_conversations" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "ended_at" timestamptz
+  "english_level" varchar(8)
+  "last_activity_at" timestamptz [not null]
+  "next_sequence_number" integer [not null, default: 1]
+  "npc_id" bigint [not null]
+  "player_id" bigint [not null]
+  "started_at" timestamptz [not null]
+  "status" varchar(24) [not null, default: 'ACTIVE']
+  "summary" text
+
+  Checks {
+    `(status = 'ACTIVE') = (ended_at IS NULL)` [name: 'chk_npc_conversations_status_ended_pairing']
+    `ended_at IS NULL OR ended_at >= started_at` [name: 'chk_npc_conversations_ended_after_start']
+    `last_activity_at >= started_at` [name: 'chk_npc_conversations_activity_after_start']
+    `next_sequence_number >= 1` [name: 'chk_npc_conversations_next_seq_positive']
+    `english_level IS NULL OR english_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')` [name: 'npc_conversations_english_level_check']
+    `status IN ('ACTIVE', 'COMPLETED', 'CANCELLED', 'EXPIRED')` [name: 'npc_conversations_status_check']
+  }
+
+  Indexes {
+    (id, player_id) [unique, name: "uk_npc_conversations_id_player"]
+    (player_id, last_activity_at) [type: btree, name: "idx_npc_conversations_player_activity"]
+    (player_id, npc_id, status) [type: btree, name: "idx_npc_conversations_player_npc_status"]
+    npc_id [type: btree, name: "idx_npc_conversations_npc_id"]
+  }
+}
+
+Table "npc_messages" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "client_message_id" varchar(100)
+  "content" text [not null]
+  "grammar_feedback" text
+  "sender" varchar(20) [not null]
+  "sequence_number" integer [not null]
+  "suggested_response" text
+  "translated_content" text
+  "conversation_id" bigint [not null]
+
+  Checks {
+    `sequence_number >= 1` [name: 'chk_npc_messages_sequence_positive']
+    `sender IN ('PLAYER', 'NPC', 'SYSTEM')` [name: 'npc_messages_sender_check']
+    `length(trim(content)) > 0` [name: 'chk_npc_messages_content_nonblank']
+  }
+
+  Indexes {
+    (id, conversation_id) [unique, name: "uk_npc_messages_id_conversation"]
+    (conversation_id, sequence_number) [unique, name: "uk_npc_messages_conversation_seq"]
+    (conversation_id, created_at) [type: btree, name: "idx_npc_messages_conversation_created"]
+  }
+}
+
+Table "npc_player_relationships" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "familiarity_score" integer [not null, default: 0]
+  "first_interaction_at" timestamptz
+  "interaction_count" integer [not null, default: 0]
+  "last_interaction_at" timestamptz
+  "npc_id" bigint [not null]
+  "player_id" bigint [not null]
+  "version" bigint [not null, default: 0]
+
+  Checks {
+    `familiarity_score >= 0 AND familiarity_score <= 100` [name: 'chk_npc_player_relationships_familiarity']
+    `interaction_count >= 0` [name: 'chk_npc_player_relationships_interactions']
+    `version >= 0` [name: 'chk_npc_player_relationships_version_nonnegative']
+    `(interaction_count = 0 AND first_interaction_at IS NULL AND last_interaction_at IS NULL) OR (interaction_count > 0 AND first_interaction_at IS NOT NULL AND last_interaction_at IS NOT NULL AND last_interaction_at >= first_interaction_at)` [name: 'chk_npc_player_relationships_interaction_timestamps']
+  }
+
+  Indexes {
+    (npc_id, player_id) [unique, name: "uk_npc_player_relationships_npc_player"]
+    player_id [type: btree, name: "idx_npc_player_relationships_player_id"]
+  }
+}
+
+Table "npc_memories" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "expires_at" timestamptz
+  "importance" smallint [not null, default: 1]
+  "memory_content" text [not null]
+  "memory_type" varchar(30) [not null]
+  "relationship_id" bigint [not null]
+
+  Checks {
+    `importance >= 1 AND importance <= 5` [name: 'chk_npc_memories_importance']
+    `memory_type IN ('PREFERENCE', 'HABIT', 'EXPERIENCE', 'LEARNING')` [name: 'npc_memories_memory_type_check']
+    `expires_at IS NULL OR expires_at > created_at` [name: 'chk_npc_memories_expires_after_created']
+    `length(trim(memory_content)) > 0` [name: 'chk_npc_memories_content_nonblank']
+  }
+
+  Indexes {
+    (relationship_id, is_active) [type: btree, name: "idx_npc_memories_relationship_active"]
+  }
+}
+
+// =============================================================================
+// 7. ENGLISH LEARNING SCENARIOS, SESSIONS, FEEDBACK & PROGRESS (5 Tables)
+// =============================================================================
+
+Table "npc_learning_scenarios" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "building_id" bigint
+  "description" text
+  "difficulty" varchar(30) [not null]
+  "english_level" varchar(8) [not null]
+  "role_id" bigint [not null]
+  "scenario_code" varchar(100) [unique, not null]
+  "title" varchar(150) [not null]
+
+  Checks {
+    `difficulty IN ('BEGINNER', 'ELEMENTARY', 'INTERMEDIATE', 'UPPER_INTERMEDIATE', 'ADVANCED')` [name: 'npc_learning_scenarios_difficulty_check']
+    `english_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')` [name: 'npc_learning_scenarios_english_level_check']
+  }
+
+  Indexes {
+    building_id [type: btree, name: "idx_npc_learning_scenarios_building_id"]
+    english_level [type: btree, name: "idx_npc_learning_scenarios_level"]
+    role_id [type: btree, name: "idx_npc_learning_scenarios_role_id"]
+  }
+}
+
+Table "npc_learning_objectives" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "description" text [not null]
+  "objective_code" varchar(100) [not null]
+  "objective_type" varchar(30) [not null]
+  "is_required" boolean [not null, default: true]
+  "sequence_number" integer [not null]
+  "xp_reward" integer [not null, default: 10]
+  "scenario_id" bigint [not null]
+
+  Checks {
+    `sequence_number >= 1` [name: 'chk_npc_learning_objectives_seq']
+    `xp_reward >= 0` [name: 'chk_npc_learning_objectives_xp_nonnegative']
+    `objective_type IN ('GREETING', 'VOCABULARY', 'GRAMMAR', 'TRANSACTION', 'QUESTION_ANSWERING', 'POLITE_REQUEST', 'RECOVERY')` [name: 'npc_learning_objectives_objective_type_check']
+  }
+
+  Indexes {
+    (id, scenario_id) [unique, name: "uk_npc_learning_objectives_id_scenario"]
+    (scenario_id, objective_code) [unique, name: "uk_npc_learning_objectives_scenario_code"]
+    (scenario_id, sequence_number) [unique, name: "uk_npc_learning_objectives_scenario_seq"]
+  }
+}
+
+Table "npc_learning_sessions" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "completed_at" timestamptz
+  "conversation_id" bigint
+  "player_id" bigint [not null]
+  "score" integer
+  "started_at" timestamptz [not null]
+  "status" varchar(24) [not null, default: 'IN_PROGRESS']
+  "version" bigint [not null, default: 0]
+  "scenario_id" bigint [not null]
+
+  Checks {
+    `(status = 'IN_PROGRESS') = (completed_at IS NULL)` [name: 'chk_npc_learning_sessions_status_completed_pairing']
+    `completed_at IS NULL OR completed_at >= started_at` [name: 'chk_npc_learning_sessions_completed_after_start']
+    `score IS NULL OR (score >= 0 AND score <= 100)` [name: 'chk_npc_learning_sessions_score']
+    `status IN ('IN_PROGRESS', 'COMPLETED', 'ABANDONED', 'EXPIRED')` [name: 'npc_learning_sessions_status_check']
+    `version >= 0` [name: 'chk_npc_learning_sessions_version_nonnegative']
+  }
+
+  Indexes {
+    (id, scenario_id) [unique, name: "uk_npc_learning_sessions_id_scenario"]
+    (id, conversation_id) [unique, name: "uk_npc_learning_sessions_id_conversation"]
+    conversation_id [type: btree, name: "idx_npc_learning_sessions_conversation_id"]
+    (player_id, status, started_at) [type: btree, name: "idx_npc_learning_sessions_player_status_started"]
+    scenario_id [type: btree, name: "idx_npc_learning_sessions_scenario_id"]
+  }
+}
+
+Table "npc_learning_feedback" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "conversation_id" bigint
+  "corrected_text" text
+  "explanation" text
+  "feedback_type" varchar(30) [not null]
+  "message_id" bigint
+  "original_text" text [not null]
+  "score" integer
+  "suggested_response" text
+  "learning_session_id" bigint [not null]
+
+  Checks {
+    `score IS NULL OR (score >= 0 AND score <= 100)` [name: 'chk_npc_learning_feedback_score']
+    `feedback_type IN ('GRAMMAR', 'VOCABULARY', 'COMMUNICATION', 'PRONUNCIATION')` [name: 'npc_learning_feedback_feedback_type_check']
+    `message_id IS NULL OR conversation_id IS NOT NULL` [name: 'chk_npc_learning_feedback_msg_requires_conv']
+  }
+
+  Indexes {
+    message_id [type: btree, name: "idx_npc_learning_feedback_message_id"]
+    learning_session_id [type: btree, name: "idx_npc_learning_feedback_session_id"]
+  }
+}
+
+Table "npc_learning_objective_progress" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "learning_session_id" bigint [not null]
+  "scenario_id" bigint [not null]
+  "objective_id" bigint [not null]
+  "conversation_id" bigint
+  "evidence_message_id" bigint
+  "status" varchar(24) [not null, default: 'NOT_STARTED']
+  "score" integer
+  "attempt_count" integer [not null, default: 0]
+  "completed_at" timestamptz
+  "xp_awarded" integer [not null, default: 0]
+  "xp_awarded_at" timestamptz
+  "version" bigint [not null, default: 0]
+
+  Checks {
+    `status IN ('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'SKIPPED', 'FAILED')` [name: 'chk_npc_learning_obj_progress_status']
+    `score IS NULL OR (score >= 0 AND score <= 100)` [name: 'chk_npc_learning_obj_progress_score']
+    `attempt_count >= 0` [name: 'chk_npc_learning_obj_progress_attempts']
+    `(status = 'COMPLETED') = (completed_at IS NOT NULL)` [name: 'chk_npc_learning_obj_progress_status_completed_pairing']
+    `evidence_message_id IS NULL OR conversation_id IS NOT NULL` [name: 'chk_npc_learning_obj_progress_msg_requires_conv']
+    `xp_awarded >= 0` [name: 'chk_npc_learning_obj_progress_xp_nonnegative']
+    `(xp_awarded = 0 AND xp_awarded_at IS NULL) OR (xp_awarded > 0 AND xp_awarded_at IS NOT NULL AND status = 'COMPLETED')` [name: 'chk_npc_learning_obj_progress_xp_consistency']
+    `version >= 0` [name: 'chk_npc_learning_obj_progress_version_nonnegative']
+  }
+
+  Indexes {
+    (learning_session_id, objective_id) [unique, name: "uk_npc_learning_obj_progress_session_obj"]
+    (learning_session_id, status) [type: btree, name: "idx_npc_learning_obj_progress_session_status"]
+    objective_id [type: btree, name: "idx_npc_learning_obj_progress_objective_id"]
+    evidence_message_id [type: btree, name: "idx_npc_learning_obj_progress_evidence_msg"]
+  }
+}
+
+// =============================================================================
+// FOREIGN KEY RELATIONSHIPS (Explicit ON DELETE & ON UPDATE Policies)
+// =============================================================================
+
+// --- Auth & Security ---
+Ref "auth_sessions_user_id_fkey":"users"."id" < "auth_sessions"."user_id" [delete: cascade, update: restrict]
+Ref "refresh_tokens_session_id_fkey":"auth_sessions"."id" < "refresh_tokens"."session_id" [delete: cascade, update: restrict]
+Ref "refresh_tokens_parent_token_id_session_id_token_family_id_fkey":"refresh_tokens".("id", "session_id", "token_family_id") < "refresh_tokens".("parent_token_id", "session_id", "token_family_id") [delete: restrict, update: restrict]
+Ref "verification_tokens_user_id_fkey":"users"."id" < "verification_tokens"."user_id" [delete: cascade, update: restrict]
+Ref "user_roles_user_id_fkey":"users"."id" < "user_roles"."user_id" [delete: cascade, update: restrict]
+Ref "user_roles_role_id_fkey":"roles"."id" < "user_roles"."role_id" [delete: restrict, update: restrict]
+Ref "role_permissions_role_id_fkey":"roles"."id" < "role_permissions"."role_id" [delete: cascade, update: restrict]
+Ref "role_permissions_permission_id_fkey":"permissions"."id" < "role_permissions"."permission_id" [delete: cascade, update: restrict]
+Ref "security_audit_logs_actor_user_id_fkey":"users"."id" < "security_audit_logs"."actor_user_id" [delete: set null, update: restrict]
+Ref "security_audit_logs_user_id_fkey":"users"."id" < "security_audit_logs"."user_id" [delete: set null, update: restrict]
+
+// --- Player Profile ---
+Ref "fk_player_profiles_user_id":"users"."id" - "player_profiles"."user_id" [delete: cascade, update: restrict]
+Ref "fk_player_profiles_avatar_asset_id":"assets"."id" < "player_profiles"."avatar_asset_id" [delete: set null, update: restrict]
+
+// --- World & Spatial (including Same-World, Same-Building, Same-Scene Composite FKs) ---
+Ref "fk_world_zones_world_id":"worlds"."id" < "world_zones"."world_id" [delete: restrict, update: restrict]
+Ref "fk_buildings_type_id":"building_types"."id" < "buildings"."building_type_id" [delete: restrict, update: restrict]
+Ref "fk_buildings_exterior_asset_id":"assets"."id" < "buildings"."exterior_asset_id" [delete: restrict, update: restrict]
+Ref "fk_buildings_world_id":"worlds"."id" < "buildings"."world_id" [delete: restrict, update: restrict]
+Ref "fk_buildings_zone_world":"world_zones".("id", "world_id") < "buildings".("zone_id", "world_id") [delete: restrict, update: restrict]
+Ref "fk_building_floors_building_id":"buildings"."id" < "building_floors"."building_id" [delete: restrict, update: restrict]
+Ref "fk_scenes_world_id":"worlds"."id" < "scenes"."world_id" [delete: restrict, update: restrict]
+Ref "fk_scenes_building_world":"buildings".("id", "world_id") < "scenes".("building_id", "world_id") [delete: restrict, update: restrict]
+Ref "fk_scenes_floor_building":"building_floors".("id", "building_id") < "scenes".("floor_id", "building_id") [delete: restrict, update: restrict]
+Ref "fk_scenes_shell_asset_id":"assets"."id" < "scenes"."shell_asset_id" [delete: restrict, update: restrict]
+Ref "fk_scene_zones_scene_id":"scenes"."id" < "scene_zones"."scene_id" [delete: restrict, update: restrict]
+Ref "fk_spawn_points_scene_id":"scenes"."id" < "spawn_points"."scene_id" [delete: restrict, update: restrict]
+Ref "fk_building_entrances_building_id":"buildings"."id" < "building_entrances"."building_id" [delete: restrict, update: restrict]
+Ref "fk_building_entrances_floor_building":"building_floors".("id", "building_id") < "building_entrances".("floor_id", "building_id") [delete: restrict, update: restrict]
+Ref "fk_building_entrances_target_scene":"scenes"."id" < "building_entrances"."target_scene_id" [delete: restrict, update: restrict]
+Ref "fk_building_entrances_target_spawn_scene":"spawn_points".("id", "scene_id") < "building_entrances".("target_spawn_point_id", "target_scene_id") [delete: restrict, update: restrict]
+Ref "fk_scene_transitions_from_scene":"scenes"."id" < "scene_transitions"."from_scene_id" [delete: restrict, update: restrict]
+Ref "fk_scene_transitions_to_scene":"scenes"."id" < "scene_transitions"."to_scene_id" [delete: restrict, update: restrict]
+Ref "fk_scene_transitions_target_spawn_scene":"spawn_points".("id", "scene_id") < "scene_transitions".("target_spawn_point_id", "to_scene_id") [delete: restrict, update: restrict]
+
+// --- Assets & Objects (including Same-Scene Zone & Parent Composite FKs) ---
+Ref "fk_assets_category_id":"asset_categories"."id" < "assets"."category_id" [delete: restrict, update: restrict]
+Ref "fk_object_categories_parent_id":"object_categories"."id" < "object_categories"."parent_category_id" [delete: restrict, update: restrict]
+Ref "fk_object_definitions_asset_id":"assets"."id" < "object_definitions"."asset_id" [delete: restrict, update: restrict]
+Ref "fk_object_definitions_category_id":"object_categories"."id" < "object_definitions"."category_id" [delete: restrict, update: restrict]
+Ref "fk_object_components_def_id":"object_definitions"."id" < "object_components"."object_definition_id" [delete: cascade, update: restrict]
+Ref "fk_object_instances_def_id":"object_definitions"."id" < "object_instances"."object_definition_id" [delete: restrict, update: restrict]
+Ref "fk_object_instances_scene_id":"scenes"."id" < "object_instances"."scene_id" [delete: restrict, update: restrict]
+Ref "fk_object_instances_zone_scene":"scene_zones".("id", "scene_id") < "object_instances".("scene_zone_id", "scene_id") [delete: restrict, update: restrict]
+Ref "fk_object_instances_parent_scene":"object_instances".("id", "scene_id") < "object_instances".("parent_instance_id", "scene_id") [delete: restrict, update: restrict]
+Ref "fk_object_interactions_action_id":"interaction_definitions"."id" < "object_interactions"."interaction_definition_id" [delete: restrict, update: restrict]
+Ref "fk_object_interactions_def_id":"object_definitions"."id" < "object_interactions"."object_definition_id" [delete: cascade, update: restrict]
+Ref "fk_object_interactions_inst_id":"object_instances"."id" < "object_interactions"."object_instance_id" [delete: cascade, update: restrict]
+Ref "fk_object_interactions_scenario_id":"npc_learning_scenarios"."id" < "object_interactions"."learning_scenario_id" [delete: restrict, update: restrict]
+Ref "fk_object_states_instance_id":"object_instances"."id" < "object_states"."object_instance_id" [delete: restrict, update: restrict]
+Ref "fk_object_states_player_id":"users"."id" < "object_states"."player_id" [delete: restrict, update: restrict]
+
+// --- NPC Core, Waypoints, Routines, Behaviors & Schedules ---
+Ref "fk_npcs_role_id":"npc_roles"."id" < "npcs"."role_id" [delete: restrict, update: restrict]
+Ref "fk_npcs_scene_id":"scenes"."id" < "npcs"."scene_id" [delete: restrict, update: restrict]
+Ref "fk_npcs_building_id":"buildings"."id" < "npcs"."building_id" [delete: restrict, update: restrict]
+Ref "fk_npcs_scene_building":"scenes".("id", "building_id") < "npcs".("scene_id", "building_id") [delete: restrict, update: restrict]
+Ref "fk_npcs_spawn_point_scene":"spawn_points".("id", "scene_id") < "npcs".("spawn_point_id", "scene_id") [delete: restrict, update: restrict]
+Ref "fk_npcs_model_asset_id":"assets"."id" < "npcs"."model_asset_id" [delete: restrict, update: restrict]
+Ref "fk_npc_actions_role_id":"npc_roles"."id" < "npc_actions"."role_id" [delete: restrict, update: restrict]
+Ref "fk_npc_knowledge_npc_id":"npcs"."id" < "npc_knowledge"."npc_id" [delete: restrict, update: restrict]
+Ref "fk_npc_knowledge_role_id":"npc_roles"."id" < "npc_knowledge"."role_id" [delete: restrict, update: restrict]
+Ref "fk_npc_knowledge_building_id":"buildings"."id" < "npc_knowledge"."building_id" [delete: restrict, update: restrict]
+Ref "fk_npc_animations_asset_id":"assets"."id" < "npc_animations"."asset_id" [delete: restrict, update: restrict]
+Ref "fk_npc_waypoints_scene_id":"scenes"."id" < "npc_waypoints"."scene_id" [delete: restrict, update: restrict]
+Ref "fk_npc_waypoints_building_id":"buildings"."id" < "npc_waypoints"."building_id" [delete: restrict, update: restrict]
+Ref "fk_npc_waypoints_scene_building":"scenes".("id", "building_id") < "npc_waypoints".("scene_id", "building_id") [delete: restrict, update: restrict]
+Ref "fk_npc_routines_role_id":"npc_roles"."id" < "npc_routines"."role_id" [delete: restrict, update: restrict]
+Ref "fk_npc_routine_steps_routine_id":"npc_routines"."id" < "npc_routine_steps"."routine_id" [delete: cascade, update: restrict]
+Ref "fk_npc_routine_steps_animation_id":"npc_animations"."id" < "npc_routine_steps"."animation_id" [delete: restrict, update: restrict]
+Ref "fk_npc_behaviors_role_id":"npc_roles"."id" < "npc_behaviors"."role_id" [delete: restrict, update: restrict]
+Ref "fk_npc_behaviors_target_action_role":"npc_actions".("id", "role_id") < "npc_behaviors".("target_action_id", "role_id") [delete: restrict, update: restrict]
+Ref "fk_npc_behaviors_target_routine_role":"npc_routines".("id", "role_id") < "npc_behaviors".("target_routine_id", "role_id") [delete: restrict, update: restrict]
+Ref "fk_npc_schedules_npc_role":"npcs".("id", "role_id") < "npc_schedules".("npc_id", "role_id") [delete: restrict, update: restrict]
+Ref "fk_npc_schedules_npc_scene":"npcs".("id", "scene_id") < "npc_schedules".("npc_id", "scene_id") [delete: restrict, update: restrict]
+Ref "fk_npc_schedules_routine_role":"npc_routines".("id", "role_id") < "npc_schedules".("routine_id", "role_id") [delete: restrict, update: restrict]
+Ref "fk_npc_schedules_waypoint_scene":"npc_waypoints".("id", "scene_id") < "npc_schedules".("waypoint_id", "scene_id") [delete: restrict, update: restrict]
+Ref "fk_npc_schedules_animation_id":"npc_animations"."id" < "npc_schedules"."animation_id" [delete: restrict, update: restrict]
+
+// --- Conversations, Relationships & Memories (NEVER CASCADE DELETE!) ---
+Ref "fk_npc_conversations_npc_id":"npcs"."id" < "npc_conversations"."npc_id" [delete: restrict, update: restrict]
+Ref "fk_npc_conversations_player_id":"users"."id" < "npc_conversations"."player_id" [delete: restrict, update: restrict]
+Ref "fk_npc_messages_conversation_id":"npc_conversations"."id" < "npc_messages"."conversation_id" [delete: restrict, update: restrict]
+Ref "fk_npc_player_relationships_npc_id":"npcs"."id" < "npc_player_relationships"."npc_id" [delete: restrict, update: restrict]
+Ref "fk_npc_player_relationships_player_id":"users"."id" < "npc_player_relationships"."player_id" [delete: restrict, update: restrict]
+Ref "fk_npc_memories_relationship_id":"npc_player_relationships"."id" < "npc_memories"."relationship_id" [delete: restrict, update: restrict]
+
+// --- Learning Scenarios, Objectives, Sessions, Feedback & Progress (NEVER CASCADE DELETE!) ---
+Ref "fk_npc_learning_scenarios_role_id":"npc_roles"."id" < "npc_learning_scenarios"."role_id" [delete: restrict, update: restrict]
+Ref "fk_npc_learning_scenarios_building_id":"buildings"."id" < "npc_learning_scenarios"."building_id" [delete: restrict, update: restrict]
+Ref "fk_npc_learning_objectives_scenario_id":"npc_learning_scenarios"."id" < "npc_learning_objectives"."scenario_id" [delete: restrict, update: restrict]
+Ref "fk_npc_learning_sessions_scenario_id":"npc_learning_scenarios"."id" < "npc_learning_sessions"."scenario_id" [delete: restrict, update: restrict]
+Ref "fk_npc_learning_sessions_player_id":"users"."id" < "npc_learning_sessions"."player_id" [delete: restrict, update: restrict]
+Ref "fk_npc_learning_sessions_conv_player":"npc_conversations".("id", "player_id") < "npc_learning_sessions".("conversation_id", "player_id") [delete: restrict, update: restrict]
+Ref "fk_npc_learning_feedback_session_id":"npc_learning_sessions"."id" < "npc_learning_feedback"."learning_session_id" [delete: restrict, update: restrict]
+Ref "fk_npc_learning_feedback_session_conv":"npc_learning_sessions".("id", "conversation_id") < "npc_learning_feedback".("learning_session_id", "conversation_id") [delete: restrict, update: restrict]
+Ref "fk_npc_learning_feedback_msg_conv":"npc_messages".("id", "conversation_id") < "npc_learning_feedback".("message_id", "conversation_id") [delete: restrict, update: restrict]
+Ref "fk_npc_learning_obj_progress_session_scenario":"npc_learning_sessions".("id", "scenario_id") < "npc_learning_objective_progress".("learning_session_id", "scenario_id") [delete: restrict, update: restrict]
+Ref "fk_npc_learning_obj_progress_obj_scenario":"npc_learning_objectives".("id", "scenario_id") < "npc_learning_objective_progress".("objective_id", "scenario_id") [delete: restrict, update: restrict]
+Ref "fk_npc_learning_obj_progress_session_conv":"npc_learning_sessions".("id", "conversation_id") < "npc_learning_objective_progress".("learning_session_id", "conversation_id") [delete: restrict, update: restrict]
+Ref "fk_npc_learning_obj_progress_msg_conv":"npc_messages".("id", "conversation_id") < "npc_learning_objective_progress".("evidence_message_id", "conversation_id") [delete: restrict, update: restrict]

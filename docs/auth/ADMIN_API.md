@@ -59,7 +59,7 @@ Trang trống hoặc vượt quá số trang trả 200 với `content` rỗng. T
 
 ## Duyệt và thay đổi trạng thái
 
-API duyệt/từ chối không cần request body, trả 200 với tài khoản đã cập nhật. Chỉ tài khoản `PENDING` có vai trò `ADMIN` hoặc `MODERATOR` mới được xử lý. Duyệt chỉ đổi `approvalStatus` thành `APPROVED`, giữ nguyên vai trò đã chọn và trạng thái hoạt động. Từ chối đổi thành `REJECTED`, giữ lại vai trò và thu hồi các phiên nếu có. Quyết định lặp lại hoặc mâu thuẫn trả 409, không tạo bản ghi nhật ký thứ hai. Tài khoản `USER` thông thường không thuộc luồng duyệt này.
+API duyệt/từ chối không cần request body, trả 200 với tài khoản đã cập nhật. Chỉ tài khoản `PENDING` có vai trò `ADMIN` hoặc `MODERATOR` mới được xử lý. Duyệt chỉ đổi `approvalStatus` thành `APPROVED`, giữ nguyên vai trò đã chọn và trạng thái hoạt động. Từ chối đổi thành `REJECTED` và giữ lại vai trò; backend chặn các token tiếp theo theo trạng thái tài khoản. Quyết định lặp lại hoặc mâu thuẫn trả 409, không tạo bản ghi nhật ký thứ hai. Tài khoản `USER` thông thường không thuộc luồng duyệt này.
 
 Đổi trạng thái bằng yêu cầu:
 
@@ -72,11 +72,11 @@ Content-Type: application/json
 {"status":"LOCKED"}
 ```
 
-Chuyển sang `INACTIVE` hoặc `LOCKED` sẽ thu hồi mọi phiên và refresh token chưa bị thu hồi của tài khoản đó. Chuyển lại `ACTIVE` không khôi phục phiên cũ: người dùng phải đăng nhập lại và vẫn phải đáp ứng điều kiện duyệt. Gửi trạng thái không đổi trả 200, không phát sinh nhật ký mới. Quản trị viên không được tự vô hiệu hóa tài khoản của mình hoặc vô hiệu hóa quản trị viên `ACTIVE`, `APPROVED` cuối cùng.
+Chuyển sang `INACTIVE` hoặc `LOCKED` sẽ chặn mọi yêu cầu API tiếp theo qua kiểm tra trạng thái trong PostgreSQL. Cognito vẫn có thể cấp token nhưng backend từ chối token đó; thao tác này không thu hồi refresh token Cognito. Chuyển lại `ACTIVE` cho phép token Cognito còn hiệu lực hoạt động nếu các điều kiện duyệt vẫn thỏa. Gửi trạng thái không đổi trả 200, không phát sinh nhật ký mới. Quản trị viên không được tự vô hiệu hóa tài khoản của mình hoặc vô hiệu hóa quản trị viên `ACTIVE`, `APPROVED` cuối cùng.
 
-Các thao tác quản trị thay đổi dữ liệu chờ nhau trên bản ghi vai trò `ADMIN` và kiểm tra lại người thực hiện sau khi lấy được khóa. Bản ghi người dùng mục tiêu được khóa trước khi cập nhật; các phiên được khóa theo thứ tự ID trước khi thu hồi mã liên quan. Đăng nhập khóa người dùng trước khi kiểm tra trạng thái và tạo phiên.
+Các thao tác quản trị thay đổi dữ liệu chờ nhau trên bản ghi vai trò `ADMIN` và kiểm tra lại người thực hiện sau khi lấy được khóa. Bản ghi người dùng mục tiêu được khóa trước khi cập nhật. Cognito thực hiện đăng nhập; backend kiểm tra trạng thái người dùng khi chuyển access token thành principal.
 
-Cơ chế này ngăn đăng nhập đồng thời tạo phiên hợp lệ sau khi tài khoản bị vô hiệu hóa, ngăn hai quản trị viên đồng thời khóa lẫn nhau và ngăn hai quyết định cùng thành công cho một đơn đăng ký. Request đang xử lý có thể hoàn tất; các yêu cầu xác thực tiếp theo kiểm tra trạng thái tài khoản/phiên hiện tại.
+Cơ chế khóa ngăn hai quản trị viên đồng thời khóa lẫn nhau và ngăn hai quyết định cùng thành công cho một đơn đăng ký. Request đang xử lý có thể hoàn tất; các yêu cầu tiếp theo kiểm tra trạng thái tài khoản trong PostgreSQL.
 
 ## Audit log và migration
 
@@ -88,21 +88,18 @@ Entity `SecurityAuditLogEntity` (code-first) định nghĩa `security_audit_logs
 - `created_at` lưu thời điểm thực hiện.
 - `event_type` nhận `ACCOUNT_APPROVED`, `ACCOUNT_REJECTED` hoặc `ACCOUNT_STATUS_CHANGED`.
 
-Thay đổi tài khoản, thu hồi session và ghi audit log được commit trong cùng transaction. Thao tác thất bại hoặc không thay đổi dữ liệu không tạo nhật ký thành công.
+Thay đổi tài khoản và ghi audit log được commit trong cùng transaction. Cognito refresh token không nằm trong transaction này. Thao tác thất bại hoặc không thay đổi dữ liệu không tạo nhật ký thành công.
 
-Cách ghi nhật ký tái sử dụng refresh token được giữ nguyên và để trống `actor_user_id`. Cơ sở dữ liệu cũ (tạo bằng Flyway trước đây) vẫn dùng được: Hibernate chỉ bổ sung phần còn thiếu.
+Các bảng session và refresh token cũ vẫn tồn tại trong database cũ nhưng không còn được ánh xạ JPA hoặc dùng bởi Cognito. Hibernate chỉ bổ sung phần còn thiếu theo mô hình code-first.
 
 ## Lỗi và hướng dẫn Swagger
 
-Lỗi dùng định dạng JSON của phần xác thực. Tham số tìm kiếm/phân trang, UUID hoặc request body không hợp lệ trả 400; thiếu hoặc sai thông tin xác thực trả 401; không đủ quyền hoặc sai CSRF trả 403; không tìm thấy tài khoản trả 404 `USER_NOT_FOUND`. Quyết định duyệt không còn phù hợp trả 409 `NOT_PENDING`; thay đổi trạng thái vi phạm bảo vệ trả 409 `SELF_STATUS_CHANGE` hoặc `LAST_ADMIN`.
+Lỗi dùng định dạng JSON của phần xác thực. Tham số tìm kiếm/phân trang, ID hoặc request body không hợp lệ trả 400; thiếu hoặc sai thông tin xác thực trả 401; không đủ quyền hoặc sai CSRF trả 403; không tìm thấy tài khoản trả 404 `USER_NOT_FOUND`. Quyết định duyệt không còn phù hợp trả 409 `NOT_PENDING`; thay đổi trạng thái vi phạm bảo vệ trả 409 `SELF_STATUS_CHANGE` hoặc `LAST_ADMIN`.
 
 Trong Swagger, trước tiên gọi GET `/api/auth/csrf` rồi nhập token vào **Authorize → csrfToken**. Sau đó đăng nhập bằng tài khoản admin đã được duyệt và nhập access token vào **Authorize → bearerAuth**. API quản trị GET cần `bearerAuth`; POST/PATCH khai báo cần đồng thời cả hai loại thông tin. Dùng nhóm **Admin accounts** để liệt kê, xem chi tiết, duyệt, từ chối và đổi trạng thái.
 
-Chạy `mvn verify` với cơ sở dữ liệu PostgreSQL riêng cho kiểm thử. Kiểm thử tích hợp bao gồm bộ lọc, tài khoản nhiều vai trò, thứ tự phân trang ổn định, kiểm tra đầu vào, xem chi tiết, giới hạn quyền, đổi phạm vi lưu CSRF, quyền ngang nhau giữa các quản trị viên, quyết định duyệt và xung đột, ghi nhận người thực hiện, thu hồi phiên, kích hoạt lại, bảo vệ bản thân/quản trị viên cuối cùng và thao tác đồng thời.
+Chạy `mvn verify` với cơ sở dữ liệu PostgreSQL riêng cho kiểm thử. Các kiểm thử Local/Keycloak cũ đã được thay bằng kiểm thử Cognito dùng client giả lập. Cần bổ sung lại bộ kiểm thử tích hợp quản trị trên môi trường Cognito giả lập hoặc pool kiểm thử trước khi triển khai production.
 
+## Khi dùng Cognito
 
-## Khi dùng Keycloak
-
-API quản trị và phân quyền vẫn theo role/status/approval trong database LingoLife. Sau khi duyệt, backend bật identity Keycloak nếu tài khoản ACTIVE; từ chối hoặc khóa sẽ disable identity và thu hồi session. Gọi Swagger bằng OAuth2 Authorization Code + PKCE như [hướng dẫn Keycloak](README.md), không gọi API login local. PostgreSQL và Keycloak không có transaction chung; xem giới hạn đối soát trong hướng dẫn. Cookie refresh local nêu trên chỉ áp dụng provider local.
-
-Tài khoản mới PENDING vẫn Enabled trên Keycloak để xác minh email. Backend LingoLife tiếp tục chặn quyền cho đến khi APPROVED. Xác minh email và duyệt tài khoản là hai điều kiện riêng; xem [luồng email](README.md#xác-minh-email-sau-đăng-ký).
+Phân quyền vẫn dựa trên role/status/approval trong PostgreSQL. Duyệt không tự bật hay tắt tài khoản Cognito; khóa hoặc từ chối chặn truy cập API ngay ở bước xác thực backend. Để thu hồi refresh token từ xa cho một tài khoản quản trị cụ thể, cần thêm thao tác `AdminUserGlobalSignOut` với chính sách IAM và kiểm thử riêng. Xem [hướng dẫn Cognito](README.md) để cấu hình đăng nhập.

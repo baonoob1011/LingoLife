@@ -1,6 +1,5 @@
 import { current } from "../../engine/city";
 import { registry } from "../../engine/buildings";
-import { coffeeScenarios } from "../city/lessons";
 
 export type ServiceIconKind =
   | "coffee"
@@ -316,13 +315,7 @@ export const mapLocations: MapLocation[] = registry.map((b) => {
     label: b.site?.role ?? "Local Service",
   };
   const learning = LEARNING_BY_CATEGORY[mapped.kind];
-  const scenarios =
-    b.buildingId === "cafe"
-      ? [
-          ...learning.scenarios,
-          ...coffeeScenarios.slice(0, 3).map((s) => s.title),
-        ]
-      : learning.scenarios;
+  const scenarios = learning.scenarios;
   const npcs = b.npcDefinitions.map((n) => n.role);
 
   return {

@@ -20,14 +20,7 @@ import {
   sipTableDrink,
   useCafeSim,
 } from "./engine/cafeSimulation";
-import {
-  AmbientListener,
-  CafeMasteryHud,
-  GreetingBanner,
-  Guide,
-  ObjectVocabCard,
-  Practice,
-} from "./features/city";
+import { Guide, ObjectVocabCard, Practice } from "./features/city";
 import { current } from "./engine/city";
 import { inChurchPrecinct, inSouthExtension } from "./engine/southExtension";
 import { DebugPaths } from "./engine/DebugPaths";
@@ -49,9 +42,7 @@ import { MapCaptureService } from "./engine/map/MapCaptureService";
 import { CarriedItemLayer } from "./engine/CarriedItemLayer";
 import { OutdoorGasDelivery } from "./engine/gas/OutdoorGasDelivery";
 import {
-  GasAmbientListener,
   GasExitSummary,
-  GasGreetingBanner,
   GasHud,
   GasObjectVocabCard,
   GasPanel,
@@ -97,7 +88,6 @@ function App() {
     loading,
     error,
     talking,
-    talkTarget,
     inspectingId,
     seated,
   } = usePortal();
@@ -114,7 +104,6 @@ function App() {
   const [ready, setReady] = useState(false);
   const [hour, setHour] = useState(0);
   const [lofiOn, setLofiOn] = useState(() => isCafeLofiEnabled());
-  const [ambientOn, setAmbientOn] = useState(true);
   const [quality, setQuality] = useState(1);
   const [renderScale, setRenderScale] = useState(1);
   const range = [54, 80, 111, 149][quality];
@@ -248,26 +237,6 @@ function App() {
           <PharmacyPanel />
         </Suspense>
       )}
-      {visit &&
-        visit.building.id !== "market" &&
-        visit.building.id !== "pharmacy" &&
-        visit.building.id !== "gas-station" &&
-        !loading && (
-          <GreetingBanner
-            key={visit.building.id}
-            buildingId={visit.building.id}
-            time={time}
-          />
-        )}
-      {visit?.building.id === "gas-station" && !loading && (
-        <>
-          <GasGreetingBanner time={time} />
-          <GasAmbientListener enabled={ambientOn} />
-        </>
-      )}
-      {visit?.building.id === "cafe" && !loading && (
-        <AmbientListener enabled={ambientOn} />
-      )}
       {visit?.building.id === "cafe" &&
         !loading &&
         !talking &&
@@ -331,7 +300,7 @@ function App() {
         (visit.building.id === "gas-station" ? (
           <GasPanel />
         ) : (
-          <Practice building={visit.building} target={talkTarget} />
+          <Practice building={visit.building} />
         ))}
       {visit &&
         inspectingId &&
@@ -350,7 +319,6 @@ function App() {
         }
       />
       <GasExitSummary />
-      <CafeMasteryHud />
       <div className={"transition" + (loading ? " active" : "")}>
         {loading ? "Loading…" : ""}
       </div>
@@ -367,30 +335,18 @@ function App() {
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}
         </button>
-        {(visit?.building.id === "cafe" ||
-          visit?.building.id === "gas-station") && (
-          <>
-            {visit.building.id === "cafe" && (
-              <button
-                type="button"
-                aria-pressed={lofiOn}
-                onClick={() => {
-                  const next = !lofiOn;
-                  setLofiOn(next);
-                  setCafeLofiEnabled(next);
-                }}
-              >
-                {lofiOn ? "🎵 Lo-Fi" : "🔇 Lo-Fi"}
-              </button>
-            )}
-            <button
-              type="button"
-              aria-pressed={ambientOn}
-              onClick={() => setAmbientOn((a) => !a)}
-            >
-              {ambientOn ? "🎧 Overhear" : "🎧 Off"}
-            </button>
-          </>
+        {visit?.building.id === "cafe" && (
+          <button
+            type="button"
+            aria-pressed={lofiOn}
+            onClick={() => {
+              const next = !lofiOn;
+              setLofiOn(next);
+              setCafeLofiEnabled(next);
+            }}
+          >
+            {lofiOn ? "🎵 Lo-Fi" : "🔇 Lo-Fi"}
+          </button>
         )}
       </header>
       <output>
