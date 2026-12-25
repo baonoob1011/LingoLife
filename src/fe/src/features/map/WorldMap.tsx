@@ -314,7 +314,10 @@ export function WorldMap({
             </div>
             <small>
               {selected.categoryLabel} · {selected.district} · Open{" "}
-              {selected.openingHours} · NPC: {selected.npcs.join(", ")}
+              {selected.openingHours}
+              {selected.npcs.length > 0
+                ? ` · NPC: ${selected.npcs.join(", ")}`
+                : ""}
             </small>
             <div className="wm-practice">
               <strong>Practice ({selected.difficulty}):</strong>

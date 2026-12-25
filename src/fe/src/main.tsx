@@ -22,7 +22,11 @@ import {
 } from "./engine/cafeSimulation";
 import { Guide, ObjectVocabCard, Practice } from "./features/city";
 import { current } from "./engine/city";
-import { inChurchPrecinct, inSouthExtension } from "./engine/southExtension";
+import {
+  inChurchPrecinct,
+  inEuropeanPark,
+  inSouthExtension,
+} from "./engine/southExtension";
 import { DebugPaths } from "./engine/DebugPaths";
 import { StreetTalk } from "./StreetTalk";
 import { Residents } from "./engine/Residents";
@@ -328,9 +332,11 @@ function App() {
             current(x, z)?.district ??
             (inChurchPrecinct(x, z)
               ? "St. Maple Cathedral Grounds"
-              : inSouthExtension(x, z)
-                ? "South Boulevard · Church District"
-                : "Main Street")}
+              : inEuropeanPark(x, z)
+                ? "Jardin Royal · Swan Lake Park"
+                : inSouthExtension(x, z)
+                  ? "South Boulevard · Church District"
+                  : "Main Street")}
         </strong>
         <button onClick={() => setHour((hour + 1) % times.length)}>
           {time}

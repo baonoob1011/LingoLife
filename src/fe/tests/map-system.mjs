@@ -109,3 +109,30 @@ test("A* pedestrian navigation routes cleanly along sidewalks to city buildings"
   const near = computePedestrianRoute(origin, { x: 0.5, z: -1 });
   assert.equal(near.arrived, true);
 });
+
+test("unified world bounds include the full South District (Cathedral & Jardin Royal Park)", () => {
+  const wb = getWorldBounds();
+  assert.ok(wb.maxZ >= 69.5, `Expected maxZ >= 69.5, got ${wb.maxZ}`);
+  assert.ok(
+    wb.orthoMaxZ > 70,
+    `Expected orthoMaxZ > 70 to frame South balustrade, got ${wb.orthoMaxZ}`,
+  );
+
+  const southLandmarks = [
+    ["St. Maple Cathedral", 0, 28.6],
+    ["Jardin Royal Swan Lake", 47.6, 28.6],
+    ["Versailles Rose Garden", 47.6, 44.8],
+    ["La Victoire Monument", 47.6, 63.4],
+    ["South Park Balustrade", 47.6, 68.0],
+  ];
+  for (const [label, x, z] of southLandmarks) {
+    const pt = worldToMap(x, z, 1000, wb);
+    assert.ok(
+      pt.u > 0 && pt.u < 1000 && pt.v > 0 && pt.v < 1000,
+      `${label} mapped outside [0..1000]: (${pt.u.toFixed(1)}, ${pt.v.toFixed(1)})`,
+    );
+    const back = mapToWorld(pt.u, pt.v, 1000, wb);
+    assert.ok(Math.abs(back.x - x) < 1e-6);
+    assert.ok(Math.abs(back.z - z) < 1e-6);
+  }
+});

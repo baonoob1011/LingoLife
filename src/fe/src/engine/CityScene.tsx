@@ -35,6 +35,7 @@ import { VINMEC_BRAND } from "./vinmecBrand";
 import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
 import { PNJ_BRAND } from "./pnjBrand";
+import { StreetLampLighting, type StreetLampSpot } from "./StreetLampLighting";
 const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
 const exteriors = new Map(
   cells.flatMap((c) =>
@@ -343,7 +344,10 @@ export const CityScene = memo(
           b.side,
         );
       }
-      return { visible, batches, windows };
+      const lamps: StreetLampSpot[] = (batches.get("Light") ?? []).map(
+        ([lx, lz]) => ({ x: lx, z: lz }),
+      );
+      return { visible, batches, windows, lamps };
     }, [gx, gz, range]);
     useEffect(() => {
       stats.active = content.windows.length;
@@ -373,6 +377,12 @@ export const CityScene = memo(
             <Batch asset={key} items={items} night={night} />
           </Suspense>
         ))}
+        <StreetLampLighting
+          lamps={content.lamps}
+          night={night}
+          playerX={x}
+          playerZ={z}
+        />
         {sites
           .filter(
             (s) =>

@@ -8,11 +8,24 @@ import {
   createClearedSouthBlocksGeometry,
   createOpenedExtensionsGeometry,
   isTreeInsideChurchPrecinct,
+  isTreeInsideEuropeanPark,
 } from "./southExtension";
 import { createCathedralTextureSet } from "./cathedralTextures";
+import { createParkTextureSet } from "./parkTextures";
 import { CathedralChristmasAlley } from "./CathedralChristmasAlley";
 import { ChurchPrecinctFence } from "./ChurchPrecinctFence";
+import { EuropeanRoyalPark } from "./EuropeanRoyalPark";
 import { GrandCathedral } from "./GrandCathedral";
+import { StreetLampLighting, type StreetLampSpot } from "./StreetLampLighting";
+
+const SOUTH_BOULEVARD_STREETLAMPS: readonly StreetLampSpot[] = [
+  { x: 20.99, z: 23.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 26.61, z: 23.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 20.99, z: 49.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 26.61, z: 49.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 20.99, z: 62.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 26.61, z: 62.165, bulbY: 4.832, includeBulbMesh: false },
+];
 
 export const daylight = [
   {
@@ -218,18 +231,21 @@ export const County = memo(
       [southBlocksFallback],
     );
     const cathedralTextures = useMemo(() => createCathedralTextureSet(), []);
+    const parkTextures = useMemo(() => createParkTextureSet(), []);
     useEffect(
       () => () => {
         openedExtensionsGeo?.dispose();
         clearedLanternsGeo?.dispose();
         clearedSouthBlocksGeo?.dispose();
         cathedralTextures.dispose();
+        parkTextures.dispose();
       },
       [
         openedExtensionsGeo,
         clearedLanternsGeo,
         clearedSouthBlocksGeo,
         cathedralTextures,
+        parkTextures,
       ],
     );
     const gx = Math.round(x / 10),
@@ -237,7 +253,12 @@ export const County = memo(
     const groups = useMemo(() => {
       const batches = new Map<string, { model: Mesh; points: number[][] }>();
       for (const tree of belt.trees) {
-        if (isTreeInsideChurchPrecinct(tree[0], tree[1])) continue;
+        if (
+          isTreeInsideChurchPrecinct(tree[0], tree[1]) ||
+          isTreeInsideEuropeanPark(tree[0], tree[1])
+        ) {
+          continue;
+        }
         const d = Math.hypot(tree[0] - gx * 10, tree[1] - gz * 10);
         if (d >= 221) continue;
         const lod = d < 38 ? "Maple_near" : "Maple_distant";
@@ -268,7 +289,17 @@ export const County = memo(
                     : o.geometry
                 }
               >
-                <meshBasicMaterial vertexColors />
+                <meshBasicMaterial
+                  vertexColors
+                  color={
+                    o.name === "Lanterns"
+                      ? night
+                        ? "#fff4cc"
+                        : "#dfd6c4"
+                      : "#ffffff"
+                  }
+                  toneMapped={!(o.name === "Lanterns" && night)}
+                />
               </mesh>
             ) : null
           ) : o instanceof Mesh && !o.name.startsWith("Maple_") ? (
@@ -291,6 +322,17 @@ export const County = memo(
         <ChurchPrecinctFence night={night} textures={cathedralTextures} />
         <CathedralChristmasAlley night={night} textures={cathedralTextures} />
         <GrandCathedral night={night} textures={cathedralTextures} />
+        <EuropeanRoyalPark
+          night={night}
+          textures={cathedralTextures}
+          parkTextures={parkTextures}
+        />
+        <StreetLampLighting
+          lamps={SOUTH_BOULEVARD_STREETLAMPS}
+          night={night}
+          playerX={x}
+          playerZ={z}
+        />
         {groups.map(([id, batch]) => (
           <Grove key={id} {...batch} />
         ))}

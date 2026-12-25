@@ -1,5 +1,6 @@
 import { bounds } from "../city";
 import { registry } from "../buildings";
+import { SOUTH_DISTRICT_BOUNDS } from "../southExtension";
 
 export interface WorldBounds {
   minX: number;
@@ -32,7 +33,11 @@ export interface PlayerMapPosition extends MapPoint {
 const CAPTURE_PADDING = 8;
 
 export function getWorldBounds(): WorldBounds {
-  const [minX, minZ, maxX, maxZ] = bounds;
+  const [rawMinX, rawMinZ, rawMaxX, rawMaxZ] = bounds;
+  const minX = Math.min(rawMinX, SOUTH_DISTRICT_BOUNDS.minX);
+  const minZ = Math.min(rawMinZ, SOUTH_DISTRICT_BOUNDS.minZ);
+  const maxX = Math.max(rawMaxX, SOUTH_DISTRICT_BOUNDS.maxX);
+  const maxZ = Math.max(rawMaxZ, SOUTH_DISTRICT_BOUNDS.maxZ);
   const width = maxX - minX;
   const depth = maxZ - minZ;
   const centerX = (minX + maxX) / 2;

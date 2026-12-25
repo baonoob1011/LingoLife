@@ -1,5 +1,9 @@
 import { current } from "../../engine/city";
 import { registry } from "../../engine/buildings";
+import {
+  CHURCH_PRECINCT_BOUNDS,
+  EUROPEAN_PARK_BOUNDS,
+} from "../../engine/southExtension";
 
 export type ServiceIconKind =
   | "coffee"
@@ -39,6 +43,7 @@ export interface MapLocation {
   scenarios: string[];
   vocabulary: string[];
   searchText: string;
+  outdoor?: boolean;
 }
 
 const ICON_BY_ID: Record<string, { kind: ServiceIconKind; label: string }> = {
@@ -347,6 +352,75 @@ export const mapLocations: MapLocation[] = registry.map((b) => {
       .toLowerCase(),
   };
 });
+
+const SOUTH_DISTRICT_LANDMARKS: MapLocation[] = [
+  {
+    id: "jardin-royal-park",
+    name: "Jardin Royal Park",
+    category: "park",
+    categoryLabel: "European Royal Park",
+    district: "South District",
+    street: "South Boulevard",
+    x: EUROPEAN_PARK_BOUNDS.minX,
+    z: EUROPEAN_PARK_BOUNDS.centerZ,
+    openingHours: "Open 24h",
+    npcs: [],
+    difficulty: LEARNING_BY_CATEGORY.park.difficulty,
+    scenarios: [
+      "Strolling around Swan Lake & Venetian Bridge",
+      "Exploring the Versailles Rose Garden",
+      ...LEARNING_BY_CATEGORY.park.scenarios,
+    ],
+    vocabulary: ["swan", "koi", "fountain", "rose garden", "bridge", "bench"],
+    searchText:
+      "jardin royal park european royal park swan lake rose garden koi lotus south district south boulevard",
+    outdoor: true,
+  },
+  {
+    id: "la-victoire-monument",
+    name: "La Victoire Monument",
+    category: "park",
+    categoryLabel: "Royal Park Monument",
+    district: "South District",
+    street: "La Victoire Plaza",
+    x: EUROPEAN_PARK_BOUNDS.centerX,
+    z: EUROPEAN_PARK_BOUNDS.orangerieZ - 2.9,
+    openingHours: "Open 24h",
+    npcs: [],
+    difficulty: LEARNING_BY_CATEGORY.park.difficulty,
+    scenarios: [
+      "Describing monuments & European architecture",
+      "Taking photos & asking for directions in a park",
+    ],
+    vocabulary: ["monument", "statue", "colonnade", "plaza", "sculpture"],
+    searchText:
+      "la victoire monument statue colonnade exedra jardin royal park south district plaza",
+    outdoor: true,
+  },
+  {
+    id: "st-maple-cathedral",
+    name: "St. Maple Cathedral",
+    category: "other",
+    categoryLabel: "Gothic Cathedral",
+    district: "South District",
+    street: "Cathedral Precinct",
+    x: CHURCH_PRECINCT_BOUNDS.maxX,
+    z: CHURCH_PRECINCT_BOUNDS.centerZ,
+    openingHours: "06:00–22:00",
+    npcs: [],
+    difficulty: "A2–B2",
+    scenarios: [
+      "Talking about architecture & historic landmarks",
+      "Visiting the seasonal Christmas market walk",
+    ],
+    vocabulary: ["cathedral", "spire", "fountain", "courtyard", "arch"],
+    searchText:
+      "st maple cathedral church gothic christmas market south district cathedral precinct",
+    outdoor: true,
+  },
+];
+
+mapLocations.push(...SOUTH_DISTRICT_LANDMARKS);
 
 export const mapDistricts = [
   ...new Set(mapLocations.map((l) => l.district)),

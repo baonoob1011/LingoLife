@@ -8,7 +8,11 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils } from "three";
 import { clear, nearby, spawn, onMap } from "./world";
-import { inSouthExtension, southExtensionClear } from "./southExtension";
+import {
+  europeanParkBridgeY,
+  inSouthExtension,
+  southExtensionClear,
+} from "./southExtension";
 import { cab } from "./ride";
 import { isRidingGrabBike } from "./grabBike";
 import { free } from "./traffic";
@@ -219,7 +223,11 @@ export function Walk({
     camera.position.y =
       1.62 +
       motion.height +
-      (cinema && room >= 0 ? tier(camera.position.z) : 0);
+      (cinema && room >= 0
+        ? tier(camera.position.z)
+        : !visit
+          ? europeanParkBridgeY(camera.position.x, camera.position.z)
+          : 0);
     camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
     if (!visit) {
       playerPose.x = camera.position.x;
