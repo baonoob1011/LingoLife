@@ -1,15 +1,15 @@
 package com.lingolife.backend.auth.service;
 
 import com.lingolife.backend.auth.dto.request.LoginRequest;
-import com.lingolife.backend.auth.dto.response.TokenResponse;
+import com.lingolife.backend.auth.dto.response.AuthSessionResponse;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 
 public interface CognitoAuthService {
 
-  TokenResponse login(LoginRequest request, HttpServletResponse response);
+  AuthSessionResponse login(LoginRequest request);
 
-  TokenResponse refresh(HttpServletRequest request, HttpServletResponse response);
+  AuthSessionResponse refresh(HttpServletRequest request);
 
-  void logout(HttpServletRequest request, HttpServletResponse response);
+  HttpHeaders logout(HttpServletRequest request);
 }

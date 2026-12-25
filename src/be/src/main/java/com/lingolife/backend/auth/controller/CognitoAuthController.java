@@ -1,6 +1,7 @@
 package com.lingolife.backend.auth.controller;
 
 import com.lingolife.backend.auth.dto.request.LoginRequest;
+import com.lingolife.backend.auth.dto.response.AuthSessionResponse;
 import com.lingolife.backend.auth.dto.response.TokenResponse;
 import com.lingolife.backend.auth.service.CognitoAuthService;
 import com.lingolife.backend.common.controller.BaseController;
@@ -8,7 +9,6 @@ import com.lingolife.backend.common.dto.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,22 +28,21 @@ public class CognitoAuthController extends BaseController {
   @PostMapping("/login")
   @Operation(summary = "Login with Cognito")
   public ResponseEntity<ApiResponse<TokenResponse>> login(
-      @Valid @RequestBody LoginRequest request, HttpServletResponse response) {
-    return ok(authService.login(request, response));
+      @Valid @RequestBody LoginRequest request) {
+    AuthSessionResponse result = authService.login(request);
+    return ok(result.token(), result.headers());
   }
 
   @PostMapping("/refresh")
   @Operation(summary = "Refresh access token using HttpOnly refresh cookie")
-  public ResponseEntity<ApiResponse<TokenResponse>> refresh(
-      HttpServletRequest request, HttpServletResponse response) {
-    return ok(authService.refresh(request, response));
+  public ResponseEntity<ApiResponse<TokenResponse>> refresh(HttpServletRequest request) {
+    AuthSessionResponse result = authService.refresh(request);
+    return ok(result.token(), result.headers());
   }
 
   @PostMapping("/logout")
   @Operation(summary = "Logout and revoke Cognito tokens")
-  public ResponseEntity<ApiResponse<Void>> logout(
-      HttpServletRequest request, HttpServletResponse response) {
-    authService.logout(request, response);
-    return message("Logged out");
+  public ResponseEntity<ApiResponse<Void>> logout(HttpServletRequest request) {
+    return message("Logged out", authService.logout(request));
   }
 }

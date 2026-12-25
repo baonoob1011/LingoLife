@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthResponse;
@@ -48,14 +47,14 @@ class CognitoAuthServiceTest {
   void loginAuthenticatesSetsHttpOnlyCookieAndIncludesSecretHash() {
     when(cognito.adminInitiateAuth(any(AdminInitiateAuthRequest.class)))
         .thenReturn(authResponse("access", "refresh"));
-    var response = new MockHttpServletResponse();
 
-    var token = service.login(new LoginRequest("learner@example.com", "password123"), response);
+    var result = service.login(new LoginRequest("learner@example.com", "password123"));
 
-    assertEquals("access", token.accessToken());
-    assertNotNull(response.getHeader(HttpHeaders.SET_COOKIE));
-    assertTrue(response.getHeader(HttpHeaders.SET_COOKIE).contains("HttpOnly"));
-    assertTrue(response.getHeader(HttpHeaders.CACHE_CONTROL).contains("no-store"));
+    assertEquals("access", result.token().accessToken());
+    String cookie = result.headers().getFirst(HttpHeaders.SET_COOKIE);
+    assertNotNull(cookie);
+    assertTrue(cookie.contains("HttpOnly"));
+    assertTrue(result.headers().getCacheControl().contains("no-store"));
     var captor = ArgumentCaptor.forClass(AdminInitiateAuthRequest.class);
     verify(cognito).adminInitiateAuth(captor.capture());
     assertEquals(AuthFlowType.ADMIN_USER_PASSWORD_AUTH, captor.getValue().authFlow());
@@ -69,12 +68,11 @@ class CognitoAuthServiceTest {
         .thenReturn(authResponse("new-access", null));
     var request = new MockHttpServletRequest();
     request.setCookies(new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "old-refresh")));
-    var response = new MockHttpServletResponse();
 
-    var token = service.refresh(request, response);
+    var result = service.refresh(request);
 
-    assertEquals("new-access", token.accessToken());
-    assertTrue(response.getHeader(HttpHeaders.SET_COOKIE).contains("HttpOnly"));
+    assertEquals("new-access", result.token().accessToken());
+    assertTrue(result.headers().getFirst(HttpHeaders.SET_COOKIE).contains("HttpOnly"));
     var captor = ArgumentCaptor.forClass(AdminInitiateAuthRequest.class);
     verify(cognito).adminInitiateAuth(captor.capture());
     assertEquals(AuthFlowType.REFRESH_TOKEN_AUTH, captor.getValue().authFlow());
@@ -84,21 +82,18 @@ class CognitoAuthServiceTest {
   void refreshRejectsMalformedCookie() {
     var request = new MockHttpServletRequest();
     request.setCookies(new Cookie(COOKIE_NAME, "malformed"));
-    var response = new MockHttpServletResponse();
 
-    assertThrows(AppException.class, () -> service.refresh(request, response));
+    assertThrows(AppException.class, () -> service.refresh(request));
   }
 
   @Test
-  void loginRejectsInvalidCredentials() {
+  void loginPropagatesCognitoNotAuthorizedToGlobalHandler() {
     when(cognito.adminInitiateAuth(any(AdminInitiateAuthRequest.class)))
         .thenThrow(NotAuthorizedException.builder().message("denied").build());
 
     assertThrows(
-        AppException.class,
-        () ->
-            service.login(
-                new LoginRequest("learner@example.com", "wrong"), new MockHttpServletResponse()));
+        NotAuthorizedException.class,
+        () -> service.login(new LoginRequest("learner@example.com", "wrong")));
   }
 
   @Test
@@ -106,9 +101,8 @@ class CognitoAuthServiceTest {
     var request = new MockHttpServletRequest();
     request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer access");
     request.setCookies(new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "refresh")));
-    var response = new MockHttpServletResponse();
 
-    service.logout(request, response);
+    HttpHeaders headers = service.logout(request);
 
     var revokeCaptor = ArgumentCaptor.forClass(RevokeTokenRequest.class);
     verify(cognito).revokeToken(revokeCaptor.capture());
@@ -117,7 +111,7 @@ class CognitoAuthServiceTest {
     var signOutCaptor = ArgumentCaptor.forClass(GlobalSignOutRequest.class);
     verify(cognito).globalSignOut(signOutCaptor.capture());
     assertEquals("access", signOutCaptor.getValue().accessToken());
-    assertTrue(response.getHeader(HttpHeaders.SET_COOKIE).contains("Max-Age=0"));
+    assertTrue(headers.getFirst(HttpHeaders.SET_COOKIE).contains("Max-Age=0"));
   }
 
   private String encodeCookie(String username, String refreshToken) {

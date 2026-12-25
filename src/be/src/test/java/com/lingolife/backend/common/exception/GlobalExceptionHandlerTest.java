@@ -8,6 +8,8 @@ import com.lingolife.backend.common.enums.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.TooManyRequestsException;
 
 class GlobalExceptionHandlerTest {
   private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
@@ -51,5 +53,25 @@ class GlobalExceptionHandlerTest {
     assertThat(unexpected.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     assertThat(unexpected.getBody().code()).isEqualTo(ErrorCode.INTERNAL_ERROR.getCode());
     assertThat(unexpected.getBody().message()).doesNotContain("boom");
+  }
+
+  @Test
+  void handlerMapsCognitoExceptionsToStandardApiResponse() {
+    ResponseEntity<ApiResponse<Void>> unauthorized = handler.handleCognitoUnauthorized();
+    assertThat(unauthorized.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    assertThat(unauthorized.getBody().code()).isEqualTo(ErrorCode.UNAUTHORIZED.getCode());
+
+    ResponseEntity<ApiResponse<Void>> badRequest = handler.handleCognitoBadRequest();
+    assertThat(badRequest.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(badRequest.getBody().code())
+        .isEqualTo(ErrorCode.IDENTITY_REQUEST_REJECTED.getCode());
+
+    ResponseEntity<ApiResponse<Void>> unavailable =
+        handler.handleCognitoUnavailable(
+            TooManyRequestsException.builder().message("throttled").build());
+    assertThat(unavailable.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    assertThat(unavailable.getBody().code())
+        .isEqualTo(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE.getCode());
+    assertThat(NotAuthorizedException.builder().message("denied").build()).isNotNull();
   }
 }

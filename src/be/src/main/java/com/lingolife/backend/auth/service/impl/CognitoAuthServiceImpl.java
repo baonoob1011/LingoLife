@@ -2,6 +2,7 @@ package com.lingolife.backend.auth.service.impl;
 
 import com.lingolife.backend.auth.config.CognitoProperties;
 import com.lingolife.backend.auth.dto.request.LoginRequest;
+import com.lingolife.backend.auth.dto.response.AuthSessionResponse;
 import com.lingolife.backend.auth.dto.response.TokenResponse;
 import com.lingolife.backend.auth.security.AuthCookieManager;
 import com.lingolife.backend.auth.security.AuthCookieManager.RefreshCredentials;
@@ -10,7 +11,6 @@ import com.lingolife.backend.auth.service.CognitoAuthService;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.AppException;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,6 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.Authenticat
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GlobalSignOutRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.RevokeTokenRequest;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +37,7 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
   private final AuthCookieManager cookieManager;
 
   @Override
-  public TokenResponse login(LoginRequest request, HttpServletResponse response) {
+  public AuthSessionResponse login(LoginRequest request) {
     String username = request.identifier().trim();
     Map<String, String> params = new HashMap<>();
     params.put("USERNAME", username);
@@ -49,12 +48,12 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
     if (result.refreshToken() == null || result.refreshToken().isBlank()) {
       throw new AppException(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE);
     }
-    writeRefreshCookie(response, username, result.refreshToken());
-    return toTokenResponse(result);
+    return new AuthSessionResponse(
+        toTokenResponse(result), buildCookieHeaders(username, result.refreshToken()));
   }
 
   @Override
-  public TokenResponse refresh(HttpServletRequest request, HttpServletResponse response) {
+  public AuthSessionResponse refresh(HttpServletRequest request) {
     RefreshCredentials credentials = cookieManager.requireRefreshCredentials(request);
     Map<String, String> params = new HashMap<>();
     params.put("REFRESH_TOKEN", credentials.refreshToken());
@@ -65,12 +64,12 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
         result.refreshToken() == null || result.refreshToken().isBlank()
             ? credentials.refreshToken()
             : result.refreshToken();
-    writeRefreshCookie(response, credentials.username(), nextRefresh);
-    return toTokenResponse(result);
+    return new AuthSessionResponse(
+        toTokenResponse(result), buildCookieHeaders(credentials.username(), nextRefresh));
   }
 
   @Override
-  public void logout(HttpServletRequest request, HttpServletResponse response) {
+  public HttpHeaders logout(HttpServletRequest request) {
     String accessToken = extractBearerToken(request.getHeader(HttpHeaders.AUTHORIZATION));
     String refreshToken =
         cookieManager
@@ -81,28 +80,26 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
     revokeRefreshToken(refreshToken);
     globalSignOut(accessToken);
 
-    response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noStore().getHeaderValue());
-    response.addHeader(HttpHeaders.SET_COOKIE, cookieManager.clearRefreshCookie().toString());
+    HttpHeaders headers = new HttpHeaders();
+    headers.setCacheControl(CacheControl.noStore());
+    headers.add(HttpHeaders.SET_COOKIE, cookieManager.clearRefreshCookie().toString());
+    return headers;
   }
 
   private AuthenticationResultType authenticate(AuthFlowType flow, Map<String, String> params) {
-    try {
-      var response =
-          cognito.adminInitiateAuth(
-              AdminInitiateAuthRequest.builder()
-                  .userPoolId(properties.userPoolId())
-                  .clientId(properties.clientId())
-                  .authFlow(flow)
-                  .authParameters(params)
-                  .build());
-      AuthenticationResultType result = response.authenticationResult();
-      if (result == null || result.accessToken() == null) {
-        throw new AppException(ErrorCode.INVALID_REQUEST);
-      }
-      return result;
-    } catch (NotAuthorizedException | UserNotFoundException denied) {
-      throw AppException.unauthorized();
+    var response =
+        cognito.adminInitiateAuth(
+            AdminInitiateAuthRequest.builder()
+                .userPoolId(properties.userPoolId())
+                .clientId(properties.clientId())
+                .authFlow(flow)
+                .authParameters(params)
+                .build());
+    AuthenticationResultType result = response.authenticationResult();
+    if (result == null || result.accessToken() == null) {
+      throw new AppException(ErrorCode.INVALID_REQUEST);
     }
+    return result;
   }
 
   private void revokeRefreshToken(String refreshToken) {
@@ -132,12 +129,13 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
     }
   }
 
-  private void writeRefreshCookie(
-      HttpServletResponse response, String username, String refreshToken) {
-    response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noStore().getHeaderValue());
-    response.addHeader(
+  private HttpHeaders buildCookieHeaders(String username, String refreshToken) {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setCacheControl(CacheControl.noStore());
+    headers.add(
         HttpHeaders.SET_COOKIE,
         cookieManager.createRefreshCookie(username, refreshToken).toString());
+    return headers;
   }
 
   private String extractBearerToken(String authorization) {
