@@ -3,11 +3,13 @@ package com.lingolife.backend;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.lingolife.backend.common.entity.BaseEntity;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
@@ -38,8 +40,6 @@ class EntityInheritanceArchitectureTest {
     classes()
         .that()
         .areAnnotatedWith(Entity.class)
-        .and()
-        .areNotAnnotatedWith(IdClass.class)
         .should()
         .beAssignableTo(BaseEntity.class)
         .allowEmptyShould(true)
@@ -47,6 +47,24 @@ class EntityInheritanceArchitectureTest {
             new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.lingolife.backend"));
+  }
+
+  @Test
+  void entitiesDoNotDeclareTheirOwnPrimaryKeys() {
+    var entities =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("com.lingolife.backend");
+    for (JavaClass entity : entities) {
+      if (!entity.isAnnotatedWith(Entity.class)) {
+        continue;
+      }
+      assertFalse(entity.isAnnotatedWith(IdClass.class), entity.getName());
+      for (var field : entity.getFields()) {
+        assertFalse(field.isAnnotatedWith(Id.class), field.getFullName());
+        assertFalse(field.isAnnotatedWith(EmbeddedId.class), field.getFullName());
+      }
+    }
   }
 
   @Test
