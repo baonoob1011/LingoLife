@@ -14,6 +14,7 @@ import com.lingolife.backend.npc.repository.NpcRepository;
 import com.lingolife.backend.npc.repository.NpcRoleRepository;
 import com.lingolife.backend.npc.service.NpcBootstrapService;
 import com.lingolife.backend.npc.service.NpcCatalogService;
+import com.lingolife.backend.permission.constant.PermissionCodes;
 import com.lingolife.backend.world.enums.SpawnType;
 import com.lingolife.backend.world.repository.BuildingRepository;
 import com.lingolife.backend.world.repository.SceneRepository;
@@ -47,6 +48,25 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
       "app.bootstrap.admin.enabled=false"
     })
 class NpcWorldSeedIntegrationTest {
+
+  @Test
+  void adminCatalogRequiresContentPermissionAndIncludesSceneBindings() throws Exception {
+    mvc.perform(get("/admin/npcs")).andExpect(status().isUnauthorized());
+    mvc.perform(
+            get("/admin/npcs")
+                .with(jwt().authorities(new SimpleGrantedAuthority(PermissionCodes.WORLD_ENTER))))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            get("/admin/npcs")
+                .with(
+                    jwt()
+                        .authorities(
+                            new SimpleGrantedAuthority(PermissionCodes.ADMIN_CONTENT_MANAGE))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(80))
+        .andExpect(jsonPath("$.data[0].sceneCode").isString())
+        .andExpect(jsonPath("$.data[0].active").isBoolean());
+  }
 
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
   @MockitoBean private JwtDecoder jwtDecoder;

@@ -45,6 +45,7 @@ const SECTION_ICONS: Record<AdminSectionId, LucideIcon> = {
 };
 
 export interface AdminSidebarCounts {
+  npcs: number;
   users: number;
   roles: number;
   buildings: number;

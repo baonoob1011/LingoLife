@@ -1,6 +1,7 @@
 import { apiFetch } from "../../infrastructure/apiClient";
 import type {
   AdminDashboardDto,
+  AdminNpcDto,
   AdminPermissionDto,
   AdminRoleDto,
   AdminUserDto,
@@ -10,6 +11,10 @@ import type {
 } from "./types";
 
 export const adminService = {
+  listNpcs(): Promise<AdminNpcDto[]> {
+    return apiFetch<AdminNpcDto[]>("/api/admin/npcs", { method: "GET" });
+  },
+
   getDashboard(): Promise<AdminDashboardDto> {
     return apiFetch<AdminDashboardDto>("/api/admin/dashboard", {
       method: "GET",

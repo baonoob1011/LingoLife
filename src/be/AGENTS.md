@@ -21,6 +21,8 @@ Read the root AGENTS.md first. The backend uses Java 21, Spring Boot 3, Maven an
 - Add or maintain architecture tests for service placement and consumer dependencies when implementing or refactoring services. Documentation rules alone do not count as automated enforcement.
 
 ## Backend conventions
+
+- Keep Admin-only controllers, DTOs, mappers, services and configuration under `com.lingolife.backend.admin`. Keep domain entities and repositories in their owning feature packages. Admin services may use those repositories; domain modules must not import Admin contracts. Maintain the Admin package architecture test.
 - Keep `user`, `role`, `permission`, `profile`, and `checkpoint` as distinct feature packages, each with its own `entity` and `repository` packages when needed. Keep Cognito authentication in `auth`. Put an entity or repository only in the module that owns it; do not group these models in `auth.entity` or `auth.repository`. Cross-module references must be deliberate and must not create package cycles.
 - Use lazy JPA `@ManyToMany` associations for the relationship-only `user_roles` and `role_permissions` tables. Do not add `UserRole`/`RolePermission` entities, composite ID classes, or join-table repositories unless assignment metadata or an independent lifecycle becomes an approved requirement. Keep role and permission lookups as targeted repository queries through the associations.
 - Use common.openapi.ApiResult for standard endpoint response documentation. Declare only applicable error descriptions and a non-default success status. Keep endpoint-specific error codes accurate and preserve inferred success schemas when customizing OpenAPI responses.

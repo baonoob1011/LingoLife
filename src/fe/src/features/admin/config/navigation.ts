@@ -17,11 +17,11 @@ export interface AdminNavItem {
   description: string;
   shortcut?: string;
   status: "live" | "partial" | "planned";
-  badgeKey?: "users" | "roles" | "buildings" | "avatars";
+  badgeKey?: "users" | "roles" | "buildings" | "avatars" | "npcs";
 }
 
 export interface PlannedModuleSpec {
-  id: "npcs" | "learning" | "system";
+  id: "learning" | "system";
   title: string;
   subtitle: string;
   capabilities: string[];
@@ -87,9 +87,10 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   {
     id: "npcs",
     label: "NPC Management",
-    group: "roadmap",
-    description: "NPC profiles, roles, schedules, dialogues, and memory",
-    status: "planned",
+    group: "world",
+    description: "NPC catalog, roles, scenes, and model bindings",
+    status: "live",
+    badgeKey: "npcs",
   },
   {
     id: "learning",
@@ -111,27 +112,6 @@ export const PLANNED_MODULE_SPECS: Record<
   PlannedModuleSpec["id"],
   PlannedModuleSpec
 > = {
-  npcs: {
-    id: "npcs",
-    title: "NPC Management",
-    subtitle:
-      "Manage conversational NPC profiles, daily routines, shop assignments, and dialogue trees once admin NPC endpoints are published.",
-    capabilities: [
-      "NPC profile registry, appearance binding, and assigned building/scene",
-      "Role & personality presets (Barista, Cashier, Pharmacist, Tutor)",
-      "Daily shift schedules and waypoint patrol definitions",
-      "Dialogue scripts, vocabulary coverage, and learner memory policies",
-    ],
-    existingBackendContracts: [
-      "GET /api/worlds/{worldCode}/buildings (building & scene anchor metadata)",
-      "PermissionCodes.ADMIN_CONTENT_MANAGE (seeded in PostgreSQL RBAC)",
-    ],
-    requiredBackendApis: [
-      "GET / POST / PUT / DELETE /api/admin/npcs",
-      "GET / PUT /api/admin/npcs/{id}/schedules",
-      "GET / PUT /api/admin/npcs/{id}/dialogues",
-    ],
-  },
   learning: {
     id: "learning",
     title: "Learning Studio",

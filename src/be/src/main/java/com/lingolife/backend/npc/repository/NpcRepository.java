@@ -13,6 +13,11 @@ public interface NpcRepository extends JpaRepository<Npc, Long> {
   Optional<Npc> findByNpcCode(String npcCode);
 
   @Query(
+      "select npc from Npc npc join fetch npc.role join fetch npc.scene "
+          + "left join fetch npc.building order by npc.npcCode")
+  List<Npc> findAllWithSceneBindings();
+
+  @Query(
       "select npc from Npc npc "
           + "join fetch npc.role role "
           + "join fetch npc.scene scene "

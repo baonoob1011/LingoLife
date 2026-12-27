@@ -39,6 +39,7 @@ const AdminBuildingsTab = lazy(
   () => import("./modules/buildings/AdminBuildingsTab"),
 );
 const AdminAssetsTab = lazy(() => import("./modules/assets/AdminAssetsTab"));
+const AdminNpcsTab = lazy(() => import("./modules/npcs/AdminNpcsTab"));
 const AdminPlannedModule = lazy(
   () => import("./modules/planned/AdminPlannedModule"),
 );
@@ -139,6 +140,9 @@ export function AdminDashboard() {
     permissions,
     buildings,
     avatars,
+    npcs,
+    npcLoading,
+    npcError,
     isLoading,
     isFetching,
     queryError,
@@ -364,6 +368,7 @@ export function AdminDashboard() {
           roles: roles.length,
           buildings: buildings.length,
           avatars: avatars.length,
+          npcs: npcs.length,
         }}
         onSelectSection={setSection}
         onToggleCollapse={toggleSidebar}
@@ -497,9 +502,16 @@ export function AdminDashboard() {
               />
             )}
 
-            {(section === "npcs" ||
-              section === "learning" ||
-              section === "system") && (
+            {section === "npcs" && (
+              <AdminNpcsTab
+                npcs={npcs}
+                loading={npcLoading}
+                error={npcError}
+                onRetry={handleRefresh}
+              />
+            )}
+
+            {(section === "learning" || section === "system") && (
               <AdminPlannedModule
                 moduleId={section}
                 onBackToOverview={setSection}

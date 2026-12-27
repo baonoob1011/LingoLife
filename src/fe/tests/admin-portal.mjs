@@ -96,8 +96,8 @@ test("Navigation config distinguishes live backend-backed modules from planned r
     (i) => i.id,
   );
 
-  assert.deepEqual(liveIds, ["overview", "users", "roles", "buildings"]);
-  assert.deepEqual(plannedIds, ["npcs", "learning", "system"]);
+  assert.deepEqual(liveIds, ["overview", "users", "roles", "buildings", "npcs"]);
+  assert.deepEqual(plannedIds, ["learning", "system"]);
   for (const id of plannedIds) {
     assert.ok(
       PLANNED_MODULE_SPECS[id]?.requiredBackendApis.length > 0,

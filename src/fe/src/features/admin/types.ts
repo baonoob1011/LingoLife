@@ -1,5 +1,17 @@
 export type UserStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED" | "DELETED";
 
+export interface AdminNpcDto {
+  id: number;
+  npcCode: string;
+  name: string;
+  npcType: string;
+  roleCode: string;
+  sceneCode: string;
+  buildingCode: string | null;
+  modelKey: string;
+  active: boolean;
+}
+
 export interface AdminDashboardDto {
   totalUsers: number;
   activeUsers: number;
