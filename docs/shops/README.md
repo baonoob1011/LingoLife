@@ -46,3 +46,5 @@ Street-only TGDD and Honda HEAD visual fixes are tracked in [storefront QA](stor
 FPT Shop (`gift-shop`), PNJ (`medical-clinic`) và Vinmec (`dental-clinic`) hiện chỉ được tích hợp mặt tiền, tên/nhóm trên minimap, prompt vào cửa và điểm đến GrabBike. Nội thất hiện tại được giữ nguyên. SRS riêng, gameplay học tập, catalog và rà soát giấy phép thương hiệu còn chờ; các địa điểm vẫn ở backlog Wave 2/3.
 
 Gas #12: owner approved retirement of guided scenarios (BR-CGS-05 / AC-CGS-06); ordering, delivery and vocabulary retained. See #12 SRS scope decision. Verified: targeted 14/14, full frontend 91/91, lint/format/build passed.
+
+Building metadata integration (cross-shop infrastructure): Done — existing 35 city footprints and 35 E-portal entrances are cataloged by backend building code across four world zones; FE loads the catalog before mounting the city. Pending — live PostgreSQL rollout, height/floor/asset references without authoritative source values, and in-game portal/collider verification. This infrastructure milestone does not mark any shop-specific FR/AC complete or change the Wave 1/Wave 2 scope.
