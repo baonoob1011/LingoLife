@@ -8,9 +8,9 @@ import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import com.lingolife.backend.multiplayer.dto.response.WorldEnterResponse;
 import com.lingolife.backend.multiplayer.service.WorldEntryService;
 import com.lingolife.backend.multiplayer.ws.WsTicketService;
+import com.lingolife.backend.permission.constant.PermissionCodes;
 import com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse;
 import com.lingolife.backend.provisioning.service.PlayerProvisioningService;
-import com.lingolife.backend.role.config.RbacBootstrapRunner;
 import com.lingolife.backend.user.service.CurrentUserService;
 import com.lingolife.backend.world.domain.SceneBounds;
 import com.lingolife.backend.world.dto.response.SceneResponse;
@@ -40,7 +40,7 @@ public class WorldEntryServiceImpl implements WorldEntryService {
         provisioningService.provisionOrLoad(
             jwt.getSubject(), jwt.getClaimAsString("email"), jwt.getClaimAsString("name"));
 
-    if (!bootstrap.permissions().contains(RbacBootstrapRunner.PERM_WORLD_ENTER)) {
+    if (!bootstrap.permissions().contains(PermissionCodes.WORLD_ENTER)) {
       throw new AppException(ErrorCode.FORBIDDEN);
     }
 

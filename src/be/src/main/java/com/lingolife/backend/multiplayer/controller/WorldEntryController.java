@@ -4,6 +4,7 @@ import com.lingolife.backend.common.controller.BaseController;
 import com.lingolife.backend.common.dto.response.ApiResponse;
 import com.lingolife.backend.multiplayer.dto.response.WorldEnterResponse;
 import com.lingolife.backend.multiplayer.service.WorldEntryService;
+import com.lingolife.backend.permission.constant.PermissionCodes;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,7 @@ public class WorldEntryController extends BaseController {
   private final WorldEntryService worldEntryService;
 
   @PostMapping("/enter")
-  @PreAuthorize("hasAuthority('WORLD_ENTER')")
+  @PreAuthorize("hasAuthority('" + PermissionCodes.WORLD_ENTER + "')")
   @Operation(summary = "Validate player checkpoint and issue a single-use WebSocket ticket")
   public ResponseEntity<ApiResponse<WorldEnterResponse>> enterWorld() {
     return ok(worldEntryService.enterWorld());

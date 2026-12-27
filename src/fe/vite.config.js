@@ -2,6 +2,7 @@ const backend = process.env.VITE_BACKEND_PROXY || "http://127.0.0.1:8080";
 const proxy = {
   "/api/taxi": "http://127.0.0.1:8196",
   "/api/auth": backend,
+  "/api/admin": backend,
   "/api/player": backend,
   "/api/avatars": backend,
   "/api/world": backend,

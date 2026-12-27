@@ -1,6 +1,11 @@
 export { AuthScreens } from "./AuthScreens";
 export { authService } from "./authService";
-export { useAuthStore, type AuthView } from "./authStore";
+export {
+  ADMIN_ROLE_CODE,
+  isAdminUser,
+  useAuthStore,
+  type AuthView,
+} from "./authStore";
 export type {
   AvatarDto,
   PlayerBootstrapDto,

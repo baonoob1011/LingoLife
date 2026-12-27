@@ -1,9 +1,17 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { AuthScreens, useAuthStore, type WorldEnterDto } from "./features/auth";
+import {
+  AuthScreens,
+  isAdminUser,
+  useAuthStore,
+  type WorldEnterDto,
+} from "./features/auth";
 import { loadWorldBuildings, WORLD_CODE } from "./features/world";
 
 const WorldApp = lazy(() => import("./WorldApp"));
+const AdminDashboard = lazy(() =>
+  import("./features/admin").then((mod) => ({ default: mod.AdminDashboard })),
+);
 
 function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
   const [retry, setRetry] = useState(0);
@@ -70,7 +78,24 @@ function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
 function App() {
   const authenticated = useAuthStore((s) => s.authenticated);
   const view = useAuthStore((s) => s.view);
+  const bootstrap = useAuthStore((s) => s.bootstrap);
   const worldEnter = useAuthStore((s) => s.worldEnter);
+
+  if (authenticated && view === "admin" && isAdminUser(bootstrap)) {
+    return (
+      <Suspense
+        fallback={
+          <main className="auth-shell">
+            <section className="auth-card" aria-busy="true">
+              <h1 className="auth-title">Loading Admin Console…</h1>
+            </section>
+          </main>
+        }
+      >
+        <AdminDashboard />
+      </Suspense>
+    );
+  }
 
   if (authenticated && view === "world" && worldEnter) {
     return <LoadedWorld key={worldEnter.worldId} worldEnter={worldEnter} />;

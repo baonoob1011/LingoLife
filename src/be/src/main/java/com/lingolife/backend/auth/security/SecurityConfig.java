@@ -4,9 +4,11 @@ import com.lingolife.backend.auth.config.CognitoProperties;
 import com.lingolife.backend.auth.config.CorsProperties;
 import com.lingolife.backend.user.repository.UserRepository;
 import com.lingolife.backend.user.service.UserPermissionService;
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -90,7 +92,16 @@ public class SecurityConfig {
 
   private static Collection<GrantedAuthority> loadAuthorities(
       Jwt jwt, UserRepository userRepository, UserPermissionService permissionService) {
-    List<GrantedAuthority> authorities = new ArrayList<>();
+    Set<GrantedAuthority> authorities = new LinkedHashSet<>();
+    List<String> cognitoGroups = jwt.getClaimAsStringList("cognito:groups");
+    if (cognitoGroups != null) {
+      for (String group : cognitoGroups) {
+        if (group != null && !group.isBlank()) {
+          authorities.add(
+              new SimpleGrantedAuthority("ROLE_" + group.trim().toUpperCase(Locale.ROOT)));
+        }
+      }
+    }
     String sub = jwt.getSubject();
     if (sub == null || sub.isBlank()) {
       return authorities;

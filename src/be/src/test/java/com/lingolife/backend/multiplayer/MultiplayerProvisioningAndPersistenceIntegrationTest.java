@@ -16,6 +16,7 @@ import com.lingolife.backend.multiplayer.service.WorldEntryService;
 import com.lingolife.backend.multiplayer.ws.GameLoop;
 import com.lingolife.backend.multiplayer.ws.PlayerSessionManager;
 import com.lingolife.backend.multiplayer.ws.WsTicketService.TicketPayload;
+import com.lingolife.backend.permission.constant.PermissionCodes;
 import com.lingolife.backend.player.dto.request.UpdatePlayerSettingsRequest;
 import com.lingolife.backend.player.repository.PlayerSettingsRepository;
 import com.lingolife.backend.player.service.PlayerSettingsService;
@@ -81,7 +82,7 @@ class MultiplayerProvisioningAndPersistenceIntegrationTest {
     assertEquals(first.profile().id(), second.profile().id());
     assertTrue(first.roles().contains(RbacBootstrapRunner.ROLE_PLAYER));
     assertFalse(first.roles().contains(RbacBootstrapRunner.ROLE_ADMIN));
-    assertTrue(first.permissions().contains(RbacBootstrapRunner.PERM_WORLD_ENTER));
+    assertTrue(first.permissions().contains(PermissionCodes.WORLD_ENTER));
     assertNotNull(first.profile().avatar());
     assertEquals("/assets/3d/resident.glb", first.profile().avatar().modelUrl());
     assertNotNull(first.settings());

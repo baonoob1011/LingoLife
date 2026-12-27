@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../../infrastructure/apiClient";
 import { authService } from "./authService";
-import { useAuthStore } from "./authStore";
+import { isAdminUser, useAuthStore } from "./authStore";
 import "./auth.css";
 
 const AVATAR_SWATCH: Record<string, string> = {
@@ -618,6 +618,7 @@ function CharacterSetupCard() {
   const avatars = useAuthStore((s) => s.avatars);
   const updateProfile = useAuthStore((s) => s.updateProfile);
   const enterWorld = useAuthStore((s) => s.enterWorld);
+  const openAdminDashboard = useAuthStore((s) => s.openAdminDashboard);
   const logout = useAuthStore((s) => s.logout);
 
   const [characterName, setCharacterName] = useState(
@@ -764,6 +765,16 @@ function CharacterSetupCard() {
           >
             {saving ? "Saving..." : "Save Character"}
           </button>
+          {isAdminUser(bootstrap) && (
+            <button
+              type="button"
+              className="auth-btn auth-btn--secondary"
+              disabled={entering}
+              onClick={openAdminDashboard}
+            >
+              Admin Console
+            </button>
+          )}
           <button
             type="button"
             className="auth-btn auth-btn--secondary"

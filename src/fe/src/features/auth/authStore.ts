@@ -19,7 +19,19 @@ export type AuthView =
   | "forgot-password"
   | "reset-password"
   | "character"
+  | "admin"
   | "world";
+
+export const ADMIN_ROLE_CODE = "ADMIN";
+export const ADMIN_DASHBOARD_PERMISSION = "ADMIN_DASHBOARD_READ";
+
+export function isAdminUser(bootstrap: PlayerBootstrapDto | null): boolean {
+  if (!bootstrap) return false;
+  return (
+    bootstrap.permissions.includes(ADMIN_DASHBOARD_PERMISSION) ||
+    bootstrap.roles.includes(ADMIN_ROLE_CODE)
+  );
+}
 
 interface AuthState {
   initialized: boolean;
@@ -39,6 +51,8 @@ interface AuthState {
   updateSettings: (payload: PlayerSettingsDto) => Promise<PlayerSettingsDto>;
   enterWorld: () => Promise<WorldEnterDto>;
   leaveWorld: () => void;
+  openAdminDashboard: () => void;
+  openCharacterSetup: () => void;
   logout: () => Promise<void>;
 }
 
@@ -88,16 +102,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
     try {
-      const [bootstrap, avatars] = await Promise.all([
-        authService.getMe(),
-        authService.getAvatars(),
-      ]);
+      const bootstrap = await authService.getMe();
+      const avatars = await authService.getAvatars();
       set({
         initialized: true,
         authenticated: true,
         bootstrap,
         avatars,
-        view: "character",
+        view: isAdminUser(bootstrap) ? "admin" : "character",
       });
     } catch {
       setAccessToken(null);
@@ -107,16 +119,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   completeLogin: async (accessToken: string) => {
     setAccessToken(accessToken);
-    const [bootstrap, avatars] = await Promise.all([
-      authService.getMe(),
-      authService.getAvatars(),
-    ]);
+    const bootstrap = await authService.getMe();
+    const avatars = await authService.getAvatars();
     set({
       initialized: true,
       authenticated: true,
       bootstrap,
       avatars,
-      view: "character",
+      view: isAdminUser(bootstrap) ? "admin" : "character",
     });
   },
 
@@ -147,7 +157,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   leaveWorld: () => {
-    set({ worldEnter: null, view: "character" });
+    set((state) => ({
+      worldEnter: null,
+      view: isAdminUser(state.bootstrap) ? "admin" : "character",
+    }));
+  },
+
+  openAdminDashboard: () => {
+    set((state) => ({
+      view: isAdminUser(state.bootstrap) ? "admin" : "character",
+    }));
+  },
+
+  openCharacterSetup: () => {
+    set({ view: "character" });
   },
 
   logout: async () => {

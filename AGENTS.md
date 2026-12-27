@@ -44,7 +44,8 @@ Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
 10. Reusable HTTP infrastructure logic must be extracted into appropriate components when it becomes complex.
 11. Controllers must not bypass Service layers.
 12. Never repeat `@AuthenticationPrincipal Jwt jwt` across controller endpoints or manually forward `Jwt`/`cognitoSub` from controllers to services. Always resolve the current user inside services via the shared `CurrentUserService` (`com.lingolife.backend.user.service.CurrentUserService`, backed by `SecurityContextHelper`).
-13. All new or modified controllers must follow these rules.
+13. **Permission-first controller authorization (mandatory)**: Whenever adding a new `@RestController` or protected endpoint (outside explicitly public authentication endpoints in `CognitoAuthController`), you MUST: (a) define its permission constant in `com.lingolife.backend.permission.constant.PermissionCodes`, (b) seed the permission in `com.lingolife.backend.permission.config.PermissionBootstrapRunner` (keeping permission ownership isolated in the `permission` module per SOLID), (c) grant the permission to the appropriate seeded system role (`PLAYER` or `ADMIN`) in `com.lingolife.backend.role.config.RbacBootstrapRunner`, and (d) annotate the controller class or every handler method with `@PreAuthorize("hasAuthority('" + PermissionCodes.<CODE> + "')")`. Always authorize controllers by permission (`hasAuthority`), never by hardcoded `hasRole(...)` or unprotected endpoints. Enforced automatically by `ControllerPermissionArchitectureTest`.
+14. All new or modified controllers must follow these rules.
 
 ## AI Agent Enforcement
 
