@@ -125,8 +125,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
       if (session.isOpen()) {
         session.close(CloseStatus.POLICY_VIOLATION);
       }
-    } catch (Exception ignored) {
-      // Ignore close errors.
+    } catch (Exception ex) {
+      LOG.debug("Failed to close unauthorized WS session {}: {}", session.getId(), ex.getMessage());
     }
   }
 }

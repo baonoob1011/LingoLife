@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
+import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthResponse;
@@ -32,6 +33,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.Authenticat
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GlobalSignOutRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.RevokeTokenRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UnauthorizedException;
 
 class CognitoAuthServiceTest {
 
@@ -117,6 +119,21 @@ class CognitoAuthServiceTest {
     var signOutCaptor = ArgumentCaptor.forClass(GlobalSignOutRequest.class);
     verify(cognito).globalSignOut(signOutCaptor.capture());
     assertEquals("access", signOutCaptor.getValue().accessToken());
+    assertTrue(headers.getFirst(HttpHeaders.SET_COOKIE).contains("Max-Age=0"));
+  }
+
+  @Test
+  void logoutStillClearsCookieWhenCognitoRevokeOrSignOutFails() {
+    when(cognito.revokeToken(any(RevokeTokenRequest.class)))
+        .thenThrow(UnauthorizedException.builder().message("revoked").build());
+    when(cognito.globalSignOut(any(GlobalSignOutRequest.class)))
+        .thenThrow(SdkClientException.create("network timeout"));
+    var request = new MockHttpServletRequest();
+    request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer access");
+    request.setCookies(new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "refresh")));
+
+    HttpHeaders headers = service.logout(request);
+
     assertTrue(headers.getFirst(HttpHeaders.SET_COOKIE).contains("Max-Age=0"));
   }
 

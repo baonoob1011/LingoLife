@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AuthCookieManager {
 
+  private static final Logger LOG = LoggerFactory.getLogger(AuthCookieManager.class);
   private static final String TOKEN_SEPARATOR = "\n";
 
   private final AuthCookieProperties cookieProperties;
@@ -68,6 +71,7 @@ public class AuthCookieManager {
       }
       return Optional.of(new RefreshCredentials(parts[0], parts[1]));
     } catch (IllegalArgumentException invalidCookie) {
+      LOG.debug("Ignoring malformed refresh cookie: {}", invalidCookie.getMessage());
       return Optional.empty();
     }
   }

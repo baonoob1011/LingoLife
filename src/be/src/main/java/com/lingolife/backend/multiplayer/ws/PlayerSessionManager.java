@@ -118,8 +118,8 @@ public class PlayerSessionManager {
       if (session.isOpen()) {
         session.close(status);
       }
-    } catch (IOException ignored) {
-      // Session already closed.
+    } catch (IOException ex) {
+      LOG.debug("Failed to close WS session {}: {}", session.getId(), ex.getMessage());
     }
   }
 

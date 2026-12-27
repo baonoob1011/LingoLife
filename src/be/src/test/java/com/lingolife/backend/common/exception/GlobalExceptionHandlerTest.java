@@ -8,9 +8,12 @@ import com.lingolife.backend.common.enums.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import software.amazon.awssdk.core.exception.SdkClientException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.CodeDeliveryFailureException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.InvalidParameterException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.TooManyRequestsException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotConfirmedException;
 
 class GlobalExceptionHandlerTest {
   private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
@@ -69,12 +72,43 @@ class GlobalExceptionHandlerTest {
     assertThat(badRequest.getBody().code())
         .isEqualTo(ErrorCode.IDENTITY_REQUEST_REJECTED.getCode());
 
+    ResponseEntity<ApiResponse<Void>> rateLimited = handler.handleCognitoRateLimited();
+    assertThat(rateLimited.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    assertThat(rateLimited.getBody().code()).isEqualTo(ErrorCode.RATE_LIMIT_EXCEEDED.getCode());
+
+    ResponseEntity<ApiResponse<Void>> deliveryFailed =
+        handler.handleCognitoCodeDeliveryFailure(
+            CodeDeliveryFailureException.builder().message("ses error").build());
+    assertThat(deliveryFailed.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    assertThat(deliveryFailed.getBody().code())
+        .isEqualTo(ErrorCode.EMAIL_VERIFICATION_SEND_FAILED.getCode());
+
+    ResponseEntity<ApiResponse<Void>> unconfirmed =
+        handler.handleCognitoAccountState(
+            UserNotConfirmedException.builder().message("User is not confirmed.").build());
+    assertThat(unconfirmed.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    assertThat(unconfirmed.getBody().code()).isEqualTo(ErrorCode.FORBIDDEN.getCode());
+    assertThat(unconfirmed.getBody().message()).isEqualTo("User is not confirmed.");
+
     ResponseEntity<ApiResponse<Void>> unavailable =
         handler.handleCognitoUnavailable(
-            TooManyRequestsException.builder().message("throttled").build());
+            CognitoIdentityProviderException.builder().message("upstream error").build());
     assertThat(unavailable.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
     assertThat(unavailable.getBody().code())
         .isEqualTo(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE.getCode());
+
+    ResponseEntity<ApiResponse<Void>> sdkUnavailable =
+        handler.handleCognitoUnavailable(SdkClientException.create("Unable to execute HTTP"));
+    assertThat(sdkUnavailable.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    assertThat(sdkUnavailable.getBody().code())
+        .isEqualTo(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE.getCode());
+
+    ResponseEntity<ApiResponse<Void>> illegalArg =
+        handler.handleIllegalArgument(
+            new IllegalArgumentException("Volume must be between 0 and 100"));
+    assertThat(illegalArg.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(illegalArg.getBody().code()).isEqualTo(ErrorCode.INVALID_REQUEST.getCode());
+    assertThat(illegalArg.getBody().message()).isEqualTo("Volume must be between 0 and 100");
     assertThat(NotAuthorizedException.builder().message("denied").build()).isNotNull();
   }
 }

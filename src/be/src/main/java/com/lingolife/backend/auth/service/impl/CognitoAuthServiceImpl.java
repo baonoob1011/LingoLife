@@ -24,15 +24,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthFlowType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ConfirmForgotPasswordRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ConfirmSignUpRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ForgotPasswordRequest.Builder;
@@ -44,11 +48,13 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.ResendConfi
 import software.amazon.awssdk.services.cognitoidentityprovider.model.RevokeTokenRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.SignUpRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.SignUpResponse;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UnauthorizedException;
 
 @Service
 @RequiredArgsConstructor
 public class CognitoAuthServiceImpl implements CognitoAuthService {
 
+  private static final Logger LOG = LoggerFactory.getLogger(CognitoAuthServiceImpl.class);
   private static final String BEARER = "Bearer";
   private static final String BEARER_PREFIX = "Bearer ";
 
@@ -214,8 +220,8 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
             name = attr.value();
           }
         }
-      } catch (RuntimeException ignored) {
-        // Fallback to JWT claims if Cognito getUser is unavailable (e.g., local tests).
+      } catch (CognitoIdentityProviderException | SdkClientException ex) {
+        LOG.warn("Cognito getUser unavailable, falling back to JWT claims: {}", ex.getMessage());
       }
     }
     if (name == null || name.isBlank()) {
@@ -251,8 +257,12 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
               .clientSecret(properties.clientSecret())
               .token(refreshToken)
               .build());
-    } catch (NotAuthorizedException ignored) {
-      // Token already expired or revoked; cookie will still be cleared.
+    } catch (NotAuthorizedException | UnauthorizedException ex) {
+      LOG.debug("Refresh token already expired or revoked during logout: {}", ex.getMessage());
+    } catch (CognitoIdentityProviderException | SdkClientException ex) {
+      LOG.warn(
+          "Failed to revoke refresh token with Cognito during logout; clearing cookie anyway: {}",
+          ex.getMessage());
     }
   }
 
@@ -262,8 +272,13 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
     }
     try {
       cognito.globalSignOut(GlobalSignOutRequest.builder().accessToken(accessToken).build());
-    } catch (NotAuthorizedException ignored) {
-      // Access token already expired; refresh token revocation already handled.
+    } catch (NotAuthorizedException ex) {
+      LOG.debug(
+          "Access token already expired or invalid during global sign-out: {}", ex.getMessage());
+    } catch (CognitoIdentityProviderException | SdkClientException ex) {
+      LOG.warn(
+          "Failed to perform Cognito global sign-out during logout; clearing cookie anyway: {}",
+          ex.getMessage());
     }
   }
 
