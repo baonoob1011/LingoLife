@@ -1,0 +1,6 @@
+[
+  "engine/ride.ts -> engine/traffic.ts",
+  "engine/Portals.tsx -> engine/CafeInterior.tsx -> engine/CafeActors.tsx",
+  "engine/Portals.tsx -> engine/CafeInterior.tsx -> engine/CafeObjectHighlights.tsx",
+  "engine/Portals.tsx -> engine/CafeInterior.tsx -> engine/CafePointHand.tsx"
+]

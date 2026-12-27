@@ -1,0 +1,464 @@
+[
+  {
+    "hash": "616679bed4b916ce2c643bfe748fabcf",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.admin.dto.request.CreateRoleRequest",
+    "method": "permissionCodes",
+    "source": "com/lingolife/backend/admin/dto/request/CreateRoleRequest.java:8"
+  },
+  {
+    "hash": "2aae534afcf206561e9451eb5532595e",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.admin.dto.request.CreateRoleRequest",
+    "method": "<init>",
+    "source": "com/lingolife/backend/admin/dto/request/CreateRoleRequest.java:8"
+  },
+  {
+    "hash": "d9a70f6ee9de7c74f5ff9361f60de80c",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.admin.dto.request.UpdateRoleRequest",
+    "method": "permissionCodes",
+    "source": "com/lingolife/backend/admin/dto/request/UpdateRoleRequest.java:7"
+  },
+  {
+    "hash": "92b828294e099f98881c706f567e70d9",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.admin.dto.request.UpdateRoleRequest",
+    "method": "<init>",
+    "source": "com/lingolife/backend/admin/dto/request/UpdateRoleRequest.java:7"
+  },
+  {
+    "hash": "3c3cc7eeb06908aae850cc9fe319be17",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.admin.dto.request.UpdateUserRolesRequest",
+    "method": "roleCodes",
+    "source": "com/lingolife/backend/admin/dto/request/UpdateUserRolesRequest.java:7"
+  },
+  {
+    "hash": "e67196193693528044a2d4a58194d8f7",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.admin.dto.request.UpdateUserRolesRequest",
+    "method": "<init>",
+    "source": "com/lingolife/backend/admin/dto/request/UpdateUserRolesRequest.java:7"
+  },
+  {
+    "hash": "afac656bad2ca641ad4c27964b98712c",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.admin.dto.response.AdminRoleResponse",
+    "method": "permissions",
+    "source": "com/lingolife/backend/admin/dto/response/AdminRoleResponse.java:6"
+  },
+  {
+    "hash": "fb65ce529945f130b4e69478b4825e0a",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.admin.dto.response.AdminRoleResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/admin/dto/response/AdminRoleResponse.java:6"
+  },
+  {
+    "hash": "5ac1204cca752241d7619e0bb679c96c",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.admin.dto.response.AdminUserResponse",
+    "method": "roles",
+    "source": "com/lingolife/backend/admin/dto/response/AdminUserResponse.java:7"
+  },
+  {
+    "hash": "d3f7121c9c96e17b1d2d5ded3c0598d3",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.admin.dto.response.AdminUserResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/admin/dto/response/AdminUserResponse.java:7"
+  },
+  {
+    "hash": "5ef2ed26554f919b4a7f43eb727d156c",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.auth.config.CorsProperties",
+    "method": "allowedOrigins",
+    "source": "com/lingolife/backend/auth/config/CorsProperties.java:6"
+  },
+  {
+    "hash": "b39ce70e62d89a5fcb0e52eb6b18256e",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.auth.config.CorsProperties",
+    "method": "resolvedAllowedOrigins",
+    "source": "com/lingolife/backend/auth/config/CorsProperties.java:13"
+  },
+  {
+    "hash": "754b2257b2f842f5c914e026a4931ecb",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.auth.config.CorsProperties",
+    "method": "<init>",
+    "source": "com/lingolife/backend/auth/config/CorsProperties.java:7"
+  },
+  {
+    "hash": "e31c12429412ae1ee0e7898ae702c24c",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.auth.dto.response.AuthSessionResponse",
+    "method": "headers",
+    "source": "com/lingolife/backend/auth/dto/response/AuthSessionResponse.java:5"
+  },
+  {
+    "hash": "3b2b287519f39b810e065d9906a90ac8",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.auth.dto.response.AuthSessionResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/auth/dto/response/AuthSessionResponse.java:5"
+  },
+  {
+    "hash": "7287bd06ae8558c8b60f51f7faf4a781",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.common.dto.response.ApiResponse",
+    "method": "errors",
+    "source": "com/lingolife/backend/common/dto/response/ApiResponse.java:16"
+  },
+  {
+    "hash": "69ecc87202b18cb26138091f70aef66a",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.common.dto.response.ApiResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/common/dto/response/ApiResponse.java:17"
+  },
+  {
+    "hash": "b7c1a46a404d53f2ba7073841ac6f9c2",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.common.dto.response.PageResponse",
+    "method": "items",
+    "source": "com/lingolife/backend/common/dto/response/PageResponse.java:11"
+  },
+  {
+    "hash": "fe50aac51db79828c28b3d430d76a7cc",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.common.dto.response.PageResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/common/dto/response/PageResponse.java:11"
+  },
+  {
+    "hash": "ed5b2c18fa2a83b4628553650fad7b84",
+    "type": "BC_EQUALS_METHOD_SHOULD_WORK_FOR_ALL_OBJECTS",
+    "class": "com.lingolife.backend.common.entity.BaseEntity",
+    "method": "equals",
+    "source": "com/lingolife/backend/common/entity/BaseEntity.java:44"
+  },
+  {
+    "hash": "9599bfccd5cf4cf84f9e4006d9ae5848",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.multiplayer.config.MultiplayerProperties",
+    "method": "allowedOrigins",
+    "source": "com/lingolife/backend/multiplayer/config/MultiplayerProperties.java:6"
+  },
+  {
+    "hash": "450af43d49bff1f8b6e21d5aebb238e3",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.multiplayer.config.MultiplayerProperties",
+    "method": "resolvedAllowedOrigins",
+    "source": "com/lingolife/backend/multiplayer/config/MultiplayerProperties.java:51"
+  },
+  {
+    "hash": "78112b17946cfed536523adea52c844",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.multiplayer.config.MultiplayerProperties",
+    "method": "<init>",
+    "source": "com/lingolife/backend/multiplayer/config/MultiplayerProperties.java:7"
+  },
+  {
+    "hash": "e9ee70a22378850b4c5d0eb56f2647e1",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:139"
+  },
+  {
+    "hash": "87a300fd6770e8e43b584a7376674a87",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:140"
+  },
+  {
+    "hash": "e326dcac18b564dce1b394fd68a33bb0",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:141"
+  },
+  {
+    "hash": "11383b11926e6e85760b1b242b1462d1",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:145"
+  },
+  {
+    "hash": "2b88e05274df72bc0c847d10298b3a2f",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:142"
+  },
+  {
+    "hash": "aa0627fa1a04e5300512a1cf292a3778",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:143"
+  },
+  {
+    "hash": "41288c8f5acb6899c9c5361854329266",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:144"
+  },
+  {
+    "hash": "e1ce9d5106274d95ae253edf24bb136",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:120"
+  },
+  {
+    "hash": "4ac03566b09ec60ae75d0a5da2145e5",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:109"
+  },
+  {
+    "hash": "d36b2624bb0ec8c8c1f819efd2e58d0f",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:110"
+  },
+  {
+    "hash": "a167aa77520549c8bc5530565b90832f",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:111"
+  },
+  {
+    "hash": "9853f2465faa5682c5d2c1f3a2ad4a2b",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:115"
+  },
+  {
+    "hash": "aeb9489d21f7e73a28eb0b8b46e92b1d",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:112"
+  },
+  {
+    "hash": "dcb2b7368bd8a9c57897f4e3241d85a3",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:113"
+  },
+  {
+    "hash": "1fadf1dcdc72de63c5fc16d052e785e3",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:114"
+  },
+  {
+    "hash": "8a8af2f36cf983fd11f64b1d83b0b4d7",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "markCheckpointPersisted",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:160"
+  },
+  {
+    "hash": "4ca8207caab15e7e47a2727b2e9cae43",
+    "type": "AT_STALE_THREAD_WRITE_OF_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:150"
+  },
+  {
+    "hash": "55f0b70fd58ee7fa659a6b6a3edae2b5",
+    "type": "AT_STALE_THREAD_WRITE_OF_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySceneTransition",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:146"
+  },
+  {
+    "hash": "f6d5b5c7d1570a2ff156259203e288e3",
+    "type": "AT_STALE_THREAD_WRITE_OF_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:123"
+  },
+  {
+    "hash": "a4fe8ae862db7dea50fabc25a7748a0d",
+    "type": "AT_STALE_THREAD_WRITE_OF_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "applySimulationStep",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:116"
+  },
+  {
+    "hash": "e4b4de72e48974e92a36b011ff16de61",
+    "type": "AT_STALE_THREAD_WRITE_OF_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.domain.PlayerRuntimeState",
+    "method": "markCheckpointPersisted",
+    "source": "com/lingolife/backend/multiplayer/domain/PlayerRuntimeState.java:159"
+  },
+  {
+    "hash": "a633dceb8c3e1f2c2204ddf8250c9fad",
+    "type": "CT_CONSTRUCTOR_THROW",
+    "class": "com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager",
+    "method": "<init>",
+    "source": "com/lingolife/backend/multiplayer/spatial/AreaOfInterestManager.java:25"
+  },
+  {
+    "hash": "9eecedbcc66afe8c4d2f7cb52ac92509",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager$AoiUpdate",
+    "method": "entered",
+    "source": "com/lingolife/backend/multiplayer/spatial/AreaOfInterestManager.java:100"
+  },
+  {
+    "hash": "8057e2c9be7edab2654b24dcd67a5a67",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager$AoiUpdate",
+    "method": "exited",
+    "source": "com/lingolife/backend/multiplayer/spatial/AreaOfInterestManager.java:100"
+  },
+  {
+    "hash": "4bd968f75b3c015918a827e85cc3bd9a",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager$AoiUpdate",
+    "method": "visible",
+    "source": "com/lingolife/backend/multiplayer/spatial/AreaOfInterestManager.java:100"
+  },
+  {
+    "hash": "54e3fbaa092c2d3520d181263e209fab",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager$AoiUpdate",
+    "method": "<init>",
+    "source": "com/lingolife/backend/multiplayer/spatial/AreaOfInterestManager.java:100"
+  },
+  {
+    "hash": "a68f849568335a7820f433fd5d697619",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager$AoiUpdate",
+    "method": "<init>",
+    "source": "com/lingolife/backend/multiplayer/spatial/AreaOfInterestManager.java:100"
+  },
+  {
+    "hash": "c1e93b937105071aaeb0ea9b03cbc33b",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager$AoiUpdate",
+    "method": "<init>",
+    "source": "com/lingolife/backend/multiplayer/spatial/AreaOfInterestManager.java:100"
+  },
+  {
+    "hash": "12518f09957748c976f7a33b9bc61fb7",
+    "type": "CT_CONSTRUCTOR_THROW",
+    "class": "com.lingolife.backend.multiplayer.spatial.SpatialHashGrid",
+    "method": "<init>",
+    "source": "com/lingolife/backend/multiplayer/spatial/SpatialHashGrid.java:24"
+  },
+  {
+    "hash": "4be822222fa3e85ac710073b8eac5bd5",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.ws.GameLoop",
+    "method": "startLoop",
+    "source": "com/lingolife/backend/multiplayer/ws/GameLoop.java:86"
+  },
+  {
+    "hash": "b331eb4f77376b73d9b5465f2bccc3da",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.ws.GameLoop",
+    "method": "startLoop",
+    "source": "com/lingolife/backend/multiplayer/ws/GameLoop.java:88"
+  },
+  {
+    "hash": "9e533056495fdc13ffdfbbd4baaa4db4",
+    "type": "AT_NONATOMIC_64BIT_PRIMITIVE",
+    "class": "com.lingolife.backend.multiplayer.ws.GameLoop",
+    "method": "startLoop",
+    "source": "com/lingolife/backend/multiplayer/ws/GameLoop.java:87"
+  },
+  {
+    "hash": "238ad7fc95a1b1a958b6ea9c812c7f09",
+    "type": "REC_CATCH_EXCEPTION",
+    "class": "com.lingolife.backend.multiplayer.ws.GameWebSocketHandler",
+    "method": "handleTextMessage",
+    "source": "com/lingolife/backend/multiplayer/ws/GameWebSocketHandler.java:79"
+  },
+  {
+    "hash": "41e68828aec8bf977b88d47614f945a2",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse",
+    "method": "permissions",
+    "source": "com/lingolife/backend/provisioning/dto/response/PlayerBootstrapResponse.java:8"
+  },
+  {
+    "hash": "3d3a8ee2582923fd1ac2b283bab3e2ba",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse",
+    "method": "roles",
+    "source": "com/lingolife/backend/provisioning/dto/response/PlayerBootstrapResponse.java:8"
+  },
+  {
+    "hash": "d0ccbc46afcd7bbbdc1e2f8d0901e97a",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/provisioning/dto/response/PlayerBootstrapResponse.java:8"
+  },
+  {
+    "hash": "f2936193b0de1d8e2ada4eb2344dfeb2",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/provisioning/dto/response/PlayerBootstrapResponse.java:8"
+  },
+  {
+    "hash": "b9122cbab6886ad4edcde64e363ab373",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.world.domain.BuildingCatalogSeed",
+    "method": "buildings",
+    "source": "com/lingolife/backend/world/domain/BuildingCatalogSeed.java:5"
+  },
+  {
+    "hash": "97ba9af808b921635a84c1a09f913866",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.world.domain.BuildingCatalogSeed",
+    "method": "zones",
+    "source": "com/lingolife/backend/world/domain/BuildingCatalogSeed.java:5"
+  },
+  {
+    "hash": "71bd854b5c9db6f0a906107f9ad11e6b",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.world.domain.BuildingCatalogSeed",
+    "method": "<init>",
+    "source": "com/lingolife/backend/world/domain/BuildingCatalogSeed.java:5"
+  },
+  {
+    "hash": "fcdf8cbc5f2a52398ffca459a3c69c48",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.world.domain.BuildingCatalogSeed",
+    "method": "<init>",
+    "source": "com/lingolife/backend/world/domain/BuildingCatalogSeed.java:5"
+  },
+  {
+    "hash": "c553bd41f21676459926f0b4f6377585",
+    "type": "EI_EXPOSE_REP",
+    "class": "com.lingolife.backend.world.dto.response.BuildingResponse",
+    "method": "entrances",
+    "source": "com/lingolife/backend/world/dto/response/BuildingResponse.java:5"
+  },
+  {
+    "hash": "cc8935069e87717e92c1ef2c64c01301",
+    "type": "EI_EXPOSE_REP2",
+    "class": "com.lingolife.backend.world.dto.response.BuildingResponse",
+    "method": "<init>",
+    "source": "com/lingolife/backend/world/dto/response/BuildingResponse.java:5"
+  }
+]

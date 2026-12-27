@@ -5,9 +5,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.mjs",
     "lint": "eslint src",
-    "format": "prettier --check src",
+    "check:lint-baseline": "node scripts/check-lint-baseline.mjs",
+    "check:cycles": "node scripts/check-cycles.mjs",
+    "check:api-urls": "node scripts/check-api-urls.mjs",
+    "format": "prettier --check src eslint.config.js scripts",
     "browser": "node tests/browser.js",
     "ride": "node tests/ride.js"
   },
@@ -24,6 +28,8 @@
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.180.0",
     "eslint": "^9.0.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "madge": "^8.0.0",
     "prettier": "^3.5.0",
     "typescript": "^5.8.0",
     "typescript-eslint": "^8.0.0",

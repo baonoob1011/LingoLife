@@ -1,0 +1,32 @@
+[
+  {
+    "file": "src/engine/CityScene.tsx",
+    "ruleId": "react-hooks/exhaustive-deps",
+    "message": "React Hook useEffect has a missing dependency: 'renderer'. Either include it or remove the dependency array."
+  },
+  {
+    "file": "src/engine/EuropeanParkLake.tsx",
+    "ruleId": "react-hooks/exhaustive-deps",
+    "message": "React Hook useMemo has a missing dependency: 'fountainLocalX'. Either include it or remove the dependency array."
+  },
+  {
+    "file": "src/engine/EuropeanParkLake.tsx",
+    "ruleId": "react-hooks/exhaustive-deps",
+    "message": "React Hook useMemo has a missing dependency: 'reedTufts'. Either include it or remove the dependency array."
+  },
+  {
+    "file": "src/engine/ParkBotanicals.tsx",
+    "ruleId": "react-hooks/exhaustive-deps",
+    "message": "The ref value 'meshRefs.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'meshRefs.current' to a variable inside the effect, and use that variable in the cleanup function."
+  },
+  {
+    "file": "src/engine/Vehicles.tsx",
+    "ruleId": "react-hooks/exhaustive-deps",
+    "message": "React Hook useMemo has an unnecessary dependency: 'index'. Either exclude it or remove the dependency array."
+  },
+  {
+    "file": "src/engine/store/Products.tsx",
+    "ruleId": "react-hooks/exhaustive-deps",
+    "message": "React Hook useMemo has an unnecessary dependency: 'data'. Either exclude it or remove the dependency array."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "rule": "UnusedPrivateField",
+    "class": "AreaOfInterestManager",
+    "variable": "exitRadius"
+  },
+  {
+    "rule": "CollapsibleIfStatements",
+    "class": "GameLoop",
+    "variable": ""
+  },
+  {
+    "rule": "UselessParentheses",
+    "class": "GameLoop",
+    "variable": "angle"
+  },
+  {
+    "rule": "CollapsibleIfStatements",
+    "class": "PlayerProfileServiceImpl",
+    "variable": ""
+  },
+  {
+    "rule": "CollapsibleIfStatements",
+    "class": "PlayerProfileServiceImpl",
+    "variable": ""
+  },
+  {
+    "rule": "CollapsibleIfStatements",
+    "class": "PlayerProvisioningServiceImpl",
+    "variable": ""
+  }
+]

@@ -1,27 +1,218 @@
-name: Backend CI
+name: LifeLingo CI
 
 on:
   push:
-    paths:
-      - "src/be/**"
-      - ".github/workflows/backend-ci.yml"
-  pull_request:
-    paths:
-      - "src/be/**"
-      - ".github/workflows/backend-ci.yml"
+    branches:
+      - dev
+
+concurrency:
+  group: lifelingo-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  verify:
+  backend-quality:
+    name: Backend quality
+    runs-on: ubuntu-latest
+    env:
+      AUTH_COOKIE_NAME: lifelingo_test_refresh
+      AUTH_COOKIE_PATH: /api/auth
+      AUTH_COOKIE_SAME_SITE: Lax
+      AUTH_COOKIE_SECURE: "false"
+      AUTH_REFRESH_LIFETIME_DAYS: "30"
+    defaults:
+      run:
+        working-directory: src/be
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Attach JaCoCo agent and run tests
+        run: >-
+          mvn --batch-mode --no-transfer-progress
+          org.jacoco:jacoco-maven-plugin:0.8.13:prepare-agent
+          verify
+      - name: Generate coverage report
+        if: always()
+        run: >-
+          mvn --batch-mode --no-transfer-progress
+          org.jacoco:jacoco-maven-plugin:0.8.13:report
+      - name: Upload backend test and analysis reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: backend-reports
+          path: |
+            src/be/target/surefire-reports/
+            src/be/target/site/jacoco/
+            src/be/target/pmd.xml
+            src/be/target/cpd.xml
+            src/be/target/spotbugsXml.xml
+          if-no-files-found: ignore
+
+  backend-static-analysis:
+    name: Backend static analysis
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: src/be
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: "21"
           cache: maven
-      - name: Verify backend
-        run: mvn --batch-mode verify
+      - name: Check Java formatting
+        if: always()
+        run: mvn --batch-mode --no-transfer-progress spotless:check
+      - name: Run Checkstyle
+        if: always()
+        run: mvn --batch-mode --no-transfer-progress checkstyle:check
+      - name: Run PMD
+        if: always()
+        run: |
+          mvn --batch-mode --no-transfer-progress compile org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd
+          python3 scripts/check_pmd_baseline.py
+      - name: Run PMD copy-paste detection
+        if: always()
+        run: >-
+          mvn --batch-mode --no-transfer-progress compile
+          org.apache.maven.plugins:maven-pmd-plugin:3.28.0:cpd-check
+      - name: Run SpotBugs
+        if: always()
+        run: |
+          mvn --batch-mode --no-transfer-progress compile com.github.spotbugs:spotbugs-maven-plugin:4.9.8.2:spotbugs
+          python3 scripts/check_spotbugs_baseline.py
+      - name: Upload backend static analysis reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: backend-static-analysis-reports
+          path: |
+            src/be/target/pmd.xml
+            src/be/target/cpd.xml
+            src/be/target/spotbugsXml.xml
+          if-no-files-found: ignore
+
+  frontend-quality:
+    name: Frontend quality
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/fe
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/fe/package-lock.json
+      - name: Install locked dependencies
+        id: install-dependencies
+        run: npm ci
+      - name: Check formatting
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: npm run format
+      - name: Check lint and React Hooks
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: npm run check:lint-baseline
+      - name: Check TypeScript types
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Check circular imports
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: npm run check:cycles
+      - name: Check hard-coded API URLs
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: npm run check:api-urls
+      - name: Run unit and architecture tests
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: |
+          mkdir -p test-results
+          node --test --test-reporter=junit --test-reporter-destination=test-results/junit.xml tests/*.mjs
+      - name: Build production bundle
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: npm run build
+      - name: Upload frontend test reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: frontend-test-reports
+          path: |
+            src/fe/test-results/
+          if-no-files-found: ignore
+
+  security-scan:
+    name: Secrets and dependency scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Scan for committed secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan Maven and npm dependencies
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --recursive
+            ./
+          upload-sarif: true
+          fail-on-vuln: true
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: java-kotlin
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@1ae25a2e63a270ed588caaa7e9f2d4e9e29179c2 # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      - name: Set up Java 21
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build backend for CodeQL
+        if: matrix.language == 'java-kotlin'
+        working-directory: src/be
+        run: mvn --batch-mode --no-transfer-progress -DskipTests compile
+      - name: Analyze with CodeQL
+        uses: github/codeql-action/analyze@1ae25a2e63a270ed588caaa7e9f2d4e9e29179c2 # v4
+        with:
+          category: /language:${{ matrix.language }}

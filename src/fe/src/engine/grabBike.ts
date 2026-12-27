@@ -379,8 +379,10 @@ function obstacleAhead(bike: GrabBikeUnit, px: number, pz: number): number {
     const dz = p.z - bike.z;
     const fwd = dx * cx + dz * sz;
     const lat = Math.abs(-dx * sz + dz * cx);
-    if (fwd > 0 && fwd < 5 && lat < 1.1)
-      minClear = Math.min(minClear, fwd - 1.4);
+    const lateralClearance = p.stationary ? 0.72 : 1.1;
+    const stoppingDistance = p.stationary ? 0.9 : 1.4;
+    if (fwd > 0 && fwd < 5 && lat < lateralClearance)
+      minClear = Math.min(minClear, fwd - stoppingDistance);
   }
   if (
     bike.rideState !== "IN_TRANSIT" &&

@@ -133,3 +133,4 @@ flowchart TD
 | Phiên bản | Ngày | Nội dung |
 | :--- | :--- | :--- |
 | `v1.0` | `2026-12-23` | Khởi tạo SRS MVP #10 (`information-center`). |
+| NPC seed slice | `2026-12-27` | Shared static NPC identity, spawn and database-render integration completed for this existing scene. This data/render slice does not change or newly complete any shop-specific FR/AC; learning and interaction criteria keep their existing status. Live two-account verification remains pending. |

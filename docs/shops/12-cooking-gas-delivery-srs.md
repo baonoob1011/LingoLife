@@ -206,3 +206,9 @@ Trong 5–8 giây diễn ra hoạt ảnh rinh bình lớn lên xe, hiển thị 
 ### Approved scope decision: guided scenarios retired
 
 Owner approved removal of the guided gas scenario UI and GAS_SCENARIOS catalog. The scenario catalog, BR-CGS-05 and AC-CGS-06 above are historical and retired, not pending implementation. The Safety Inspector scenario-completion requirement is retired. Ordering, delivery, vocabulary and exit summaries remain in scope. Scenario export test removed. Verification: targeted tests 14/14; full frontend tests 91/91; lint, format and build passed.
+
+### NPC seed slice (2026-12-27)
+
+- **Done:** the existing gas-station scene receives stable static NPC records, scene spawn points and database-backed rendering.
+- **FR/AC:** no gas-shop FR/AC status changed or newly marked Done by this data/render slice; the approved retired-scenario scope remains unchanged.
+- **Pending:** live two-account browser verification. The local PostgreSQL integration check and frontend suite are tracked in [NPC World Seed](../npc-world-seed.md).

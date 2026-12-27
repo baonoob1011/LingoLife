@@ -47,14 +47,14 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers(
-                        "/api/auth/register",
-                        "/api/auth/verify-email",
-                        "/api/auth/resend-verification",
-                        "/api/auth/login",
-                        "/api/auth/refresh",
-                        "/api/auth/logout",
-                        "/api/auth/forgot-password",
-                        "/api/auth/reset-password",
+                        "/auth/register",
+                        "/auth/verify-email",
+                        "/auth/resend-verification",
+                        "/auth/login",
+                        "/auth/refresh",
+                        "/auth/logout",
+                        "/auth/forgot-password",
+                        "/auth/reset-password",
                         "/ws/world",
                         "/swagger-ui/**",
                         "/swagger-ui.html",

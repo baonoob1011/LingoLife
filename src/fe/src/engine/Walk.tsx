@@ -19,6 +19,7 @@ import { free } from "./traffic";
 import { sweptMoveValid, worldObjectsClear } from "./worldColliders";
 import { playerPose } from "./map/mapRuntime";
 import { localPlayerRuntime } from "./multiplayerRuntime";
+import { OUTDOOR_SCENE_CODE } from "./sceneCodes";
 const EYE_HEIGHT = 1.62;
 const TPS_DEFAULT_DIST = 4.6;
 const TPS_MIN_DIST = 2.6;
@@ -385,7 +386,7 @@ export const Walk = memo(function Walk({
         (dt * (sprinting ? 7.2 : 3.6)) / Math.max(1, Math.hypot(forward, side));
       const x = logical.x + speed * moveDirX;
       const z = logical.z + speed * moveDirZ;
-      const sceneCode = visit ? visit.building.id : "maple-street";
+      const sceneCode = visit ? visit.building.id : OUTDOOR_SCENE_CODE;
       const valid = (a: number, b: number) =>
         (cinema
           ? passable(room, a, b)

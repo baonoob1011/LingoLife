@@ -42,7 +42,7 @@ class CognitoAuthControllerTest {
             new AuthSessionResponse(new TokenResponse("access-jwt", "Bearer", 3600), headers));
 
     mvc.perform(
-            post("/api/auth/login")
+            post("/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"identifier\":\"learner@example.com\",\"password\":\"password123\"}"))
         .andExpect(status().isOk())
@@ -56,7 +56,7 @@ class CognitoAuthControllerTest {
   @Test
   void loginRejectsBlankCredentialsBeforeCallingService() throws Exception {
     mvc.perform(
-            post("/api/auth/login")
+            post("/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"identifier\":\" \",\"password\":\"password123\"}"))
         .andExpect(status().isBadRequest());
@@ -71,7 +71,7 @@ class CognitoAuthControllerTest {
             new AuthSessionResponse(
                 new TokenResponse("new-access", "Bearer", 3600), new HttpHeaders()));
 
-    mvc.perform(post("/api/auth/refresh"))
+    mvc.perform(post("/auth/refresh"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.accessToken").value("new-access"));
 
@@ -82,7 +82,7 @@ class CognitoAuthControllerTest {
   void refreshPropagatesUnauthorizedFromService() throws Exception {
     when(authService.refresh(any())).thenThrow(AppException.unauthorized());
 
-    mvc.perform(post("/api/auth/refresh")).andExpect(status().isUnauthorized());
+    mvc.perform(post("/auth/refresh")).andExpect(status().isUnauthorized());
   }
 
   @Test
@@ -91,7 +91,7 @@ class CognitoAuthControllerTest {
     headers.add(HttpHeaders.SET_COOKIE, "lingolife_refresh=; Max-Age=0");
     when(authService.logout(any())).thenReturn(headers);
 
-    mvc.perform(post("/api/auth/logout"))
+    mvc.perform(post("/auth/logout"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
         .andExpect(jsonPath("$.message").value("Logged out"))

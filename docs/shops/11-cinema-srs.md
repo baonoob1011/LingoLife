@@ -160,3 +160,4 @@ Tự bước vào đứng xem poster phim → mua vé tại quầy → ghé qu�
 | :--- | :--- | :--- |
 | `v1.0` | `2026-12-23` | Khởi tạo SRS MVP #11 (`cinema`) chuẩn hóa phần team đang phát triển. |
 | v2.0 | 2026-12-24 | Chủ dự án duyệt nội thất CGV, đặt ghế và đồng bộ phim. Done một phần FR-CN-03–04: nhận diện sảnh, đèn, quầy, bố trí 3 × 60 ghế và test va chạm. AC-CN-03–04 Partial. FR-CN-01–02, 05–06 và AC-CN-01–02, 05–06 Pending kiểm chứng đầy đủ. |
+| NPC seed slice | `2026-12-27` | Shared static NPC identity, spawn and database-render integration completed for the existing cinema scene. This data/render slice does not change or newly complete any shop-specific FR/AC; cinema FR-CN/AC-CN status remains as documented above. Live two-account verification remains pending. |

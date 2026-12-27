@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/player/profile")
+@RequestMapping("/player/profile")
 @RequiredArgsConstructor
 @Tag(name = "Player Profile", description = "Own player character profile and avatar selection")
 public class PlayerProfileController extends BaseController {

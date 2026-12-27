@@ -1,0 +1,55 @@
+-- LifeLingo V6.1 concurrency test index.
+--
+-- The checks require independent PostgreSQL connections and are executed by
+-- LifeLingo_V6_1_run_concurrency.py. This SQL file documents each invariant;
+-- it is not a single-session substitute for the runner.
+--
+-- Safe invocation (disposable DB name is enforced by the runner):
+--   python docs/database/v6_1/LifeLingo_V6_1_run_concurrency.py \
+--     --database lifelingo_v61_test --host 127.0.0.1 --port 55439 \
+--     --psql "C:\Program Files\PostgreSQL\17\bin\psql.exe"
+--
+-- Prerequisite: DBML DDL, constraints, seed, world rows and NPC bootstrap have
+-- been applied to that disposable PostgreSQL database. The runner creates only
+-- uniquely named test users, NPCs, objects and tokens; it does not clean them.
+
+-- C1: two INSERTs for the same player/NPC run concurrently. The partial unique
+-- index uk_npc_conversations_one_active leaves exactly one ACTIVE conversation.
+--
+-- C2: two append_npc_message calls share client_message_id. Conversation row
+-- locking serializes sequence allocation and one result is a duplicate retry.
+-- Direct INSERT/UPDATE/DELETE on npc_messages is revoked from lifelingo_app.
+--
+-- C3: two update_object_state calls use the same expected version. Exactly one
+-- wins; the stale call returns updated=false and the current version.
+--
+-- C4: two object instances are assigned inverse parent edges concurrently.
+-- Advisory transaction locking serializes ancestry checks; one edge is rejected
+-- and the committed graph remains acyclic.
+--
+-- C5: overlapping active schedules for the same NPC/day race. A per-NPC/day
+-- advisory transaction lock serializes GiST probes and the exclusion constraint
+-- rejects one overlap with SQLSTATE 23P01 (instead of a GiST deadlock).
+-- Adjacent half-open time intervals remain valid.
+--
+-- C6: two refresh requests rotate the same token. One rotation succeeds; the
+-- loser is treated as replay and revokes the session/token family. Workflow
+-- access is SECURITY DEFINER with fixed search_path and a non-login owner.
+--
+-- C7: two checkpoint updates use the same BaseEntity version. Exactly one
+-- update succeeds; the stale writer affects zero rows (JPA maps this to the
+-- optimistic-lock boundary when persisted through the repository).
+--
+-- C8: BLOCKED / NOT APPLICABLE. V6.1 contains no seat reservation, inventory,
+-- order, stock, purchase idempotency or refund model. No database race can be
+-- claimed for these product workflows until those domain contracts are approved.
+--
+-- C9: a scene building_id update races with inserting a child NPC whose
+-- building_id matches the old value. Scene row locking serializes both paths;
+-- one mutation is rejected and child.building_id IS NOT DISTINCT FROM
+-- scene.building_id remains true.
+--
+-- Latest actual run: PostgreSQL 17.6, two psql connections per race, local
+-- disposable database lifelingo_v61_test_fresh. C1-C7, C9 and P1
+-- PASS. C8 BLOCKED as explained above. This is correctness testing, not a
+-- 10-20-player load test or production latency measurement.

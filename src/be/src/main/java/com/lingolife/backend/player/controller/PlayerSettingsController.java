@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/player/settings")
+@RequestMapping("/player/settings")
 @RequiredArgsConstructor
 @Tag(name = "Player Settings", description = "Own player audio, control, and language settings")
 public class PlayerSettingsController extends BaseController {

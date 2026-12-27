@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/avatars")
+@RequestMapping("/avatars")
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('" + PermissionCodes.PROFILE_READ + "')")
 @Tag(name = "Avatars", description = "Available 3D player avatars")
