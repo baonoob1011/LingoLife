@@ -9,8 +9,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.checkpoint.repository.PlayerCheckpointRepository;
 import com.lingolife.backend.multiplayer.checkpoint.AsyncCheckpointPersistenceService;
 import com.lingolife.backend.multiplayer.checkpoint.AsyncCheckpointPersistenceService.CheckpointWriteTask;
@@ -51,6 +49,8 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(
@@ -80,7 +80,7 @@ class MultiplayerProvisioningAndPersistenceIntegrationTest {
   @Autowired private PlayerCheckpointRepository checkpointRepository;
   @Autowired private WorldRepository worldRepository;
   @Autowired private SceneRepository sceneRepository;
-  @Autowired private ObjectMapper objectMapper;
+  @Autowired private JsonMapper objectMapper;
 
   @Test
   void twoClientsReceiveTheSameNpcSnapshotOnlyInTheirScene() throws Exception {

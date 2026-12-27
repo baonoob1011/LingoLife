@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import com.lingolife.backend.multiplayer.domain.MovementState;
 import com.lingolife.backend.multiplayer.domain.PlayerInputCommand;
@@ -29,6 +28,7 @@ import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.WebSocketSession;
+import tools.jackson.databind.json.JsonMapper;
 
 class MovementAndProtocolTest {
 
@@ -134,7 +134,7 @@ class MovementAndProtocolTest {
 
   @Test
   void duplicatePlayerSessionSupersedesPreviousSession() throws Exception {
-    PlayerSessionManager manager = new PlayerSessionManager(new ObjectMapper(), props);
+    PlayerSessionManager manager = new PlayerSessionManager(JsonMapper.builder().build(), props);
     WebSocketSession first = mock(WebSocketSession.class);
     WebSocketSession second = mock(WebSocketSession.class);
     when(first.getId()).thenReturn("s1");

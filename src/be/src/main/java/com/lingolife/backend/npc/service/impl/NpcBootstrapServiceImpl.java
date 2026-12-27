@@ -1,6 +1,5 @@
 package com.lingolife.backend.npc.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.npc.domain.NpcCatalogSeed;
 import com.lingolife.backend.npc.domain.NpcCatalogSeed.NpcSeed;
 import com.lingolife.backend.npc.domain.NpcCatalogSeed.RoleSeed;
@@ -37,6 +36,8 @@ import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +49,7 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
   private static final int SEED_LOCK_NAMESPACE = 71002;
   private static final int SEED_LOCK_KEY = 1;
 
-  private final ObjectMapper objectMapper;
+  private final JsonMapper objectMapper;
   private final JdbcTemplate jdbcTemplate;
   private final NpcRoleRepository npcRoleRepository;
   private final NpcRepository npcRepository;
@@ -98,7 +99,7 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
   private NpcCatalogSeed readCatalog() {
     try (InputStream input = new ClassPathResource(CATALOG_PATH).getInputStream()) {
       return objectMapper.readValue(input, NpcCatalogSeed.class);
-    } catch (IOException error) {
+    } catch (IOException | JacksonException error) {
       throw new IllegalStateException("Cannot read NPC world seed catalog", error);
     }
   }
@@ -107,7 +108,7 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
     NpcSidewalkGraph graph;
     try (InputStream input = new ClassPathResource(SIDEWALK_PATH).getInputStream()) {
       graph = objectMapper.readValue(input, NpcSidewalkGraph.class);
-    } catch (IOException error) {
+    } catch (IOException | JacksonException error) {
       throw new IllegalStateException("Cannot read NPC sidewalk graph", error);
     }
     Scene scene =
@@ -148,7 +149,7 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
     NpcRouteCatalog catalog;
     try (InputStream input = new ClassPathResource(ROUTES_PATH).getInputStream()) {
       catalog = objectMapper.readValue(input, NpcRouteCatalog.class);
-    } catch (IOException error) {
+    } catch (IOException | JacksonException error) {
       throw new IllegalStateException("Cannot read NPC route catalog", error);
     }
     Scene scene =

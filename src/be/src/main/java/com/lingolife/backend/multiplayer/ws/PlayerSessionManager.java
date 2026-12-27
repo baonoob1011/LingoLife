@@ -1,6 +1,5 @@
 package com.lingolife.backend.multiplayer.ws;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import java.io.IOException;
 import java.util.Map;
@@ -15,6 +14,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Thread-safe registry of active WebSocket sessions with single-session-per-player enforcement and
@@ -28,7 +29,7 @@ public class PlayerSessionManager {
   private static final CloseStatus SUPERSEDED_STATUS =
       new CloseStatus(4001, "Superseded by newer session");
 
-  private final ObjectMapper objectMapper;
+  private final JsonMapper objectMapper;
   private final MultiplayerProperties properties;
   private final Map<Long, WebSocketSession> sessionByPlayerId = new ConcurrentHashMap<>();
   private final Map<String, Long> playerIdBySessionId = new ConcurrentHashMap<>();
@@ -99,7 +100,7 @@ public class PlayerSessionManager {
           session.sendMessage(new TextMessage(json));
         }
       }
-    } catch (IOException | IllegalStateException ex) {
+    } catch (IOException | JacksonException | IllegalStateException ex) {
       LOG.debug("Failed to send WS message to session {}: {}", session.getId(), ex.getMessage());
     }
   }

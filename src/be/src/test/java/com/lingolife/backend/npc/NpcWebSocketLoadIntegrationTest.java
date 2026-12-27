@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.multiplayer.checkpoint.AsyncCheckpointPersistenceService;
 import com.lingolife.backend.multiplayer.ws.GameLoop;
 import com.lingolife.backend.multiplayer.ws.WsTicketService;
@@ -35,6 +33,8 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(
@@ -59,7 +59,7 @@ class NpcWebSocketLoadIntegrationTest {
   @Autowired private SceneRepository sceneRepository;
   @Autowired private AsyncCheckpointPersistenceService checkpointPersistence;
   @Autowired private GameLoop gameLoop;
-  @Autowired private ObjectMapper objectMapper;
+  @Autowired private JsonMapper objectMapper;
 
   @Test
   @Timeout(value = 30, unit = TimeUnit.SECONDS)

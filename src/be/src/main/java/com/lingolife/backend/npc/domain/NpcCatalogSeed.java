@@ -4,6 +4,11 @@ import java.util.List;
 
 public record NpcCatalogSeed(String coordinateSystem, List<RoleSeed> roles, List<NpcSeed> npcs) {
 
+  public NpcCatalogSeed {
+    roles = List.copyOf(roles);
+    npcs = List.copyOf(npcs);
+  }
+
   public record RoleSeed(
       String roleCode, String roleName, String description, String systemPrompt) {}
 

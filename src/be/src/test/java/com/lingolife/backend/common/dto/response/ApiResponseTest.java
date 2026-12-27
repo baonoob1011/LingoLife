@@ -3,17 +3,16 @@ package com.lingolife.backend.common.dto.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.lingolife.backend.common.enums.ApiCode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.json.JsonMapper;
 
 class ApiResponseTest {
-  private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
+  private final JsonMapper json = JsonMapper.builder().build();
 
   @Test
   void okAndCreatedBuildSuccessEnvelopesAndOmitNullFields() throws Exception {

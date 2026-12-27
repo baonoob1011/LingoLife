@@ -1,6 +1,5 @@
 package com.lingolife.backend.npc.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.npc.config.NpcMovementProperties;
 import com.lingolife.backend.npc.domain.NpcMotion;
 import com.lingolife.backend.npc.domain.NpcSidewalkGraph;
@@ -28,6 +27,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +36,7 @@ public class NpcSimulationServiceImpl implements NpcSimulationService {
   private static final String SIDEWALK_PATH = "db/npc-sidewalk-graph.json";
   private static final double ARRIVAL_EPSILON_METERS = 0.02;
 
-  private final ObjectMapper objectMapper;
+  private final JsonMapper objectMapper;
   private final NpcMovementProperties properties;
   private final SceneRepository sceneRepository;
   private final NpcRepository npcRepository;
@@ -127,7 +128,7 @@ public class NpcSimulationServiceImpl implements NpcSimulationService {
   private NpcSidewalkGraph readGraph() {
     try (InputStream input = new ClassPathResource(SIDEWALK_PATH).getInputStream()) {
       return objectMapper.readValue(input, NpcSidewalkGraph.class);
-    } catch (IOException error) {
+    } catch (IOException | JacksonException error) {
       throw new IllegalStateException("Cannot read NPC sidewalk graph", error);
     }
   }

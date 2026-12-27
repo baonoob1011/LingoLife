@@ -1,6 +1,5 @@
 package com.lingolife.backend.world.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.world.domain.BuildingCatalogSeed;
 import com.lingolife.backend.world.domain.BuildingCatalogSeed.BuildingSeed;
 import com.lingolife.backend.world.domain.BuildingCatalogSeed.EntranceSeed;
@@ -28,11 +27,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
 public class BuildingImportServiceImpl implements BuildingImportService {
-  private final ObjectMapper objectMapper;
+  private final JsonMapper objectMapper;
   private final WorldZoneRepository worldZoneRepository;
   private final BuildingTypeRepository buildingTypeRepository;
   private final BuildingRepository buildingRepository;
@@ -125,7 +126,7 @@ public class BuildingImportServiceImpl implements BuildingImportService {
   private BuildingCatalogSeed readCatalog() {
     try (InputStream input = new ClassPathResource("db/buildings.json").getInputStream()) {
       return objectMapper.readValue(input, BuildingCatalogSeed.class);
-    } catch (IOException error) {
+    } catch (IOException | JacksonException error) {
       throw new IllegalStateException("Cannot read building catalog seed", error);
     }
   }

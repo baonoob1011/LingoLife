@@ -385,13 +385,6 @@
     "source": "com/lingolife/backend/multiplayer/ws/GameLoop.java:87"
   },
   {
-    "hash": "238ad7fc95a1b1a958b6ea9c812c7f09",
-    "type": "REC_CATCH_EXCEPTION",
-    "class": "com.lingolife.backend.multiplayer.ws.GameWebSocketHandler",
-    "method": "handleTextMessage",
-    "source": "com/lingolife/backend/multiplayer/ws/GameWebSocketHandler.java:79"
-  },
-  {
     "hash": "41e68828aec8bf977b88d47614f945a2",
     "type": "EI_EXPOSE_REP",
     "class": "com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse",

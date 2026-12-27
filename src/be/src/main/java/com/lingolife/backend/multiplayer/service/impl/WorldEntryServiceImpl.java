@@ -18,7 +18,7 @@ import com.lingolife.backend.world.dto.response.SpawnPointResponse;
 import com.lingolife.backend.world.service.WorldCatalogService;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 

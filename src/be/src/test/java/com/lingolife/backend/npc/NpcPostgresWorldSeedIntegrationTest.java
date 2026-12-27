@@ -8,8 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.npc.repository.NpcRepository;
 import com.lingolife.backend.npc.repository.NpcRoleRepository;
 import com.lingolife.backend.npc.service.NpcBootstrapService;
@@ -22,18 +20,37 @@ import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 class NpcPostgresWorldSeedIntegrationTest {
+
+  @DynamicPropertySource
+  static void configureDatabase(DynamicPropertyRegistry registry) {
+    registry.add(
+        "spring.datasource.url",
+        () ->
+            System.getenv()
+                .getOrDefault("TEST_DATABASE_URL", "jdbc:postgresql://127.0.0.1:55479/postgres"));
+    registry.add(
+        "spring.datasource.username",
+        () -> System.getenv().getOrDefault("TEST_DATABASE_USERNAME", "postgres"));
+    registry.add(
+        "spring.datasource.password",
+        () -> System.getenv().getOrDefault("TEST_DATABASE_PASSWORD", ""));
+  }
 
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
   @MockitoBean private JwtDecoder jwtDecoder;
@@ -45,7 +62,7 @@ class NpcPostgresWorldSeedIntegrationTest {
   @Autowired private SceneRepository sceneRepository;
   @Autowired private BuildingRepository buildingRepository;
   @Autowired private WorldRepository worldRepository;
-  @Autowired private ObjectMapper objectMapper;
+  @Autowired private JsonMapper objectMapper;
   @Autowired private MockMvc mvc;
 
   @Test

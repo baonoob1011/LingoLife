@@ -1,7 +1,5 @@
 package com.lingolife.backend.multiplayer.ws;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import com.lingolife.backend.multiplayer.domain.PlayerInputCommand;
 import com.lingolife.backend.multiplayer.ws.WsTicketService.TicketPayload;
@@ -16,6 +14,8 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @RequiredArgsConstructor
@@ -23,7 +23,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
   private static final Logger LOG = LoggerFactory.getLogger(GameWebSocketHandler.class);
 
-  private final ObjectMapper objectMapper;
+  private final JsonMapper objectMapper;
   private final MultiplayerProperties properties;
   private final PlayerSessionManager sessionManager;
   private final GameLoop gameLoop;
