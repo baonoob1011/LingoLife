@@ -31,10 +31,11 @@ export function ShopWindow({
     if (rootRef.current) {
       registerStaticWorldObject(id, rootRef.current, "shop-window", {
         shadowCaster: false,
+        detailMaxDistance: building.previewVisibilityDistance,
       });
     }
     return () => unregisterStaticWorldObject(id);
-  }, [building.id, scene]);
+  }, [building.id, building.previewVisibilityDistance, scene]);
 
   // The electronics display uses multiple material batches and a textured sign.
   if (building.id === TGDD_BRAND.buildingId) {

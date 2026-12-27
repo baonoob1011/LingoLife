@@ -15,6 +15,11 @@ import { TGDD_BRAND } from "./tgddBrand";
 import { VINMEC_BRAND } from "./vinmecBrand";
 import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { PNJ_BRAND } from "./pnjBrand";
+import {
+  DEFAULT_SPATIAL_CELL_SIZE,
+  WorldSpatialIndex,
+  type SpatialGridItem,
+} from "./spatial/WorldSpatialIndex";
 
 export type Room = typeof rooms.cafe;
 export const registry = footprints.map((f) => {
@@ -182,21 +187,129 @@ export const registry = footprints.map((f) => {
 });
 export type Building = (typeof registry)[number];
 export const portals = registry.filter((b) => b.room);
-export function entrance(x: number, z: number) {
-  return portals.find(
-    (b) =>
-      Math.abs(b.x - x) < 1.05 &&
-      (z - b.z) * b.side >= -1.15 &&
-      (z - b.z) * b.side <= 0.1,
-  );
+
+export const DEFAULT_ENTRANCE_TRIGGER_RADIUS = 1.6;
+
+interface IndexedBuilding extends SpatialGridItem {
+  building: Building;
 }
+
+const buildingFootprintIndex = new WorldSpatialIndex<IndexedBuilding>(
+  DEFAULT_SPATIAL_CELL_SIZE,
+);
+const buildingEntranceIndex = new WorldSpatialIndex<IndexedBuilding>(
+  DEFAULT_SPATIAL_CELL_SIZE,
+);
+const _footprintCandidates = new Set<IndexedBuilding>();
+const _entranceCandidates = new Set<IndexedBuilding>();
+
+export function rebuildBuildingSpatialIndices(): void {
+  buildingFootprintIndex.clear();
+  buildingEntranceIndex.clear();
+  for (let i = 0; i < portals.length; i++) {
+    const b = portals[i];
+    const halfW = b.width * 0.5;
+    // Match exact outside() bounds: (z - b.z) * b.side > -0.38 && (z - b.rear) * b.side < 0
+    const frontZ = b.z - b.side * 0.38;
+    const minZ = Math.min(frontZ, b.rear);
+    const maxZ = Math.max(frontZ, b.rear);
+    buildingFootprintIndex.insert({
+      id: `fp:${b.id}`,
+      building: b,
+      aabb: {
+        minX: b.x - halfW,
+        minY: 0,
+        minZ,
+        maxX: b.x + halfW,
+        maxY: 16,
+        maxZ,
+      },
+      cells: [],
+    });
+
+    const ex = b.entrancePortal[0];
+    const ez = b.entrancePortal[1];
+    const r = DEFAULT_ENTRANCE_TRIGGER_RADIUS;
+    buildingEntranceIndex.insert({
+      id: `en:${b.id}`,
+      building: b,
+      aabb: {
+        minX: ex - r,
+        minY: 0,
+        minZ: ez - r,
+        maxX: ex + r,
+        maxY: 4,
+        maxZ: ez + r,
+      },
+      cells: [],
+    });
+  }
+}
+
+rebuildBuildingSpatialIndices();
+
+/**
+ * Spatial hash lookup for the active doorway trigger zone.
+ * Preserves exact rectangular doorway semantics while avoiding O(N) scans.
+ */
+export function entrance(x: number, z: number) {
+  buildingEntranceIndex.queryPoint(x, z, _entranceCandidates);
+  for (const item of _entranceCandidates) {
+    const b = item.building;
+    if (
+      Math.abs(b.entrancePortal[0] - x) < 1.05 &&
+      (z - b.entrancePortal[1]) * b.side >= -1.15 &&
+      (z - b.entrancePortal[1]) * b.side <= 0.1
+    ) {
+      return b;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Radial entrance proximity check using distanceSquared <= triggerRadius²
+ * against building_entrances coordinates. Returns the nearest matching building.
+ */
+export function findEntranceWithinRadius(
+  x: number,
+  z: number,
+  triggerRadius = DEFAULT_ENTRANCE_TRIGGER_RADIUS,
+): Building | undefined {
+  const radiusSq = triggerRadius * triggerRadius;
+  buildingEntranceIndex.queryRadius(x, z, triggerRadius, _entranceCandidates);
+  let best: Building | undefined;
+  let bestDistSq = radiusSq;
+  for (const item of _entranceCandidates) {
+    const b = item.building;
+    const dx = x - b.entrancePortal[0];
+    const dz = z - b.entrancePortal[1];
+    const dSq = dx * dx + dz * dz;
+    if (dSq <= bestDistSq) {
+      bestDistSq = dSq;
+      best = b;
+    }
+  }
+  return best;
+}
+
+/**
+ * Spatial hash broad-phase + exact narrow-phase check for building footprints.
+ * Independent of camera visibility / frustum culling.
+ */
 export function outside(x: number, z: number) {
-  return !portals.some(
-    (b) =>
+  buildingFootprintIndex.queryPoint(x, z, _footprintCandidates);
+  for (const item of _footprintCandidates) {
+    const b = item.building;
+    if (
       Math.abs(b.x - x) < b.width / 2 &&
       (z - b.z) * b.side > -0.38 &&
-      (z - b.rear) * b.side < 0,
-  );
+      (z - b.rear) * b.side < 0
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 export function roomClear(room: Room, x: number, z: number) {
   const r = 0.29;

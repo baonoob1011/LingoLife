@@ -3,3 +3,6 @@
 *.blend1
 assets/backups/
 src/fe/world-profile-*
+src/fe/world-profile.json
+docs/v10-*.json
+docs/building-spatial-*.json

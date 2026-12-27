@@ -17,7 +17,43 @@ import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
 import { PNJ_BRAND } from "./pnjBrand";
 import { localPlayerRuntime } from "./multiplayerRuntime";
-const fronts = registry.map((b) => ({ ...b, opening: b.site ? 1.72 : 1.48 }));
+import {
+  DEFAULT_SPATIAL_CELL_SIZE,
+  WorldSpatialIndex,
+  type SpatialGridItem,
+} from "./spatial/WorldSpatialIndex";
+
+const fronts = registry.map((b, index) => ({
+  ...b,
+  index,
+  opening: b.site ? 1.72 : 1.48,
+}));
+
+interface IndexedFront extends SpatialGridItem {
+  front: (typeof fronts)[number];
+}
+
+const frontsSpatialIndex = new WorldSpatialIndex<IndexedFront>(
+  DEFAULT_SPATIAL_CELL_SIZE,
+);
+for (let k = 0; k < fronts.length; k++) {
+  const f = fronts[k];
+  const halfW = f.width * 0.5;
+  frontsSpatialIndex.insert({
+    id: `front:${f.id}`,
+    front: f,
+    aabb: {
+      minX: f.x - halfW,
+      minY: 0,
+      minZ: f.z - 1,
+      maxX: f.x + halfW,
+      maxY: 4,
+      maxZ: f.z + 1,
+    },
+    cells: [],
+  });
+}
+const _nearbyFronts = new Set<IndexedFront>();
 function windowMap(decal: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = 384;
@@ -94,7 +130,10 @@ export function Entrances({ night }: { night: boolean }) {
       far = 0,
       i = 0,
       j = 0;
-    for (const [index, f] of fronts.entries()) {
+    frontsSpatialIndex.queryRadius(playerPos.x, playerPos.z, 42, _nearbyFronts);
+    for (const item of _nearbyFronts) {
+      const f = item.front;
+      const index = f.index;
       const dist = distance(playerPos, f);
       if (dist > 42) continue;
       if (dist > f.previewVisibilityDistance - 2) {

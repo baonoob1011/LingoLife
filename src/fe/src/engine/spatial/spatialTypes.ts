@@ -74,6 +74,9 @@ export interface SpatialObjectEntry {
   cells: string[];
   visible: boolean;
   insideDistance: boolean;
+  lodLevel: 0 | 1 | 2;
+  /** Optional custom max distance (m) for detail layers such as shop-window previews. */
+  detailMaxDistance?: number;
 }
 
 export interface CullingStats {
@@ -82,6 +85,10 @@ export interface CullingStats {
   visible: number;
   distanceCulled: number;
   frustumCulled: number;
+  lodNear: number;
+  lodMedium: number;
+  lodFar: number;
+  lastCullingTimeMs: number;
   renderDistance: number;
   hysteresis: number;
   cellSize: number;

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   Group,
+  Box3,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -10,6 +11,11 @@ import {
   type Object3D,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { cellCoord } from "./WorldSpatialIndex";
+import {
+  registerStaticWorldObject,
+  unregisterStaticWorldObject,
+} from "./VisibilityRegistry";
 
 export interface StaticBatchResult {
   sourceMeshCount: number;
@@ -27,10 +33,12 @@ export interface StaticBatchResult {
 export function batchStaticMeshesInGroup(
   sourceRoot: Object3D,
   targetLayer: Group,
+  spatialCellSize?: number,
 ): StaticBatchResult {
   sourceRoot.updateWorldMatrix(true, true);
   const invRoot = new Matrix4().copy(sourceRoot.matrixWorld).invert();
   const relMatrix = new Matrix4();
+  const worldBounds = new Box3();
 
   const staticMeshes: Mesh[] = [];
   const collect = (obj: Object3D): void => {
@@ -69,8 +77,23 @@ export function batchStaticMeshesInGroup(
   for (let i = 0; i < staticMeshes.length; i++) {
     const mesh = staticMeshes[i];
     const mat = mesh.material as Material;
+    if (spatialCellSize) {
+      if (mat.transparent || mat.opacity < 1) continue;
+      worldBounds.setFromObject(mesh);
+      if (
+        cellCoord(worldBounds.min.x, spatialCellSize) !==
+          cellCoord(worldBounds.max.x, spatialCellSize) ||
+        cellCoord(worldBounds.min.z, spatialCellSize) !==
+          cellCoord(worldBounds.max.z, spatialCellSize)
+      ) {
+        continue;
+      }
+    }
     const attrs = Object.keys(mesh.geometry.attributes).sort().join(",");
-    const key = `${mat.uuid}|${mesh.castShadow ? 1 : 0}|${mesh.receiveShadow ? 1 : 0}|${attrs}`;
+    const spatialKey = spatialCellSize
+      ? `${cellCoord(worldBounds.min.x, spatialCellSize)}:${cellCoord(worldBounds.min.z, spatialCellSize)}`
+      : "all";
+    const key = `${mat.uuid}|${mesh.castShadow ? 1 : 0}|${mesh.receiveShadow ? 1 : 0}|${attrs}|${spatialKey}`;
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = {
@@ -159,10 +182,14 @@ export function batchStaticMeshesInGroup(
 export function StaticMeshBatcher({
   name,
   batchKey,
+  enabled = true,
+  spatialCellSize,
   children,
 }: {
   name?: string;
   batchKey: string | number | boolean;
+  enabled?: boolean;
+  spatialCellSize?: number;
   children: ReactNode;
 }) {
   const rootRef = useRef<Group>(null);
@@ -171,10 +198,23 @@ export function StaticMeshBatcher({
   useLayoutEffect(() => {
     const root = rootRef.current;
     const merged = mergedRef.current;
-    if (!root || !merged) return;
-    const handle = batchStaticMeshesInGroup(root, merged);
-    return () => handle.dispose();
-  }, [batchKey]);
+    if (!root || !merged || !enabled) return;
+    const handle = batchStaticMeshesInGroup(root, merged, spatialCellSize);
+    const ids: string[] = [];
+    if (spatialCellSize && name) {
+      merged.children.forEach((child, index) => {
+        const id = `static-batch:${name}:${index}`;
+        registerStaticWorldObject(id, child, "foliage", {
+          shadowCaster: false,
+        });
+        ids.push(id);
+      });
+    }
+    return () => {
+      ids.forEach(unregisterStaticWorldObject);
+      handle.dispose();
+    };
+  }, [batchKey, enabled, name, spatialCellSize]);
 
   return (
     <group ref={rootRef} name={name}>

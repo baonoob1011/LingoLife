@@ -28,6 +28,7 @@ import {
   type Material,
 } from "three";
 import {
+  collisionQueryStats,
   registerExteriorPropCollidersFromInstances,
   unregisterExteriorPropColliders,
 } from "./worldColliders";
@@ -51,6 +52,7 @@ import { streamingMetrics } from "./streaming/ChunkLifecycleManager";
 import { getCapturedMap, requestMapRecapture } from "./map/mapRuntime";
 import {
   registerStaticWorldObject,
+  spatialCullingStats,
   unregisterStaticWorldObject,
 } from "./spatial/VisibilityRegistry";
 const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
@@ -372,14 +374,27 @@ const Batch = memo(
       if (multiMesh) {
         updateNightSignEmissive(displayScene, night);
         const colliderKey = `exterior:${asset}`;
-        const spatialKey = `batch:${asset}`;
+        const registeredIds: string[] = [];
         if (multiRef.current) {
           registerExteriorPropCollidersFromInstances(colliderKey, scene, items);
-          registerStaticWorldObject(spatialKey, multiRef.current, "building");
+          const children = multiRef.current.children;
+          if (children.length > 1) {
+            for (let i = 0; i < children.length; i++) {
+              const id = `batch:${asset}:${i}`;
+              registerStaticWorldObject(id, children[i], "building");
+              registeredIds.push(id);
+            }
+          } else {
+            const id = `batch:${asset}`;
+            registerStaticWorldObject(id, multiRef.current, "building");
+            registeredIds.push(id);
+          }
         }
         return () => {
           unregisterExteriorPropColliders(colliderKey);
-          unregisterStaticWorldObject(spatialKey);
+          for (let i = 0; i < registeredIds.length; i++) {
+            unregisterStaticWorldObject(registeredIds[i]);
+          }
         };
       }
       const group = ref.current;
@@ -512,6 +527,8 @@ function Meter({
     Object.assign(window, {
       benchmarkWorld: {
         stats,
+        spatialCullingStats,
+        collisionQueryStats,
         localPlayerRuntime,
         streamingMetrics,
         scene,

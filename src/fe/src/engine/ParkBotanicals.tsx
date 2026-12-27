@@ -1,6 +1,19 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+  parkAnimationSchedule,
+  parkLod,
+  parkSpatialCellSize,
+} from "./parkOptimizationFlags";
+import { shouldUpdateCosmetic } from "./spatial/CosmeticAnimationBudget";
+import { selectFoliageLod } from "./spatial/FoliageLod";
+import { distanceSqPointToAabbXZ } from "./spatial/WorldSpatialIndex";
+import { partitionSpatialInstances } from "./spatial/SpatialInstancePartition";
+import {
+  registerStaticWorldObject,
+  unregisterStaticWorldObject,
+} from "./spatial/VisibilityRegistry";
+import {
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -25,6 +38,57 @@ export type TreePlacement = {
   leanX?: number;
   leanZ?: number;
 };
+
+interface OakInstance {
+  x: number;
+  z: number;
+  matrix: Matrix4;
+  color: Color;
+}
+
+function OakChunk({
+  chunkKey,
+  instances,
+  geometry,
+  material,
+  meshRefs,
+  index,
+}: {
+  chunkKey: string;
+  instances: readonly OakInstance[];
+  geometry: BufferGeometry;
+  material: Material;
+  meshRefs: { current: (InstancedMesh | null)[] };
+  index: number;
+}) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    instances.forEach((instance, i) => {
+      mesh.setMatrixAt(i, instance.matrix);
+      mesh.setColorAt(i, instance.color);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
+    meshRefs.current[index] = mesh;
+    const id = `park:oak:${chunkKey}`;
+    registerStaticWorldObject(id, mesh, "foliage");
+    return () => {
+      unregisterStaticWorldObject(id);
+      meshRefs.current[index] = null;
+    };
+  }, [chunkKey, index, instances, meshRefs]);
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[geometry, material, instances.length]}
+      castShadow
+    />
+  );
+}
 
 export type FlowerTuftSpec = {
   x: number;
@@ -151,8 +215,7 @@ function attachFoliageWindShader(
  * Completely eliminates the harsh dark/bright vertical intersection line seen on
  * flat 90°-crossed billboard planes!
  */
-function createVolumetricFoliagePuffGeometry(): BufferGeometry {
-  const seg = 4;
+function createVolumetricFoliagePuffGeometry(seg = 4): BufferGeometry {
   const fronds = 3;
   const positions: number[] = [];
   const normals: number[] = [];
@@ -707,6 +770,12 @@ export const ParkBotanicals = memo(function ParkBotanicals({
     const woodGeo = regGeo(new CylinderGeometry(0.76, 1.0, 1.0, 8));
     // Soft 3D curved domed botanical puff with spherical outward normal transfer (ZERO X seams!)
     const puffGeo = regGeo(createVolumetricFoliagePuffGeometry());
+    const puffLod1Geo = parkLod
+      ? regGeo(createVolumetricFoliagePuffGeometry(2))
+      : puffGeo;
+    const puffLod2Geo = parkLod
+      ? regGeo(createVolumetricFoliagePuffGeometry(1))
+      : puffGeo;
     // Real 3D sculpted 5-petal cupped sakura cherry blossom floret with golden stamens
     const sakura3DGeo = regGeo(create3DSakuraFloretGeometry());
     // Real 3D sculpted 3-tier cupped garden rose / peony bloom
@@ -824,6 +893,8 @@ export const ParkBotanicals = memo(function ParkBotanicals({
       mats,
       woodGeo,
       puffGeo,
+      puffLod1Geo,
+      puffLod2Geo,
       sakura3DGeo,
       bloom3DGeo,
       frondGeo,
@@ -1256,6 +1327,18 @@ export const ParkBotanicals = memo(function ParkBotanicals({
     };
   }, [oaks, willows, blossoms, cypresses, flowers, vines, shrubs]);
 
+  const oakChunks = useMemo(() => {
+    if (!parkSpatialCellSize) return [];
+    const instances = batches.oakMats.map((matrix, i) => ({
+      x: matrix.elements[12],
+      z: matrix.elements[14],
+      matrix,
+      color: batches.oakCols[i],
+    }));
+    return partitionSpatialInstances(instances, parkSpatialCellSize);
+  }, [batches]);
+  const oakChunkRefs = useRef<(InstancedMesh | null)[]>([]);
+
   useLayoutEffect(() => {
     const apply = (
       mesh: InstancedMesh | null,
@@ -1269,6 +1352,7 @@ export const ParkBotanicals = memo(function ParkBotanicals({
       });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingBox();
       mesh.computeBoundingSphere();
     };
     apply(woodRef.current, batches.woodMats);
@@ -1310,14 +1394,128 @@ export const ParkBotanicals = memo(function ParkBotanicals({
     }),
     [],
   );
+  const lastSwayUpdate = useRef(-Infinity);
+  const foliageLodLevels = useRef<[0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2]>([0, 0, 0]);
+  const oakChunkLodLevels = useRef<(0 | 1 | 2)[]>([]);
+  useEffect(() => {
+    oakChunkLodLevels.current = [];
+  }, [oakChunks]);
+  const willowBounds = useMemo(() => {
+    const bounds = {
+      minX: Infinity,
+      minY: 0,
+      minZ: Infinity,
+      maxX: -Infinity,
+      maxY: 8,
+      maxZ: -Infinity,
+    };
+    for (const frond of batches.frondBases) {
+      bounds.minX = Math.min(bounds.minX, frond.pos.x - frond.w);
+      bounds.maxX = Math.max(bounds.maxX, frond.pos.x + frond.w);
+      bounds.minZ = Math.min(bounds.minZ, frond.pos.z - frond.w);
+      bounds.maxZ = Math.max(bounds.maxZ, frond.pos.z + frond.w);
+    }
+    return bounds;
+  }, [batches]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera, size }) => {
     const t = clock.elapsedTime;
     // Drive the live rolling GPU wind field across ALL oaks, blossoms, 3D florets, cypresses, vines & flowers!
     windTimeUniform.value = t;
 
+    if (parkLod) {
+      for (let i = 0; i < 3; i++) {
+        const mesh =
+          i === 0
+            ? oakLeavesRef.current
+            : i === 1
+              ? blossomsRef.current
+              : cypressRef.current;
+        const box = mesh?.boundingBox;
+        if (!mesh || !box) continue;
+        const dx = Math.max(
+          box.min.x - camera.position.x,
+          0,
+          camera.position.x - box.max.x,
+        );
+        const dz = Math.max(
+          box.min.z - camera.position.z,
+          0,
+          camera.position.z - box.max.z,
+        );
+        const distanceSq = dx * dx + dz * dz;
+        const distance = Math.max(1, Math.sqrt(distanceSq));
+        const projectedDiameterPx =
+          (4 * camera.projectionMatrix.elements[5] * size.height) /
+          (2 * distance);
+        const next = selectFoliageLod(
+          distanceSq,
+          projectedDiameterPx,
+          foliageLodLevels.current[i],
+        );
+        if (next === foliageLodLevels.current[i]) continue;
+        foliageLodLevels.current[i] = next;
+        mesh.geometry =
+          next === 0
+            ? shared.puffGeo
+            : next === 1
+              ? shared.puffLod1Geo
+              : shared.puffLod2Geo;
+        mesh.computeBoundingSphere();
+      }
+      for (let i = 0; i < oakChunkRefs.current.length; i++) {
+        const mesh = oakChunkRefs.current[i];
+        const box = mesh?.boundingBox;
+        if (!mesh || !box) continue;
+        const dx = Math.max(
+          box.min.x - camera.position.x,
+          0,
+          camera.position.x - box.max.x,
+        );
+        const dz = Math.max(
+          box.min.z - camera.position.z,
+          0,
+          camera.position.z - box.max.z,
+        );
+        const distanceSq = dx * dx + dz * dz;
+        const projectedDiameterPx =
+          (2 * camera.projectionMatrix.elements[5] * size.height) /
+          Math.max(1, Math.sqrt(distanceSq));
+        const previous = oakChunkLodLevels.current[i] ?? 0;
+        const next = selectFoliageLod(
+          distanceSq,
+          projectedDiameterPx,
+          previous,
+        );
+        if (next === previous) continue;
+        oakChunkLodLevels.current[i] = next;
+        mesh.geometry =
+          next === 0
+            ? shared.puffGeo
+            : next === 1
+              ? shared.puffLod1Geo
+              : shared.puffLod2Geo;
+        mesh.computeBoundingSphere();
+      }
+    }
+
     const fInst = willowFrondsRef.current;
     if (!fInst || batches.frondBases.length === 0) return;
+    if (
+      parkAnimationSchedule &&
+      !shouldUpdateCosmetic(
+        t,
+        lastSwayUpdate.current,
+        distanceSqPointToAabbXZ(
+          camera.position.x,
+          camera.position.z,
+          willowBounds,
+        ),
+      )
+    ) {
+      return;
+    }
+    lastSwayUpdate.current = t;
     const { m, q, e, sc } = swayScratch;
     for (let i = 0; i < batches.frondBases.length; i++) {
       const fb = batches.frondBases[i];
@@ -1341,13 +1539,24 @@ export const ParkBotanicals = memo(function ParkBotanicals({
           receiveShadow
         />
       )}
-      {batches.oakMats.length > 0 && (
+      {!parkSpatialCellSize && batches.oakMats.length > 0 && (
         <instancedMesh
           ref={oakLeavesRef}
           args={[shared.puffGeo, shared.oakLeafMat, batches.oakMats.length]}
           castShadow
         />
       )}
+      {oakChunks.map((chunk, index) => (
+        <OakChunk
+          key={chunk.key}
+          chunkKey={chunk.key}
+          instances={chunk.items}
+          geometry={shared.puffGeo}
+          material={shared.oakLeafMat}
+          meshRefs={oakChunkRefs}
+          index={index}
+        />
+      ))}
       {batches.blossomMats.length > 0 && (
         <instancedMesh
           ref={blossomsRef}

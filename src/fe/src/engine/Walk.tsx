@@ -16,7 +16,7 @@ import {
 import { cab } from "./ride";
 import { isRidingGrabBike } from "./grabBike";
 import { free } from "./traffic";
-import { worldObjectsClear } from "./worldColliders";
+import { sweptMoveValid, worldObjectsClear } from "./worldColliders";
 import { playerPose } from "./map/mapRuntime";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 const EYE_HEIGHT = 1.62;
@@ -396,8 +396,12 @@ export const Walk = memo(function Walk({
               (clear(a, b) || southExtensionClear(a, b)) &&
               free(a, b)) &&
         worldObjectsClear(logical.x, logical.z, a, b, sceneCode, !visit);
-      if (valid(x, logical.z)) logical.x = x;
-      if (valid(logical.x, z)) logical.z = z;
+      if (sweptMoveValid(logical.x, logical.z, x, logical.z, valid)) {
+        logical.x = x;
+      }
+      if (sweptMoveValid(logical.x, logical.z, logical.x, z, valid)) {
+        logical.z = z;
+      }
 
       const dx = logical.x - prevX;
       const dz = logical.z - prevZ;

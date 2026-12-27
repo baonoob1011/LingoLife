@@ -2,8 +2,28 @@ import { chromium } from "@playwright/test";
 import { createServer, preview } from "vite";
 import { cpus, totalmem, platform, release } from "node:os";
 import { mkdir, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { finishSceneAudit, installSceneAudit } from "./scene-audit.mjs";
+
+const buildingCatalog = JSON.parse(
+  readFileSync(
+    new URL("../../be/src/main/resources/db/buildings.json", import.meta.url),
+  ),
+);
+const buildingResponses = buildingCatalog.buildings.map((building) => ({
+  ...building,
+  worldId: 1,
+  worldCode: buildingCatalog.worldCode,
+  entrances: [
+    {
+      ...building.entrance,
+      primary: true,
+      targetSceneCode: null,
+      targetSpawnPointCode: null,
+    },
+  ],
+}));
 
 // Local benchmark with a mocked identity and world connection.
 const production = process.env.PROFILE_PRODUCTION === "1";
@@ -103,6 +123,7 @@ try {
         characterName: "Benchmark",
         avatarCode: avatar.code,
       },
+      "/api/worlds/maple-city/buildings": buildingResponses,
     };
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -113,7 +134,8 @@ try {
         : route.abort();
     });
     await page.routeWebSocket("**/ws/world**", () => {});
-    await page.goto("http://127.0.0.1:4193/?profile=1");
+    const profileUrl = `http://127.0.0.1:4193/?profile=1${process.env.PROFILE_URL_PARAMS ? `&${process.env.PROFILE_URL_PARAMS}` : ""}`;
+    await page.goto(profileUrl);
     if (process.env.PROFILE_BAKE_BRIDGE_DIR && !production) {
       try {
         await page.evaluate(
@@ -123,7 +145,7 @@ try {
         if (!String(error).includes("Execution context was destroyed"))
           throw error;
       }
-      await page.goto("http://127.0.0.1:4193/?profile=1");
+      await page.goto(profileUrl);
     }
     const cpuSession = process.env.PROFILE_CPU_OUTPUT
       ? await page.context().newCDPSession(page)

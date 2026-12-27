@@ -2,6 +2,7 @@ import {
   Box3,
   Frustum,
   Matrix4,
+  PerspectiveCamera,
   Sphere,
   Vector3,
   type Camera,
@@ -12,6 +13,11 @@ import {
   WorldSpatialIndex,
   distanceSqPointToAabbXZ,
 } from "./WorldSpatialIndex";
+import {
+  projectedAabbSizePx,
+  selectBuildingLod,
+  type BuildingLodLevel,
+} from "./BuildingLod";
 import {
   getRenderQualityPreset,
   type CullingStats,
@@ -55,6 +61,10 @@ export const spatialCullingStats: CullingStats = {
   visible: 0,
   distanceCulled: 0,
   frustumCulled: 0,
+  lodNear: 0,
+  lodMedium: 0,
+  lodFar: 0,
+  lastCullingTimeMs: 0,
   renderDistance: activePreset.renderDistance,
   hysteresis: activePreset.hysteresis,
   cellSize: DEFAULT_SPATIAL_CELL_SIZE,
@@ -78,7 +88,7 @@ export function registerStaticWorldObject(
   id: string,
   object: Object3D,
   category: SpatialCategory,
-  options?: { shadowCaster?: boolean },
+  options?: { shadowCaster?: boolean; detailMaxDistance?: number },
 ): void {
   if (entries.has(id)) {
     unregisterStaticWorldObject(id);
@@ -104,6 +114,8 @@ export function registerStaticWorldObject(
     cells: [],
     visible: object.visible,
     insideDistance: true,
+    lodLevel: 0,
+    detailMaxDistance: options?.detailMaxDistance,
   };
 
   entries.set(id, entry);
@@ -240,6 +252,8 @@ export function evaluateWorldCulling(
   lastCamQuatZ = cq.z;
   lastCamQuatW = cq.w;
 
+  const startMs = typeof performance !== "undefined" ? performance.now() : 0;
+
   camera.updateMatrixWorld();
   _projScreenMatrix.multiplyMatrices(
     camera.projectionMatrix,
@@ -248,6 +262,16 @@ export function evaluateWorldCulling(
   _frustum.setFromProjectionMatrix(_projScreenMatrix);
   frustumReady = true;
 
+  const viewportHeight =
+    typeof window !== "undefined" && window.innerHeight > 0
+      ? window.innerHeight
+      : 720;
+  const fovRad =
+    camera instanceof PerspectiveCamera
+      ? (camera.fov * Math.PI) / 180
+      : (70 * Math.PI) / 180;
+  const projScale = (viewportHeight * 0.5) / Math.tan(fovRad * 0.5);
+
   const enterDist = activePreset.renderDistance;
   const exitDist = activePreset.renderDistance + activePreset.hysteresis;
   const enterDistSq = enterDist * enterDist;
@@ -255,12 +279,23 @@ export function evaluateWorldCulling(
   const shadowSafeSq =
     activePreset.shadowSafeRadius * activePreset.shadowSafeRadius;
 
-  spatialIndex.queryRadius(playerX, playerZ, exitDist, _candidates);
+  // Query union of cells around both player and camera so an orbiting/detached
+  // camera in an adjacent cell never drops visible buildings.
+  spatialIndex.queryTwoRadii(
+    playerX,
+    playerZ,
+    exitDist,
+    cp.x,
+    cp.z,
+    exitDist,
+    _candidates,
+  );
 
   // Reset distance state & hide any object that fell outside the candidate cells
   for (const entry of insideDistanceSet) {
     if (!_candidates.has(entry)) {
       entry.insideDistance = false;
+      entry.lodLevel = 2;
       insideDistanceSet.delete(entry);
       setEntryVisibility(entry, false);
     }
@@ -268,6 +303,7 @@ export function evaluateWorldCulling(
   for (const entry of currentlyVisible) {
     if (!_candidates.has(entry)) {
       entry.insideDistance = false;
+      entry.lodLevel = 2;
       insideDistanceSet.delete(entry);
       setEntryVisibility(entry, false);
     }
@@ -276,29 +312,66 @@ export function evaluateWorldCulling(
   let visibleCount = 0;
   let distanceCulledCount = entries.size - _candidates.size;
   let frustumCulledCount = 0;
+  let lodNearCount = 0;
+  let lodMediumCount = 0;
+  let lodFarCount = 0;
 
   for (const entry of _candidates) {
-    const dSq = distanceSqPointToAabbXZ(playerX, playerZ, entry.aabb);
+    const playerDistSq = distanceSqPointToAabbXZ(playerX, playerZ, entry.aabb);
+    const camDistSq = distanceSqPointToAabbXZ(cp.x, cp.z, entry.aabb);
+    const effectiveDistSq = playerDistSq < camDistSq ? playerDistSq : camDistSq;
+
+    // Shop-window interior previews have a tighter detail distance (covered by
+    // Entrances.tsx opaque backing beyond previewVisibilityDistance).
+    const maxEnter =
+      entry.detailMaxDistance !== undefined
+        ? Math.min(enterDist, entry.detailMaxDistance)
+        : enterDist;
+    const maxExit =
+      entry.detailMaxDistance !== undefined
+        ? Math.min(exitDist, entry.detailMaxDistance + 4)
+        : exitDist;
+    const entryEnterSq =
+      entry.detailMaxDistance !== undefined ? maxEnter * maxEnter : enterDistSq;
+    const entryExitSq =
+      entry.detailMaxDistance !== undefined ? maxExit * maxExit : exitDistSq;
+
     const withinDistance = entry.insideDistance
-      ? dSq <= exitDistSq
-      : dSq <= enterDistSq;
+      ? effectiveDistSq <= entryExitSq
+      : effectiveDistSq <= entryEnterSq;
     entry.insideDistance = withinDistance;
     if (withinDistance) insideDistanceSet.add(entry);
     else insideDistanceSet.delete(entry);
 
     if (!withinDistance) {
       distanceCulledCount += 1;
+      entry.lodLevel = 2;
       setEntryVisibility(entry, false);
       continue;
     }
 
-    const keepForNearbyShadow = entry.shadowCaster && dSq <= shadowSafeSq;
+    const keepForNearbyShadow =
+      entry.shadowCaster && effectiveDistSq <= shadowSafeSq;
     const inFrustum = keepForNearbyShadow || _frustum.intersectsBox(entry.box3);
 
     if (!inFrustum) {
       frustumCulledCount += 1;
       setEntryVisibility(entry, false);
       continue;
+    }
+
+    if (entry.category === "building" || entry.category === "landmark") {
+      const camDist = Math.sqrt(camDistSq);
+      const screenPx = projectedAabbSizePx(entry.aabb, camDist, projScale);
+      const nextLod: BuildingLodLevel = selectBuildingLod(
+        camDistSq,
+        screenPx,
+        entry.lodLevel,
+      );
+      entry.lodLevel = nextLod;
+      if (nextLod === 0) lodNearCount += 1;
+      else if (nextLod === 1) lodMediumCount += 1;
+      else lodFarCount += 1;
     }
 
     visibleCount += 1;
@@ -310,6 +383,11 @@ export function evaluateWorldCulling(
   spatialCullingStats.visible = visibleCount;
   spatialCullingStats.distanceCulled = distanceCulledCount;
   spatialCullingStats.frustumCulled = frustumCulledCount;
+  spatialCullingStats.lodNear = lodNearCount;
+  spatialCullingStats.lodMedium = lodMediumCount;
+  spatialCullingStats.lodFar = lodFarCount;
+  spatialCullingStats.lastCullingTimeMs =
+    typeof performance !== "undefined" ? performance.now() - startMs : 0;
   spatialCullingStats.gridCells = spatialIndex.cellCount;
 
   if (typeof window !== "undefined") {

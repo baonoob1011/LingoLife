@@ -30,6 +30,13 @@ import {
 } from "three";
 import type { CathedralTextureSet } from "./cathedralTextures";
 import { EUROPEAN_PARK_BOUNDS } from "./southExtension";
+import { parkLakeBatch, parkSpatialCellSize } from "./parkOptimizationFlags";
+import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
+import { partitionSpatialInstances } from "./spatial/SpatialInstancePartition";
+import {
+  registerStaticWorldObject,
+  unregisterStaticWorldObject,
+} from "./spatial/VisibilityRegistry";
 
 const { centerX, centerZ, lakeRx, lakeRz, bridgeHalfSpan, bridgePeakY } =
   EUROPEAN_PARK_BOUNDS;
@@ -37,6 +44,61 @@ const { centerX, centerZ, lakeRx, lakeRz, bridgeHalfSpan, bridgePeakY } =
 const LAKE_BED_Y = 0.042;
 const WATER_BASE_Y = 0.21;
 const WATER_SHIMMER_Y = 0.22;
+
+const REED_BLADES = [
+  [0, 0, 0.2, 1.02],
+  [-0.12, 0.07, 0.85, 0.86],
+  [0.11, -0.08, 1.5, 1.08],
+  [0.14, 0.06, 2.2, 0.8],
+  [-0.08, -0.11, 2.9, 0.94],
+  [0.05, 0.12, 3.6, 0.74],
+  [-0.14, -0.02, 4.2, 0.88],
+  [0.08, 0.04, 4.9, 0.96],
+  [-0.04, 0.08, 5.6, 0.82],
+  [0.1, -0.02, 0.5, 0.72],
+] as const;
+
+interface ReedBlade {
+  x: number;
+  z: number;
+  yaw: number;
+  heightScale: number;
+}
+
+function ReedChunk({
+  chunkKey,
+  blades,
+  geometry,
+  material,
+}: {
+  chunkKey: string;
+  blades: readonly ReedBlade[];
+  geometry: BufferGeometry;
+  material: Material;
+}) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const matrix = new Matrix4();
+    const scale = new Vector3();
+    for (let i = 0; i < blades.length; i++) {
+      const blade = blades[i];
+      matrix
+        .makeRotationY(blade.yaw)
+        .scale(scale.set(1, blade.heightScale, 1))
+        .setPosition(blade.x, 0.15, blade.z);
+      mesh.setMatrixAt(i, matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
+    const id = `park:reed:${chunkKey}`;
+    registerStaticWorldObject(id, mesh, "foliage", { shadowCaster: false });
+    return () => unregisterStaticWorldObject(id);
+  }, [blades, chunkKey]);
+  return <instancedMesh ref={ref} args={[geometry, material, blades.length]} />;
+}
 
 function LotusPetals({
   geometry,
@@ -2446,6 +2508,21 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
     [-2.25, -4.05],
     [2.3, 4.05],
   ];
+  const reedChunks = useMemo(() => {
+    if (!parkSpatialCellSize) return [];
+    const blades: ReedBlade[] = [];
+    for (const [rx, rz] of reedTufts) {
+      for (const [ox, oz, yaw, heightScale] of REED_BLADES) {
+        blades.push({ x: rx + ox, z: rz + oz, yaw, heightScale });
+      }
+    }
+    return partitionSpatialInstances(
+      blades,
+      parkSpatialCellSize,
+      -centerX,
+      -centerZ,
+    );
+  }, []);
 
   // Monolithic Abutment Lantern Piers completely wrapping the quay-wall + coping join (z = ±5.36) + Crown Piers (z = 0)
   const bridgeLanternPiers: [number, number, number, boolean][] = [
@@ -2917,64 +2994,73 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
       })}
 
       {/* Lush Arching Shoreline Rush Grass Fans & Grounded-Stalk European Water-Iris */}
-      {reedTufts.map(([rx, rz], ti) => {
-        const irisMat =
-          ti % 2 === 0 ? shared.irisVioletMat : shared.irisGoldMat;
-        return (
-          <group key={`reed-${ti}`} position={[rx, 0.15, rz]}>
-            {[
-              [0.0, 0.0, 0.2, 1.02],
-              [-0.12, 0.07, 0.85, 0.86],
-              [0.11, -0.08, 1.5, 1.08],
-              [0.14, 0.06, 2.2, 0.8],
-              [-0.08, -0.11, 2.9, 0.94],
-              [0.05, 0.12, 3.6, 0.74],
-              [-0.14, -0.02, 4.2, 0.88],
-              [0.08, 0.04, 4.9, 0.96],
-              [-0.04, 0.08, 5.6, 0.82],
-              [0.1, -0.02, 0.5, 0.72],
-            ].map(([ox, oz, yaw, hs], ri) => (
+      <StaticMeshBatcher
+        name="LakeReeds"
+        batchKey={night}
+        enabled={parkLakeBatch}
+        spatialCellSize={16}
+      >
+        {reedChunks.map((chunk) => (
+          <ReedChunk
+            key={chunk.key}
+            chunkKey={chunk.key}
+            blades={chunk.items}
+            geometry={shared.grassBladeGeo}
+            material={shared.reedMat}
+          />
+        ))}
+        {reedTufts.map(([rx, rz], ti) => {
+          const irisMat =
+            ti % 2 === 0 ? shared.irisVioletMat : shared.irisGoldMat;
+          return (
+            <group key={`reed-${ti}`} position={[rx, 0.15, rz]}>
+              {!parkSpatialCellSize &&
+                REED_BLADES.map(([ox, oz, yaw, hs], ri) => (
+                  <mesh
+                    key={ri}
+                    position={[ox, 0, oz]}
+                    rotation={[0, yaw, 0]}
+                    scale={[1, hs, 1]}
+                    geometry={shared.grassBladeGeo}
+                    material={shared.reedMat}
+                  />
+                ))}
+              {/* Real Grounded Flower Stalk + Calyx Cup holding the 6-Petal European Water-Iris! */}
               <mesh
-                key={ri}
-                position={[ox, 0, oz]}
-                rotation={[0, yaw, 0]}
-                scale={[1, hs, 1]}
-                geometry={shared.grassBladeGeo}
-                material={shared.reedMat}
-              />
-            ))}
-            {/* Real Grounded Flower Stalk + Calyx Cup holding the 6-Petal European Water-Iris! */}
-            <mesh position={[0.02, 0.22, 0.04]} material={shared.lotusStemMat}>
-              <cylinderGeometry args={[0.007, 0.01, 0.44, 6]} />
-            </mesh>
-            <group position={[0.02, 0.43, 0.04]}>
-              <mesh
-                position={[0, -0.015, 0]}
-                rotation={[Math.PI, 0, 0]}
+                position={[0.02, 0.22, 0.04]}
                 material={shared.lotusStemMat}
               >
-                <coneGeometry args={[0.024, 0.042, 6]} />
+                <cylinderGeometry args={[0.007, 0.01, 0.44, 6]} />
               </mesh>
-              {[0, 1, 2].map((ip) => (
-                <group key={ip} rotation={[0, (ip / 3) * Math.PI * 2, 0]}>
-                  <mesh
-                    rotation={[0.38, 0, 0]}
-                    scale={[0.56, 0.68, 0.56]}
-                    geometry={shared.lilyPetalGeo}
-                    material={irisMat}
-                  />
-                  <mesh
-                    rotation={[-0.48, 0, 0]}
-                    scale={[0.42, 0.62, 0.42]}
-                    geometry={shared.lilyPetalGeo}
-                    material={irisMat}
-                  />
-                </group>
-              ))}
+              <group position={[0.02, 0.43, 0.04]}>
+                <mesh
+                  position={[0, -0.015, 0]}
+                  rotation={[Math.PI, 0, 0]}
+                  material={shared.lotusStemMat}
+                >
+                  <coneGeometry args={[0.024, 0.042, 6]} />
+                </mesh>
+                {[0, 1, 2].map((ip) => (
+                  <group key={ip} rotation={[0, (ip / 3) * Math.PI * 2, 0]}>
+                    <mesh
+                      rotation={[0.38, 0, 0]}
+                      scale={[0.56, 0.68, 0.56]}
+                      geometry={shared.lilyPetalGeo}
+                      material={irisMat}
+                    />
+                    <mesh
+                      rotation={[-0.48, 0, 0]}
+                      scale={[0.42, 0.62, 0.42]}
+                      geometry={shared.lilyPetalGeo}
+                      material={irisMat}
+                    />
+                  </group>
+                ))}
+              </group>
             </group>
-          </group>
-        );
-      })}
+          );
+        })}
+      </StaticMeshBatcher>
 
       {/* === 4. WALKABLE ARCHED VENETIAN MARBLE FOOTBRIDGE (ZERO WATER FLOODING!) === */}
       <group name="VenetianMarbleBridge">

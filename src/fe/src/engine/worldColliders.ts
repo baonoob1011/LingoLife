@@ -4,6 +4,11 @@ import { portals } from "./buildings";
 import { signalCorners } from "./signals";
 import { grabBikes, isRidingGrabBike } from "./grabBike";
 import { remotePlayers } from "./multiplayerRuntime";
+import {
+  DEFAULT_SPATIAL_CELL_SIZE,
+  WorldSpatialIndex,
+  type SpatialGridItem,
+} from "./spatial/WorldSpatialIndex";
 
 type CircleCollider = readonly [cx: number, cz: number, radius: number];
 type BoxCollider = readonly [
@@ -13,10 +18,75 @@ type BoxCollider = readonly [
   maxZ: number,
 ];
 
+interface IndexedCollider extends SpatialGridItem {
+  kind: "circle" | "box";
+  circle?: CircleCollider;
+  box?: BoxCollider;
+}
+
+export interface CollisionQueryStats {
+  totalColliders: number;
+  lastCandidates: number;
+  lastQueryTimeMs: number;
+}
+
 const PLAYER_RADIUS = 0.26;
+export const SWEPT_STEP_MAX_METERS = 0.24;
 
 const STATIC_CIRCLES: CircleCollider[] = [];
 const STATIC_BOXES: BoxCollider[] = [];
+const colliderSpatialIndex = new WorldSpatialIndex<IndexedCollider>(
+  DEFAULT_SPATIAL_CELL_SIZE,
+);
+const _colliderCandidates = new Set<IndexedCollider>();
+const dynamicPropIds = new Map<string, string[]>();
+let nextStaticColliderId = 0;
+
+export const collisionQueryStats: CollisionQueryStats = {
+  totalColliders: 0,
+  lastCandidates: 0,
+  lastQueryTimeMs: 0,
+};
+
+function insertCircleCollider(c: CircleCollider): void {
+  STATIC_CIRCLES.push(c);
+  const id = `sc:${nextStaticColliderId++}`;
+  colliderSpatialIndex.insert({
+    id,
+    kind: "circle",
+    circle: c,
+    aabb: {
+      minX: c[0] - c[2],
+      minY: 0,
+      minZ: c[1] - c[2],
+      maxX: c[0] + c[2],
+      maxY: 2.5,
+      maxZ: c[1] + c[2],
+    },
+    cells: [],
+  });
+  collisionQueryStats.totalColliders = colliderSpatialIndex.itemCount;
+}
+
+function insertBoxCollider(b: BoxCollider, id?: string): string {
+  const itemId = id ?? `sb:${nextStaticColliderId++}`;
+  colliderSpatialIndex.insert({
+    id: itemId,
+    kind: "box",
+    box: b,
+    aabb: {
+      minX: b[0],
+      minY: 0,
+      minZ: b[1],
+      maxX: b[2],
+      maxY: 2.5,
+      maxZ: b[3],
+    },
+    cells: [],
+  });
+  collisionQueryStats.totalColliders = colliderSpatialIndex.itemCount;
+  return itemId;
+}
 
 // 1. Precompute colliders for all city street props (lampposts, benches, bus stops)
 for (const cell of cells) {
@@ -25,34 +95,49 @@ for (const cell of cells) {
     const z = Number(rawZ);
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
     if (key === "Light") {
-      STATIC_CIRCLES.push([x, z, 0.22 + PLAYER_RADIUS]);
+      insertCircleCollider([x, z, 0.22 + PLAYER_RADIUS]);
     } else if (key === "Bench") {
-      STATIC_BOXES.push([
+      const box: BoxCollider = [
         x - (0.82 + PLAYER_RADIUS),
         z - (0.34 + PLAYER_RADIUS),
         x + (0.82 + PLAYER_RADIUS),
         z + (0.34 + PLAYER_RADIUS),
-      ]);
+      ];
+      STATIC_BOXES.push(box);
+      insertBoxCollider(box);
     } else if (key === "BusStop") {
-      STATIC_BOXES.push([
+      const box: BoxCollider = [
         x - (1.6 + PLAYER_RADIUS),
         z - (0.6 + PLAYER_RADIUS),
         x + (1.6 + PLAYER_RADIUS),
         z + (0.6 + PLAYER_RADIUS),
-      ]);
+      ];
+      STATIC_BOXES.push(box);
+      insertBoxCollider(box);
     }
   }
 }
 
 // 2. Precompute colliders for all intersection traffic light masts
 for (const corner of signalCorners) {
-  STATIC_CIRCLES.push([corner.x, corner.z, 0.22 + PLAYER_RADIUS]);
+  insertCircleCollider([corner.x, corner.z, 0.22 + PLAYER_RADIUS]);
 }
 
 // 3. Dynamic registry for sidewalk storefront props (scooters, signboards, planters, etc.)
 const dynamicPropBoxes = new Map<string, BoxCollider[]>();
 const templateLocalBoxesCache = new WeakMap<Object3D, Box3[]>();
 const _tmpBox = new Box3();
+
+function setDynamicPropBoxes(key: string, boxes: BoxCollider[]): void {
+  unregisterExteriorPropColliders(key);
+  if (boxes.length === 0) return;
+  dynamicPropBoxes.set(key, boxes);
+  const ids: string[] = [];
+  for (let i = 0; i < boxes.length; i++) {
+    ids.push(insertBoxCollider(boxes[i], `dp:${key}:${i}`));
+  }
+  dynamicPropIds.set(key, ids);
+}
 
 function getTemplateLocalBoxes(templateScene: Object3D): Box3[] {
   const cached = templateLocalBoxesCache.get(templateScene);
@@ -114,13 +199,19 @@ export function registerExteriorPropColliders(
       max.z + PLAYER_RADIUS * 0.75,
     ]);
   });
-  if (boxes.length > 0) {
-    dynamicPropBoxes.set(key, boxes);
-  }
+  setDynamicPropBoxes(key, boxes);
 }
 
 export function unregisterExteriorPropColliders(key: string): void {
   dynamicPropBoxes.delete(key);
+  const ids = dynamicPropIds.get(key);
+  if (ids) {
+    for (let i = 0; i < ids.length; i++) {
+      colliderSpatialIndex.remove(ids[i]);
+    }
+    dynamicPropIds.delete(key);
+    collisionQueryStats.totalColliders = colliderSpatialIndex.itemCount;
+  }
 }
 
 /**
@@ -160,9 +251,7 @@ export function registerExteriorPropCollidersFromInstances(
     }
   }
 
-  if (boxes.length > 0) {
-    dynamicPropBoxes.set(key, boxes);
-  }
+  setDynamicPropBoxes(key, boxes);
 }
 
 function hitCircle(x: number, z: number, c: CircleCollider): boolean {
@@ -194,9 +283,39 @@ function hitGrabBike(
 }
 
 /**
+ * Subdivides fast movement segments so the player cannot tunnel through thin
+ * walls or colliders during frame spikes or high-speed movement.
+ */
+export function sweptMoveValid(
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  validAt: (x: number, z: number) => boolean,
+  maxStep = SWEPT_STEP_MAX_METERS,
+): boolean {
+  const dx = toX - fromX;
+  const dz = toZ - fromZ;
+  const distSq = dx * dx + dz * dz;
+  if (distSq <= maxStep * maxStep) {
+    return validAt(toX, toZ);
+  }
+  const steps = Math.ceil(Math.sqrt(distSq) / maxStep);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (!validAt(fromX + dx * t, fromZ + dz * t)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Checks whether moving from (fromX, fromZ) to (toX, toZ) is clear of all
  * street props, traffic light poles, storefront sidewalk props, GrabBikes,
- * and other online players. Includes anti-stuck escape if already overlapping.
+ * and other online players. Uses spatial hash broad-phase + narrow-phase
+ * confirmation with anti-stuck escape if already overlapping.
+ * Independent of camera visibility / frustum culling.
  */
 export function worldObjectsClear(
   fromX: number,
@@ -206,40 +325,39 @@ export function worldObjectsClear(
   sceneCode: string,
   isOutdoor: boolean,
 ): boolean {
+  const startMs = typeof performance !== "undefined" ? performance.now() : 0;
+
   if (isOutdoor) {
-    for (let i = 0; i < STATIC_CIRCLES.length; i++) {
-      const c = STATIC_CIRCLES[i];
-      if (hitCircle(toX, toZ, c)) {
-        // Allow escaping if already stuck inside this circle
-        if (hitCircle(fromX, fromZ, c)) {
-          const prevD2 = (fromX - c[0]) ** 2 + (fromZ - c[1]) ** 2;
-          const nextD2 = (toX - c[0]) ** 2 + (toZ - c[1]) ** 2;
-          if (nextD2 > prevD2) continue;
-        }
-        return false;
-      }
-    }
+    const minX = fromX < toX ? fromX : toX;
+    const maxX = fromX > toX ? fromX : toX;
+    const minZ = fromZ < toZ ? fromZ : toZ;
+    const maxZ = fromZ > toZ ? fromZ : toZ;
+    colliderSpatialIndex.queryAabbXZ(
+      minX,
+      minZ,
+      maxX,
+      maxZ,
+      _colliderCandidates,
+    );
+    collisionQueryStats.lastCandidates = _colliderCandidates.size;
 
-    for (let i = 0; i < STATIC_BOXES.length; i++) {
-      const b = STATIC_BOXES[i];
-      if (hitBox(toX, toZ, b)) {
-        if (hitBox(fromX, fromZ, b)) {
-          const cx = (b[0] + b[2]) * 0.5;
-          const cz = (b[1] + b[3]) * 0.5;
-          if (
-            (toX - cx) ** 2 + (toZ - cz) ** 2 >
-            (fromX - cx) ** 2 + (fromZ - cz) ** 2
-          ) {
-            continue;
+    for (const item of _colliderCandidates) {
+      if (item.kind === "circle" && item.circle) {
+        const c = item.circle;
+        if (hitCircle(toX, toZ, c)) {
+          if (hitCircle(fromX, fromZ, c)) {
+            const prevD2 = (fromX - c[0]) ** 2 + (fromZ - c[1]) ** 2;
+            const nextD2 = (toX - c[0]) ** 2 + (toZ - c[1]) ** 2;
+            if (nextD2 > prevD2) continue;
           }
+          collisionQueryStats.lastQueryTimeMs =
+            typeof performance !== "undefined"
+              ? performance.now() - startMs
+              : 0;
+          return false;
         }
-        return false;
-      }
-    }
-
-    for (const boxes of dynamicPropBoxes.values()) {
-      for (let i = 0; i < boxes.length; i++) {
-        const b = boxes[i];
+      } else if (item.kind === "box" && item.box) {
+        const b = item.box;
         if (hitBox(toX, toZ, b)) {
           if (hitBox(fromX, fromZ, b)) {
             const cx = (b[0] + b[2]) * 0.5;
@@ -251,6 +369,10 @@ export function worldObjectsClear(
               continue;
             }
           }
+          collisionQueryStats.lastQueryTimeMs =
+            typeof performance !== "undefined"
+              ? performance.now() - startMs
+              : 0;
           return false;
         }
       }
@@ -265,6 +387,10 @@ export function worldObjectsClear(
             const nextD2 = (toX - bike.x) ** 2 + (toZ - bike.z) ** 2;
             if (nextD2 > prevD2) continue;
           }
+          collisionQueryStats.lastQueryTimeMs =
+            typeof performance !== "undefined"
+              ? performance.now() - startMs
+              : 0;
           return false;
         }
       }
@@ -280,24 +406,26 @@ export function worldObjectsClear(
       const prevD2 =
         (fromX - remote.renderX) ** 2 + (fromZ - remote.renderZ) ** 2;
       if (nextD2 > prevD2) continue;
+      collisionQueryStats.lastQueryTimeMs =
+        typeof performance !== "undefined" ? performance.now() - startMs : 0;
       return false;
     }
   }
 
+  collisionQueryStats.lastQueryTimeMs =
+    typeof performance !== "undefined" ? performance.now() - startMs : 0;
   return true;
 }
 
 /** Point-only check (used for spawn / reconciliation validation). */
 export function pointClearOfStreetObjects(x: number, z: number): boolean {
-  for (let i = 0; i < STATIC_CIRCLES.length; i++) {
-    if (hitCircle(x, z, STATIC_CIRCLES[i])) return false;
-  }
-  for (let i = 0; i < STATIC_BOXES.length; i++) {
-    if (hitBox(x, z, STATIC_BOXES[i])) return false;
-  }
-  for (const boxes of dynamicPropBoxes.values()) {
-    for (let i = 0; i < boxes.length; i++) {
-      if (hitBox(x, z, boxes[i])) return false;
+  colliderSpatialIndex.queryPoint(x, z, _colliderCandidates);
+  for (const item of _colliderCandidates) {
+    if (item.kind === "circle" && item.circle && hitCircle(x, z, item.circle)) {
+      return false;
+    }
+    if (item.kind === "box" && item.box && hitBox(x, z, item.box)) {
+      return false;
     }
   }
   return true;

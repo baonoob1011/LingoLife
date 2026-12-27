@@ -1,6 +1,25 @@
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const buildingCatalog = JSON.parse(
+  readFileSync(
+    new URL("../../be/src/main/resources/db/buildings.json", import.meta.url),
+  ),
+);
+const buildingResponses = buildingCatalog.buildings.map((building) => ({
+  ...building,
+  worldId: 1,
+  worldCode: buildingCatalog.worldCode,
+  entrances: [
+    {
+      ...building.entrance,
+      primary: true,
+      targetSceneCode: null,
+      targetSpawnPointCode: null,
+    },
+  ],
+}));
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4188, strictPort: true },
 });
@@ -47,6 +66,7 @@ try {
       characterName: "Preview",
       avatarCode: avatar.code,
     },
+    "/api/worlds/maple-city/buildings": buildingResponses,
   };
   await page.route("**/api/**", (route) => {
     const data = fixtures[new URL(route.request().url()).pathname];
@@ -77,6 +97,7 @@ try {
   await prompt("Talk to Barista");
   await page.keyboard.up("w");
   await page.keyboard.press("e");
+  await page.getByLabel("Reply").waitFor();
   for (const s of ["Could I have a latte, please?", "To go"]) {
     await page.getByLabel("Reply").fill(s);
     await page.getByText("Send", { exact: true }).click();
