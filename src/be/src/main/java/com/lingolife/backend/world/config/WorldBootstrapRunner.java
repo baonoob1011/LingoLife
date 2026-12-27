@@ -11,6 +11,7 @@ import com.lingolife.backend.world.repository.SceneRepository;
 import com.lingolife.backend.world.repository.SceneTransitionRepository;
 import com.lingolife.backend.world.repository.SpawnPointRepository;
 import com.lingolife.backend.world.repository.WorldRepository;
+import com.lingolife.backend.world.service.BuildingImportService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -37,6 +38,7 @@ public class WorldBootstrapRunner implements ApplicationRunner {
   private final SceneRepository sceneRepository;
   private final SpawnPointRepository spawnPointRepository;
   private final SceneTransitionRepository sceneTransitionRepository;
+  private final BuildingImportService buildingImportService;
 
   @Override
   @Transactional
@@ -60,6 +62,8 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                             .spawnY(0.0)
                             .spawnZ(-3.65)
                             .build()));
+
+    buildingImportService.importCatalog(mapleCity);
 
     Scene outdoor =
         sceneRepository
@@ -85,15 +89,15 @@ public class WorldBootstrapRunner implements ApplicationRunner {
 
     List<InteriorSeed> interiors =
         List.of(
-            new InteriorSeed("cafe", "Juniper Coffee", SceneType.INTERIOR_CUSTOM, 1L),
-            new InteriorSeed("fast-food", "Maple Diner", SceneType.INTERIOR_GLB, 2L),
-            new InteriorSeed("cinema", "CGV Cinema", SceneType.AUDITORIUM, 3L),
-            new InteriorSeed("market", "Bach Hoa Xanh Market", SceneType.INTERIOR_CUSTOM, 4L),
-            new InteriorSeed("pharmacy", "Long Chau Pharmacy", SceneType.INTERIOR_CUSTOM, 5L),
-            new InteriorSeed("gas-station", "Maple Gas Station", SceneType.INTERIOR_CUSTOM, 6L),
-            new InteriorSeed("library", "FPTU Library", SceneType.INTERIOR_GLB, 7L),
-            new InteriorSeed("school", "English Academy", SceneType.INTERIOR_GLB, 8L),
-            new InteriorSeed("home", "Maple Apartment", SceneType.INTERIOR_GLB, 9L));
+            new InteriorSeed("cafe", "Juniper Coffee", SceneType.INTERIOR_CUSTOM),
+            new InteriorSeed("fast-food", "Maple Diner", SceneType.INTERIOR_GLB),
+            new InteriorSeed("cinema", "CGV Cinema", SceneType.AUDITORIUM),
+            new InteriorSeed("market", "Bach Hoa Xanh Market", SceneType.INTERIOR_CUSTOM),
+            new InteriorSeed("pharmacy", "Long Chau Pharmacy", SceneType.INTERIOR_CUSTOM),
+            new InteriorSeed("gas-station", "Maple Gas Station", SceneType.INTERIOR_CUSTOM),
+            new InteriorSeed("library", "FPTU Library", SceneType.INTERIOR_GLB),
+            new InteriorSeed("school", "English Academy", SceneType.INTERIOR_GLB),
+            new InteriorSeed("home", "Maple Apartment", SceneType.INTERIOR_GLB));
 
     for (InteriorSeed interior : interiors) {
       Scene interiorScene =
@@ -107,7 +111,6 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                               .name(interior.name())
                               .sceneType(interior.sceneType())
                               .world(mapleCity)
-                              .buildingId(interior.buildingId())
                               .minX(-40.0)
                               .minY(-5.0)
                               .minZ(-40.0)
@@ -125,6 +128,8 @@ public class WorldBootstrapRunner implements ApplicationRunner {
               0.0,
               3.0,
               0.0);
+
+      buildingImportService.linkInterior(interior.code(), interiorScene, interiorEntry);
 
       ensureTransition(
           "ENTER_" + interior.code().toUpperCase().replace('-', '_'),
@@ -202,5 +207,5 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                         .build()));
   }
 
-  private record InteriorSeed(String code, String name, SceneType sceneType, Long buildingId) {}
+  private record InteriorSeed(String code, String name, SceneType sceneType) {}
 }

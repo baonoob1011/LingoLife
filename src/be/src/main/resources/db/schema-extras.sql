@@ -1,9 +1,12 @@
 -- Code-first companion script. Hibernate (ddl-auto: update) creates tables, columns, primary keys,
--- intra-module foreign keys, unique constraints, CHECK constraints and plain indexes from the JPA
--- entities. This script runs after Hibernate on every startup and adds only what JPA cannot express
--- directly: functional/partial indexes, composite/cross-module foreign keys and reference seed data.
+-- intra-module foreign keys, unique constraints and supported CHECK constraints from the JPA
+-- entities. This script runs after Hibernate on every startup and adds SQL-managed indexes,
+-- composite/cross-module foreign keys and reference seed data.
 -- Every statement must stay idempotent. Statements end with a double at-sign separator
 -- (spring.sql.init.separator) so DO blocks may contain semicolons.
+
+CREATE INDEX IF NOT EXISTS idx_buildings_world_status ON buildings (world_id, status)@@
+CREATE INDEX IF NOT EXISTS idx_buildings_zone_status ON buildings (zone_id, status)@@
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email))@@
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username))@@
@@ -115,7 +118,7 @@ BEGIN
 END
 $$@@
 
--- Reference seed data for Juniper Coffee (building_id = 1). Idempotent on every startup.
+-- Reference seed data for the cafe building, resolved by stable code.
 INSERT INTO npc_roles (role_code, role_name, description, system_prompt, is_active, created_at, updated_at) VALUES
     (
         'CAFE_BARISTA',
@@ -144,7 +147,7 @@ INSERT INTO npc_employees (
 )
 SELECT
     'CAFE_LEO_BARISTA',
-    1,
+    b.id,
     r.id,
     'Leo',
     'Head Barista & Cashier behind the Juniper Coffee espresso bar.',
@@ -162,6 +165,7 @@ SELECT
     NOW(),
     NOW()
 FROM npc_roles r
+JOIN buildings b ON b.code = 'cafe'
 WHERE r.role_code = 'CAFE_BARISTA'
 ON CONFLICT (npc_code) DO NOTHING@@
 
@@ -172,7 +176,7 @@ INSERT INTO npc_employees (
 )
 SELECT
     'CAFE_MAYA_SERVER',
-    1,
+    b.id,
     r.id,
     'Maya',
     'Dining Floor Server assisting seated guests in the lounge and window tables.',
@@ -190,21 +194,23 @@ SELECT
     NOW(),
     NOW()
 FROM npc_roles r
+JOIN buildings b ON b.code = 'cafe'
 WHERE r.role_code = 'CAFE_SERVER'
 ON CONFLICT (npc_code) DO NOTHING@@
 
--- Shared Juniper Coffee domain knowledge (scoped to building_id = 1).
+-- Shared cafe domain knowledge, resolved by stable building code.
 INSERT INTO npc_knowledge (building_id, topic, content, language, priority, is_active, created_at, updated_at)
-SELECT 1, v.topic, v.content, 'en-US', v.priority, true, NOW(), NOW()
-FROM (VALUES
+SELECT b.id, v.topic, v.content, 'en-US', v.priority, true, NOW(), NOW()
+FROM buildings b
+CROSS JOIN (VALUES
     ('MENU_DRINKS', 'Drinks menu (base Medium prices): Espresso $3.25, Americano $3.75, Cappuccino $4.50, Iced Latte $5.00, Oat Latte $5.50, Caramel Macchiato $5.50, Cold Brew $4.75, Mocha $5.25, Matcha Latte $5.50, Jasmine Tea $3.75. Sizes: Small (-$0.50), Medium (+$0.00), Large (+$0.75).', 100),
     ('MENU_FOOD', 'Bakery & pastries: Butter Croissant $3.50, Blueberry Muffin $3.75, Strawberry Cake $4.75, Almond Scone $3.50, Turkey Sandwich $6.50. We can warm up pastries on request.', 95),
     ('CUSTOMIZATION', 'Temperature: Hot or Iced. Milk choices: Whole milk (free), Skim milk (free), Oat milk (+$0.75), Almond milk (+$0.75), Soy milk (+$0.50). Ice level: No ice, Less ice, Regular ice. Sweetness: 0%, 50% (less sugar), 100%. Extras: Extra shot (+$1.00), Vanilla/Caramel syrup (+$0.50), Decaf available.', 90),
     ('SHOP_FACILITIES', 'Opening hours: 7:00 AM to 9:00 PM daily. Free Wi-Fi network: JuniperGuest (password: coffee2025). Restroom: rear left corner past the pastry display. Condiment station (straws, napkins, sugar, sleeves) and Trash/Recycling bin are beside the pickup counter. Payment: Cash or contactless card tap at the POS terminal.', 85),
     ('CORE_VOCAB', 'Key shop vocabulary: espresso machine, pastry display case, POS terminal, menu board, coffee beans, syrup, takeaway cup, sleeve, condiment station, napkin, straw, recycling bin, lounge sofa, receipt, dairy-free, for here, to go.', 80)
 ) AS v(topic, content, priority)
-WHERE NOT EXISTS (
-    SELECT 1 FROM npc_knowledge k WHERE k.building_id = 1 AND k.topic = v.topic
+WHERE b.code = 'cafe' AND NOT EXISTS (
+    SELECT 1 FROM npc_knowledge k WHERE k.building_id = b.id AND k.topic = v.topic
 )@@
 
 -- Allowlisted NPC actions for Cafe roles.
@@ -222,8 +228,9 @@ ON CONFLICT (role_id, action_code) DO NOTHING@@
 
 -- Juniper Coffee CEFR A1-B2 reusable learning scenarios.
 INSERT INTO npc_learning_scenarios (role_id, building_id, scenario_code, title, description, english_level, difficulty, is_active, created_at, updated_at)
-SELECT r.id, 1, v.code, v.title, v.descr, v.lvl, v.diff, true, NOW(), NOW()
+SELECT r.id, b.id, v.code, v.title, v.descr, v.lvl, v.diff, true, NOW(), NOW()
 FROM npc_roles r
+JOIN buildings b ON b.code = 'cafe'
 CROSS JOIN (VALUES
     ('CAFE_ORDER_DRINK_A1', 'Order Your First Coffee', 'Greet the barista, pick a drink and size, and choose for here or to go.', 'A1', 'BEGINNER'),
     ('CAFE_CUSTOMIZE_PAY_A2', 'Customize Milk & Pay by Card', 'Order a drink with dairy-free milk and less sugar, ask the total, and pay.', 'A2', 'ELEMENTARY'),
