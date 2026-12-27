@@ -1,3 +1,8 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const backend = process.env.VITE_BACKEND_PROXY || "http://127.0.0.1:8080";
 const proxy = {
   "/api/taxi": "http://127.0.0.1:8196",
@@ -50,7 +55,12 @@ function appVendorChunksPlugin() {
 }
 
 export default {
+  resolve: {
+    alias: {
+      "@": path.resolve(rootDir, "./src"),
+    },
+  },
   server: { proxy },
   preview: { proxy },
-  plugins: [appVendorChunksPlugin()],
+  plugins: [tailwindcss(), appVendorChunksPlugin()],
 };

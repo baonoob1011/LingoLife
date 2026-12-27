@@ -1,5 +1,8 @@
+import "./styles/shadcn.css";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   AuthScreens,
   isAdminUser,
@@ -7,6 +10,16 @@ import {
   type WorldEnterDto,
 } from "./features/auth";
 import { loadWorldBuildings, WORLD_CODE } from "./features/world";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const WorldApp = lazy(() => import("./WorldApp"));
 const AdminDashboard = lazy(() =>
@@ -104,4 +117,10 @@ function App() {
   return <AuthScreens />;
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <App />
+    </TooltipProvider>
+  </QueryClientProvider>,
+);

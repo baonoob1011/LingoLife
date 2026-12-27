@@ -1,45 +1,81 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-} from "react";
-import { ApiError } from "../../infrastructure/apiClient";
+import { lazy, Suspense, useCallback, useState } from "react";
+import { AlertCircle, CheckCircle2, X } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "../auth";
-import { loadWorldBuildings, type BuildingDto } from "../world";
-import { adminService } from "./adminService";
+import { AdminCommandPalette } from "./components/AdminCommandPalette";
+import { AdminShortcutsDialog } from "./components/AdminShortcutsDialog";
+import { AdminSidebar } from "./components/AdminSidebar";
+import { AdminTopbar } from "./components/AdminTopbar";
+import { ADMIN_NAV_ITEMS, type AdminSectionId } from "./config/navigation";
+import { useAdminActivityLog } from "./hooks/useAdminActivityLog";
+import {
+  formatAdminError,
+  useAdminDashboardData,
+  useCreateRoleMutation,
+  useDeleteRoleMutation,
+  useUpdateRoleMutation,
+  useUpdateUserRolesMutation,
+  useUpdateUserStatusMutation,
+} from "./hooks/useAdminQueries";
+import { useAdminShortcuts } from "./hooks/useAdminShortcuts";
+import { useAdminTheme } from "./hooks/useAdminTheme";
 import type {
-  AdminDashboardDto,
-  AdminPermissionDto,
   AdminRoleDto,
   AdminUserDto,
+  CreateRolePayload,
+  UpdateRolePayload,
   UserStatus,
 } from "./types";
 import "./admin.css";
 
-type AdminTab = "overview" | "users" | "roles" | "buildings";
+// Route/module-level code splitting: heavy libraries (Recharts, TanStack Table, RHF+Zod)
+// load strictly on demand per active section. Zero Three.js imported anywhere in Admin.
+const AdminOverview = lazy(() => import("./modules/overview/AdminOverview"));
+const AdminUsersTab = lazy(() => import("./modules/users/AdminUsersTab"));
+const AdminRolesTab = lazy(() => import("./modules/roles/AdminRolesTab"));
+const AdminBuildingsTab = lazy(
+  () => import("./modules/buildings/AdminBuildingsTab"),
+);
+const AdminAssetsTab = lazy(() => import("./modules/assets/AdminAssetsTab"));
+const AdminPlannedModule = lazy(
+  () => import("./modules/planned/AdminPlannedModule"),
+);
 
-function formatError(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (err.errors.length > 0) {
-      return err.errors.map((e) => `${e.field}: ${e.message}`).join(" • ");
+const SIDEBAR_STORAGE_KEY = "lifelingo_admin_sidebar_collapsed";
+
+function readInitialSection(): AdminSectionId {
+  try {
+    const param = new URLSearchParams(window.location.search).get("section");
+    if (param && ADMIN_NAV_ITEMS.some((item) => item.id === param)) {
+      return param as AdminSectionId;
     }
-    return err.message;
+  } catch {
+    // Fallback to overview.
   }
-  return err instanceof Error ? err.message : "Failed to load admin data.";
+  return "overview";
 }
 
-function formatDateTime(value: string | null): string {
-  if (!value) return "Never";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+function readInitialSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
 }
 
-function statusBadgeClass(status: UserStatus): string {
-  if (status === "ACTIVE") return "admin-badge admin-badge--active";
-  if (status === "SUSPENDED") return "admin-badge admin-badge--suspended";
-  return "admin-badge admin-badge--other";
+function ModuleLoadingFallback() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <Skeleton key={idx} className="h-20 w-full rounded-lg" />
+        ))}
+      </div>
+      <Skeleton className="h-80 w-full rounded-lg" />
+    </div>
+  );
 }
 
 export function AdminDashboard() {
@@ -47,764 +83,451 @@ export function AdminDashboard() {
   const openCharacterSetup = useAuthStore((s) => s.openCharacterSetup);
   const logout = useAuthStore((s) => s.logout);
 
-  const [tab, setTab] = useState<AdminTab>("overview");
-  const [summary, setSummary] = useState<AdminDashboardDto | null>(null);
-  const [users, setUsers] = useState<AdminUserDto[]>([]);
-  const [roles, setRoles] = useState<AdminRoleDto[]>([]);
-  const [permissions, setPermissions] = useState<AdminPermissionDto[]>([]);
-  const [buildings, setBuildings] = useState<BuildingDto[]>([]);
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { theme, toggleTheme } = useAdminTheme();
+  const { entries, unreadCount, pushActivity, markAllRead, clearLog } =
+    useAdminActivityLog();
+
+  const [section, setSectionState] =
+    useState<AdminSectionId>(readInitialSection);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    readInitialSidebarCollapsed,
+  );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [inspectBuildingCode, setInspectBuildingCode] = useState<string | null>(
+    null,
+  );
+
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [busyRoleId, setBusyRoleId] = useState<number | null>(null);
-  const [savingRole, setSavingRole] = useState(false);
-  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
 
-  // Role CRUD form state
-  const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
-  const [roleCode, setRoleCode] = useState("");
-  const [roleName, setRoleName] = useState("");
-  const [roleDescription, setRoleDescription] = useState("");
-  const [roleActive, setRoleActive] = useState(true);
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
-
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const setSection = useCallback((next: AdminSectionId) => {
+    setSectionState(next);
     try {
-      const [dashboardData, userList, roleList, permissionList, buildingList] =
-        await Promise.all([
-          adminService.getDashboard(),
-          adminService.listUsers(),
-          adminService.listRoles(),
-          adminService.listPermissions(),
-          loadWorldBuildings(),
-        ]);
-      setSummary(dashboardData);
-      setUsers(userList);
-      setRoles(roleList);
-      setPermissions(permissionList);
-      setBuildings(buildingList);
-    } catch (err) {
-      setError(formatError(err));
-    } finally {
-      setLoading(false);
+      const url = new URL(window.location.href);
+      if (next === "overview") {
+        url.searchParams.delete("section");
+      } else {
+        url.searchParams.set("section", next);
+      }
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      // Ignore URL update restrictions.
     }
   }, []);
 
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
-
-  const activeRoles = useMemo(() => roles.filter((r) => r.active), [roles]);
-
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return users;
-    return users.filter(
-      (u) =>
-        u.email.toLowerCase().includes(query) ||
-        (u.displayName ?? "").toLowerCase().includes(query) ||
-        u.roles.some((r) => r.toLowerCase().includes(query)),
-    );
-  }, [users, search]);
-
-  function resetRoleForm() {
-    setEditingRoleId(null);
-    setRoleCode("");
-    setRoleName("");
-    setRoleDescription("");
-    setRoleActive(true);
-    setSelectedPermissions([]);
-  }
-
-  function startEditRole(role: AdminRoleDto) {
-    setEditingRoleId(role.id);
-    setRoleCode(role.code);
-    setRoleName(role.name);
-    setRoleDescription(role.description ?? "");
-    setRoleActive(role.active);
-    setSelectedPermissions(role.permissions);
-    setError("");
-    setNotice("");
-  }
-
-  function togglePermissionSelection(code: string) {
-    setSelectedPermissions((prev) =>
-      prev.includes(code)
-        ? prev.filter((item) => item !== code)
-        : [...prev, code],
-    );
-  }
-
-  async function handleRoleFormSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (savingRole) return;
-    setSavingRole(true);
-    setError("");
-    setNotice("");
-    try {
-      if (editingRoleId === null) {
-        const created = await adminService.createRole({
-          code: roleCode.trim().toUpperCase(),
-          name: roleName.trim(),
-          description: roleDescription.trim(),
-          permissionCodes: selectedPermissions,
-        });
-        setRoles((prev) => [...prev, created]);
-        setNotice(
-          `Created role "${created.code}" in PostgreSQL and AWS Cognito Groups.`,
-        );
-      } else {
-        const updated = await adminService.updateRole(editingRoleId, {
-          name: roleName.trim(),
-          description: roleDescription.trim(),
-          active: roleActive,
-          permissionCodes: selectedPermissions,
-        });
-        setRoles((prev) =>
-          prev.map((item) => (item.id === updated.id ? updated : item)),
-        );
-        setNotice(
-          `Updated role "${updated.code}" in PostgreSQL and AWS Cognito Groups.`,
-        );
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors.
       }
-      resetRoleForm();
-    } catch (err) {
-      setError(formatError(err));
-    } finally {
-      setSavingRole(false);
-    }
-  }
+      return next;
+    });
+  }, []);
 
-  async function handleDeleteRole(role: AdminRoleDto) {
-    if (busyRoleId !== null || role.systemRole) return;
-    setBusyRoleId(role.id);
-    setError("");
+  const {
+    summary,
+    users,
+    roles,
+    permissions,
+    buildings,
+    avatars,
+    isLoading,
+    isFetching,
+    queryError,
+    lastSyncedAt,
+    refetchAll,
+  } = useAdminDashboardData();
+
+  const updateUserStatus = useUpdateUserStatusMutation();
+  const updateUserRoles = useUpdateUserRolesMutation();
+  const createRole = useCreateRoleMutation();
+  const updateRole = useUpdateRoleMutation();
+  const deleteRole = useDeleteRoleMutation();
+
+  const handleRefresh = useCallback(() => {
+    setActionError("");
     setNotice("");
-    try {
-      await adminService.deleteRole(role.id);
-      setRoles((prev) => prev.filter((item) => item.id !== role.id));
-      if (editingRoleId === role.id) {
-        resetRoleForm();
+    void refetchAll().then(() => {
+      pushActivity(
+        "info",
+        "Data refreshed",
+        "Synced dashboard counters, users, roles, buildings, and avatars.",
+      );
+    });
+  }, [pushActivity, refetchAll]);
+
+  const handleInspectBuilding = useCallback(
+    (code: string) => {
+      setInspectBuildingCode(code);
+      setSection("buildings");
+    },
+    [setSection],
+  );
+
+  const clearInitialInspect = useCallback(() => {
+    setInspectBuildingCode(null);
+  }, []);
+
+  useAdminShortcuts({
+    onToggleCommandPalette: useCallback(() => setCommandOpen((v) => !v), []),
+    onToggleSidebar: toggleSidebar,
+    onSelectSection: setSection,
+    onRefresh: handleRefresh,
+    onToggleShortcuts: useCallback(() => setShortcutsOpen((v) => !v), []),
+  });
+
+  const handleToggleStatus = useCallback(
+    async (user: AdminUserDto) => {
+      if (busyUserId !== null) return;
+      const nextStatus: UserStatus =
+        user.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
+      setBusyUserId(user.id);
+      setActionError("");
+      setNotice("");
+      try {
+        const updated = await updateUserStatus.mutateAsync({
+          userId: user.id,
+          status: nextStatus,
+        });
+        const msg = `Updated ${updated.email} status to ${updated.status}.`;
+        setNotice(msg);
+        pushActivity("success", "Account status updated", msg);
+      } catch (err) {
+        const msg = formatAdminError(err);
+        setActionError(msg);
+        pushActivity("error", "Status update failed", msg);
+      } finally {
+        setBusyUserId(null);
       }
-      setNotice(
-        `Deleted role "${role.code}" from PostgreSQL and AWS Cognito Groups.`,
-      );
-    } catch (err) {
-      setError(formatError(err));
-    } finally {
-      setBusyRoleId(null);
-    }
-  }
+    },
+    [busyUserId, pushActivity, updateUserStatus],
+  );
 
-  async function handleToggleStatus(user: AdminUserDto) {
-    if (busyUserId !== null) return;
-    const nextStatus: UserStatus =
-      user.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
-    setBusyUserId(user.id);
-    setError("");
-    setNotice("");
-    try {
-      const updated = await adminService.updateUserStatus(user.id, nextStatus);
-      setUsers((prev) =>
-        prev.map((item) => (item.id === updated.id ? updated : item)),
-      );
-      const nextSummary = await adminService.getDashboard();
-      setSummary(nextSummary);
-      setNotice(`Updated ${updated.email} status to ${updated.status}.`);
-    } catch (err) {
-      setError(formatError(err));
-    } finally {
-      setBusyUserId(null);
-    }
-  }
+  const handleBulkUpdateStatus = useCallback(
+    async (selectedUsers: AdminUserDto[], nextStatus: UserStatus) => {
+      if (bulkBusy || selectedUsers.length === 0) return;
+      setBulkBusy(true);
+      setActionError("");
+      setNotice("");
+      let succeeded = 0;
+      const errors: string[] = [];
+      for (const user of selectedUsers) {
+        if (user.status === nextStatus) continue;
+        try {
+          await updateUserStatus.mutateAsync({
+            userId: user.id,
+            status: nextStatus,
+          });
+          succeeded += 1;
+        } catch (err) {
+          errors.push(`${user.email}: ${formatAdminError(err)}`);
+        }
+      }
+      if (succeeded > 0) {
+        const msg = `Updated ${succeeded} ${succeeded === 1 ? "account" : "accounts"} to ${nextStatus}.`;
+        setNotice(msg);
+        pushActivity("success", "Bulk status update", msg);
+      }
+      if (errors.length > 0) {
+        const msg = errors.join(" • ");
+        setActionError(msg);
+        pushActivity("error", "Partial bulk failure", msg);
+      }
+      setBulkBusy(false);
+    },
+    [bulkBusy, pushActivity, updateUserStatus],
+  );
 
-  async function handleToggleUserRole(user: AdminUserDto, code: string) {
-    if (busyUserId !== null) return;
-    const hasRole = user.roles.includes(code);
-    const nextRoles = hasRole
-      ? user.roles.filter((r) => r !== code)
-      : [...user.roles, code];
+  const handleToggleUserRole = useCallback(
+    async (user: AdminUserDto, code: string) => {
+      if (busyUserId !== null) return;
+      const hasRole = user.roles.includes(code);
+      const nextRoles = hasRole
+        ? user.roles.filter((r) => r !== code)
+        : [...user.roles, code];
 
-    if (nextRoles.length === 0) {
-      setError("Each user must keep at least one assigned role.");
-      return;
-    }
+      if (nextRoles.length === 0) {
+        setActionError("Each user must keep at least one assigned role.");
+        return;
+      }
 
-    setBusyUserId(user.id);
-    setError("");
-    setNotice("");
-    try {
-      const updated = await adminService.updateUserRoles(user.id, nextRoles);
-      setUsers((prev) =>
-        prev.map((item) => (item.id === updated.id ? updated : item)),
-      );
-      const nextSummary = await adminService.getDashboard();
-      setSummary(nextSummary);
-      setNotice(
-        `Synced roles & Cognito Groups for ${updated.email}: ${updated.roles.join(", ")}.`,
-      );
-    } catch (err) {
-      setError(formatError(err));
-    } finally {
-      setBusyUserId(null);
-    }
-  }
+      setBusyUserId(user.id);
+      setActionError("");
+      setNotice("");
+      try {
+        const updated = await updateUserRoles.mutateAsync({
+          userId: user.id,
+          roleCodes: nextRoles,
+        });
+        const msg = `Synced roles and Cognito Groups for ${updated.email}: ${updated.roles.join(", ")}.`;
+        setNotice(msg);
+        pushActivity("success", "User roles synced", msg);
+      } catch (err) {
+        const msg = formatAdminError(err);
+        setActionError(msg);
+        pushActivity("error", "Role sync failed", msg);
+      } finally {
+        setBusyUserId(null);
+      }
+    },
+    [busyUserId, pushActivity, updateUserRoles],
+  );
 
-  const editingRole =
-    editingRoleId === null
-      ? null
-      : (roles.find((r) => r.id === editingRoleId) ?? null);
+  const handleCreateRole = useCallback(
+    async (payload: CreateRolePayload): Promise<boolean> => {
+      setActionError("");
+      setNotice("");
+      try {
+        const created = await createRole.mutateAsync(payload);
+        const msg = `Created role "${created.code}" in PostgreSQL and AWS Cognito Groups.`;
+        setNotice(msg);
+        pushActivity("success", "Role created", msg);
+        return true;
+      } catch (err) {
+        const msg = formatAdminError(err);
+        setActionError(msg);
+        pushActivity("error", "Role creation failed", msg);
+        return false;
+      }
+    },
+    [createRole, pushActivity],
+  );
+
+  const handleUpdateRole = useCallback(
+    async (roleId: number, payload: UpdateRolePayload): Promise<boolean> => {
+      setActionError("");
+      setNotice("");
+      try {
+        const updated = await updateRole.mutateAsync({ roleId, payload });
+        const msg = `Updated role "${updated.code}" in PostgreSQL and AWS Cognito Groups.`;
+        setNotice(msg);
+        pushActivity("success", "Role updated", msg);
+        return true;
+      } catch (err) {
+        const msg = formatAdminError(err);
+        setActionError(msg);
+        pushActivity("error", "Role update failed", msg);
+        return false;
+      }
+    },
+    [pushActivity, updateRole],
+  );
+
+  const handleDeleteRole = useCallback(
+    async (role: AdminRoleDto): Promise<boolean> => {
+      if (busyRoleId !== null || role.systemRole) return false;
+      setBusyRoleId(role.id);
+      setActionError("");
+      setNotice("");
+      try {
+        await deleteRole.mutateAsync(role.id);
+        const msg = `Deleted role "${role.code}" from PostgreSQL and AWS Cognito Groups.`;
+        setNotice(msg);
+        pushActivity("success", "Role deleted", msg);
+        return true;
+      } catch (err) {
+        const msg = formatAdminError(err);
+        setActionError(msg);
+        pushActivity("error", "Role deletion failed", msg);
+        return false;
+      } finally {
+        setBusyRoleId(null);
+      }
+    },
+    [busyRoleId, deleteRole, pushActivity],
+  );
+
+  const adminName =
+    bootstrap?.profile?.characterName ??
+    bootstrap?.displayName ??
+    "Administrator";
+  const adminEmail = bootstrap?.email ?? "";
+  const adminRoles = bootstrap?.roles ?? ["ADMIN"];
+  const visibleError = actionError || queryError;
 
   return (
-    <div className="admin-shell">
-      <header className="admin-header">
-        <div className="admin-brand">
-          <div className="admin-brand-badge" aria-hidden="true">
-            AD
-          </div>
-          <div>
-            <h1 className="admin-title">LifeLingo Admin Console</h1>
-            <p className="admin-subtitle">
-              Signed in as {bootstrap?.email ?? "Administrator"}
-            </p>
-          </div>
-        </div>
-        <div className="admin-header-actions">
-          <button
-            type="button"
-            className="admin-btn"
-            disabled={loading}
-            onClick={() => void loadAll()}
-          >
-            {loading ? "Refreshing..." : "Refresh"}
-          </button>
-          <button
-            type="button"
-            className="admin-btn admin-btn--primary"
-            onClick={openCharacterSetup}
-          >
-            Enter 3D World
-          </button>
-          <button
-            type="button"
-            className="admin-btn admin-btn--danger"
-            onClick={() => void logout()}
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
+    <div className="admin-portal-root flex min-h-screen w-full bg-background text-foreground">
+      <AdminSidebar
+        activeSection={section}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileNavOpen}
+        counts={{
+          users: users.length,
+          roles: roles.length,
+          buildings: buildings.length,
+          avatars: avatars.length,
+        }}
+        onSelectSection={setSection}
+        onToggleCollapse={toggleSidebar}
+        onMobileOpenChange={setMobileNavOpen}
+      />
 
-      <main className="admin-main">
-        <nav className="admin-tabs" aria-label="Admin sections">
-          <button
-            type="button"
-            className={`admin-tab ${tab === "overview" ? "admin-tab--active" : ""}`}
-            onClick={() => setTab("overview")}
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            className={`admin-tab ${tab === "users" ? "admin-tab--active" : ""}`}
-            onClick={() => setTab("users")}
-          >
-            Users &amp; Roles ({users.length})
-          </button>
-          <button
-            type="button"
-            className={`admin-tab ${tab === "roles" ? "admin-tab--active" : ""}`}
-            onClick={() => setTab("roles")}
-          >
-            Roles &amp; Cognito Groups ({roles.length})
-          </button>
-          <button
-            type="button"
-            className={`admin-tab ${tab === "buildings" ? "admin-tab--active" : ""}`}
-            onClick={() => setTab("buildings")}
-          >
-            World Buildings ({buildings.length})
-          </button>
-        </nav>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminTopbar
+          activeSection={section}
+          theme={theme}
+          isFetching={isFetching}
+          adminName={adminName}
+          adminEmail={adminEmail}
+          adminRoles={adminRoles}
+          activities={entries}
+          unreadCount={unreadCount}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+          onOpenCommandPalette={() => setCommandOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+          onToggleTheme={toggleTheme}
+          onRefresh={handleRefresh}
+          onMarkAllRead={markAllRead}
+          onClearActivities={clearLog}
+          onEnterWorld={openCharacterSetup}
+          onLogout={() => void logout()}
+        />
 
-        {error && (
-          <div className="admin-alert admin-alert--error" role="alert">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="admin-alert admin-alert--success" role="status">
-            {notice}
-          </div>
-        )}
+        <main className="mx-auto flex w-full max-w-[1380px] flex-1 flex-col gap-4 px-4 py-5 lg:px-6">
+          {visibleError && (
+            <Alert variant="destructive" className="admin-toast-enter">
+              <AlertCircle />
+              <AlertTitle>Action failed</AlertTitle>
+              <AlertDescription className="flex items-center justify-between gap-2">
+                <span>{visibleError}</span>
+                {actionError && (
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Dismiss error"
+                    onClick={() => setActionError("")}
+                  >
+                    <X />
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {tab === "overview" && (
-          <>
-            <section className="admin-stats-grid" aria-label="Platform metrics">
-              <article className="admin-stat-card">
-                <span className="admin-stat-label">Total Users</span>
-                <span className="admin-stat-value">
-                  {summary?.totalUsers ?? "—"}
-                </span>
-              </article>
-              <article className="admin-stat-card">
-                <span className="admin-stat-label">Active Users</span>
-                <span className="admin-stat-value">
-                  {summary?.activeUsers ?? "—"}
-                </span>
-              </article>
-              <article className="admin-stat-card">
-                <span className="admin-stat-label">Suspended Users</span>
-                <span className="admin-stat-value">
-                  {summary?.suspendedUsers ?? "—"}
-                </span>
-              </article>
-              <article className="admin-stat-card">
-                <span className="admin-stat-label">Active Admins</span>
-                <span className="admin-stat-value">
-                  {summary?.adminUsers ?? "—"}
-                </span>
-              </article>
-              <article className="admin-stat-card">
-                <span className="admin-stat-label">World Buildings</span>
-                <span className="admin-stat-value">
-                  {summary?.totalBuildings ?? "—"}
-                </span>
-              </article>
-              <article className="admin-stat-card">
-                <span className="admin-stat-label">3D Avatars</span>
-                <span className="admin-stat-value">
-                  {summary?.totalAvatars ?? "—"}
-                </span>
-              </article>
-            </section>
-
-            <section className="admin-panel">
-              <div className="admin-panel-head">
-                <h2 className="admin-panel-title">Quick Actions</h2>
-              </div>
-              <div className="admin-row-actions">
-                <button
-                  type="button"
-                  className="admin-btn admin-btn--primary"
-                  onClick={() => setTab("users")}
+          {notice && (
+            <Alert className="admin-toast-enter">
+              <CheckCircle2 className="text-emerald-500" />
+              <AlertTitle>Saved</AlertTitle>
+              <AlertDescription className="flex items-center justify-between gap-2">
+                <span>{notice}</span>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Dismiss notice"
+                  onClick={() => setNotice("")}
                 >
-                  Manage Users &amp; Roles
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn"
-                  onClick={() => setTab("roles")}
-                >
-                  Manage Roles &amp; Cognito Groups
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn"
-                  onClick={() => setTab("buildings")}
-                >
-                  Inspect World Buildings
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn"
-                  onClick={openCharacterSetup}
-                >
-                  Switch to Player Mode
-                </button>
-              </div>
-            </section>
-          </>
-        )}
+                  <X />
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {tab === "users" && (
-          <section className="admin-panel">
-            <div className="admin-panel-head">
-              <h2 className="admin-panel-title">
-                Registered Accounts (Synced with Cognito Groups)
-              </h2>
-              <input
-                type="search"
-                className="admin-search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter by email, name, or role..."
-                aria-label="Filter users"
+          <Suspense fallback={<ModuleLoadingFallback />}>
+            {section === "overview" && (
+              <AdminOverview
+                adminName={adminName}
+                summary={summary}
+                users={users}
+                roles={roles}
+                permissions={permissions}
+                buildings={buildings}
+                loading={isLoading}
+                lastSyncedAt={lastSyncedAt}
+                onSelectSection={setSection}
+                onInspectBuilding={handleInspectBuilding}
               />
-            </div>
-
-            {filteredUsers.length === 0 ? (
-              <p className="admin-empty">
-                {loading
-                  ? "Loading user accounts..."
-                  : "No user accounts matched your filter."}
-              </p>
-            ) : (
-              <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Account</th>
-                      <th>Roles / Cognito Groups</th>
-                      <th>Status</th>
-                      <th>Last Login</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredUsers.map((user) => {
-                      const isSelf = bootstrap?.userId === user.id;
-                      const isBusy = busyUserId === user.id;
-                      return (
-                        <tr key={user.id}>
-                          <td>#{user.id}</td>
-                          <td>
-                            <div>
-                              <strong>{user.displayName ?? "—"}</strong>
-                            </div>
-                            <div className="admin-subtitle">{user.email}</div>
-                          </td>
-                          <td>
-                            <div className="admin-badges">
-                              {activeRoles.map((role) => {
-                                const assigned = user.roles.includes(role.code);
-                                return (
-                                  <button
-                                    key={role.code}
-                                    type="button"
-                                    className={`admin-role-toggle ${
-                                      assigned ? "admin-role-toggle--on" : ""
-                                    }`}
-                                    disabled={isBusy}
-                                    title={
-                                      assigned
-                                        ? `Remove ${role.code} role & Cognito group`
-                                        : `Assign ${role.code} role & Cognito group`
-                                    }
-                                    onClick={() =>
-                                      void handleToggleUserRole(user, role.code)
-                                    }
-                                  >
-                                    {assigned ? "✓ " : "+ "}
-                                    {role.code}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </td>
-                          <td>
-                            <span className={statusBadgeClass(user.status)}>
-                              {user.status}
-                            </span>
-                          </td>
-                          <td>{formatDateTime(user.lastLoginAt)}</td>
-                          <td>
-                            <div className="admin-row-actions">
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn--sm"
-                                disabled={isBusy || isSelf}
-                                onClick={() => void handleToggleStatus(user)}
-                              >
-                                {user.status === "ACTIVE"
-                                  ? "Suspend"
-                                  : "Activate"}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
             )}
-          </section>
-        )}
 
-        {tab === "roles" && (
-          <>
-            <section className="admin-panel">
-              <div className="admin-panel-head">
-                <h2 className="admin-panel-title">
-                  {editingRoleId === null
-                    ? "Create Role & Cognito Group"
-                    : `Edit Role: ${roleCode}`}
-                </h2>
-                {editingRoleId !== null && (
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn--sm"
-                    onClick={resetRoleForm}
-                  >
-                    Cancel Edit
-                  </button>
-                )}
-              </div>
-
-              <form onSubmit={handleRoleFormSubmit}>
-                <div className="admin-form-grid">
-                  <div className="admin-field">
-                    <label className="admin-label" htmlFor="role-code">
-                      Role Code / Cognito Group Name
-                    </label>
-                    <input
-                      id="role-code"
-                      className="admin-input"
-                      type="text"
-                      value={roleCode}
-                      onChange={(e) =>
-                        setRoleCode(e.target.value.toUpperCase())
-                      }
-                      placeholder="e.g. MODERATOR"
-                      pattern="^[A-Za-z0-9_-]{2,40}$"
-                      disabled={editingRoleId !== null}
-                      required
-                    />
-                  </div>
-                  <div className="admin-field">
-                    <label className="admin-label" htmlFor="role-name">
-                      Display Name
-                    </label>
-                    <input
-                      id="role-name"
-                      className="admin-input"
-                      type="text"
-                      value={roleName}
-                      onChange={(e) => setRoleName(e.target.value)}
-                      placeholder="e.g. Content Moderator"
-                      maxLength={80}
-                      required
-                    />
-                  </div>
-                  <div className="admin-field">
-                    <label className="admin-label" htmlFor="role-desc">
-                      Description (synced to Cognito)
-                    </label>
-                    <input
-                      id="role-desc"
-                      className="admin-input"
-                      type="text"
-                      value={roleDescription}
-                      onChange={(e) => setRoleDescription(e.target.value)}
-                      placeholder="Short role description"
-                      maxLength={255}
-                    />
-                  </div>
-                </div>
-
-                {editingRoleId !== null && !editingRole?.systemRole && (
-                  <div style={{ marginTop: 12 }}>
-                    <label className="admin-perm-item">
-                      <input
-                        type="checkbox"
-                        checked={roleActive}
-                        onChange={(e) => setRoleActive(e.target.checked)}
-                      />
-                      <span>Active role</span>
-                    </label>
-                  </div>
-                )}
-
-                {permissions.length > 0 && (
-                  <div className="admin-field" style={{ marginTop: 14 }}>
-                    <span className="admin-label">Permissions</span>
-                    <div className="admin-perm-grid">
-                      {permissions.map((perm) => (
-                        <label key={perm.code} className="admin-perm-item">
-                          <input
-                            type="checkbox"
-                            checked={selectedPermissions.includes(perm.code)}
-                            onChange={() =>
-                              togglePermissionSelection(perm.code)
-                            }
-                          />
-                          <span>{perm.code}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="admin-row-actions" style={{ marginTop: 16 }}>
-                  <button
-                    type="submit"
-                    className="admin-btn admin-btn--primary"
-                    disabled={savingRole}
-                  >
-                    {savingRole
-                      ? "Syncing with Cognito & DB..."
-                      : editingRoleId === null
-                        ? "Create Role + Cognito Group"
-                        : "Save Role Changes"}
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <section className="admin-panel">
-              <div className="admin-panel-head">
-                <h2 className="admin-panel-title">
-                  Existing Roles &amp; Cognito Groups
-                </h2>
-              </div>
-              {roles.length === 0 ? (
-                <p className="admin-empty">
-                  {loading ? "Loading roles..." : "No roles found."}
-                </p>
-              ) : (
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Group / Code</th>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Permissions</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {roles.map((role) => (
-                        <tr key={role.id}>
-                          <td>
-                            <code>{role.code}</code>
-                          </td>
-                          <td>
-                            <div>
-                              <strong>{role.name}</strong>
-                            </div>
-                            {role.description && (
-                              <div className="admin-subtitle">
-                                {role.description}
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            <span
-                              className={`admin-badge ${
-                                role.systemRole
-                                  ? "admin-badge--admin"
-                                  : "admin-badge--player"
-                              }`}
-                            >
-                              {role.systemRole ? "SYSTEM" : "CUSTOM"}
-                            </span>
-                          </td>
-                          <td>
-                            <div className="admin-badges">
-                              {role.permissions.length === 0 ? (
-                                <span className="admin-subtitle">None</span>
-                              ) : (
-                                role.permissions.map((perm) => (
-                                  <span
-                                    key={perm}
-                                    className="admin-badge admin-badge--other"
-                                  >
-                                    {perm}
-                                  </span>
-                                ))
-                              )}
-                            </div>
-                          </td>
-                          <td>
-                            <span
-                              className={
-                                role.active
-                                  ? "admin-badge admin-badge--active"
-                                  : "admin-badge admin-badge--suspended"
-                              }
-                            >
-                              {role.active ? "ACTIVE" : "INACTIVE"}
-                            </span>
-                          </td>
-                          <td>
-                            <div className="admin-row-actions">
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn--sm"
-                                onClick={() => startEditRole(role)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn--sm admin-btn--danger"
-                                disabled={
-                                  role.systemRole || busyRoleId === role.id
-                                }
-                                title={
-                                  role.systemRole
-                                    ? "System roles cannot be deleted"
-                                    : "Delete role from DB and Cognito Groups"
-                                }
-                                onClick={() => void handleDeleteRole(role)}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          </>
-        )}
-
-        {tab === "buildings" && (
-          <section className="admin-panel">
-            <div className="admin-panel-head">
-              <h2 className="admin-panel-title">World Building Catalog</h2>
-            </div>
-            {buildings.length === 0 ? (
-              <p className="admin-empty">
-                {loading
-                  ? "Loading building catalog..."
-                  : "No active buildings found."}
-              </p>
-            ) : (
-              <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Code</th>
-                      <th>Display Name</th>
-                      <th>Type</th>
-                      <th>Zone</th>
-                      <th>Entrances</th>
-                      <th>Coordinates (X, Z)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {buildings.map((building) => (
-                      <tr key={building.code}>
-                        <td>
-                          <code>{building.code}</code>
-                        </td>
-                        <td>{building.displayName}</td>
-                        <td>{building.buildingTypeCode}</td>
-                        <td>{building.zoneCode}</td>
-                        <td>{building.entrances.length}</td>
-                        <td>
-                          {building.posX.toFixed(1)}, {building.posZ.toFixed(1)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            {section === "users" && (
+              <AdminUsersTab
+                users={users}
+                roles={roles}
+                currentUserId={bootstrap?.userId ?? null}
+                loading={isLoading}
+                error={queryError}
+                busyUserId={busyUserId}
+                bulkBusy={bulkBusy}
+                onRetry={handleRefresh}
+                onToggleStatus={handleToggleStatus}
+                onBulkUpdateStatus={handleBulkUpdateStatus}
+                onToggleRole={handleToggleUserRole}
+              />
             )}
-          </section>
-        )}
-      </main>
+
+            {section === "roles" && (
+              <AdminRolesTab
+                roles={roles}
+                permissions={permissions}
+                loading={isLoading}
+                error={queryError}
+                savingRole={createRole.isPending || updateRole.isPending}
+                busyRoleId={busyRoleId}
+                onRetry={handleRefresh}
+                onCreateRole={handleCreateRole}
+                onUpdateRole={handleUpdateRole}
+                onDeleteRole={handleDeleteRole}
+              />
+            )}
+
+            {section === "buildings" && (
+              <AdminBuildingsTab
+                buildings={buildings}
+                loading={isLoading}
+                error={queryError}
+                initialInspectCode={inspectBuildingCode}
+                onClearInitialInspect={clearInitialInspect}
+                onRetry={handleRefresh}
+              />
+            )}
+
+            {section === "assets" && (
+              <AdminAssetsTab
+                avatars={avatars}
+                loading={isLoading}
+                error={queryError}
+                onRetry={handleRefresh}
+              />
+            )}
+
+            {(section === "npcs" ||
+              section === "learning" ||
+              section === "system") && (
+              <AdminPlannedModule
+                moduleId={section}
+                onBackToOverview={setSection}
+              />
+            )}
+          </Suspense>
+        </main>
+      </div>
+
+      <AdminCommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        theme={theme}
+        users={users}
+        roles={roles}
+        buildings={buildings}
+        onNavigate={setSection}
+        onInspectBuilding={handleInspectBuilding}
+        onToggleTheme={toggleTheme}
+        onRefresh={handleRefresh}
+        onEnterWorld={openCharacterSetup}
+        onLogout={() => void logout()}
+      />
+
+      <AdminShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+      />
     </div>
   );
 }
