@@ -25,7 +25,6 @@ public class CharacterAppearance extends BaseEntity {
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "player_character_id", nullable = false, unique = true, updatable = false)
-  @Setter(AccessLevel.NONE)
   private PlayerCharacter playerCharacter;
 
   @Builder.Default

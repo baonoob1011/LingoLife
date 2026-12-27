@@ -30,7 +30,6 @@ public class PlayerCharacter extends BaseEntity {
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "user_id", nullable = false, updatable = false)
-  @Setter(AccessLevel.NONE)
   private User user;
 
   @Column(name = "display_name", nullable = false, length = 40)

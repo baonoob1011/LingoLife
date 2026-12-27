@@ -7,10 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.lingolife.backend.common.entity.BaseEntity;
-import com.lingolife.backend.player.entity.PlayerSettings;
-import com.lingolife.backend.profile.entity.PlayerProfile;
-import com.lingolife.backend.user.entity.User;
-import com.lingolife.backend.user.enums.UserStatus;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -19,22 +15,24 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.Checks;
 import org.junit.jupiter.api.Test;
 
 class EntityInheritanceArchitectureTest {
   @Test
-  void protectedStateHasNoPublicLombokSetter() {
+  void baseEntityProtectedFieldsHaveNoPublicLombokSetter() {
     assertThrows(
-        NoSuchMethodException.class, () -> User.class.getMethod("setCognitoSub", String.class));
-    assertThrows(
-        NoSuchMethodException.class, () -> User.class.getMethod("setStatus", UserStatus.class));
-    assertThrows(
-        NoSuchMethodException.class, () -> PlayerProfile.class.getMethod("setUser", User.class));
+        NoSuchMethodException.class, () -> BaseEntity.class.getMethod("setId", Long.class));
     assertThrows(
         NoSuchMethodException.class,
-        () -> PlayerSettings.class.getMethod("setPlayer", PlayerProfile.class));
+        () -> BaseEntity.class.getMethod("setCreatedAt", Instant.class));
+    assertThrows(
+        NoSuchMethodException.class,
+        () -> BaseEntity.class.getMethod("setUpdatedAt", Instant.class));
+    assertThrows(
+        NoSuchMethodException.class, () -> BaseEntity.class.getMethod("setVersion", Long.class));
   }
 
   @Test

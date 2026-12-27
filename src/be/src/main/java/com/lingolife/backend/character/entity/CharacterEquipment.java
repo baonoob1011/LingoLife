@@ -34,7 +34,6 @@ public class CharacterEquipment extends BaseEntity {
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "appearance_id", nullable = false, updatable = false)
-  @Setter(AccessLevel.NONE)
   private CharacterAppearance appearance;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -43,6 +42,5 @@ public class CharacterEquipment extends BaseEntity {
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 20, updatable = false)
-  @Setter(AccessLevel.NONE)
   private CosmeticSlot slot;
 }

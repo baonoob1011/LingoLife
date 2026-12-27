@@ -1,7 +1,6 @@
 package com.lingolife.backend.role.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class RolePermissionServiceTest {
   @Test
-  void addsPermissionsWithoutExposingTheMutableCollection() {
+  void addsPermissionsAndDeduplicatesThem() {
     Permission existing = Permission.builder().code("EXISTING").build();
     Permission added = Permission.builder().code("ADDED").build();
     Role role = Role.builder().permissions(new HashSet<>(Set.of(existing))).build();
@@ -23,7 +22,6 @@ class RolePermissionServiceTest {
     RolePermissionService service = new RolePermissionServiceImpl(repository);
     service.grantPermissions(role, added, added);
     assertEquals(Set.of(existing, added), role.getPermissions());
-    assertThrows(UnsupportedOperationException.class, () -> role.getPermissions().clear());
     verify(repository).save(role);
   }
 }

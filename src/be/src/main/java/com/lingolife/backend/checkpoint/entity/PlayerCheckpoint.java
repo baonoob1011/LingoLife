@@ -27,7 +27,6 @@ public class PlayerCheckpoint extends BaseEntity {
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "player_id", nullable = false, unique = true)
-  @Setter(AccessLevel.NONE)
   private PlayerProfile player;
 
   @OneToOne(fetch = FetchType.LAZY)

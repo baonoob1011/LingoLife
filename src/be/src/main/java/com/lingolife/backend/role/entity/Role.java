@@ -10,7 +10,6 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.AccessLevel;
@@ -30,7 +29,6 @@ import lombok.Setter;
 public class Role extends BaseEntity {
 
   @Column(nullable = false)
-  @Setter(AccessLevel.NONE)
   private String code;
 
   private String name;
@@ -38,12 +36,10 @@ public class Role extends BaseEntity {
   private String description;
 
   @Column(name = "system_role", nullable = false)
-  @Setter(AccessLevel.NONE)
   private boolean systemRole;
 
   @Builder.Default
   @Column(nullable = false)
-  @Setter(AccessLevel.NONE)
   private boolean active = true;
 
   @Builder.Default
@@ -52,14 +48,5 @@ public class Role extends BaseEntity {
       name = "role_permissions",
       joinColumns = @JoinColumn(name = "role_id"),
       inverseJoinColumns = @JoinColumn(name = "permission_id"))
-  @Setter(AccessLevel.NONE)
   private Set<Permission> permissions = new HashSet<>();
-
-  public Set<Permission> getPermissions() {
-    return Collections.unmodifiableSet(permissions);
-  }
-
-  public void setPermissions(Set<Permission> permissions) {
-    this.permissions = new HashSet<>(permissions);
-  }
 }

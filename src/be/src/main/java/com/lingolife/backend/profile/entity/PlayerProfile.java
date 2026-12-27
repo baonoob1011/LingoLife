@@ -31,7 +31,6 @@ public class PlayerProfile extends BaseEntity {
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "user_id", nullable = false, unique = true)
-  @Setter(AccessLevel.NONE)
   private User user;
 
   @Column(name = "character_name")
@@ -44,7 +43,6 @@ public class PlayerProfile extends BaseEntity {
 
   @Builder.Default
   @Column(name = "total_xp", nullable = false)
-  @Setter(AccessLevel.NONE)
   private long totalXp = 0L;
 
   @Builder.Default

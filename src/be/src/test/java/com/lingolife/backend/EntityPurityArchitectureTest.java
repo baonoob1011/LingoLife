@@ -98,6 +98,23 @@ class EntityPurityArchitectureTest {
                     .map(v -> v.getName().toString())
                     .collect(Collectors.toSet());
             for (Tree member : type.getMembers()) {
+              if (member instanceof VariableTree variable
+                  && variable.getModifiers().getAnnotations().stream()
+                      .map(a -> simpleName(a.getAnnotationType().toString()))
+                      .anyMatch("Setter"::equals)) {
+                long position = trees.getSourcePositions().getStartPosition(unit, variable);
+                long line = unit.getLineMap().getLineNumber(position);
+                violations.add(
+                    unit.getSourceFile().getName()
+                        + ":"
+                        + line
+                        + " "
+                        + type.getSimpleName()
+                        + "."
+                        + variable.getName()
+                        + " must not use field-level @Setter; declare @Setter on the class only");
+                continue;
+              }
               boolean invalid =
                   member instanceof MethodTree method
                       ? !allowedMethod(type, method, fields)

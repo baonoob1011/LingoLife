@@ -26,7 +26,6 @@ public class PlayerSettings extends BaseEntity {
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "player_id", nullable = false, unique = true)
-  @Setter(AccessLevel.NONE)
   private PlayerProfile player;
 
   @Builder.Default

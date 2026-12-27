@@ -14,7 +14,6 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.AccessLevel;
@@ -34,7 +33,6 @@ import lombok.Setter;
 public class User extends BaseEntity {
 
   @Column(name = "cognito_sub", nullable = false, updatable = false)
-  @Setter(AccessLevel.NONE)
   private String cognitoSub;
 
   @Column(nullable = false)
@@ -46,7 +44,6 @@ public class User extends BaseEntity {
   @Builder.Default
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
-  @Setter(AccessLevel.NONE)
   private UserStatus status = UserStatus.ACTIVE;
 
   @Column(name = "last_login_at")
@@ -58,14 +55,5 @@ public class User extends BaseEntity {
       name = "user_roles",
       joinColumns = @JoinColumn(name = "user_id"),
       inverseJoinColumns = @JoinColumn(name = "role_id"))
-  @Setter(AccessLevel.NONE)
   private Set<Role> roles = new HashSet<>();
-
-  public Set<Role> getRoles() {
-    return Collections.unmodifiableSet(roles);
-  }
-
-  public void setRoles(Set<Role> roles) {
-    this.roles = new HashSet<>(roles);
-  }
 }
