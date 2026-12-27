@@ -2,170 +2,131 @@
 
 <div align="center">
 
-<!-- Animated Wave Header -->
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0f3d35,45:1b6b5c,100:f59e0b&height=230&section=header&text=LingoLife%20%E2%80%94%20Maple%20Street%203D&fontSize=46&fontColor=fff9ec&fontAlignY=38&desc=Interactive%203D%20English%20Immersion%20World&descSize=19&descAlignY=58&animation=twinkling" alt="LingoLife — Maple Street 3D Banner" />
-
-<!-- Animated Typing Subtitle -->
-<a href="#-trải-nghiệm-thế-giới-3d">
-  <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=600&size=20&duration=3000&pause=1000&color=10B981&center=true&vCenter=true&multiline=false&width=760&height=42&lines=%F0%9F%8C%8D+B%C6%B0%E1%BB%9Bc+v%C3%A0o+th%C3%A0nh+ph%E1%BB%91+3D+v%C3%A0+luy%E1%BB%87n+ti%E1%BA%BFng+Anh+%C4%91%E1%BB%9Di+th%E1%BB%B1c;%E2%98%95+G%E1%BB%8Di+c%C3%A0+ph%C3%AA%2C+v%E1%BA%ABy+taxi%2C+xem+phim+v%C3%A0+tr%C3%B2+chuy%E1%BB%87n+c%C3%B9ng+NPC+AI;%F0%9F%8E%AF+H%E1%BB%97+tr%E1%BB%A3+gi%E1%BB%8Dng+n%C3%B3i+Mic%2C+c%E1%BA%A5p+%C4%91%E1%BB%99+CEFR+A1%E2%80%93C2+%26+ph%E1%BA%A3n+h%E1%BB%93i+song+ng%E1%BB%AF" alt="Typing SVG" />
-</a>
+<img src="docs/assets/lifelingo-banner.svg" alt="LifeLingo — Interactive 3D English Immersion World" width="100%" />
 
 <br />
 
-<!-- Repo Status Badges -->
+[![LifeLingo CI](https://github.com/baonoob1011/LingoLife/actions/workflows/backend-ci.yml/badge.svg?branch=dev)](https://github.com/baonoob1011/LingoLife/actions/workflows/backend-ci.yml)
+[![Frontend CI/CD (Vercel)](https://github.com/baonoob1011/LingoLife/actions/workflows/fe-vercel-cd.yml/badge.svg?branch=main)](https://github.com/baonoob1011/LingoLife/actions/workflows/fe-vercel-cd.yml)
+![React 19](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61dafb)
+![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![Three.js 0.180](https://img.shields.io/badge/Three.js-0.180-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![Spring Boot 4.2.1](https://img.shields.io/badge/Spring%20Boot-4.2.1-6db33f?style=flat-square&logo=springboot&logoColor=white)
+![Java 21](https://img.shields.io/badge/Java-21-ed8b00?style=flat-square&logo=openjdk&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169e1?style=flat-square&logo=postgresql&logoColor=white)
+
 <p>
-  <a href="https://github.com/baonoob1011/LingoLife/commits/main">
-    <img src="https://img.shields.io/github/last-commit/baonoob1011/LingoLife?style=flat-square&color=10b981&logo=git&logoColor=white" alt="Last Commit" />
-  </a>
-  <a href="https://github.com/baonoob1011/LingoLife/stargazers">
-    <img src="https://img.shields.io/github/stars/baonoob1011/LingoLife?style=flat-square&color=f59e0b&logo=github" alt="GitHub Stars" />
-  </a>
-  <a href="https://github.com/baonoob1011/LingoLife/network/members">
-    <img src="https://img.shields.io/github/forks/baonoob1011/LingoLife?style=flat-square&color=3b82f6&logo=github" alt="GitHub Forks" />
-  </a>
-  <img src="https://img.shields.io/badge/Buildings-35%20Locations-0f766e?style=flat-square&logo=openstreetmap&logoColor=white" alt="35 Locations" />
-  <img src="https://img.shields.io/badge/CEFR-A1%20%E2%86%92%20C2-8b5cf6?style=flat-square" alt="CEFR A1-C2" />
+  <a href="#gioi-thieu">Giới thiệu</a> ·
+  <a href="#tinh-nang">Tính năng</a> ·
+  <a href="#anh-chup-man-hinh-3d">Ảnh chụp 3D</a> ·
+  <a href="#tech-stack">Tech Stack</a> ·
+  <a href="#kien-truc-he-thong">Kiến trúc</a> ·
+  <a href="#multiplayer-va-npc">Multiplayer & NPC</a> ·
+  <a href="#huong-dan-chay-du-an">Chạy dự án</a> ·
+  <a href="#testing">Testing</a> ·
+  <a href="#roadmap">Roadmap</a>
 </p>
-
-<!-- Tech Stack Badges -->
-<p>
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=111" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5.8" />
-  <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js & R3F" />
-  <img src="https://img.shields.io/badge/Vite-7-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 7" />
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.5" />
-  <img src="https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" />
-  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
-  <img src="https://img.shields.io/badge/Blender-3D%20Assets-F5792A?style=for-the-badge&logo=blender&logoColor=white" alt="Blender 3D" />
-</p>
-
-<!-- Quick Navigation -->
-<p>
-  <a href="#-tính-năng-nổi-bật"><b>✨ Tính năng</b></a> •
-  <a href="#-trải-nghiệm-thế-giới-3d"><b>📸 Showcase</b></a> •
-  <a href="#-điều-khiển-trong-game"><b>🎮 Điều khiển</b></a> •
-  <a href="#-kiến-trúc-hệ-thống"><b>🏗️ Kiến trúc</b></a> •
-  <a href="#-hướng-dẫn-chạy-nhanh"><b>🚀 Chạy nhanh</b></a> •
-  <a href="#-kiểm-thử--chất-lượng"><b>✅ Kiểm thử</b></a>
-</p>
-
-<br />
-
-<!-- Hero Visual -->
-<img src="assets/blender/Maple.png" alt="Maple Street 3D World" width="100%" />
-
-<sub><i>Toàn cảnh thị trấn 3D <b>Maple Street</b> — nơi mỗi con phố, quán cà phê, chuyến taxi và rạp chiếu phim đều là một bài học giao tiếp tiếng Anh sống động.</i></sub>
 
 </div>
 
-<br />
+---
+
+<a id="gioi-thieu"></a>
+
+## Giới thiệu
+
+**LifeLingo** là ứng dụng học tiếng Anh nhập vai trong không gian thành phố 3D (**Maple City / Maple Street**) chạy trực tiếp trên trình duyệt. Người học điều khiển nhân vật di chuyển giữa các tuyến phố và bước vào không gian nội thất 3D của các cửa hàng để luyện giao tiếp tiếng Anh theo ngữ cảnh đời thực, kết hợp đồng bộ nhiều người chơi theo thời gian thực qua WebSocket và hệ thống quản trị phân quyền.
+
+Dự án được tổ chức theo mô hình monorepo gồm hai ứng dụng build độc lập:
+
+- **`src/fe`**: Frontend 3D bằng React 19, TypeScript, Three.js / React Three Fiber và Vite 7.
+- **`src/be`**: Backend Modular Monolith bằng Java 21, Spring Boot 4.2.1, PostgreSQL 17, AWS Cognito và WebSocket.
 
 ---
 
-## ✨ Tính năng nổi bật
+<a id="tinh-nang"></a>
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🏙️ Thành phố 3D sống động</h3>
-      <ul>
-        <li><b>35 tòa nhà</b> chia thành <b>4 khu phố</b> với nội thất 3D riêng biệt và chu kỳ sáng/chiều/đêm.</li>
-        <li>Hệ thống <b>đèn giao thông</b>, xe cộ di chuyển theo làn và <b>NPC đi bộ</b> có hành vi thực tế.</li>
-        <li>Dựng bằng <b>Blender (<code>.glb</code>)</b> và tối ưu render mượt mà trên <b>Three.js / R3F</b>.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>☕ Juniper Coffee tương tác</h3>
-      <ul>
-        <li>Gọi đồ tại quầy cùng <b>Barista Leo</b> hoặc ngồi bàn gọi món với <b>Server Maya</b>.</li>
-        <li>Nghe nhạc <b>Lo-Fi</b>, bật chế độ <b>Overhear</b> nghe lén hội thoại tự nhiên quanh quán.</li>
-        <li>Chạm vào đồ vật 3D để mở <b>thẻ từ vựng trực quan</b> & nhận đồ uống/bánh ngay trên tay.</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🚕 Maple Taxi & AI theo CEFR</h3>
-      <ul>
-        <li>Vẫy xe ngoài phố, lên cabin và trò chuyện bằng <b>Mic (Web Speech API)</b> hoặc gõ text.</li>
-        <li>Tùy chỉnh trình độ <b><code>A1</code>–<code>C2</code></b>, bật/tắt bản dịch tiếng Việt và kết hợp <b>Ollama AI</b>.</li>
-        <li>Hóa đơn cuối chuyến hiển thị <b>mục tiêu đã đạt, gợi ý sửa câu tự nhiên & điểm XP</b>.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🎬 Maple Cinema 3D</h3>
-      <ul>
-        <li>Bước vào sảnh rạp, trao đổi mua vé ở quầy <b>Tickets</b> và đặt bắp nước tại <b>Snacks</b>.</li>
-        <li>Đi vào phòng chiếu, chọn ghế ngồi 3D theo góc nhìn thực tế.</li>
-        <li>Mở <b>Remote (<code>P</code>)</b> để phát video YouTube hoặc tệp video cục bộ trên màn ảnh rộng.</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🗺️ MiniMap & WorldMap 3D</h3>
-      <ul>
-        <li>Bản đồ <b>trực giao 3D (Orthographic)</b> cập nhật vị trí và hướng nhìn theo thời gian thực.</li>
-        <li>Tìm kiếm, lọc địa điểm theo danh mục dịch vụ và xem thông tin bài học từng tòa nhà.</li>
-        <li>Thuật toán <b>A*</b> tự động tìm đường đi bộ an toàn trên vỉa hè đến điểm đích.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🛡️ Kiến trúc chuẩn & Tự động hóa</h3>
-      <ul>
-        <li>Monorepo tách biệt <code>src/fe</code> và <code>src/be</code>, tuân thủ <b>Controller → Service → Repository</b>.</li>
-        <li>Kiểm tra ranh giới kiến trúc bằng <b>ArchUnit</b>, quản lý schema <b>code-first</b> bằng JPA/Hibernate.</li>
-        <li>Bộ kiểm thử tự động <b>64+ unit tests</b>, <b>Playwright E2E</b>, ESLint, Prettier, Spotless & Checkstyle.</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+## Tính năng
+
+### Thế giới 3D Maple City
+- **35 tòa nhà** trên **4 khu vực**, tổng cộng **36 scene** (1 cảnh ngoài trời Maple Street và 35 nội thất tòa nhà) có metadata và cổng vào (`E`) được catalog hóa từ backend.
+- Hệ thống đèn tín hiệu giao thông, phương tiện di chuyển theo làn, chu kỳ ngày/đêm, spatial culling và streaming tài nguyên 3D (`.glb`).
+- **MiniMap & WorldMap 3D**: bản đồ trực giao theo thời gian thực, tìm kiếm/lọc địa điểm theo danh mục và dẫn đường A* trên vỉa hè.
+
+### Không gian tương tác đã triển khai
+- **Juniper Coffee (`cafe`)**: gọi đồ tại quầy với Barista Leo hoặc tại bàn với Server Maya, xem thẻ từ vựng qua vật thể 3D, nhạc nền Lo-Fi và hội thoại ambient.
+- **CGV / Maple Cinema (`cinema`)**: mặt tiền, sảnh, 3 phòng chiếu với 60 ghế mỗi phòng và điều khiển màn chiếu bằng phím `P`.
+- **Station Gas Bá Dơ (`gas-station`)**: quy trình gọi gas, giao hàng và học từ vựng (FE v1.2).
+- **Maple Taxi & GrabBike**: di chuyển trong thành phố, luyện hội thoại trong cabin theo cấp độ `A1–C2` bằng Web Speech API hoặc văn bản, tổng kết chuyến đi và gợi ý phản hồi (tùy chọn kết nối Ollama).
+- **Cơ sở nội thất khác**: đã dựng nền tương tác cho `fast-food`, `pharmacy` và `store`.
+
+### Tài khoản, Phân quyền & Quản trị
+- **Xác thực AWS Cognito**: đăng ký, xác thực email, gửi lại mã, đăng nhập, làm mới access token qua `HttpOnly` refresh cookie, quên/đặt lại mật khẩu và đồng bộ hồ sơ người chơi (`provisioning`).
+- **RBAC theo Permission**: kiểm soát truy cập bằng `@PreAuthorize("hasAuthority(...)")` cho các vai trò hệ thống (`PLAYER`, `ADMIN`) và đồng bộ nhóm với AWS Cognito Groups.
+- **Admin Portal & Hồ sơ người chơi**: quản lý người dùng, vai trò, quyền hạn; tùy chỉnh tên nhân vật, chọn avatar 3D và lưu cài đặt cá nhân (`audio`, `control`, `language`).
+
+### Điều khiển trong game
+
+| Phím / Thao tác | Chức năng |
+| :--- | :--- |
+| `W` `A` `S` `D` hoặc `↑` `↓` | Di chuyển ngoài phố và bên trong tòa nhà |
+| `Shift` | Chạy nhanh |
+| `←` `→` hoặc kéo chuột | Xoay góc nhìn camera |
+| `Space` | Nhảy / đứng dậy khi đang ngồi |
+| `E` | Tương tác (vào/ra tòa nhà, nói chuyện NPC, vẫy taxi, ngồi ghế, xem vật thể) |
+| `F` / `G` | Uống nước / ăn bánh trong Juniper Coffee |
+| `P` | Mở điều khiển màn chiếu trong phòng chiếu phim |
+| `Esc` | Đóng bảng hội thoại / thẻ từ vựng / bảng điều khiển |
 
 ---
 
-## 📸 Trải nghiệm thế giới 3D
+<a id="anh-chup-man-hinh-3d"></a>
+
+## Ảnh chụp màn hình 3D
+
+<img src="assets/blender/Maple.png" alt="Toàn cảnh thành phố 3D Maple Street" width="100%" />
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/blender/BrowserStreet.png" alt="Khám phá phố Maple Street" width="100%" />
+      <img src="assets/blender/BrowserStreet.png" alt="Góc nhìn thứ nhất trên Maple Street" width="100%" />
       <br />
-      <sub><b>1. Khám phá Maple Street</b> — Góc nhìn thứ nhất, đèn tín hiệu, giao thông và hệ thống MiniMap 3D trực giao.</sub>
+      <sub><b>Maple Street</b> — Góc nhìn thứ nhất, giao thông, đèn tín hiệu và MiniMap 3D.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/blender/BrowserCafe.png" alt="Không gian quán Juniper Coffee" width="100%" />
+      <img src="assets/blender/BrowserCafe.png" alt="Nội thất quán Juniper Coffee" width="100%" />
       <br />
-      <sub><b>2. Juniper Coffee</b> — Gọi đồ tại quầy/tại bàn, học từ vựng qua vật thể 3D, nhạc Lo-Fi & hội thoại ambient.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="assets/blender/Taxi-pickup.png" alt="Vẫy và lên taxi cùng Maya" width="100%" />
-      <br />
-      <sub><b>3. Vẫy & lên xe Maple Taxi</b> — Gọi xe từ vỉa hè, tương tác trực tiếp với xe 3D và tài xế AI.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="assets/blender/Taxi-inside.png" alt="Trò chuyện tiếng Anh trong cabin taxi" width="100%" />
-      <br />
-      <sub><b>4. Giao tiếp trong cabin</b> — Nói bằng <b>Mic</b> hoặc nhập text theo cấp độ <code>A1–C2</code> với phản hồi song ngữ.</sub>
+      <sub><b>Juniper Coffee</b> — Quầy pha chế, chỗ ngồi, vật thể từ vựng 3D và hội thoại ambient.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/blender/Taxi-receipt.png" alt="Tổng kết chuyến đi và phản hồi ngữ pháp" width="100%" />
+      <img src="assets/blender/Taxi-pickup.png" alt="Vẫy và lên xe taxi" width="100%" />
       <br />
-      <sub><b>5. Phản hồi & tích điểm XP</b> — Tổng kết mục tiêu giao tiếp, gợi ý câu tự nhiên hơn và lưu tiến trình vào PostgreSQL.</sub>
+      <sub><b>Maple Taxi</b> — Vẫy xe từ vỉa hè và lên cabin.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="src/fe/cinema-review/auditorium.jpg" alt="Phòng chiếu phim Maple Cinema" width="100%" />
+      <img src="assets/blender/Taxi-inside.png" alt="Luyện giao tiếp trong cabin taxi" width="100%" />
       <br />
-      <sub><b>6. Maple Cinema</b> — Mua vé, gọi bắp nước, ngồi ghế 3D và điều khiển màn chiếu trực tiếp.</sub>
+      <sub><b>Hội thoại trong cabin</b> — Hỗ trợ Mic (Web Speech API) hoặc text theo cấp độ A1–C2.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/blender/Taxi-receipt.png" alt="Tổng kết chuyến đi" width="100%" />
+      <br />
+      <sub><b>Tổng kết chuyến đi</b> — Mục tiêu giao tiếp đã đạt và gợi ý diễn đạt tự nhiên.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="src/fe/cinema-review/auditorium.jpg" alt="Phòng chiếu phim 3D" width="100%" />
+      <br />
+      <sub><b>Cinema 3D</b> — Không gian phòng chiếu và màn hình lớn trong game.</sub>
     </td>
   </tr>
 </table>
 
 <details>
-  <summary><b>🎞️ Xem thêm ảnh bên trong Maple Cinema (Sảnh • Quầy vé • Màn chiếu)</b></summary>
+  <summary>Xem thêm ảnh khu vực rạp chiếu phim (Mặt tiền · Sảnh · Màn chiếu)</summary>
   <br />
   <table>
     <tr>
@@ -175,11 +136,11 @@
       </td>
       <td width="33%" align="center">
         <img src="src/fe/cinema-review/lobby.jpg" alt="Sảnh rạp chiếu phim" width="100%" />
-        <sub>Sảnh & quầy bán vé</sub>
+        <sub>Sảnh rạp chiếu phim</sub>
       </td>
       <td width="33%" align="center">
-        <img src="src/fe/cinema-review/screen.jpg" alt="Màn hình chiếu phim 3D" width="100%" />
-        <sub>Trải nghiệm ngồi ghế xem phim</sub>
+        <img src="src/fe/cinema-review/screen.jpg" alt="Màn chiếu phim 3D" width="100%" />
+        <sub>Góc nhìn từ ghế khán giả</sub>
       </td>
     </tr>
   </table>
@@ -187,97 +148,180 @@
 
 ---
 
-## 🎮 Điều khiển trong game
+<a id="tech-stack"></a>
 
-| Phím / Thao tác | Chức năng |
+## Tech Stack
+
+| Thành phần | Công nghệ sử dụng |
 | :--- | :--- |
-| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> hoặc <kbd>↑</kbd> <kbd>↓</kbd> | Di chuyển trong thành phố và bên trong các tòa nhà |
-| <kbd>Shift</kbd> | Chạy nhanh hơn |
-| <kbd>←</kbd> <kbd>→</kbd> hoặc **Kéo chuột** | Xoay góc nhìn camera |
-| <kbd>Space</kbd> | Nhảy / Đứng dậy khi đang ngồi tại quán cà phê |
-| <kbd>E</kbd> | Tương tác (Vào/ra tòa nhà, nói chuyện NPC, vẫy/lên taxi, ngồi ghế, soi đồ vật) |
-| <kbd>F</kbd> / <kbd>G</kbd> | Uống nước / Ăn bánh trong **Juniper Coffee** |
-| <kbd>P</kbd> | Mở điều khiển **Remote** khi ở trong phòng chiếu **Maple Cinema** |
-| <kbd>Esc</kbd> | Đóng hội thoại, thẻ từ vựng, bảng điều khiển hoặc đứng dậy |
+| **Frontend** | React 19, TypeScript 5.8, Vite 7, Tailwind CSS 4, Radix UI / shadcn, Zustand 5, TanStack Query 5, React Hook Form + Zod 4, Recharts |
+| **3D Engine & Assets** | Three.js `0.180`, React Three Fiber `9`, Blender (`.blend` / `.glb`), PBR textures |
+| **Backend** | Java 21, Spring Boot `4.2.1` (Web MVC, WebSocket, Data JPA, OAuth2 Resource Server, Cache/Caffeine), Lombok, MapStruct `1.6.3`, Springdoc OpenAPI `3.3.1` |
+| **Database & Auth** | PostgreSQL 17 (JPA code-first + `schema-extras.sql`), AWS Cognito (`cognitoidentityprovider` SDK v2), H2 (test) |
+| **Testing & Quality** | JUnit 5, ArchUnit `1.4.2`, Spotless, Checkstyle, PMD/CPD, SpotBugs, JaCoCo, ESLint 9, Prettier 3.5, Madge, Node Test Runner, Playwright |
+| **CI/CD & Security** | GitHub Actions (`backend-ci.yml`, `fe-vercel-cd.yml`), Vercel, Gitleaks, OSV-Scanner, CodeQL |
 
 ---
 
-## 🏗️ Kiến trúc hệ thống
+<a id="kien-truc-he-thong"></a>
+
+## Kiến trúc hệ thống
 
 ```mermaid
 flowchart LR
-    subgraph FE["🖥️ src/fe — React 19 + TypeScript + Three.js / R3F"]
+    subgraph FE["src/fe — React 19 + TypeScript + Three.js / R3F"]
         direction TB
-        Engine["3D Engine\nWalk • TrafficLights • Vehicles\nPortals • Cafe • Cinema • MapCapture"]
-        Features["Features & UI\nTaxiPanel • Practice • TableService\nCinemaUI • MiniMap & WorldMap"]
-        Infra["Infrastructure\nHTTP Client • Visits Store"]
-        Engine <--> Features --> Infra
+        UI["Features & UI\nAuth • Admin • City • Cafe • Cinema\nGas • Taxi • GrabBike • Map • Settings"]
+        Engine["3D Engine\nWalk • Traffic • Portals • Streaming\nSpatial Culling • NPC Interpolation"]
+        Net["Transport\nHTTP Client (/api/*) • WorldSocket (/api/ws/world)"]
+        UI <--> Engine
+        UI --> Net
+        Engine --> Net
     end
 
-    subgraph BE["⚙️ src/be — Spring Boot 3.5 (Java 21)"]
+    subgraph BE["src/be — Spring Boot 4.2.1 (Java 21, context-path: /api)"]
         direction TB
-        Ctrl["Controller\n/api/taxi/*"]
-        Svc["Service\nTaxiService • GuestService\nDriverAI • SessionRotation"]
-        Repo["Repository\nJdbcTemplate / JdbcClient"]
-        Ctrl --> Svc --> Repo
+        API["REST Controllers\n/auth • /admin • /avatars • /player\n/world • /worlds • /buildings"]
+        WS["Multiplayer & NPC Runtime\nWebSocket (/ws/world) • GameLoop (20 TPS)\nSpatialHashGrid AOI • NpcSimulation"]
+        SVC["Feature Services & Security\nCognito Auth • RBAC Permissions\nWorld/Building/NPC Catalog • Checkpoints"]
+        REPO["JPA Repositories\nHibernate ddl-auto: update"]
+        API --> SVC
+        WS --> SVC
+        SVC --> REPO
     end
 
-    DB[("🐘 PostgreSQL 17\n+ JPA code-first schema")]
-    AI["🤖 Ollama\n(Local LLM)"]
+    DB[("PostgreSQL 17\nCode-first JPA + schema-extras.sql")]
+    COG["AWS Cognito\nUser Pool • JWT • Groups"]
+    OLLAMA["Ollama (Optional)\nLocal LLM for Taxi"]
 
-    Infra <-->|"REST + HttpOnly JWT Cookie"| Ctrl
-    Repo <--> DB
-    Svc -.->|"Optional Open Conversation"| AI
-
-    style FE fill:#0f2f29,stroke:#10b981,color:#ecfdf5
-    style BE fill:#172554,stroke:#3b82f6,color:#eff6ff
-    style DB fill:#1e1b4b,stroke:#818cf8,color:#eef2ff
-    style AI fill:#3b1d0a,stroke:#f59e0b,color:#fffbeb
+    Net <-->|"REST JSON + Bearer JWT / Refresh Cookie"| API
+    Net <-->|"WebSocket + Single-use Ticket"| WS
+    REPO <--> DB
+    SVC <--> COG
+    SVC -.->|"Optional"| OLLAMA
 ```
-
-<details>
-  <summary><b>📁 Xem cấu trúc thư mục dự án</b></summary>
-
-```text
-LingoLife/
-├── assets/blender/          # File nguồn Blender (.blend), script dựng cảnh & ảnh render 3D
-├── docs/                    # Kiến trúc hệ thống (ARCHITECTURE.md), SRS Coffee Shop & Auth
-├── src/
-│   ├── fe/                  # Frontend React 19 + TypeScript + Three.js / React Three Fiber
-│   │   ├── public/assets/   # Tài nguyên 3D (.glb), HDRI, texture PBR
-│   │   ├── src/engine/      # Core 3D: Walk, Traffic, Signals, Portals, Cafe, Cinema, Map
-│   │   ├── src/features/    # Nghiệp vụ UI: city, taxi, cinema, map
-│   │   └── tests/           # Unit tests (*.mjs) & E2E Playwright (*.js)
-│   └── be/                  # Backend Java 21 + Spring Boot 3.5 (com.lingolife.backend)
-└── AGENTS.md                # Quy tắc kỹ thuật & ranh giới kiến trúc dự án
-```
-
-</details>
 
 ---
 
-## 🚀 Hướng dẫn chạy nhanh
+<a id="cau-truc-thu-muc"></a>
 
-### 📋 Yêu cầu môi trường
+## Cấu trúc thư mục
 
-| Công cụ | Phiên bản tối thiểu | Ghi chú |
+```text
+LingoLife/
+├── .github/workflows/          # CI (backend-ci.yml) và Frontend Vercel CD (fe-vercel-cd.yml)
+├── assets/                     # File nguồn Blender (.blend), texture thương hiệu và ảnh render 3D
+├── docs/
+│   ├── ARCHITECTURE.md         # Tài liệu kiến trúc tổng thể
+│   ├── LINGOLIFE_SHOPS_SRS.md  # Quy chuẩn nền tảng cho toàn bộ gian hàng
+│   ├── COFFEE_SHOP_SRS.md      # SRS mẫu #0 (Juniper Coffee)
+│   ├── npc-world-seed.md       # Thiết kế & inventory hệ thống NPC World Seed
+│   ├── database/               # Schema DBML, constraints SQL và script kiểm tra
+│   └── shops/                  # Bộ SRS Wave 1 (#01–#12) và bảng theo dõi tiến độ
+├── src/
+│   ├── fe/                     # Ứng dụng Frontend (React 19 + R3F + Vite 7)
+│   │   ├── public/assets/      # Tài nguyên 3D (.glb), textures, HDRI
+│   │   ├── src/contracts/      # Hợp đồng dữ liệu World & NPC
+│   │   ├── src/engine/         # Core 3D: city, cinema, gas, map, spatial, streaming, store
+│   │   ├── src/features/       # Nghiệp vụ UI: auth, admin, city, cinema, gas, grabbike, map, multiplayer, pharmacy, settings, store, taxi, world
+│   │   ├── src/infrastructure/ # API client và transport helpers
+│   │   └── tests/              # Unit/architecture tests (*.mjs) & Playwright scripts (*.js)
+│   └── be/                     # Ứng dụng Backend (Java 21 + Spring Boot 4.2.1)
+│       └── src/main/java/com/lingolife/backend/
+│           ├── admin/          # Quản trị người dùng, vai trò, đồng bộ Cognito Groups
+│           ├── auth/           # Xác thực AWS Cognito, SecurityConfig, JWT & refresh cookie
+│           ├── avatar/         # Danh mục avatar 3D
+│           ├── checkpoint/     # Lưu vị trí/scene người chơi
+│           ├── common/         # BaseController, BaseEntity, ApiResponse, GlobalExceptionHandler
+│           ├── multiplayer/    # WebSocket /api/ws/world, GameLoop, AOI grid, ticket auth
+│           ├── npc/            # Seed & catalog 80 NPC, mô phỏng lộ trình vỉa hè
+│           ├── permission/     # Định nghĩa & bootstrap mã quyền (PermissionCodes)
+│           ├── player/         # Cài đặt người chơi
+│           ├── profile/        # Hồ sơ nhân vật
+│           ├── provisioning/   # Khởi tạo dữ liệu người chơi lần đầu
+│           ├── role/           # Vai trò hệ thống & bootstrap RBAC
+│           ├── user/           # Entity User & CurrentUserService
+│           └── world/          # World, Zone, Building, Entrance, Scene, SpawnPoint
+└── AGENTS.md                   # Quy tắc kiến trúc, SRS gate và tiêu chuẩn kỹ thuật
+```
+
+---
+
+<a id="multiplayer-va-npc"></a>
+
+## Multiplayer và NPC
+
+### Multiplayer thời gian thực (`src/be/.../multiplayer`)
+- Người chơi gọi `POST /api/world/enter` (yêu cầu quyền `WORLD_ENTER`) để xác thực checkpoint và nhận **single-use WebSocket ticket** (TTL mặc định `30s`) kèm `wsPath` (`/api/ws/world`).
+- Backend vận hành vòng lặp mô phỏng **20 TPS** (`MP_SIMULATION_TPS=20`) và phát snapshot ở tần số **12 Hz** (`MP_SNAPSHOT_HZ=12`).
+- Phân vùng không gian bằng **Spatial Hash Grid** (`cell=32m`, bán kính AOI vào `60m` / ra `75m`, giới hạn trục dọc `12m`) để chỉ gửi trạng thái người chơi lân cận trong cùng scene.
+- Checkpoint vị trí được flush định kỳ vào PostgreSQL (`MP_CHECKPOINT_FLUSH_MS=30000`) thay vì ghi mỗi tick.
+
+### Hệ thống NPC (`src/be/.../npc`, `docs/npc-world-seed.md`)
+- `NpcBootstrapServiceImpl` seed idempotent từ `src/be/src/main/resources/db/npcs.json` (có advisory lock trên PostgreSQL): **80 NPC**, **51 vai trò**, **80 `NPC_SPAWN` points** trên **36 scene** (24 NPC ngoài trời Maple Street + 56 NPC trong 35 tòa nhà).
+- **12 pedestrian ngoài trời** đang hoạt động và di chuyển theo lộ trình vỉa hè (`npc_waypoints`, `npc_routines`, `npc_routine_steps`) được `NpcSimulationServiceImpl` tính toán trong RAM; không ghi tọa độ xuống DB theo từng tick.
+- REST API `GET /api/worlds/{worldId}/scenes/{sceneId}/npcs` và `GET /api/worlds/{worldId}/scenes/code/{sceneCode}/npcs` (yêu cầu quyền `WORLD_ENTER`) cung cấp danh mục NPC theo scene; WebSocket `GameLoop` phát `NPC_SNAPSHOT` lọc theo scene để Frontend nội suy chuyển động ổn định theo ID.
+
+---
+
+<a id="huong-dan-chay-du-an"></a>
+
+## Hướng dẫn chạy dự án
+
+### Yêu cầu môi trường
+
+| Công cụ | Phiên bản | Mục đích |
 | :--- | :--- | :--- |
-| **Node.js & npm** | `20+` | Chạy Frontend Vite & bộ test |
-| **Java & Maven** | `Java 21` / `Maven 3.9+` | Chạy Backend Spring Boot |
-| **PostgreSQL** | `17` | Lưu tiến trình & hóa đơn taxi (Hibernate tự tạo bảng từ JPA entity) |
-| **Ollama** *(Tùy chọn)* | Mới nhất (VD: `qwen3:0.6b`) | Mở rộng hội thoại AI tự do trong cabin taxi |
+| **Node.js & npm** | `22` (theo CI) / `20+` | Chạy Frontend Vite và kiểm thử FE |
+| **Java (JDK)** | `21` | Chạy Backend Spring Boot |
+| **Maven** | `3.9+` | Build, kiểm tra format/lint và chạy test BE |
+| **PostgreSQL** | `17` | Lưu dữ liệu ứng dụng (Hibernate tự cập nhật schema theo JPA entities) |
+| **AWS Cognito** | User Pool đã cấu hình | Xác thực JWT & quản lý tài khoản |
 
-### 1️⃣ Khởi chạy Backend (`src/be`)
+### 1. Khởi chạy PostgreSQL
+
+Bạn có thể dùng PostgreSQL 17 sẵn có trên máy (cấu hình qua `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`) hoặc khởi tạo nhanh cluster cục bộ trên Windows PowerShell trong thư mục `src/be`:
+
+```powershell
+cd src/be
+. ./local.ps1
+```
+
+Script tạo cluster riêng tại `%LOCALAPPDATA%/LingoLife/MapleTaxi/pg` lắng nghe loopback ở cổng `55476`.
+
+### 2. Cấu hình và chạy Backend (`src/be`)
+
+Tạo tệp `src/be/.env` (được Spring nạp tự động qua `spring.config.import` trong `application.yml`) với các biến môi trường cần thiết:
+
+```properties
+SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/lingolife
+SPRING_DATASOURCE_USERNAME=postgres
+SPRING_DATASOURCE_PASSWORD=your_password
+
+AUTH_COOKIE_NAME=lifelingo_refresh
+AUTH_COOKIE_PATH=/api/auth
+AUTH_COOKIE_SAME_SITE=Lax
+AUTH_COOKIE_SECURE=false
+AUTH_REFRESH_LIFETIME_DAYS=30
+
+COGNITO_REGION=ap-southeast-1
+COGNITO_USER_POOL_ID=your_user_pool_id
+COGNITO_CLIENT_ID=your_client_id
+COGNITO_CLIENT_SECRET=your_client_secret
+COGNITO_ISSUER=https://cognito-idp.ap-southeast-1.amazonaws.com/your_user_pool_id
+COGNITO_JWK_SET_URI=https://cognito-idp.ap-southeast-1.amazonaws.com/your_user_pool_id/.well-known/jwks.json
+```
+
+Chạy ứng dụng:
 
 ```bash
 cd src/be
-mvn verify
-java -jar target/backend-1.0.jar
+mvn spring-boot:run
 ```
 
-> 💡 Bạn cũng có thể mở bằng **IntelliJ IDEA** và nhấn **Run** lớp `com.lingolife.backend.LingoLifeBackendApplication`.
+Backend phục vụ dưới context-path `/api` (mặc định `http://localhost:8080/api`). Tài liệu Swagger UI khả dụng tại `http://localhost:8080/api/swagger-ui.html` (tắt bằng `API_DOCS_ENABLED=false`).
 
-### 2️⃣ Khởi chạy Frontend (`src/fe`)
+### 3. Cấu hình và chạy Frontend (`src/fe`)
 
 ```bash
 cd src/fe
@@ -285,39 +329,78 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite hiển thị trong terminal (mặc định `http://localhost:5173`) để bước vào **Maple Street 3D**.<br>
-*(Chế độ đi dạo, bản đồ, quán cà phê và rạp chiếu phim hoạt động ngay cả khi chưa bật Backend.)*
+Mặc định Vite chạy tại `http://localhost:5173` và tự proxy các đường dẫn `/api/*` cũng như `/api/ws` tới `http://127.0.0.1:8080` (có thể đổi bằng `VITE_BACKEND_PROXY` hoặc đặt `VITE_API_BASE_URL` theo mẫu `src/fe/.env.example`).
 
 ---
 
-## ✅ Kiểm thử & Chất lượng
+<a id="testing"></a>
 
-| Ứng dụng | Lệnh kiểm tra | Phạm vi kiểm soát |
-| :--- | :--- | :--- |
-| **Backend** (`src/be`) | `mvn verify` | JUnit 5, Spring Boot Integration, JPA code-first schema, **ArchUnit**, **Spotless**, **Checkstyle** |
-| **Frontend** (`src/fe`) | `npm run lint && npm run format && npm run build && npm test` | ESLint, Prettier, TypeScript strict, **64 unit/map/traffic/signal tests** |
-| **E2E Browser** (`src/fe`) | `npm run browser` / `npm run ride` | Playwright kiểm thử luồng 3D & chuyến đi taxi thực tế |
+## Testing
+
+### Backend (`src/be`)
+
+```bash
+cd src/be
+mvn spotless:check checkstyle:check
+mvn verify
+```
+
+Phạm vi kiểm thử backend gồm:
+- **Unit & Integration tests**: JUnit 5, Spring Boot MockMvc, H2 in-memory và PostgreSQL integration (dùng `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`).
+- **7 bộ ArchUnit architecture tests**:
+  - `ControllerMappingArchitectureTest` (cấm lặp `/api`, bắt buộc đưa prefix chung lên `@RequestMapping` ở đầu class)
+  - `ControllerPermissionArchitectureTest` (bắt buộc phân quyền theo `hasAuthority(...)`)
+  - `LayerBoundaryArchitectureTest`, `DtoPlacementArchitectureTest`, `EntityInheritanceArchitectureTest`, `EntityPurityArchitectureTest`, `AuthArchitectureTest`.
+- **CI Static Analysis & Security** (`.github/workflows/backend-ci.yml`): Spotless, Checkstyle, PMD + baseline, CPD, SpotBugs + baseline, JaCoCo, Gitleaks, OSV-Scanner và CodeQL.
+
+### Frontend (`src/fe`)
+
+```bash
+cd src/fe
+npm run format
+npm run check:lint-baseline
+npm run typecheck
+npm run check:cycles
+npm run check:api-urls
+npm test
+npm run build
+```
+
+Ngoài ra dự án có các script kiểm thử trình duyệt bằng Playwright (`npm run browser`, `npm run ride` và các script `tests/verify-*.js`).
 
 ---
 
-## 📚 Tài liệu liên quan
+<a id="roadmap"></a>
 
-| Tài liệu | Mô tả |
+## Roadmap
+
+Tiến độ triển khai gian hàng được theo dõi tập trung tại [docs/shops/README.md](docs/shops/README.md) theo định hướng **SRS-first**:
+
+- **Đang hoàn thiện (Baseline & Partial Wave 1)**
+  - **#00 Juniper Coffee (`cafe`)**: đã hoàn thiện FE v2.11; hoàn tất kiểm thử thực tế proximity preload và đồng bộ PostgreSQL.
+  - **#03 Maple Burger Co. (`fast-food`)**: đã có nền cơ bản; hoàn thiện luồng học theo SRS v1.0.
+  - **#11 CGV Cinemas (`cinema`)**: đã có sảnh và 3 phòng chiếu × 60 ghế; bổ sung vé phía máy chủ, đồng bộ phim và NPC tương tác.
+  - **#12 Station Gas Bá Dơ (`gas-station`)**: đã hoàn thiện FE v1.2; triển khai phần Backend tương ứng.
+- **Wave 1 MVP — SRS v1.0 Ready (Chờ triển khai)**
+  - `FNB_SHOP`: **#01 Maple Hearth Bakery**, **#02 Scoop & Cone Creamery**, **#04 Brick Oven Pizza House**, **#05 Sunny Diner**.
+  - `RETAIL_SHOP`: **#06 Corner Mart 24/7**, **#07 Oakleaf Bookstore**, **#08 Bloom & Stem Florist**.
+  - `SERVICE_DESK`: **#09 Maple Public Library**, **#10 Maple Visitor Center**.
+- **Wave 2 / Wave 3 Backlog**
+  - Mở rộng nội thất và kịch bản học tập cho các địa điểm hiện mới tích hợp mặt tiền và điểm đến trên bản đồ (`gift-shop`, `medical-clinic`, `dental-clinic`, `taxi-stand`).
+
+---
+
+## Tài liệu tham khảo
+
+| Tài liệu | Nội dung |
 | :--- | :--- |
-| [📐 docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc tổng thể & ranh giới các module |
-| [☕ docs/COFFEE_SHOP_SRS.md](docs/COFFEE_SHOP_SRS.md) | Đặc tả trải nghiệm quán cà phê tương tác |
-| [📏 AGENTS.md](AGENTS.md) | Quy tắc kỹ thuật & tiêu chuẩn đóng góp |
-| [🖥️ src/fe/README.md](src/fe/README.md) | Hướng dẫn chi tiết Frontend & Maple Street |
-| [⚙️ src/be/README.md](src/be/README.md) | Hướng dẫn chi tiết Backend & REST API |
-| [🎨 assets/blender/README.md](assets/blender/README.md) | Quy trình dựng tài nguyên 3D bằng Blender |
-
-<br />
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc tổng thể và ranh giới module |
+| [docs/LINGOLIFE_SHOPS_SRS.md](docs/LINGOLIFE_SHOPS_SRS.md) | Quy chuẩn nền tảng cho các gian hàng |
+| [docs/shops/README.md](docs/shops/README.md) | Danh mục & trạng thái SRS gian hàng Wave 1 |
+| [docs/npc-world-seed.md](docs/npc-world-seed.md) | Thiết kế catalog và mô phỏng NPC toàn thành phố |
+| [AGENTS.md](AGENTS.md) | Quy tắc kỹ thuật và quy trình kiểm soát chất lượng |
 
 <div align="center">
-
-<a href="#top">⬆️ Quay lại đầu trang</a>
-
-<!-- Animated Wave Footer -->
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:f59e0b,55:1b6b5c,100:0f3d35&height=120&section=footer&animation=twinkling" alt="LingoLife Footer Wave" />
-
+  <br />
+  <a href="#top">Quay lại đầu trang</a>
 </div>
