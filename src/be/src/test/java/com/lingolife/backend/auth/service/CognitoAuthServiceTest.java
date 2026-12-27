@@ -15,6 +15,8 @@ import com.lingolife.backend.auth.dto.request.LoginRequest;
 import com.lingolife.backend.auth.security.AuthCookieManager;
 import com.lingolife.backend.auth.service.impl.CognitoAuthServiceImpl;
 import com.lingolife.backend.common.exception.AppException;
+import com.lingolife.backend.provisioning.service.PlayerProvisioningService;
+import com.lingolife.backend.user.service.CurrentUserService;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -40,8 +42,12 @@ class CognitoAuthServiceTest {
       new CognitoProperties("ap-southeast-1", "pool", "client", "secret", "issuer", "jwk");
   private final AuthCookieManager cookieManager =
       new AuthCookieManager(new AuthCookieProperties(COOKIE_NAME, "/api/auth", "Strict", true, 30));
+  private final PlayerProvisioningService provisioningService =
+      mock(PlayerProvisioningService.class);
+  private final CurrentUserService currentUserService = mock(CurrentUserService.class);
   private final CognitoAuthServiceImpl service =
-      new CognitoAuthServiceImpl(cognito, properties, cookieManager);
+      new CognitoAuthServiceImpl(
+          cognito, properties, cookieManager, provisioningService, currentUserService);
 
   @Test
   void loginAuthenticatesSetsHttpOnlyCookieAndIncludesSecretHash() {

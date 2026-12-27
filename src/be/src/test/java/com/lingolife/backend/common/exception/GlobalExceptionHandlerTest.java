@@ -8,6 +8,7 @@ import com.lingolife.backend.common.enums.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.InvalidParameterException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.TooManyRequestsException;
 
@@ -61,7 +62,9 @@ class GlobalExceptionHandlerTest {
     assertThat(unauthorized.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(unauthorized.getBody().code()).isEqualTo(ErrorCode.UNAUTHORIZED.getCode());
 
-    ResponseEntity<ApiResponse<Void>> badRequest = handler.handleCognitoBadRequest();
+    ResponseEntity<ApiResponse<Void>> badRequest =
+        handler.handleCognitoBadRequest(
+            InvalidParameterException.builder().message("invalid param").build());
     assertThat(badRequest.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(badRequest.getBody().code())
         .isEqualTo(ErrorCode.IDENTITY_REQUEST_REJECTED.getCode());

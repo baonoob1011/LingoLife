@@ -23,14 +23,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.CodeMismatchException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ExpiredCodeException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.InvalidParameterException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.InvalidPasswordException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.LimitExceededException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.PasswordResetRequiredException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.TooManyRequestsException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotConfirmedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException;
 
 /**
  * Single system-wide exception handler translating all application, validation, security,
@@ -135,9 +139,35 @@ public class GlobalExceptionHandler {
     return ApiResponse.<Void>error(ErrorCode.UNAUTHORIZED).toResponseEntity();
   }
 
+  @ExceptionHandler(UsernameExistsException.class)
+  public ResponseEntity<ApiResponse<Void>> handleCognitoUsernameExists() {
+    return ApiResponse.<Void>error(ErrorCode.ACCOUNT_EXISTS).toResponseEntity();
+  }
+
+  @ExceptionHandler({CodeMismatchException.class, ExpiredCodeException.class})
+  public ResponseEntity<ApiResponse<Void>> handleCognitoVerificationCode() {
+    return ApiResponse.<Void>error(ErrorCode.VERIFICATION_CODE_INVALID).toResponseEntity();
+  }
+
+  @ExceptionHandler(LimitExceededException.class)
+  public ResponseEntity<ApiResponse<Void>> handleCognitoLimitExceeded() {
+    return ApiResponse.<Void>error(ErrorCode.RATE_LIMIT_EXCEEDED).toResponseEntity();
+  }
+
   @ExceptionHandler({InvalidParameterException.class, InvalidPasswordException.class})
-  public ResponseEntity<ApiResponse<Void>> handleCognitoBadRequest() {
-    return ApiResponse.<Void>error(ErrorCode.IDENTITY_REQUEST_REJECTED).toResponseEntity();
+  public ResponseEntity<ApiResponse<Void>> handleCognitoBadRequest(
+      CognitoIdentityProviderException ex) {
+    String detail =
+        ex != null && ex.awsErrorDetails() != null ? ex.awsErrorDetails().errorMessage() : null;
+    if (detail == null || detail.isBlank()) {
+      detail = ex != null ? ex.getMessage() : null;
+    }
+    LOG.warn("Cognito rejected request: {}", detail);
+    String message =
+        detail != null && !detail.isBlank()
+            ? detail
+            : ErrorCode.IDENTITY_REQUEST_REJECTED.getMessage();
+    return ApiResponse.<Void>error(ErrorCode.IDENTITY_REQUEST_REJECTED, message).toResponseEntity();
   }
 
   @ExceptionHandler({UserNotConfirmedException.class, PasswordResetRequiredException.class})

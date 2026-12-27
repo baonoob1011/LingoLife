@@ -34,6 +34,31 @@ cognito:
   issuer: ${COGNITO_ISSUER:}
   jwk-set-uri: ${COGNITO_JWK_SET_URI:}
 
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
+  bootstrap:
+    enabled: ${APP_BOOTSTRAP_ENABLED:true}
+
+multiplayer:
+  simulation-tps: ${MP_SIMULATION_TPS:20}
+  snapshot-hz: ${MP_SNAPSHOT_HZ:12}
+  cell-size-meters: ${MP_CELL_SIZE_METERS:32.0}
+  aoi-enter-radius-meters: ${MP_AOI_ENTER_RADIUS:60.0}
+  aoi-exit-radius-meters: ${MP_AOI_EXIT_RADIUS:75.0}
+  aoi-vertical-limit-meters: ${MP_AOI_VERTICAL_LIMIT:12.0}
+  checkpoint-flush-interval-ms: ${MP_CHECKPOINT_FLUSH_MS:30000}
+  heartbeat-timeout-ms: ${MP_HEARTBEAT_TIMEOUT_MS:20000}
+  ws-ticket-ttl-seconds: ${MP_WS_TICKET_TTL_SECONDS:30}
+  max-payload-bytes: ${MP_MAX_PAYLOAD_BYTES:4096}
+  max-messages-per-second: ${MP_MAX_MESSAGES_PER_SECOND:45}
+  max-input-queue-size: ${MP_MAX_INPUT_QUEUE_SIZE:32}
+  walk-speed-mps: ${MP_WALK_SPEED_MPS:3.6}
+  sprint-speed-mps: ${MP_SPRINT_SPEED_MPS:7.2}
+  jump-velocity-mps: ${MP_JUMP_VELOCITY_MPS:3.65}
+  gravity-mps2: ${MP_GRAVITY_MPS2:9.81}
+  allowed-origins: ${MP_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
+
 springdoc:
   api-docs:
     enabled: ${API_DOCS_ENABLED:true}

@@ -64,7 +64,18 @@ public enum ErrorCode {
       "Bootstrap identity subject does not match configured administrator", INTERNAL_ERROR),
   BOOTSTRAP_ACCOUNT_CONFLICT(
       "Bootstrap admin email or username is already in use; choose unused credentials. Existing users are never promoted automatically",
-      INTERNAL_ERROR);
+      INTERNAL_ERROR),
+
+  // World / Character / Multiplayer
+  SPAWN_POINT_NOT_CONFIGURED(
+      "No valid PLAYER_ENTRY spawn point is configured for an active scene and world",
+      HttpStatus.INTERNAL_SERVER_ERROR),
+  AVATAR_NOT_FOUND("Selected avatar is not available", HttpStatus.NOT_FOUND),
+  SCENE_NOT_FOUND("Requested scene does not exist or is inactive", HttpStatus.NOT_FOUND),
+  INVALID_SCENE_TRANSITION(
+      "Scene transition is not allowed from current location", HttpStatus.BAD_REQUEST),
+  VERIFICATION_CODE_INVALID("Invalid or expired verification code", HttpStatus.BAD_REQUEST),
+  RATE_LIMIT_EXCEEDED("Too many requests, please wait and try again", HttpStatus.TOO_MANY_REQUESTS);
 
   private final String message;
   private final HttpStatus status;

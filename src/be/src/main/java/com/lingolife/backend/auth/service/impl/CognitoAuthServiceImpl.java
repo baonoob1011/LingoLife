@@ -1,8 +1,14 @@
 package com.lingolife.backend.auth.service.impl;
 
 import com.lingolife.backend.auth.config.CognitoProperties;
+import com.lingolife.backend.auth.dto.request.ForgotPasswordRequest;
 import com.lingolife.backend.auth.dto.request.LoginRequest;
+import com.lingolife.backend.auth.dto.request.RegisterRequest;
+import com.lingolife.backend.auth.dto.request.ResendVerificationRequest;
+import com.lingolife.backend.auth.dto.request.ResetPasswordRequest;
+import com.lingolife.backend.auth.dto.request.VerifyEmailRequest;
 import com.lingolife.backend.auth.dto.response.AuthSessionResponse;
+import com.lingolife.backend.auth.dto.response.RegisterResponse;
 import com.lingolife.backend.auth.dto.response.TokenResponse;
 import com.lingolife.backend.auth.security.AuthCookieManager;
 import com.lingolife.backend.auth.security.AuthCookieManager.RefreshCredentials;
@@ -10,20 +16,34 @@ import com.lingolife.backend.auth.security.CognitoSecretHash;
 import com.lingolife.backend.auth.service.CognitoAuthService;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.AppException;
+import com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse;
+import com.lingolife.backend.provisioning.service.PlayerProvisioningService;
+import com.lingolife.backend.user.service.CurrentUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthFlowType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ConfirmForgotPasswordRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ConfirmSignUpRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ForgotPasswordRequest.Builder;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GetUserRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GetUserResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GlobalSignOutRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ResendConfirmationCodeRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.RevokeTokenRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.SignUpRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.SignUpResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +55,66 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
   private final CognitoIdentityProviderClient cognito;
   private final CognitoProperties properties;
   private final AuthCookieManager cookieManager;
+  private final PlayerProvisioningService playerProvisioningService;
+  private final CurrentUserService currentUserService;
+
+  @Override
+  public RegisterResponse register(RegisterRequest request) {
+    String email = request.email().trim().toLowerCase();
+    String displayName = request.displayName().trim();
+    SignUpRequest.Builder builder =
+        SignUpRequest.builder()
+            .clientId(properties.clientId())
+            .username(email)
+            .password(request.password())
+            .userAttributes(
+                List.of(
+                    AttributeType.builder().name("email").value(email).build(),
+                    AttributeType.builder().name("name").value(displayName).build()));
+    String secretHash = computeSecretHash(email);
+    if (secretHash != null) {
+      builder.secretHash(secretHash);
+    }
+
+    SignUpResponse response = cognito.signUp(builder.build());
+    boolean confirmed = Boolean.TRUE.equals(response.userConfirmed());
+    if (confirmed && response.userSub() != null && !response.userSub().isBlank()) {
+      playerProvisioningService.provisionOrLoad(response.userSub(), email, displayName);
+    }
+    return new RegisterResponse(
+        email,
+        !confirmed,
+        confirmed
+            ? "Account created and ready to sign in."
+            : "Verification code sent to your email.");
+  }
+
+  @Override
+  public void verifyEmail(VerifyEmailRequest request) {
+    String email = request.email().trim().toLowerCase();
+    ConfirmSignUpRequest.Builder builder =
+        ConfirmSignUpRequest.builder()
+            .clientId(properties.clientId())
+            .username(email)
+            .confirmationCode(request.code().trim());
+    String secretHash = computeSecretHash(email);
+    if (secretHash != null) {
+      builder.secretHash(secretHash);
+    }
+    cognito.confirmSignUp(builder.build());
+  }
+
+  @Override
+  public void resendVerification(ResendVerificationRequest request) {
+    String email = request.email().trim().toLowerCase();
+    ResendConfirmationCodeRequest.Builder builder =
+        ResendConfirmationCodeRequest.builder().clientId(properties.clientId()).username(email);
+    String secretHash = computeSecretHash(email);
+    if (secretHash != null) {
+      builder.secretHash(secretHash);
+    }
+    cognito.resendConfirmationCode(builder.build());
+  }
 
   @Override
   public AuthSessionResponse login(LoginRequest request) {
@@ -84,6 +164,64 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
     headers.setCacheControl(CacheControl.noStore());
     headers.add(HttpHeaders.SET_COOKIE, cookieManager.clearRefreshCookie().toString());
     return headers;
+  }
+
+  @Override
+  public void forgotPassword(ForgotPasswordRequest request) {
+    String email = request.email().trim().toLowerCase();
+    Builder builder =
+        software.amazon.awssdk.services.cognitoidentityprovider.model.ForgotPasswordRequest
+            .builder()
+            .clientId(properties.clientId())
+            .username(email);
+    String secretHash = computeSecretHash(email);
+    if (secretHash != null) {
+      builder.secretHash(secretHash);
+    }
+    cognito.forgotPassword(builder.build());
+  }
+
+  @Override
+  public void resetPassword(ResetPasswordRequest request) {
+    String email = request.email().trim().toLowerCase();
+    ConfirmForgotPasswordRequest.Builder builder =
+        ConfirmForgotPasswordRequest.builder()
+            .clientId(properties.clientId())
+            .username(email)
+            .confirmationCode(request.code().trim())
+            .password(request.newPassword());
+    String secretHash = computeSecretHash(email);
+    if (secretHash != null) {
+      builder.secretHash(secretHash);
+    }
+    cognito.confirmForgotPassword(builder.build());
+  }
+
+  @Override
+  public PlayerBootstrapResponse getCurrentUser() {
+    Jwt jwt = currentUserService.requireCurrentJwt();
+    String sub = jwt.getSubject();
+    String email = jwt.getClaimAsString("email");
+    String name = jwt.getClaimAsString("name");
+    if ((email == null || email.isBlank()) && jwt.getTokenValue() != null) {
+      try {
+        GetUserResponse userInfo =
+            cognito.getUser(GetUserRequest.builder().accessToken(jwt.getTokenValue()).build());
+        for (AttributeType attr : userInfo.userAttributes()) {
+          if ("email".equals(attr.name()) && (email == null || email.isBlank())) {
+            email = attr.value();
+          } else if ("name".equals(attr.name()) && (name == null || name.isBlank())) {
+            name = attr.value();
+          }
+        }
+      } catch (RuntimeException ignored) {
+        // Fallback to JWT claims if Cognito getUser is unavailable (e.g., local tests).
+      }
+    }
+    if (name == null || name.isBlank()) {
+      name = jwt.getClaimAsString("username");
+    }
+    return playerProvisioningService.provisionOrLoad(sub, email, name);
   }
 
   private AuthenticationResultType authenticate(AuthFlowType flow, Map<String, String> params) {
@@ -146,11 +284,18 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
   }
 
   private void addSecretHash(Map<String, String> params, String username) {
-    if (properties.clientSecret() != null && !properties.clientSecret().isBlank()) {
-      params.put(
-          "SECRET_HASH",
-          CognitoSecretHash.calculate(username, properties.clientId(), properties.clientSecret()));
+    String secretHash = computeSecretHash(username);
+    if (secretHash != null) {
+      params.put("SECRET_HASH", secretHash);
     }
+  }
+
+  private String computeSecretHash(String username) {
+    if (properties.clientSecret() != null && !properties.clientSecret().isBlank()) {
+      return CognitoSecretHash.calculate(
+          username, properties.clientId(), properties.clientSecret());
+    }
+    return null;
   }
 
   private TokenResponse toTokenResponse(AuthenticationResultType result) {

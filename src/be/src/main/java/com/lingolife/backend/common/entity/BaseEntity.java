@@ -1,8 +1,15 @@
 package com.lingolife.backend.common.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.Objects;
 import lombok.Getter;
+import org.hibernate.Hibernate;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -24,5 +31,21 @@ public abstract class BaseEntity {
 
   @Version
   @Column(nullable = false)
-  private Long version;
+  private Long version = 0L;
+
+  @Override
+  public boolean equals(Object other) {
+    if (this == other) {
+      return true;
+    }
+    if (other == null || Hibernate.getClass(this) != Hibernate.getClass(other)) {
+      return false;
+    }
+    return getId() != null && Objects.equals(getId(), ((BaseEntity) other).getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return Hibernate.getClass(this).hashCode();
+  }
 }

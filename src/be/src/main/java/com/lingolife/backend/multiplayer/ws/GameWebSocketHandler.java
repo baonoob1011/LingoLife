@@ -1,0 +1,132 @@
+package com.lingolife.backend.multiplayer.ws;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
+import com.lingolife.backend.multiplayer.domain.PlayerInputCommand;
+import com.lingolife.backend.multiplayer.ws.WsTicketService.TicketPayload;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
+
+@Component
+@RequiredArgsConstructor
+public class GameWebSocketHandler extends TextWebSocketHandler {
+
+  private static final Logger LOG = LoggerFactory.getLogger(GameWebSocketHandler.class);
+
+  private final ObjectMapper objectMapper;
+  private final MultiplayerProperties properties;
+  private final PlayerSessionManager sessionManager;
+  private final GameLoop gameLoop;
+
+  @Override
+  public void afterConnectionEstablished(WebSocketSession session) {
+    Object attr = session.getAttributes().get(WorldHandshakeInterceptor.ATTR_TICKET_PAYLOAD);
+    if (!(attr instanceof TicketPayload ticket)) {
+      closeUnauthorized(session);
+      return;
+    }
+    sessionManager.register(ticket.playerId(), session);
+    gameLoop.enqueueJoin(ticket);
+  }
+
+  @Override
+  protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+    String payloadText = message.getPayload();
+    if (payloadText.getBytes(StandardCharsets.UTF_8).length > properties.maxPayloadBytes()) {
+      sendError(session, "PAYLOAD_TOO_LARGE", "Message exceeds maximum allowed size");
+      return;
+    }
+    if (!sessionManager.allowMessage(session.getId())) {
+      sendError(session, "RATE_LIMITED", "Too many messages per second");
+      return;
+    }
+    Long playerId = sessionManager.getPlayerId(session.getId()).orElse(null);
+    if (playerId == null) {
+      closeUnauthorized(session);
+      return;
+    }
+
+    try {
+      JsonNode root = objectMapper.readTree(payloadText);
+      String type = root.path("type").asText("");
+      switch (type) {
+        case "PLAYER_INPUT" -> handlePlayerInput(playerId, root);
+        case "SCENE_TRANSITION_REQUEST" ->
+            gameLoop.enqueueSceneTransition(playerId, root.path("targetSceneCode").asText(""));
+        case "PING" -> gameLoop.handlePing(playerId, root.path("clientTime").asLong(0L));
+        case "WORLD_LEAVE" -> {
+          gameLoop.enqueueLeave(playerId, true);
+          sessionManager.closePlayerSession(playerId, CloseStatus.NORMAL);
+        }
+        case "WORLD_JOIN" -> {
+          Object attr = session.getAttributes().get(WorldHandshakeInterceptor.ATTR_TICKET_PAYLOAD);
+          if (attr instanceof TicketPayload ticket) {
+            gameLoop.enqueueJoin(ticket);
+          }
+        }
+        default -> sendError(session, "UNKNOWN_MESSAGE_TYPE", "Unsupported message type");
+      }
+    } catch (Exception ex) {
+      LOG.debug("Malformed WS message from player {}: {}", playerId, ex.getMessage());
+      sendError(session, "MALFORMED_MESSAGE", "Invalid JSON payload");
+    }
+  }
+
+  @Override
+  public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+    sessionManager
+        .getPlayerId(session.getId())
+        .ifPresent(
+            playerId -> {
+              boolean wasCurrent = sessionManager.unregisterIfCurrent(playerId, session.getId());
+              if (wasCurrent) {
+                gameLoop.enqueueLeave(playerId, true);
+              }
+            });
+  }
+
+  private void handlePlayerInput(Long playerId, JsonNode root) {
+    long seq = root.path("seq").asLong(-1L);
+    double moveX = root.path("moveX").asDouble(Double.NaN);
+    double moveZ = root.path("moveZ").asDouble(Double.NaN);
+    boolean sprint = root.path("sprint").asBoolean(false);
+    boolean jump = root.path("jump").asBoolean(false);
+    double rotY = root.path("rotY").asDouble(Double.NaN);
+    long clientTime = root.path("clientTime").asLong(0L);
+
+    if (seq < 0 || !Double.isFinite(moveX) || !Double.isFinite(moveZ) || !Double.isFinite(rotY)) {
+      return;
+    }
+    gameLoop.enqueueInput(
+        playerId, new PlayerInputCommand(seq, moveX, moveZ, sprint, jump, rotY, clientTime));
+  }
+
+  private void sendError(WebSocketSession session, String code, String message) {
+    Map<String, Object> err = new LinkedHashMap<>();
+    err.put("v", 1);
+    err.put("type", "ERROR");
+    err.put("code", code);
+    err.put("message", message);
+    sessionManager.sendJsonToSession(session, err);
+  }
+
+  private void closeUnauthorized(WebSocketSession session) {
+    try {
+      if (session.isOpen()) {
+        session.close(CloseStatus.POLICY_VIOLATION);
+      }
+    } catch (Exception ignored) {
+      // Ignore close errors.
+    }
+  }
+}
