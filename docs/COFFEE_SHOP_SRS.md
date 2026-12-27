@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS) — Juniper Coffee Vertical Slice
 
 - **Project**: LingoLife 3D (`Maple Street — Juniper Coffee`)
-- **Document Version**: `v2.10`
+- **Document Version**: `v2.11`
 - **Last Updated**: `2026-12-24`
 - **Scope**: Complete English-learning American coffee shop vertical slice (`DEPTH BEFORE BREADTH`).
 
@@ -56,7 +56,7 @@ Juniper Coffee simulates an authentic American specialty coffee shop where learn
 ### 3.2 Performance, Loading & Architecture Rules (`v2.3`)
 - **Zero-Black-Screen Transition & Parallel Preloading**:
   - `RealCafeAssets.tsx` batches all 17 textures in 1 parallel `useLoader(TextureLoader, [...])` call and all 13 glTF models in 1 parallel `useLoader(GLTFLoader, [...])` call (eliminating 19 sequential Suspense waterfalls).
-  - `Portals.tsx` silently invokes `preloadRealCafeAssets()` `1.2s` after Maple Street boot so the `6.66 MB` bundle is typically already cached before the player reaches Juniper Coffee.
+  - `Portals.tsx` schedules `preloadRealCafeAssets()` when the player approaches Juniper Coffee, during browser idle time when available. Entering the cafe starts loading immediately if prefetch has not run. Distant street exploration does not trigger the cafe bundle.
   - On entry, `Portals.tsx` holds the `"Loading…"` transition curtain (`waitForCafeReady()` + 2 animation frames) until `RealCafeContent` mounts, provides a warm fallback `<hemisphereLight>` inside `<Suspense>`, and gates `GreetingBanner` & `AmbientListener` on `!loading` so Leo never greets over a black screen.
 - **Shadow & Shader Budget**:
   - `ModelClone` defaults to `castShadow = false` (enabling `castShadow` only on major silhouettes: tables, sofa, lounge chairs) while relying on baked `<ContactShadow>` floor decals — cutting shadow-pass geometry by **>85%**.
@@ -86,4 +86,5 @@ Juniper Coffee simulates an authentic American specialty coffee shop where learn
 | **v2.8** | `2026-12-23` | **End-to-End Drink Cup Consistency & Auto-Fitted Sign Typography**: Fixed the customer drink cup bug where a takeaway cup carried in hand morphed into a floral porcelain teacup on `PICK UP` and on the dining table; every NPC order (`Emma · Iced Oat Latte`, `Chloe · Hot Mocha`, `Hannah · Jasmine Tea`) and every counter player order now renders the exact same matching cup style (clear iced tumbler w/ straw vs. hot kraft-sleeve cup & drink color) across `PICK UP` → hand-held → table & sipping. Added automatic canvas text-width fitting in `createSignTexture()` so long signs like `TRASH / RECYCLE` never clip at border edges. |
 | **v2.9** | `2026-12-24` | **Reusable Backend NPC Conversation Engine + 3D Hover Highlight & Shop Mastery (FR-12, FR-13)**: Expanded `FR-12` & `FR-13` specs to define the cross-shop modular backend (`npc`, `conversation`, `learning`, `dialogue` orchestrator) with `SCENARIO / FREE_TALK / COACH` modes, Gemini Flash + fallback LLM gateway, allowlisted action validation, per-player rate limiting, Juniper Coffee DB seed data, FE `npcApi` integration, 3D hover highlight, and 0–100% Shop Mastery + Exit Summary. |
 | **v2.10** | `2026-12-24` | **3D Point Mode (`👆 Chỉ tay` / `Q`) & Clean Learned-Object UX (FR-13)**: Added toggleable first-person 3D pointing hand (`CafePointHand.tsx`) with smooth raise/lower animation, automatic left-hand swap while holding a cup, center aiming reticle, quick click-to-inspect when locked onto a target, automatic hiding of 3D beacons/rings once an object is learned, review-on-click inside `Shop Mastery` checklist, and enriched local fallback coach/free-talk responses. |
+| **v2.11** | `2026-09-11` | **FR-01 loading improvement:** defer cafe asset preloading until the player approaches the entrance and schedule it during browser idle time when available. Entry retains the loading curtain and immediate fallback. FR-01 implementation done, live transition and performance verification pending. |
 | **v2.10 maintenance** | `2026-12-25` | **FR-12 persistence repair:** restored the original JPA table names, unique keys, indexes and check constraints for the eight NPC entities. Mapping regression tests: Done (3/3); PostgreSQL startup and end-to-end persistence verification: Pending (test environment blocks PostgreSQL connections). AC-SYS-05 remains unverified by this maintenance change. No business requirement, seed data, dialogue or shop behavior changed. |

@@ -14,3 +14,5 @@ Follow the 5-stage workflow in `/.agents/skills/shop-delivery-pipeline/SKILL.md`
 - Keep frontend under `/src/fe` and backend under `/src/be` in one Git repository.
 - Update partial/full progress (`Done` vs `Pending` `FR`/`AC`) in the shop SRS `Changelog` and `/docs/shops/README.md`.
 - Run applicable quality gates (`src/fe`: `npm run format`, `npm run lint`, `npm test`, `npm run build`; `src/be`: `mvn verify`) and report actual results plus any remaining gaps.
+
+Entity classes are persistence-only data models. Business logic, validation, normalization, calculations, authorization, state transitions and workflows belong in the owning service or a dedicated component. Follow the canonical root and backend AGENTS.md rules and run the backend architecture tests.

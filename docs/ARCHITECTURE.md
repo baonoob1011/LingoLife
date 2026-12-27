@@ -61,4 +61,9 @@ Backend cần Spotless, Checkstyle, ArchUnit; test cho service, controller và r
 
 ArchUnit phải phát hiện controller gọi trực tiếp repository, service phụ thuộc controller, repository phụ thuộc tầng trên, vòng phụ thuộc, entity trong response kể cả bên trong generic wrapper, field injection và truy cập nội bộ module khác.
 
-Các kiểm tra này là yêu cầu triển khai, hiện chưa có cấu hình thực thi.
+
+### Persistence model boundaries
+
+Entity classes contain JPA mappings and simple state access. Business decisions, validation, normalization and workflow belong to the owning service or a dedicated component. Role and permission collections are exposed as read-only views and updated through controlled persistence accessors. Proxy-safe identity semantics in BaseEntity are an approved persistence concern.
+
+Maven runs ArchUnit layer and feature-cycle checks and a source-tree check of entity method bodies. The source check permits simple field accessors, defensive role/permission collection accessors, constructors that assign fields, and BaseEntity identity methods. It does not prove arbitrary business correctness or inspect every field initializer. Review remains necessary.

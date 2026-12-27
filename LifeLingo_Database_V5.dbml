@@ -1,10 +1,10 @@
 // =============================================================================
-// LifeLingo V5 — Hardened PostgreSQL Database Architecture (48 Tables)
+// LifeLingo V5 — PostgreSQL Database Architecture (51 Tables)
 // =============================================================================
 // Source of Truth: LifeLingo_Database_V5.dbml + LifeLingo_V5_constraints.sql
 //
 // Conventions:
-//   - Physical table names: plural snake_case across all 48 tables.
+//   - Physical table names: plural snake_case across all 51 tables.
 //   - Primary keys: bigint IDENTITY (DBML `increment` -> PostgreSQL IDENTITY/BIGSERIAL).
 //   - Timestamps: `timestamptz` (UTC) for absolute event timestamps; `time(0)` for
 //     recurring virtual-city world-clock schedules (`npc_schedules`).
@@ -12,8 +12,12 @@
 //     (NaN, +Infinity, -Infinity rejected via `abs(col) < 'Infinity'::float8`).
 //   - Rotations: finite radians (`float8`).
 //   - Player Identity: `player_id` across conversation, relationship, learning,
-//     and object_states tables uniformly references `users.id`. `player_profiles`
-//     is a strict 1:1 extension keyed by `user_id -> users.id`.
+//     and object_states tables references `users.id`. Checkpoint and settings
+//     player_id reference `player_profiles.id`, not users.id. See table notes.
+//   - Implemented JPA tables inherit id, timestamps and version from BaseEntity.
+//     Hibernate supplies timestamps and initial versions; these are not DB defaults.
+//   - Legacy authentication columns and avatar_asset_id are retained for migration review.
+//     See users and player_profiles notes before applying this design to an existing DB.
 //
 // PostgreSQL-specific objects maintained in `LifeLingo_V5_constraints.sql`
 // (because DBML cannot express partial/expression indexes, GiST exclusions,
@@ -37,7 +41,7 @@
 
 Project LifeLingo_V5 {
   database_type: 'PostgreSQL'
-  Note: 'Hardened 48-table V5 PostgreSQL database architecture for the LifeLingo 3D English-learning virtual city.'
+  Note: '51-table V5 PostgreSQL database architecture for the LifeLingo 3D English-learning virtual city.'
 }
 
 // =============================================================================
@@ -46,32 +50,37 @@ Project LifeLingo_V5 {
 
 Table "users" {
   "id" bigint [pk, increment, not null]
-  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
-  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "created_at" timestamptz [not null]
+  "updated_at" timestamptz [not null]
+  "version" bigint [not null]
+  "cognito_sub" varchar(255) [unique, not null]
+  "email" varchar(255) [not null]
+  "display_name" varchar(255)
+  "status" varchar(255) [not null, note: 'Java default ACTIVE']
+  "last_login_at" timestamptz
+
+  // Legacy columns retained until data and external consumers are reviewed.
   "approval_status" varchar(20) [not null, default: 'NOT_REQUIRED']
-  "display_name" varchar(120) [not null]
-  "email" varchar(254) [not null]
   "email_verified" boolean [not null, default: false]
   "identity_issuer" varchar(512)
   "identity_subject" varchar(255)
-  "password_changed_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "password_changed_at" timestamptz [default: `CURRENT_TIMESTAMP`]
   "password_hash" varchar(255)
-  "status" varchar(20) [not null, default: 'ACTIVE']
-  "username" varchar(64) [not null]
-  "version" bigint [not null, default: 0]
+  "username" varchar(64)
 
   Checks {
-    `approval_status IN ('NOT_REQUIRED', 'PENDING', 'APPROVED', 'REJECTED')` [name: 'users_approval_status_check']
-    `identity_subject IS NOT NULL OR password_hash IS NOT NULL` [name: 'users_identity_or_password']
-    `(identity_issuer IS NULL) = (identity_subject IS NULL)` [name: 'users_identity_pair']
-    `status IN ('ACTIVE', 'INACTIVE', 'LOCKED')` [name: 'users_status_check']
+    `status IN ('ACTIVE', 'INACTIVE', 'SUSPENDED', 'DELETED')` [name: 'users_status_check']
     `version >= 0` [name: 'chk_users_version_nonnegative']
-    `length(trim(email)) > 0 AND length(trim(username)) > 0` [name: 'chk_users_nonblank_identity']
+    `length(trim(email)) > 0 AND (username IS NULL OR length(trim(username)) > 0)` [name: 'chk_users_nonblank_identity']
+    `approval_status IN ('NOT_REQUIRED', 'PENDING', 'APPROVED', 'REJECTED')` [name: 'users_approval_status_check']
+    `(identity_issuer IS NULL) = (identity_subject IS NULL)` [name: 'users_identity_pair']
   }
 
   Indexes {
     (identity_issuer, identity_subject) [type: btree, unique, name: "users_external_identity_unique"]
   }
+
+  Note: 'Cognito subject is the current identity. Legacy local authentication columns remain for review. The former identity-or-password and nonblank username checks conflict with Cognito-only inserts. Migrate existing subjects before enforcing NOT NULL and uniqueness. SQL grants and validation scripts still reference legacy columns.'
 }
 
 Table "auth_sessions" {
@@ -150,18 +159,35 @@ Table "verification_tokens" {
 
 Table "roles" {
   "id" bigint [pk, increment, not null]
-  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
-  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
-  "description" text [not null]
-  "name" varchar(64) [unique, not null]
+  "created_at" timestamptz [not null]
+  "updated_at" timestamptz [not null]
+  "version" bigint [not null]
+  "code" varchar(255) [unique, not null]
+  "name" varchar(255)
+  "description" varchar(255)
+  "system_role" boolean [not null, note: 'Java default false']
+  "active" boolean [not null, note: 'Java default true']
+
+  Checks {
+    `version >= 0` [name: 'chk_roles_version_nonnegative']
+  }
 }
 
 Table "permissions" {
   "id" bigint [pk, increment, not null]
-  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
-  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
-  "description" text [not null]
-  "name" varchar(64) [unique, not null]
+  "created_at" timestamptz [not null]
+  "updated_at" timestamptz [not null]
+  "version" bigint [not null]
+  "code" varchar(255) [unique, not null]
+  "name" varchar(255)
+  "resource" varchar(255)
+  "action" varchar(255)
+  "description" varchar(255)
+  "active" boolean [not null, note: 'Java default true']
+
+  Checks {
+    `version >= 0` [name: 'chk_permissions_version_nonnegative']
+  }
 }
 
 Table "user_roles" {
@@ -205,29 +231,100 @@ Table "security_audit_logs" {
 }
 
 // =============================================================================
-// 2. PLAYER PROFILE (1 Table — New in V5)
+// 2. PLAYER PROFILE, SETTINGS, CHECKPOINT & AVATAR (4 Tables)
 // =============================================================================
 
 Table "player_profiles" {
   "id" bigint [pk, increment, not null]
-  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
-  "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "created_at" timestamptz [not null]
+  "updated_at" timestamptz [not null]
+  "version" bigint [not null]
   "user_id" bigint [unique, not null]
-  "english_level" varchar(8) [not null, default: 'A1']
-  "total_xp" bigint [not null, default: 0]
-  "avatar_asset_id" bigint
-  "preferred_language" varchar(16) [not null, default: 'en-US']
-  "version" bigint [not null, default: 0]
+  "character_name" varchar(255)
+  "english_level" varchar(255)
+  "total_xp" bigint [not null, note: 'Java default 0']
+  "preferred_language" varchar(255) [not null, note: 'Java default en-US']
+  "avatar_id" bigint
+  "avatar_asset_id" bigint [note: 'Legacy asset reference; current JPA mapping uses avatar_id. Review and migrate existing values before retiring this column.']
 
   Checks {
-    `english_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')` [name: 'chk_player_profiles_english_level']
+    `english_level IS NULL OR english_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')` [name: 'chk_player_profiles_english_level']
     `total_xp >= 0` [name: 'chk_player_profiles_total_xp_nonnegative']
     `version >= 0` [name: 'chk_player_profiles_version_nonnegative']
     `length(trim(preferred_language)) > 0` [name: 'chk_player_profiles_preferred_language']
   }
 
   Indexes {
+    avatar_id [type: btree, name: "idx_player_profiles_avatar_id"]
     avatar_asset_id [type: btree, name: "idx_player_profiles_avatar_asset_id"]
+  }
+
+  Note: 'JPA selects an optional Avatar through avatar_id. The legacy asset reference is retained for migration review and must not be used as a second selection source.'
+}
+
+Table "avatars" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null]
+  "updated_at" timestamptz [not null]
+  "version" bigint [not null]
+  "code" varchar(50) [unique, not null]
+  "name" varchar(100) [not null]
+  "description" varchar(500)
+  "model_url" varchar(1000) [not null]
+  "thumbnail_url" varchar(1000)
+  "active" boolean [not null, note: 'Java default true']
+
+  Checks {
+    `length(trim(code)) > 0 AND length(trim(name)) > 0` [name: 'chk_avatars_nonblank']
+    `version >= 0` [name: 'chk_avatars_version_nonnegative']
+  }
+
+  Note: 'Model URL is stored directly by the current Avatar entity. No Asset association is mapped.'
+}
+
+Table "player_checkpoints" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null]
+  "updated_at" timestamptz [not null]
+  "version" bigint [not null]
+  "player_id" bigint [unique, not null]
+  "scene_id" bigint [not null]
+  "position_x" float8 [not null]
+  "position_y" float8 [not null]
+  "position_z" float8 [not null]
+  "rotation_y" float8 [not null]
+
+  Checks {
+    `abs(position_x) < 'Infinity'::float8 AND abs(position_y) < 'Infinity'::float8 AND abs(position_z) < 'Infinity'::float8 AND abs(rotation_y) < 'Infinity'::float8` [name: 'chk_player_checkpoints_finite']
+    `version >= 0` [name: 'chk_player_checkpoints_version_nonnegative']
+  }
+
+  Indexes {
+    scene_id [type: btree, name: "idx_player_checkpoints_scene_id"]
+  }
+
+  Note: 'player_id references player_profiles.id. Other V5 player_id columns reference users.id. Scene-local positions use right-handed Y-up meters and rotation_y uses radians. Java maps scene_id as a scalar; the FK here requires database enforcement.'
+}
+
+Table "player_settings" {
+  "id" bigint [pk, increment, not null]
+  "created_at" timestamptz [not null]
+  "updated_at" timestamptz [not null]
+  "version" bigint [not null]
+  "player_id" bigint [unique, not null]
+  "master_volume" integer [not null, note: 'Java default 100']
+  "music_volume" integer [not null, note: 'Java default 70']
+  "sound_volume" integer [not null, note: 'Java default 80']
+  "voice_volume" integer [not null, note: 'Java default 100']
+  "mouse_sensitivity" float8 [not null, note: 'Java default 1.0']
+  "subtitles_enabled" boolean [not null, note: 'Java default true']
+  "interface_language" varchar(20) [not null, note: 'Java default en-US']
+
+  Checks {
+    `master_volume BETWEEN 0 AND 100 AND music_volume BETWEEN 0 AND 100 AND sound_volume BETWEEN 0 AND 100 AND voice_volume BETWEEN 0 AND 100` [name: 'chk_player_settings_volumes']
+    `mouse_sensitivity > 0 AND mouse_sensitivity < 'Infinity'::float8` [name: 'chk_player_settings_sensitivity']
+    `length(trim(interface_language)) > 0` [name: 'chk_player_settings_language']
+    `version >= 0` [name: 'chk_player_settings_version_nonnegative']
   }
 }
 
@@ -1286,6 +1383,10 @@ Ref "security_audit_logs_user_id_fkey":"users"."id" < "security_audit_logs"."use
 // --- Player Profile ---
 Ref "fk_player_profiles_user_id":"users"."id" - "player_profiles"."user_id" [delete: cascade, update: restrict]
 Ref "fk_player_profiles_avatar_asset_id":"assets"."id" < "player_profiles"."avatar_asset_id" [delete: set null, update: restrict]
+Ref "fk_player_profiles_avatar_id":"avatars"."id" < "player_profiles"."avatar_id" [delete: restrict, update: restrict]
+Ref "fk_player_checkpoints_player_id":"player_profiles"."id" - "player_checkpoints"."player_id" [delete: restrict, update: restrict]
+Ref "fk_player_checkpoints_scene_id":"scenes"."id" < "player_checkpoints"."scene_id" [delete: restrict, update: restrict]
+Ref "fk_player_settings_player_id":"player_profiles"."id" - "player_settings"."player_id" [delete: restrict, update: restrict]
 
 // --- World & Spatial (including Same-World, Same-Building, Same-Scene Composite FKs) ---
 Ref "fk_world_zones_world_id":"worlds"."id" < "world_zones"."world_id" [delete: restrict, update: restrict]

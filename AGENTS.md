@@ -27,7 +27,7 @@ Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
 - Every JPA `@Entity` must extend `common.entity.BaseEntity` and inherit its `Long id`, `createdAt`, and `updatedAt`. Do not declare a second `@Id`, duplicate audit fields, or a composite `@IdClass`/`@EmbeddedId` on a new entity. Relationship-only join tables are mapped with JPA associations, not entity classes. Foreign keys must use `Long`. UUID values are allowed only for non-key business identifiers and tokens. Migrate existing incompatible keys with an explicit data-preserving SQL migration and update API contracts and consumers together. The backend architecture test must reject any entity that does not extend `BaseEntity`.
 - Every backend business service must expose a focused interface in its feature's service package, implemented by a corresponding XxxServiceImpl in service/impl. Inject the interface into controllers and other consumers. Follow src/be/AGENTS.md for implementation conventions.
 - Keep features cohesive and expose only deliberate public APIs. Prevent cycles and cross-feature access to internals.
-- Backend follows Controller → Service → Repository → Database. Controllers handle HTTP, services own business rules and transactions, repositories handle persistence. Exchange DTOs through mappers. Use constructor injection.
+- Backend follows Controller → Service → Repository → Database. Controllers handle HTTP, services own business rules and transactions, repositories handle persistence. Never write manual entity-to-DTO mapping methods (`toXxxResponse`, `toDto`) inside services or controllers: always define a dedicated MapStruct `@Mapper(componentModel = "spring")` interface in the feature's `mapper` package and inject it via `@RequiredArgsConstructor`.
 - Frontend separates presentation, feature logic, infrastructure and the 3D engine. UI uses feature services and hooks. Engine code has no dependency on pages or business UI.
 
 ## Controller Layer Rules
@@ -43,15 +43,17 @@ Before modifying any shop, NPC, catalog/menu, learning scenario, or 3D interior:
 9. Controllers are responsible for HTTP request/response mapping only.
 10. Reusable HTTP infrastructure logic must be extracted into appropriate components when it becomes complex.
 11. Controllers must not bypass Service layers.
-12. All new or modified controllers must follow these rules.
+12. Never repeat `@AuthenticationPrincipal Jwt jwt` across controller endpoints or manually forward `Jwt`/`cognitoSub` from controllers to services. Always resolve the current user inside services via the shared `CurrentUserService` (`com.lingolife.backend.user.service.CurrentUserService`, backed by `SecurityContextHelper`).
+13. All new or modified controllers must follow these rules.
 
 ## AI Agent Enforcement
 
 Every AI coding agent working in this repository must read and follow this root `AGENTS.md` and the applicable module `AGENTS.md` before modifying code. Agents must respect the existing three-tier architecture, keep business logic out of controllers, preserve architectural boundaries, avoid duplicate classes or responsibilities, and report existing architectural violations instead of silently introducing or expanding them.
 
 ## Engineering
-- JPA entities and mapped superclasses use Lombok for ordinary accessors and equivalent generated constructors. Preserve validation, domain initialization, constructor contracts and restricted access to identity/audit fields. Do not use @Data on JPA entities.
-- Put Lombok `@Getter` and `@Setter` on the entity or mapped-superclass declaration, not on individual fields. Use class-level `@Setter` only when every generated setter is valid; otherwise expose deliberate domain mutators and keep identity, audit, relationship, version, and invariant-controlled state non-writable. Do not declare Hibernate `@Check` on entity/table classes; define database CHECK constraints in the idempotent backend `schema-extras.sql`.
+- JPA entities and mapped superclasses use Lombok for ordinary accessors and constructors. Do not write handwritten plain constructors on JPA entities or Spring components: use `@RequiredArgsConstructor` for Spring beans/services/controllers/components, and `@Builder` + `@NoArgsConstructor(access = AccessLevel.PROTECTED)` + `@AllArgsConstructor(access = AccessLevel.PRIVATE)` (with `@Builder.Default` on initialized fields) for JPA entities. Do not use `@Data` on JPA entities.
+- **Keep JPA entities pure (no business logic in entities)**: Never write business logic, domain validation, static factory methods, or `@PrePersist`/`@PreUpdate` callbacks inside `@Entity` classes. Keep entities strictly as persistence models with Lombok annotations and move all business rules, validation, and object construction into the owning feature's `service` or `helper` layer.
+- Put Lombok `@Getter` and `@Setter` on the entity or mapped-superclass declaration. Use `@Setter(AccessLevel.NONE)` on individual protected fields to suppress class-level setters for identity, audit, relationship, version, and invariant-controlled state. Use explicit defensive accessors for mutable collections when needed. Do not declare Hibernate `@Check` on entity/table classes; define database CHECK constraints in the idempotent backend `schema-extras.sql`.
 - Use explicit imports at the top of Java files and short type names in declarations, annotations and method bodies. Do not inline fully qualified class names. Only use qualification to resolve an actual simple-name collision. Never use wildcard imports.
 - Backend uses Lombok for ordinary getters/setters and constructor injection. Follow the entity-specific safeguards in src/be/AGENTS.md.
 - Follow SOLID, DRY, KISS and YAGNI. Use clear English names, small focused functions and existing patterns. Avoid unused code, wildcard imports and needless abstractions.
@@ -66,3 +68,9 @@ Every AI coding agent working in this repository must read and follow this root 
 2. Implement the smallest vertical slice using existing conventions and JPA entity changes where needed.
 3. Add tests and architecture checks as appropriate. Update relevant documentation and runtime configuration guidance.
 4. Run the affected quality gates and report the results.
+
+## Persistence model boundary
+
+Entity classes are persistence-only data models. Business logic, business validation, state transitions, normalization, calculations, authorization, and workflow orchestration MUST NOT be implemented inside Entity classes. Implement business behavior in the owning Service or a dedicated component. This applies to developers and AI agents in every backend module. Simple accessors, defensive collection copies, mapping metadata, and approved proxy-safe identity semantics remain permitted. Keep architecture checks passing and add regression tests when moving behavior.
+
+- Generate ordinary setters with class-level `@Setter`. Suppress setters on protected fields with `@Setter(AccessLevel.NONE)`. Retain explicit accessors only for defensive copying or another necessary persistence contract.
