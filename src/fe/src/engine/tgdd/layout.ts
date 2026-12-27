@@ -40,13 +40,15 @@ export const TGDD_MISSIONS: TgddMission[] = [
   {
     id: "compare-phones",
     title: "Compare Two Phone Models",
-    description: "Select two smartphones to compare their camera, battery, and price.",
+    description:
+      "Select two smartphones to compare their camera, battery, and price.",
     xpReward: 40,
   },
   {
     id: "find-laptop-budget",
     title: "Find a Laptop Within Budget",
-    description: "Ask the Laptop Specialist for a laptop recommendation with a budget.",
+    description:
+      "Ask the Laptop Specialist for a laptop recommendation with a budget.",
     xpReward: 45,
   },
   {
@@ -58,13 +60,15 @@ export const TGDD_MISSIONS: TgddMission[] = [
   {
     id: "ask-warranty",
     title: "Ask About Warranty Coverage",
-    description: "Consult Customer Service or a Specialist about official warranty.",
+    description:
+      "Consult Customer Service or a Specialist about official warranty.",
     xpReward: 35,
   },
   {
     id: "return-defective",
     title: "Return a Defective Phone",
-    description: "Practice requesting a product return or replacement at Customer Service.",
+    description:
+      "Practice requesting a product return or replacement at Customer Service.",
     xpReward: 45,
   },
   {
@@ -528,15 +532,31 @@ export function generateTgddEmployeeReply(
     completeTgddMission("ask-warranty");
     return `Every device at The Gioi Di Dong includes official simulated warranty coverage—12 months on Apple, Samsung, OPPO, Vivo, Realme, and Dell, and up to 18–24 months on Xiaomi 15, ASUS Zenbook, and Lenovo Legion 5. Would you like to check a specific model?`;
   }
-  if (q.includes("return") || q.includes("defect") || q.includes("broken") || q.includes("exchange")) {
+  if (
+    q.includes("return") ||
+    q.includes("defect") ||
+    q.includes("broken") ||
+    q.includes("exchange")
+  ) {
     completeTgddMission("return-defective");
     return `We're happy to help with Product Returns! In our educational simulation, defective devices can be exchanged 1-for-1 within 30 days at the Customer Service desk with your receipt. Could you describe the issue with your device?`;
   }
-  if (q.includes("repair") || q.includes("technical") || q.includes("support") || q.includes("overheat") || q.includes("won't turn on")) {
+  if (
+    q.includes("repair") ||
+    q.includes("technical") ||
+    q.includes("support") ||
+    q.includes("overheat") ||
+    q.includes("won't turn on")
+  ) {
     completeTgddMission("tech-support");
     return `Our Technical Support team can run a free diagnostic check right here at the Repair Counter. Let's check battery health, charging port, and software updates first—which device model are you bringing in?`;
   }
-  if (q.includes("installment") || q.includes("monthly") || q.includes("trade-in") || q.includes("trade in")) {
+  if (
+    q.includes("installment") ||
+    q.includes("monthly") ||
+    q.includes("trade-in") ||
+    q.includes("trade in")
+  ) {
     completeTgddMission("installment-consult");
     return `We offer a simulated 0% Installment Payment plan over 6 or 12 months, plus a Trade-in Program where your old smartphone can discount a new model. Which phone or laptop would you like to calculate monthly payments for?`;
   }
@@ -546,7 +566,12 @@ export function generateTgddEmployeeReply(
     const galaxy = tgddCatalog.find((p) => p.id === "galaxy-s25-ultra")!;
     return `Great comparison! The ${iphone.name} ($${iphone.simulatedPrice} sim) has a ${iphone.camera} and compact Titanium build, while the ${galaxy.name} ($${galaxy.simulatedPrice} sim) offers a ${galaxy.camera} and larger ${galaxy.battery}. You can also click "Compare" on any product card to view specs side by side!`;
   }
-  if (q.includes("laptop") || q.includes("macbook") || q.includes("gaming") || q.includes("student")) {
+  if (
+    q.includes("laptop") ||
+    q.includes("macbook") ||
+    q.includes("gaming") ||
+    q.includes("student")
+  ) {
     if (budget !== null) completeTgddMission("find-laptop-budget");
     const laptops = tgddCatalog.filter(
       (p) =>
@@ -558,13 +583,22 @@ export function generateTgddEmployeeReply(
     if (laptops.length > 0) {
       const picks = laptops
         .slice(0, 3)
-        .map((l) => `${l.name} ($${l.simulatedPrice} sim, ${l.ram}, ${l.storage})`)
+        .map(
+          (l) => `${l.name} ($${l.simulatedPrice} sim, ${l.ram}, ${l.storage})`,
+        )
         .join("; ");
       return `For laptops${budget ? ` around $${budget}` : ""}, I recommend: ${picks}. Would you prefer macOS or Windows?`;
     }
     return `Our laptops start at $679 (simulated) with the HP Pavilion 15 (16 GB RAM, 512 GB SSD). Would you like to inspect it or check 0% installment options?`;
   }
-  if (q.includes("charger") || q.includes("power bank") || q.includes("earbud") || q.includes("headphone") || q.includes("watch") || q.includes("accessor")) {
+  if (
+    q.includes("charger") ||
+    q.includes("power bank") ||
+    q.includes("earbud") ||
+    q.includes("headphone") ||
+    q.includes("watch") ||
+    q.includes("accessor")
+  ) {
     const accs = tgddCatalog
       .filter((p) => p.department === "Accessories")
       .slice(0, 3)
@@ -572,17 +606,38 @@ export function generateTgddEmployeeReply(
       .join(", ");
     return `In our Accessories department we stock ${accs}, plus phone cases, screen protectors, mice, keyboards, and USB drives. Which accessory do you need?`;
   }
-  if (q.includes("phone") || q.includes("smartphone") || q.includes("android") || q.includes("iphone") || q.includes("camera") || q.includes("battery") || budget !== null) {
-    const isAndroid = q.includes("android") || q.includes("samsung") || q.includes("oppo") || q.includes("xiaomi") || q.includes("vivo") || q.includes("realme");
+  if (
+    q.includes("phone") ||
+    q.includes("smartphone") ||
+    q.includes("android") ||
+    q.includes("iphone") ||
+    q.includes("camera") ||
+    q.includes("battery") ||
+    budget !== null
+  ) {
+    const isAndroid =
+      q.includes("android") ||
+      q.includes("samsung") ||
+      q.includes("oppo") ||
+      q.includes("xiaomi") ||
+      q.includes("vivo") ||
+      q.includes("realme");
     const phones = tgddCatalog.filter(
       (p) =>
         p.department === "Smartphones" &&
         (!isAndroid || p.brand !== "Apple") &&
         (budget === null || p.simulatedPrice <= budget + 80),
     );
-    const list = (phones.length > 0 ? phones : tgddCatalog.filter((p) => p.department === "Smartphones"))
+    const list = (
+      phones.length > 0
+        ? phones
+        : tgddCatalog.filter((p) => p.department === "Smartphones")
+    )
       .slice(0, 3)
-      .map((p) => `${p.name} ($${p.simulatedPrice} sim · ${p.camera} · ${p.battery})`)
+      .map(
+        (p) =>
+          `${p.name} ($${p.simulatedPrice} sim · ${p.camera} · ${p.battery})`,
+      )
       .join(" | ");
     return `Sure! Based on your preferences${budget ? ` (budget ~$${budget})` : ""}, here are our top simulated matches: ${list}. Would you like to check available colors or storage capacity?`;
   }

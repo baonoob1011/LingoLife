@@ -12,7 +12,8 @@ export const TGDD_BRAND = {
   openingHours: "08:00–22:00",
   glassPrefix: "TGDD_Glass",
   role: "Consultant",
-  mission: "Ask the electronics consultant about a smartphone or laptop at The Gioi Di Dong.",
+  mission:
+    "Ask the electronics consultant about a smartphone or laptop at The Gioi Di Dong.",
   description:
     "Explore smartphones, laptops, tablets, smartwatches, and accessories at The Gioi Di Dong (thegioididong.com).",
   vocabulary: [

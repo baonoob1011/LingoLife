@@ -5,17 +5,19 @@ import { pharmacyPresence } from "./pharmacy/presence";
 import { focusedGasObject } from "./gas/layout";
 import { useGasSim } from "./gas/state";
 import { cinemaAction, interact, useCinema, setCinema } from "./cinema/state";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BufferGeometry, Group, Material, MathUtils, type Camera } from "three";
 import { create } from "zustand";
-import { entrance, roomClear, type Building } from "./buildings";
+import { entrance, portals, roomClear, type Building } from "./buildings";
 import { cab } from "./ride";
 import { motor, doorChime, enable } from "./sound";
 import { Resident, type ResidentPose } from "./Residents";
 import { conversation, people } from "./people";
-import { CafeInterior } from "./CafeInterior";
+const CafeInterior = lazy(() =>
+  import("./CafeInterior").then((m) => ({ default: m.CafeInterior })),
+);
 import { PHARMACY_BRAND } from "./pharmacyBrand";
 import { BARBER_BRAND } from "./barberBrand";
 import { VINMEC_BRAND } from "./vinmecBrand";
@@ -42,6 +44,7 @@ import {
   type CafeObjectAnchor,
   type CafeSeat,
 } from "./cafeObjects";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 
 type Visit = {
   building: Building;
@@ -147,6 +150,13 @@ type ActionTarget =
   | { kind: "inspect-gas"; label: string; objectId: string }
   | { kind: "cinema"; label: string };
 
+function getPlayerXZ(camera: Camera): { x: number; z: number } {
+  if (localPlayerRuntime.thirdPerson) {
+    return { x: localPlayerRuntime.avatarX, z: localPlayerRuntime.avatarZ };
+  }
+  return camera.position;
+}
+
 function resolveAction(camera: Camera): ActionTarget {
   const { visit, loading, talking, inspectingId, seated } =
     usePortal.getState();
@@ -158,7 +168,7 @@ function resolveAction(camera: Camera): ActionTarget {
     document.activeElement instanceof HTMLInputElement
   )
     return { kind: "none", label: "" };
-  const { x, z } = camera.position;
+  const { x, z } = getPlayerXZ(camera);
   if (!visit) {
     if (cab.phase !== "CRUISING") return { kind: "none", label: "" };
     const entry = entrance(x, z);
@@ -270,14 +280,61 @@ function resolveAction(camera: Camera): ActionTarget {
   return { kind: "none", label: "" };
 }
 
-export function Portals() {
+const cafeEntrance = portals.find((building) => building.id === "cafe");
+const CAFE_PRELOAD_DISTANCE = 16;
+const CAFE_PRELOAD_DELAY_MS = 1200;
+const CAFE_PRELOAD_IDLE_TIMEOUT_MS = 2000;
+
+function isNearCafe(camera: Camera): boolean {
+  if (!cafeEntrance) return false;
+  const { x, z } = getPlayerXZ(camera);
+  return (
+    (x - cafeEntrance.x) ** 2 + (z - cafeEntrance.z) ** 2 <=
+    CAFE_PRELOAD_DISTANCE ** 2
+  );
+}
+
+function scheduleCafePreload(start: () => void): () => void {
+  let idle: number | undefined;
+  const timer = window.setTimeout(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      idle = window.requestIdleCallback(start, {
+        timeout: CAFE_PRELOAD_IDLE_TIMEOUT_MS,
+      });
+    } else {
+      start();
+    }
+  }, CAFE_PRELOAD_DELAY_MS);
+  return () => {
+    window.clearTimeout(timer);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+  };
+}
+
+export function Portals({ worldReady = true }: { worldReady?: boolean }) {
   const camera = useThree((s) => s.camera);
-  useEffect(() => {
-    const timer = window.setTimeout(() => preloadRealCafeAssets(), 400);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const cafePreload = useRef<"waiting" | "scheduled" | "started">("waiting");
+  const cancelCafePreload = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelCafePreload.current?.(), []);
   useFrame(() => {
     const { visit, prompt, error, focusedObject } = usePortal.getState();
+    if (
+      worldReady &&
+      !visit &&
+      cafePreload.current === "waiting" &&
+      isNearCafe(camera)
+    ) {
+      cafePreload.current = "scheduled";
+      cancelCafePreload.current = scheduleCafePreload(() => {
+        cancelCafePreload.current = null;
+        if (!usePortal.getState().visit && isNearCafe(camera)) {
+          cafePreload.current = "started";
+          preloadRealCafeAssets();
+        } else {
+          cafePreload.current = "waiting";
+        }
+      });
+    }
     if (visit) {
       if (visit.building.id === "market")
         Object.assign(presence.getState(), {
@@ -453,7 +510,10 @@ export function Portals() {
         update({ talking: true, talkTarget: "barista", greeting: false });
         return;
       }
-      const { x, z } = camera.position;
+      const { x, z } = getPlayerXZ(camera);
+      const backYaw = localPlayerRuntime.thirdPerson
+        ? localPlayerRuntime.lookYaw
+        : camera.rotation.y;
       const building = entrance(x, z);
       const enteringCafe = !visit && building?.id === "cafe";
       enable();
@@ -487,14 +547,14 @@ export function Portals() {
               visit: {
                 building,
                 scene: new Group(),
-                back: [x, z, camera.rotation.y],
+                back: [x, z, backYaw],
               },
             });
             camera.position.set(0, 1.62, 7.6);
             camera.rotation.set(0, 0, 0);
           } else {
             if (enteringCafe) {
-              preloadRealCafeAssets();
+              preloadRealCafeAssets({ urgent: true });
               update({ cafeReady: false });
             }
             const room = building.room;
@@ -508,7 +568,7 @@ export function Portals() {
             const [a, b] = room.spawn;
             if (!roomClear(room, a, b)) throw Error("Blocked entrance");
             update({
-              visit: { building, scene, back: [x, z, camera.rotation.y] },
+              visit: { building, scene, back: [x, z, backYaw] },
             });
             camera.position.set(a, 1.62, b);
             camera.rotation.set(0, 0, 0);
@@ -652,7 +712,9 @@ export function Interior({
   return (
     <>
       {isCafe ? (
-        <CafeInterior time={time} onReady={markCafeReady} />
+        <Suspense fallback={null}>
+          <CafeInterior time={time} onReady={markCafeReady} />
+        </Suspense>
       ) : (
         <>
           <primitive object={visit.scene} dispose={null} />

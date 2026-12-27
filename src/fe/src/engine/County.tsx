@@ -1,22 +1,61 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  lazy,
+  memo,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useLoader } from "@react-three/fiber";
-import { Color, InstancedMesh, Matrix4, Mesh, BackSide, Vector3 } from "three";
+import {
+  Color,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  BackSide,
+  Vector3,
+  type Group,
+} from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import belt from "../../public/assets/3d/environment/county.json";
 import {
+  CHURCH_PRECINCT_BOUNDS,
+  EUROPEAN_PARK_BOUNDS,
   createClearedLanternsGeometry,
   createClearedSouthBlocksGeometry,
   createOpenedExtensionsGeometry,
   isTreeInsideChurchPrecinct,
   isTreeInsideEuropeanPark,
 } from "./southExtension";
-import { createCathedralTextureSet } from "./cathedralTextures";
-import { createParkTextureSet } from "./parkTextures";
-import { CathedralChristmasAlley } from "./CathedralChristmasAlley";
-import { ChurchPrecinctFence } from "./ChurchPrecinctFence";
-import { EuropeanRoyalPark } from "./EuropeanRoyalPark";
-import { GrandCathedral } from "./GrandCathedral";
+import type { CathedralTextureSet } from "./cathedralTextures";
+import type { ParkTextureSet } from "./parkTextures";
 import { StreetLampLighting, type StreetLampSpot } from "./StreetLampLighting";
+import {
+  registerStaticWorldObject,
+  unregisterStaticWorldObject,
+} from "./spatial/VisibilityRegistry";
+import { assetCacheManager } from "./streaming/AssetCacheManager";
+import { frameBudgetScheduler } from "./streaming/FrameBudgetScheduler";
+import { gpuWarmupManager } from "./streaming/GPUWarmupManager";
+
+const ChurchPrecinctFence = lazy(() =>
+  import("./ChurchPrecinctFence").then((m) => ({
+    default: m.ChurchPrecinctFence,
+  })),
+);
+const CathedralChristmasAlley = lazy(() =>
+  import("./CathedralChristmasAlley").then((m) => ({
+    default: m.CathedralChristmasAlley,
+  })),
+);
+const GrandCathedral = lazy(() =>
+  import("./GrandCathedral").then((m) => ({ default: m.GrandCathedral })),
+);
+const EuropeanRoyalPark = lazy(() =>
+  import("./EuropeanRoyalPark").then((m) => ({ default: m.EuropeanRoyalPark })),
+);
 
 const SOUTH_BOULEVARD_STREETLAMPS: readonly StreetLampSpot[] = [
   { x: 20.99, z: 23.165, bulbY: 4.832, includeBulbMesh: false },
@@ -119,7 +158,15 @@ export function Sky({ light }: { light: Light }) {
   );
 }
 
-function Grove({ model, points }: { model: Mesh; points: number[][] }) {
+function Grove({
+  id,
+  model,
+  points,
+}: {
+  id: string;
+  model: Mesh;
+  points: number[][];
+}) {
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     const trees = ref.current!,
@@ -128,8 +175,16 @@ function Grove({ model, points }: { model: Mesh; points: number[][] }) {
       trees.setMatrixAt(i, matrix.makeScale(s, s, s).setPosition(x, -0.15, z)),
     );
     trees.instanceMatrix.needsUpdate = true;
+    trees.computeBoundingBox();
     trees.computeBoundingSphere();
-  }, [points]);
+    trees.matrixAutoUpdate = false;
+    trees.updateMatrix();
+    const spatialKey = `grove:${id}`;
+    registerStaticWorldObject(spatialKey, trees, "foliage", {
+      shadowCaster: false,
+    });
+    return () => unregisterStaticWorldObject(spatialKey);
+  }, [id, points]);
   return (
     <instancedMesh
       ref={ref}
@@ -192,8 +247,100 @@ function OpenedSouthGate() {
   );
 }
 
+const CATHEDRAL_MOUNT_ENTER_DIST = 26;
+const CATHEDRAL_MOUNT_EXIT_DIST = 46;
+const PARK_MOUNT_ENTER_DIST = 30;
+const PARK_MOUNT_EXIT_DIST = 52;
+
+function distanceToAabbXZ(
+  px: number,
+  pz: number,
+  minX: number,
+  minZ: number,
+  maxX: number,
+  maxZ: number,
+): number {
+  const dx = px < minX ? minX - px : px > maxX ? px - maxX : 0;
+  const dz = pz < minZ ? minZ - pz : pz > maxZ ? pz - maxZ : 0;
+  return Math.hypot(dx, dz);
+}
+
 export const County = memo(
   function County({ x, z, night }: { x: number; z: number; night: boolean }) {
+    const [cathedralStage, setCathedralStage] = useState(0);
+    const [parkStage, setParkStage] = useState(0);
+    const [cathedralTextures, setCathedralTextures] =
+      useState<CathedralTextureSet | null>(null);
+    const [parkTextures, setParkTextures] = useState<ParkTextureSet | null>(
+      null,
+    );
+    const fenceGroupRef = useRef<Group>(null);
+    const alleyGroupRef = useRef<Group>(null);
+    const cathedralMainGroupRef = useRef<Group>(null);
+    const parkGroupRef = useRef<Group>(null);
+
+    const cathedralMountedRef = useRef(false);
+    const parkMountedRef = useRef(false);
+
+    const cathedralDist = distanceToAabbXZ(
+      x,
+      z,
+      CHURCH_PRECINCT_BOUNDS.minX,
+      CHURCH_PRECINCT_BOUNDS.minZ,
+      CHURCH_PRECINCT_BOUNDS.maxX,
+      CHURCH_PRECINCT_BOUNDS.maxZ,
+    );
+    const parkDist = distanceToAabbXZ(
+      x,
+      z,
+      EUROPEAN_PARK_BOUNDS.minX,
+      EUROPEAN_PARK_BOUNDS.minZ,
+      EUROPEAN_PARK_BOUNDS.maxX,
+      EUROPEAN_PARK_BOUNDS.maxZ,
+    );
+
+    const showCathedral = cathedralMountedRef.current
+      ? cathedralDist <= CATHEDRAL_MOUNT_EXIT_DIST
+      : cathedralDist <= CATHEDRAL_MOUNT_ENTER_DIST;
+    const showPark = parkMountedRef.current
+      ? parkDist <= PARK_MOUNT_EXIT_DIST
+      : parkDist <= PARK_MOUNT_ENTER_DIST;
+
+    useEffect(() => {
+      cathedralMountedRef.current = showCathedral;
+      parkMountedRef.current = showPark;
+    }, [showCathedral, showPark]);
+
+    // Time-sliced progressive mounting for Cathedral (4 stages across budgeted frames)
+    useEffect(() => {
+      if (!showCathedral) {
+        frameBudgetScheduler.cancel("mount:cathedral");
+        setCathedralStage(0);
+        return;
+      }
+      if (cathedralStage < 4) {
+        frameBudgetScheduler.enqueue("mount:cathedral", 500, () => {
+          setCathedralStage((s) => (s < 4 ? s + 1 : s));
+        });
+      }
+      return () => frameBudgetScheduler.cancel("mount:cathedral");
+    }, [showCathedral, cathedralStage]);
+
+    // Time-sliced progressive mounting for European Royal Park (2 stages across budgeted frames)
+    useEffect(() => {
+      if (!showPark) {
+        frameBudgetScheduler.cancel("mount:park");
+        setParkStage(0);
+        return;
+      }
+      if (parkStage < 2) {
+        frameBudgetScheduler.enqueue("mount:park", 450, () => {
+          setParkStage((s) => (s < 2 ? s + 1 : s));
+        });
+      }
+      return () => frameBudgetScheduler.cancel("mount:park");
+    }, [showPark, parkStage]);
+
     const { scene } = useLoader(
       GLTFLoader,
       "/assets/3d/environment/County.glb",
@@ -230,24 +377,157 @@ export const County = memo(
           : null,
       [southBlocksFallback],
     );
-    const cathedralTextures = useMemo(() => createCathedralTextureSet(), []);
-    const parkTextures = useMemo(() => createParkTextureSet(), []);
+    const needCathedralTextures = cathedralStage >= 1 || parkStage >= 1;
+    const needParkTextures = parkStage >= 1;
+
+    useEffect(() => {
+      if (!needCathedralTextures) {
+        setCathedralTextures(null);
+        return;
+      }
+      let active = true;
+      let acquired = false;
+      void import("./cathedralTextures").then(
+        ({ createCathedralTextureSet }) => {
+          if (!active) return;
+          const set = assetCacheManager.acquire(
+            "textures:cathedral",
+            createCathedralTextureSet,
+            (t) => t.dispose(),
+          );
+          acquired = true;
+          setCathedralTextures(set);
+        },
+      );
+      return () => {
+        active = false;
+        if (acquired) assetCacheManager.release("textures:cathedral");
+      };
+    }, [needCathedralTextures]);
+
+    useEffect(() => {
+      if (!needParkTextures) {
+        setParkTextures(null);
+        return;
+      }
+      let active = true;
+      let acquired = false;
+      void import("./parkTextures").then(({ createParkTextureSet }) => {
+        if (!active) return;
+        const set = assetCacheManager.acquire(
+          "textures:park",
+          createParkTextureSet,
+          (t) => t.dispose(),
+        );
+        acquired = true;
+        setParkTextures(set);
+      });
+      return () => {
+        active = false;
+        if (acquired) assetCacheManager.release("textures:park");
+      };
+    }, [needParkTextures]);
     useEffect(
       () => () => {
         openedExtensionsGeo?.dispose();
         clearedLanternsGeo?.dispose();
         clearedSouthBlocksGeo?.dispose();
-        cathedralTextures.dispose();
-        parkTextures.dispose();
       },
-      [
-        openedExtensionsGeo,
-        clearedLanternsGeo,
-        clearedSouthBlocksGeo,
-        cathedralTextures,
-        parkTextures,
-      ],
+      [openedExtensionsGeo, clearedLanternsGeo, clearedSouthBlocksGeo],
     );
+
+    useLayoutEffect(() => {
+      if (cathedralStage >= 2 && cathedralTextures && fenceGroupRef.current) {
+        registerStaticWorldObject(
+          "district:cathedral-fence",
+          fenceGroupRef.current,
+          "landmark",
+        );
+        gpuWarmupManager.enqueue(
+          "warmup:cathedral-fence",
+          fenceGroupRef.current,
+          undefined,
+          80,
+        );
+      }
+      return () => {
+        if (cathedralStage < 2) {
+          unregisterStaticWorldObject("district:cathedral-fence");
+        }
+      };
+    }, [cathedralStage, cathedralTextures]);
+
+    useLayoutEffect(() => {
+      if (cathedralStage >= 3 && cathedralTextures && alleyGroupRef.current) {
+        registerStaticWorldObject(
+          "district:cathedral-alley",
+          alleyGroupRef.current,
+          "landmark",
+        );
+        gpuWarmupManager.enqueue(
+          "warmup:cathedral-alley",
+          alleyGroupRef.current,
+          undefined,
+          70,
+        );
+      }
+      return () => {
+        if (cathedralStage < 3) {
+          unregisterStaticWorldObject("district:cathedral-alley");
+        }
+      };
+    }, [cathedralStage, cathedralTextures]);
+
+    useLayoutEffect(() => {
+      if (
+        cathedralStage >= 4 &&
+        cathedralTextures &&
+        cathedralMainGroupRef.current
+      ) {
+        registerStaticWorldObject(
+          "district:cathedral-main",
+          cathedralMainGroupRef.current,
+          "landmark",
+        );
+        gpuWarmupManager.enqueue(
+          "warmup:cathedral-main",
+          cathedralMainGroupRef.current,
+          undefined,
+          60,
+        );
+      }
+      return () => {
+        if (cathedralStage < 4) {
+          unregisterStaticWorldObject("district:cathedral-main");
+        }
+      };
+    }, [cathedralStage, cathedralTextures]);
+
+    useLayoutEffect(() => {
+      if (
+        parkStage >= 2 &&
+        cathedralTextures &&
+        parkTextures &&
+        parkGroupRef.current
+      ) {
+        registerStaticWorldObject(
+          "district:park",
+          parkGroupRef.current,
+          "landmark",
+        );
+        gpuWarmupManager.enqueue(
+          "warmup:park",
+          parkGroupRef.current,
+          undefined,
+          50,
+        );
+      }
+      return () => {
+        if (parkStage < 2) {
+          unregisterStaticWorldObject("district:park");
+        }
+      };
+    }, [parkStage, cathedralTextures, parkTextures]);
     const gx = Math.round(x / 10),
       gz = Math.round(z / 10);
     const groups = useMemo(() => {
@@ -319,14 +599,37 @@ export const County = memo(
           ) : null,
         )}
         <OpenedSouthGate />
-        <ChurchPrecinctFence night={night} textures={cathedralTextures} />
-        <CathedralChristmasAlley night={night} textures={cathedralTextures} />
-        <GrandCathedral night={night} textures={cathedralTextures} />
-        <EuropeanRoyalPark
-          night={night}
-          textures={cathedralTextures}
-          parkTextures={parkTextures}
-        />
+        {cathedralStage >= 2 && cathedralTextures && (
+          <Suspense fallback={null}>
+            <group ref={fenceGroupRef}>
+              <ChurchPrecinctFence night={night} textures={cathedralTextures} />
+            </group>
+            {cathedralStage >= 3 && (
+              <group ref={alleyGroupRef}>
+                <CathedralChristmasAlley
+                  night={night}
+                  textures={cathedralTextures}
+                />
+              </group>
+            )}
+            {cathedralStage >= 4 && (
+              <group ref={cathedralMainGroupRef}>
+                <GrandCathedral night={night} textures={cathedralTextures} />
+              </group>
+            )}
+          </Suspense>
+        )}
+        {parkStage >= 2 && cathedralTextures && parkTextures && (
+          <Suspense fallback={null}>
+            <group ref={parkGroupRef}>
+              <EuropeanRoyalPark
+                night={night}
+                textures={cathedralTextures}
+                parkTextures={parkTextures}
+              />
+            </group>
+          </Suspense>
+        )}
         <StreetLampLighting
           lamps={SOUTH_BOULEVARD_STREETLAMPS}
           night={night}
@@ -334,7 +637,7 @@ export const County = memo(
           playerZ={z}
         />
         {groups.map(([id, batch]) => (
-          <Grove key={id} {...batch} />
+          <Grove key={id} id={id} {...batch} />
         ))}
       </>
     );

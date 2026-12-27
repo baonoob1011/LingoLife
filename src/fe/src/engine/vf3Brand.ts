@@ -24,8 +24,8 @@ export const VF3_BRAND = {
   vehicleAsset: "/assets/3d/vehicles/vinfast-vf3.glb",
   wheelRadius: 0.31,
   lodDistances: {
-    lod0Max: 16,
-    lod1Max: 30,
+    lod0Max: 12,
+    lod1Max: 22,
     cullMax: 45,
   },
   // Maps generic passenger car fleet kinds to configurable official VF 3 colors (Yellow primary!)

@@ -15,8 +15,51 @@ try {
   page.on("response", (r) => {
     if (r.status() >= 400) errors.push(r.url());
   });
-  await page.goto("http://127.0.0.1:4188/", { waitUntil: "networkidle" });
-  await page.getByText(/Walk/).waitFor({ timeout: 60000 });
+  // The standalone preview has no identity provider or game server.
+  const avatar = { id: 1, code: "EXPLORER_CLASSIC", name: "Explorer" };
+  const checkpoint = {
+    sceneId: 1,
+    sceneCode: "maple-street",
+    positionX: -4.356,
+    positionY: 0,
+    positionZ: -3.65,
+    rotationY: 0,
+  };
+  const fixtures = {
+    "/api/auth/refresh": { accessToken: "preview-only" },
+    "/api/auth/me": {
+      email: "preview@example.invalid",
+      profile: {
+        characterName: "Preview",
+        avatar,
+        englishLevel: "A1",
+        totalXp: 0,
+      },
+      checkpoint,
+    },
+    "/api/avatars": [avatar],
+    "/api/world/enter": {
+      ...checkpoint,
+      playerId: 1,
+      worldId: 1,
+      wsPath: "/ws/world",
+      wsTicket: "preview",
+      characterName: "Preview",
+      avatarCode: avatar.code,
+    },
+  };
+  await page.route("**/api/**", (route) => {
+    const data = fixtures[new URL(route.request().url()).pathname];
+    return data
+      ? route.fulfill({ json: { success: true, data } })
+      : route.abort();
+  });
+  await page.routeWebSocket("**/ws/world**", () => {});
+  await page.goto("http://127.0.0.1:4188/");
+  await page.getByRole("button", { name: "Enter World" }).click();
+  await page
+    .getByRole("button", { name: "Settings", exact: true })
+    .waitFor({ timeout: 60000 });
   await page.screenshot({ path: "dist/street.png" });
   await page.keyboard.down("w");
   const prompt = async (text) =>
@@ -24,11 +67,11 @@ try {
       .locator("output")
       .filter({ hasText: text })
       .waitFor({ timeout: 45000 });
-  await prompt("Enter Juniper Coffee");
+  await prompt(/Enter (Starbucks Coffee|Juniper Coffee)/);
   await page.keyboard.up("w");
   await page.keyboard.press("e");
   await prompt("Exit Building");
-  await page.waitForTimeout(800);
+  await page.locator(".hail").waitFor({ state: "detached" });
   assert.equal(await page.locator(".hail").count(), 0);
   await page.keyboard.down("w");
   await prompt("Talk to Barista");
@@ -49,8 +92,8 @@ try {
   await page.getByText("Noon").waitFor();
   await page.screenshot({ path: "dist/cafe.png" });
   await page.keyboard.press("e");
-  await prompt("Enter Juniper Coffee");
-  await page.waitForTimeout(600);
+  await prompt(/Enter (Starbucks Coffee|Juniper Coffee)/);
+  await page.getByRole("button", { name: "Settings", exact: true }).waitFor();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

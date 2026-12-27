@@ -10,6 +10,7 @@ import {
   type GrabBikeUnit,
 } from "./grabBike";
 import { GRAB_BIKE_BRAND } from "./grabBikeBrand";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 
 function GrabBikeMesh({ unit }: { unit: GrabBikeUnit }) {
   const model = useLoader(GLTFLoader, GRAB_BIKE_BRAND.assets.vehicleGlb);
@@ -42,13 +43,14 @@ export function GrabBikes({
   useFrame(({ clock, camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     acc.current += dt;
+    const playerX = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarX
+      : camera.position.x;
+    const playerZ = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarZ
+      : camera.position.z;
     while (acc.current >= 0.025) {
-      stepGrabBikes(
-        0.025,
-        clock.elapsedTime,
-        camera.position.x,
-        camera.position.z,
-      );
+      stepGrabBikes(0.025, clock.elapsedTime, playerX, playerZ);
       acc.current -= 0.025;
     }
 

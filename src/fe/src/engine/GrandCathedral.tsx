@@ -16,6 +16,7 @@ import {
 } from "three";
 import { CathedralChristmasDecor } from "./CathedralChristmasDecor";
 import { CathedralFountain } from "./CathedralFountain";
+import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
 import type { CathedralTextureSet } from "./cathedralTextures";
 import { CHURCH_PRECINCT_BOUNDS } from "./southExtension";
 
@@ -423,7 +424,7 @@ export const GrandCathedral = memo(function GrandCathedral({
   ];
 
   return (
-    <group name="StMapleGrandCathedral">
+    <StaticMeshBatcher name="StMapleGrandCathedral" batchKey={night}>
       {/* Warm architectural night-lighting wash illuminating the Cathedral facade & fountain */}
       {night && (
         <>
@@ -771,6 +772,7 @@ export const GrandCathedral = memo(function GrandCathedral({
             {/* Gently Swinging Bronze Cathedral Bell */}
             <mesh
               ref={ti === 0 ? bellLeftRef : bellRightRef}
+              userData={{ dynamic: true }}
               position={[0, 12.55, 0]}
               geometry={shared.bellGeo}
               material={shared.bronzeMat}
@@ -1067,14 +1069,16 @@ export const GrandCathedral = memo(function GrandCathedral({
       </mesh>
 
       {/* Realistic Multi-Tier Flowing Water Octagonal Marble Fountain */}
-      <CathedralFountain
-        position={[13.0, 0, centerZ]}
-        night={night}
-        textures={textures}
-      />
+      <group userData={{ dynamic: true }}>
+        <CathedralFountain
+          position={[13.0, 0, centerZ]}
+          night={night}
+          textures={textures}
+        />
 
-      {/* Luxury European Christmas (Noel) Trees, Wreaths, Garlands, Canopy Lights & Snow */}
-      <CathedralChristmasDecor night={night} />
+        {/* Luxury European Christmas (Noel) Trees, Wreaths, Garlands, Canopy Lights & Snow */}
+        <CathedralChristmasDecor night={night} />
+      </group>
 
       {/* Ornate Double-Sided Cathedral Notice & Christmas Mass Board inside North Forecourt */}
       <group position={[14.35, 0, 23.65]} rotation={[0, 0.82, 0]}>
@@ -1312,6 +1316,6 @@ export const GrandCathedral = memo(function GrandCathedral({
           />
         </group>
       ))}
-    </group>
+    </StaticMeshBatcher>
   );
 });

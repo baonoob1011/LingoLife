@@ -41,15 +41,7 @@ const streets = lanes.filter(
       ? l.a.x !== bounds[0] && l.b.x !== bounds[2]
       : l.b.x !== bounds[0] && l.a.x !== bounds[2]),
 );
-const kinds = [
-  "sedan",
-  "suv",
-  "bus",
-  "hatchback",
-  "estate",
-  "taxi",
-  "taxi",
-];
+const kinds = ["sedan", "suv", "bus", "hatchback", "estate", "taxi", "taxi"];
 export const drivers = kinds.map((kind, i) => {
   const lane = streets[(i * 5 + 3) % streets.length];
   const spawnDistance = kind === "taxi" ? 8 : 12;

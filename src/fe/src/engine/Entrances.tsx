@@ -16,6 +16,7 @@ import { VINMEC_BRAND } from "./vinmecBrand";
 import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
 import { PNJ_BRAND } from "./pnjBrand";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 const fronts = registry.map((b) => ({ ...b, opening: b.site ? 1.72 : 1.48 }));
 function windowMap(decal: boolean) {
   const canvas = document.createElement("canvas");
@@ -71,14 +72,21 @@ export function Entrances({ night }: { night: boolean }) {
     frames = useRef<InstancedMesh>(null);
   const slides = useRef(fronts.map(() => 0));
   const last = useRef({ x: Infinity, z: Infinity, animating: false });
+  const playerPosRef = useRef({ x: 0, z: 0 });
   useFrame(({ camera }, dt) => {
     const prev = last.current;
     const loading = usePortal.getState().loading;
+    const playerPos = playerPosRef.current;
+    playerPos.x = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarX
+      : camera.position.x;
+    playerPos.z = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarZ
+      : camera.position.z;
     // Instance transforms only depend on proximity and the door animation.
-    if (!loading && !prev.animating && distance(camera.position, prev) < 0.4)
-      return;
-    prev.x = camera.position.x;
-    prev.z = camera.position.z;
+    if (!loading && !prev.animating && distance(playerPos, prev) < 0.4) return;
+    prev.x = playerPos.x;
+    prev.z = playerPos.z;
     prev.animating = false;
     const panes = glass.current!,
       trim = frames.current!;
@@ -87,7 +95,7 @@ export function Entrances({ night }: { night: boolean }) {
       i = 0,
       j = 0;
     for (const [index, f] of fronts.entries()) {
-      const dist = distance(camera.position, f);
+      const dist = distance(playerPos, f);
       if (dist > 42) continue;
       if (dist > f.previewVisibilityDistance - 2) {
         back.current!.setMatrixAt(

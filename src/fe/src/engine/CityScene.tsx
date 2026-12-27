@@ -15,13 +15,22 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
   DoubleSide,
   CanvasTexture,
+  Float32BufferAttribute,
+  Group,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   SRGBColorSpace,
+  SkinnedMesh,
+  type BufferGeometry,
+  type Material,
 } from "three";
+import {
+  registerExteriorPropCollidersFromInstances,
+  unregisterExteriorPropColliders,
+} from "./worldColliders";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cells, kit, sites } from "./city";
 import { fleet } from "./traffic";
@@ -36,6 +45,14 @@ import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
 import { PNJ_BRAND } from "./pnjBrand";
 import { StreetLampLighting, type StreetLampSpot } from "./StreetLampLighting";
+import { OptionalAssetBoundary } from "./SceneErrorBoundary";
+import { localPlayerRuntime } from "./multiplayerRuntime";
+import { streamingMetrics } from "./streaming/ChunkLifecycleManager";
+import { getCapturedMap, requestMapRecapture } from "./map/mapRuntime";
+import {
+  registerStaticWorldObject,
+  unregisterStaticWorldObject,
+} from "./spatial/VisibilityRegistry";
 const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
 const exteriors = new Map(
   cells.flatMap((c) =>
@@ -49,100 +66,384 @@ const exteriors = new Map(
   ),
 );
 type Instance = [number, number, number, number?];
-function Batch({
-  asset,
-  items,
-  night,
-}: {
-  asset: string;
-  items: Instance[];
-  night: boolean;
-}) {
-  const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
-  const receivesShadow =
-    exteriors.get(asset) === station?.exteriorAsset
-      ? TAXI_BRAND.stationRendering.receiveShadow
-      : true;
-  const { scene } = useLoader(
-    GLTFLoader,
-    exteriors.get(asset) ?? kit[asset].url,
-  );
-  const multiMesh =
-    scene.children.length > 1 || !(scene.children[0] instanceof Mesh);
-  const ref = useRef<InstancedMesh>(null);
-  useLayoutEffect(() => {
-    if (multiMesh) {
-      scene.traverse((child) => {
-        if (child instanceof Mesh) {
-          child.castShadow = true;
-          child.receiveShadow = receivesShadow;
-          const mats = Array.isArray(child.material)
-            ? child.material
-            : [child.material];
-          for (const mat of mats) {
-            if (mat instanceof MeshStandardMaterial) {
-              if (mat.map) mat.map.anisotropy = 8;
-              if (mat.emissiveMap) mat.emissiveMap.anisotropy = 8;
-              if (
-                mat.name.startsWith("PH_Glass") ||
-                mat.name.startsWith(POLICE_STATION_BRAND.glassPrefix) ||
-                mat.name.startsWith(TGDD_BRAND.glassPrefix) ||
-                mat.name.startsWith(FPT_SHOP_BRAND.glassPrefix) ||
-                mat.name.startsWith(VINMEC_BRAND.glassPrefix) ||
-                mat.name.startsWith(PNJ_BRAND.glassPrefix)
-              ) {
-                mat.depthWrite = false;
-                child.castShadow = false;
-              }
-              if (FPT_SHOP_BRAND.signMaterials.includes(mat.name)) {
-                mat.emissiveIntensity = night
-                  ? FPT_SHOP_BRAND.nightSignEmissive
-                  : FPT_SHOP_BRAND.daySignEmissive;
-              }
-            }
-          }
-        }
-      });
-      return;
-    }
-    const group = ref.current;
-    if (!group) return;
-    const matrix = new Matrix4();
-    items.forEach(([x, z, side, scale = 1], i) =>
-      group.setMatrixAt(
-        i,
-        matrix.makeScale(-side * scale, 1, -side).setPosition(x, 0, z),
-      ),
-    );
-    group.instanceMatrix.needsUpdate = true;
-    group.computeBoundingSphere();
-  }, [items, multiMesh, night, scene, receivesShadow]);
-  if (multiMesh) {
-    return (
-      <>
-        {items.map(([x, z, side, scale = 1], i) => (
-          <group key={i} position={[x, 0, z]} scale={[-side * scale, 1, -side]}>
-            <primitive object={scene} dispose={null} />
-          </group>
-        ))}
-      </>
-    );
+
+function serializeInstances(items: Instance[]): string {
+  let out = String(items.length);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    out += `|${it[0]},${it[1]},${it[2]},${it[3] ?? 1}`;
   }
-  const mesh = scene.children[0] as Mesh;
+  return out;
+}
+
+const mergedExteriorCache = new WeakMap<Group, Group>();
+const configuredExteriorScenes = new WeakSet<Group>();
+
+const SHARED_EXTERIOR_MATTE_MAT = new MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.72,
+  metalness: 0.08,
+});
+const SHARED_EXTERIOR_MATTE_DS_MAT = new MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.72,
+  metalness: 0.08,
+  side: DoubleSide,
+});
+const SHARED_EXTERIOR_METAL_MAT = new MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.36,
+  metalness: 0.62,
+});
+const SHARED_EXTERIOR_METAL_DS_MAT = new MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.36,
+  metalness: 0.62,
+  side: DoubleSide,
+});
+
+function isConsolidatableSolidStandardMat(
+  mat: Material,
+): mat is MeshStandardMaterial {
+  if (!(mat instanceof MeshStandardMaterial)) return false;
+  if ("clearcoat" in mat && (mat as { clearcoat?: number }).clearcoat) {
+    return false;
+  }
+  if (
+    mat.map ||
+    mat.normalMap ||
+    mat.roughnessMap ||
+    mat.metalnessMap ||
+    mat.aoMap ||
+    mat.emissiveMap ||
+    mat.alphaMap ||
+    mat.bumpMap ||
+    mat.transparent ||
+    mat.alphaTest > 0 ||
+    mat.vertexColors ||
+    isGlassMaterialName(mat.name) ||
+    FPT_SHOP_BRAND.signMaterials.includes(mat.name)
+  ) {
+    return false;
+  }
+  // Keep glowing emissive materials separate so night signs/lights stay vibrant
+  if (
+    mat.emissiveIntensity > 0 &&
+    (mat.emissive.r > 0.02 || mat.emissive.g > 0.02 || mat.emissive.b > 0.02)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function bakeSolidColorIntoGeometry(
+  geo: BufferGeometry,
+  mat: MeshStandardMaterial,
+): void {
+  const pos = geo.getAttribute("position");
+  if (!pos) return;
+  const colors = new Float32Array(pos.count * 3);
+  const { r, g, b } = mat.color;
+  for (let i = 0; i < pos.count; i++) {
+    colors[i * 3] = r;
+    colors[i * 3 + 1] = g;
+    colors[i * 3 + 2] = b;
+  }
+  geo.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  // Strip unused UV/tangent attributes so all solid-color meshes share identical attribute layout
+  if (geo.getAttribute("uv")) geo.deleteAttribute("uv");
+  if (geo.getAttribute("uv1")) geo.deleteAttribute("uv1");
+  if (geo.getAttribute("tangent")) geo.deleteAttribute("tangent");
+}
+
+function isGlassMaterialName(name: string): boolean {
   return (
-    <instancedMesh
-      ref={ref}
-      args={[
-        mesh.geometry,
-        asset.startsWith("Host") ? hostMaterial : mesh.material,
-        items.length,
-      ]}
-      castShadow
-      receiveShadow={receivesShadow}
-      dispose={null}
-    />
+    name.startsWith("PH_Glass") ||
+    name.startsWith(POLICE_STATION_BRAND.glassPrefix) ||
+    name.startsWith(TGDD_BRAND.glassPrefix) ||
+    name.startsWith(FPT_SHOP_BRAND.glassPrefix) ||
+    name.startsWith(VINMEC_BRAND.glassPrefix) ||
+    name.startsWith(PNJ_BRAND.glassPrefix)
   );
 }
+
+function configureExteriorSceneOnce(
+  scene: Group,
+  receivesShadow: boolean,
+): void {
+  if (configuredExteriorScenes.has(scene)) return;
+  configuredExteriorScenes.add(scene);
+  scene.traverse((child) => {
+    if (!(child instanceof Mesh)) return;
+    child.castShadow = true;
+    child.receiveShadow = receivesShadow;
+    const mats = Array.isArray(child.material)
+      ? child.material
+      : [child.material];
+    for (const mat of mats) {
+      if (mat instanceof MeshStandardMaterial) {
+        if (mat.map) mat.map.anisotropy = 4;
+        if (mat.emissiveMap) mat.emissiveMap.anisotropy = 4;
+        if (isGlassMaterialName(mat.name)) {
+          mat.depthWrite = false;
+          child.castShadow = false;
+        }
+      }
+    }
+  });
+}
+
+function updateNightSignEmissive(root: Group, night: boolean): void {
+  root.traverse((child) => {
+    if (!(child instanceof Mesh)) return;
+    const mats = Array.isArray(child.material)
+      ? child.material
+      : [child.material];
+    for (const mat of mats) {
+      if (
+        mat instanceof MeshStandardMaterial &&
+        FPT_SHOP_BRAND.signMaterials.includes(mat.name)
+      ) {
+        mat.emissiveIntensity = night
+          ? FPT_SHOP_BRAND.nightSignEmissive
+          : FPT_SHOP_BRAND.daySignEmissive;
+      }
+    }
+  });
+}
+
+/**
+ * Merges static single-material meshes inside a multi-mesh exterior GLB by
+ * `(material, castShadow, attributeSignature)` to cut draw calls dramatically
+ * (e.g. bakery 136 -> 29, library 128 -> 21, cafe 119 -> 17) while keeping
+ * original transforms, materials, and shadows intact.
+ */
+function getOptimizedExteriorScene(
+  scene: Group,
+  receivesShadow: boolean,
+): Group {
+  const cached = mergedExteriorCache.get(scene);
+  if (cached) return cached;
+
+  configureExteriorSceneOnce(scene, receivesShadow);
+  scene.updateWorldMatrix(true, true);
+
+  const meshes: Mesh[] = [];
+  let canMerge = true;
+  scene.traverse((child) => {
+    if (child instanceof SkinnedMesh) {
+      canMerge = false;
+      return;
+    }
+    if (child instanceof Mesh) {
+      if (Array.isArray(child.material) || child.morphTargetInfluences) {
+        canMerge = false;
+        return;
+      }
+      meshes.push(child);
+    }
+  });
+
+  if (!canMerge || meshes.length < 6) {
+    mergedExteriorCache.set(scene, scene);
+    return scene;
+  }
+
+  const buckets = new Map<
+    string,
+    {
+      material: Material;
+      castShadow: boolean;
+      hasIndexed: boolean;
+      hasNonIndexed: boolean;
+      geos: BufferGeometry[];
+    }
+  >();
+  for (let i = 0; i < meshes.length; i++) {
+    const m = meshes[i];
+    const origMat = m.material as Material;
+    const g = m.geometry.clone();
+    g.applyMatrix4(m.matrixWorld);
+
+    let targetMat: Material = origMat;
+    if (isConsolidatableSolidStandardMat(origMat)) {
+      bakeSolidColorIntoGeometry(g, origMat);
+      const isMetal = origMat.metalness > 0.35;
+      const isDouble = origMat.side === DoubleSide;
+      targetMat = isMetal
+        ? isDouble
+          ? SHARED_EXTERIOR_METAL_DS_MAT
+          : SHARED_EXTERIOR_METAL_MAT
+        : isDouble
+          ? SHARED_EXTERIOR_MATTE_DS_MAT
+          : SHARED_EXTERIOR_MATTE_MAT;
+    }
+
+    const attrs = Object.keys(g.attributes).sort().join(",");
+    const key = `${targetMat.uuid}|${m.castShadow ? 1 : 0}|${attrs}`;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = {
+        material: targetMat,
+        castShadow: m.castShadow,
+        hasIndexed: false,
+        hasNonIndexed: false,
+        geos: [],
+      };
+      buckets.set(key, bucket);
+    }
+    if (g.index) bucket.hasIndexed = true;
+    else bucket.hasNonIndexed = true;
+    bucket.geos.push(g);
+  }
+
+  // Only replace if merging meaningfully reduces draw calls
+  if (buckets.size >= meshes.length - 2) {
+    for (const b of buckets.values()) {
+      for (const g of b.geos) g.dispose();
+    }
+    mergedExteriorCache.set(scene, scene);
+    return scene;
+  }
+
+  const mergedRoot = new Group();
+  mergedRoot.name = `${scene.name || "exterior"}_merged`;
+  for (const bucket of buckets.values()) {
+    // Only convert to non-indexed when a bucket mixes indexed and non-indexed meshes
+    const prepared =
+      bucket.hasIndexed && bucket.hasNonIndexed
+        ? bucket.geos.map((g) => {
+            if (!g.index) return g;
+            const nonIdx = g.toNonIndexed();
+            g.dispose();
+            return nonIdx;
+          })
+        : bucket.geos;
+    const mergedGeo =
+      prepared.length === 1 ? prepared[0] : mergeGeometries(prepared, false);
+    if (prepared.length > 1) {
+      for (const g of prepared) g.dispose();
+    }
+    if (!mergedGeo) continue;
+    const mesh = new Mesh(mergedGeo, bucket.material);
+    mesh.castShadow = bucket.castShadow;
+    mesh.receiveShadow = receivesShadow;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    mergedRoot.add(mesh);
+  }
+  mergedRoot.matrixAutoUpdate = false;
+  mergedRoot.updateMatrix();
+
+  mergedExteriorCache.set(scene, mergedRoot);
+  return mergedRoot;
+}
+
+const Batch = memo(
+  function Batch({
+    asset,
+    items,
+    night,
+  }: {
+    asset: string;
+    items: Instance[];
+    itemsKey: string;
+    night: boolean;
+  }) {
+    const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
+    const receivesShadow =
+      exteriors.get(asset) === station?.exteriorAsset
+        ? TAXI_BRAND.stationRendering.receiveShadow
+        : true;
+    const { scene } = useLoader(
+      GLTFLoader,
+      exteriors.get(asset) ?? kit[asset].url,
+    );
+    const multiMesh =
+      scene.children.length > 1 || !(scene.children[0] instanceof Mesh);
+    const displayScene = useMemo(
+      () =>
+        multiMesh ? getOptimizedExteriorScene(scene, receivesShadow) : scene,
+      [multiMesh, scene, receivesShadow],
+    );
+    const ref = useRef<InstancedMesh>(null);
+    const multiRef = useRef<Group>(null);
+    useLayoutEffect(() => {
+      if (multiMesh) {
+        updateNightSignEmissive(displayScene, night);
+        const colliderKey = `exterior:${asset}`;
+        const spatialKey = `batch:${asset}`;
+        if (multiRef.current) {
+          registerExteriorPropCollidersFromInstances(colliderKey, scene, items);
+          registerStaticWorldObject(spatialKey, multiRef.current, "building");
+        }
+        return () => {
+          unregisterExteriorPropColliders(colliderKey);
+          unregisterStaticWorldObject(spatialKey);
+        };
+      }
+      const group = ref.current;
+      if (!group) return;
+      const matrix = new Matrix4();
+      items.forEach(([x, z, side, scale = 1], i) =>
+        group.setMatrixAt(
+          i,
+          matrix.makeScale(-side * scale, 1, -side).setPosition(x, 0, z),
+        ),
+      );
+      group.instanceMatrix.needsUpdate = true;
+      group.computeBoundingBox();
+      group.computeBoundingSphere();
+      group.matrixAutoUpdate = false;
+      group.updateMatrix();
+      const spatialKey = `batch-inst:${asset}`;
+      registerStaticWorldObject(
+        spatialKey,
+        group,
+        asset === "Light" || asset === "Bench" || asset === "BusStop"
+          ? "prop-batch"
+          : "building",
+      );
+      return () => unregisterStaticWorldObject(spatialKey);
+    }, [asset, items, multiMesh, night, scene, displayScene, receivesShadow]);
+    if (multiMesh) {
+      return (
+        <group ref={multiRef}>
+          {items.map(([x, z, side, scale = 1], i) => (
+            <group
+              key={i}
+              position={[x, 0, z]}
+              scale={[-side * scale, 1, -side]}
+            >
+              <primitive
+                object={i === 0 ? displayScene : displayScene.clone(true)}
+                dispose={null}
+              />
+            </group>
+          ))}
+        </group>
+      );
+    }
+    const mesh = scene.children[0] as Mesh;
+    return (
+      <instancedMesh
+        ref={ref}
+        args={[
+          mesh.geometry,
+          asset.startsWith("Host") ? hostMaterial : mesh.material,
+          items.length,
+        ]}
+        castShadow
+        receiveShadow={receivesShadow}
+        dispose={null}
+      />
+    );
+  },
+  (prev, next) =>
+    prev.asset === next.asset &&
+    prev.night === next.night &&
+    prev.itemsKey === next.itemsKey,
+);
 export function Sign({
   title,
   x,
@@ -201,8 +502,29 @@ function Meter({
 }) {
   const shadows = useRef(0);
   const renderer = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
   const ceiling = qualityDpr[quality];
   const slow = useRef(0);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("profile") !== "1")
+      return;
+    Object.assign(window, {
+      benchmarkWorld: {
+        stats,
+        localPlayerRuntime,
+        streamingMetrics,
+        scene,
+        camera,
+        renderer,
+        getCapturedMap,
+        requestMapRecapture,
+      },
+    });
+    return () => {
+      Reflect.deleteProperty(window, "benchmarkWorld");
+    };
+  }, [scene, camera]);
   useEffect(() => {
     onScale(1);
     const previous = renderer.shadowMap.autoUpdate;
@@ -216,7 +538,10 @@ function Meter({
   }, [renderer, quality, onScale]);
   useFrame(({ gl }, dt) => {
     shadows.current += dt;
-    if (quality === 1 && shadows.current >= 1 / 18) {
+    // Keep shadow refreshes gentle (5 Hz moving, 3 Hz idle) and defer if this
+    // frame already took >28ms so walking never suffers rhythmic 12 Hz shadow hitches.
+    const shadowInterval = localPlayerRuntime.moving ? 1 / 5 : 1 / 3;
+    if (quality === 1 && shadows.current >= shadowInterval && dt <= 0.028) {
       gl.shadowMap.needsUpdate = true;
       shadows.current = 0;
     }
@@ -229,7 +554,12 @@ function Meter({
     if (timer.seconds > 0.8) {
       stats.ms = (timer.seconds * 1000) / timer.frames;
       stats.fps = 1000 / stats.ms;
-      // Ignore individual loading spikes. Require sustained headroom to restore resolution.
+      // Only downscale DPR when ceiling > 1 (High/Ultra supersampling);
+      // downscaling below 1.0 causes swapchain resize stalls and non-1:1 compositor overhead.
+      const fixedScale =
+        ceiling <= 1 ||
+        (typeof localStorage !== "undefined" &&
+          localStorage.getItem("lifelingo_fixed_scale") === "1");
       const dpr = gl.getPixelRatio();
       slow.current =
         stats.fps < 36
@@ -237,10 +567,10 @@ function Meter({
           : stats.fps > 56
             ? Math.min(0, slow.current) - 1
             : 0;
-      if (slow.current >= 2 && dpr > ceiling * 0.75) {
+      if (!fixedScale && slow.current >= 2 && dpr > ceiling * 0.75) {
         onScale(Math.max(0.75, dpr / ceiling - 0.125));
         slow.current = 0;
-      } else if (slow.current <= -8 && dpr < ceiling) {
+      } else if (!fixedScale && slow.current <= -8 && dpr < ceiling) {
         onScale(Math.min(1, dpr / ceiling + 0.125));
         slow.current = 0;
       }
@@ -368,14 +698,23 @@ export const CityScene = memo(
               b.id !== PNJ_BRAND.buildingId,
           )
           .map((b) => (
-            <Suspense key={b.id} fallback={null}>
-              <ShopWindow building={b} night={night} />
-            </Suspense>
+            <OptionalAssetBoundary key={b.id} label={`shop-window:${b.id}`}>
+              <Suspense fallback={null}>
+                <ShopWindow building={b} night={night} />
+              </Suspense>
+            </OptionalAssetBoundary>
           ))}
         {[...content.batches].map(([key, items]) => (
-          <Suspense key={key} fallback={null}>
-            <Batch asset={key} items={items} night={night} />
-          </Suspense>
+          <OptionalAssetBoundary key={key} label={`city-batch:${key}`}>
+            <Suspense fallback={null}>
+              <Batch
+                asset={key}
+                items={items}
+                itemsKey={serializeInstances(items)}
+                night={night}
+              />
+            </Suspense>
+          </OptionalAssetBoundary>
         ))}
         <StreetLampLighting
           lamps={content.lamps}

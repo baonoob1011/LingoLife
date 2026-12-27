@@ -38,6 +38,50 @@ const LAKE_BED_Y = 0.042;
 const WATER_BASE_Y = 0.21;
 const WATER_SHIMMER_Y = 0.22;
 
+function LotusPetals({
+  geometry,
+  material,
+}: {
+  geometry: BufferGeometry;
+  material: Material;
+}) {
+  const petals = useRef<InstancedMesh>(null);
+
+  useLayoutEffect(() => {
+    const mesh = petals.current;
+    if (!mesh) return;
+    const yaw = new Matrix4();
+    const pitch = new Matrix4();
+    const scale = new Matrix4();
+    const transform = new Matrix4();
+    const tiers = [
+      { angle: 0, pitch: 0.2, scale: [1, 1, 1] },
+      { angle: Math.PI / 8, pitch: -0.18, scale: [0.88, 0.94, 0.88] },
+      { angle: Math.PI / 16, pitch: -0.56, scale: [0.68, 0.84, 0.68] },
+    ] as const;
+    for (let tier = 0; tier < tiers.length; tier++) {
+      const part = tiers[tier];
+      pitch.makeRotationX(part.pitch);
+      scale.makeScale(part.scale[0], part.scale[1], part.scale[2]);
+      for (let petal = 0; petal < 8; petal++) {
+        yaw.makeRotationY((petal / 8) * Math.PI * 2 + part.angle);
+        transform.copy(yaw).multiply(pitch).multiply(scale);
+        mesh.setMatrixAt(tier * 8 + petal, transform);
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, []);
+
+  return (
+    <instancedMesh
+      ref={petals}
+      args={[geometry, material, 24]}
+      dispose={null}
+    />
+  );
+}
+
 /**
  * Exact arch height formula matching `europeanParkBridgeY` in southExtension.ts.
  * At the inner water edge (`|z| = 5.15m`), height is `0.35m` — cleanly 14cm
@@ -2809,47 +2853,11 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
                     >
                       <coneGeometry args={[0.046, 0.036, 8]} />
                     </mesh>
-                    {/* Tier 1: 8 Lush Wide Outer Petals opening gracefully in sunlight */}
-                    {Array.from({ length: 8 }, (_, p) => (
-                      <group
-                        key={`lt1-${p}`}
-                        rotation={[0, (p / 8) * Math.PI * 2, 0]}
-                      >
-                        <mesh
-                          rotation={[0.2, 0, 0]}
-                          geometry={shared.lilyPetalGeo}
-                          material={petalMat}
-                        />
-                      </group>
-                    ))}
-                    {/* Tier 2: 8 Staggered Cupped Middle Petals rising into a full lotus bowl */}
-                    {Array.from({ length: 8 }, (_, p) => (
-                      <group
-                        key={`lt2-${p}`}
-                        rotation={[0, (p / 8) * Math.PI * 2 + Math.PI / 8, 0]}
-                      >
-                        <mesh
-                          rotation={[-0.18, 0, 0]}
-                          scale={[0.88, 0.94, 0.88]}
-                          geometry={shared.lilyPetalGeo}
-                          material={petalMat}
-                        />
-                      </group>
-                    ))}
-                    {/* Tier 3: 8 Delicate Upright Inner Heart Petals cradling the golden center */}
-                    {Array.from({ length: 8 }, (_, p) => (
-                      <group
-                        key={`lt3-${p}`}
-                        rotation={[0, (p / 8) * Math.PI * 2 + Math.PI / 16, 0]}
-                      >
-                        <mesh
-                          rotation={[-0.56, 0, 0]}
-                          scale={[0.68, 0.84, 0.68]}
-                          geometry={shared.lilyPetalGeo}
-                          material={petalMat}
-                        />
-                      </group>
-                    ))}
+                    {/* Preserve all three petal tiers with one draw call per blossom. */}
+                    <LotusPetals
+                      geometry={shared.lilyPetalGeo}
+                      material={petalMat}
+                    />
                     {/* Fresh Botanical Chartreuse-Yellow Lotus Seed Pod (*Gương Sen*) */}
                     <mesh position={[0, 0.03, 0]} material={shared.lotusPodMat}>
                       <cylinderGeometry args={[0.03, 0.015, 0.032, 12]} />

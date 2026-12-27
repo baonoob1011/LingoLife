@@ -29,7 +29,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "BÃ¬nh gas cÃ´ng nghiá»‡p 45kg (dÃ¹ng cho quÃ¡n Äƒn)",
     exampleEn: "Sunny Diner ordered two 45kg commercial gas cylinders.",
-    exampleVi: "QuÃ¡n Sunny Diner vá»«a Ä‘áº·t hai bÃ¬nh gas cÃ´ng nghiá»‡p 45kg.",
+    exampleVi:
+      "QuÃ¡n Sunny Diner vá»«a Ä‘áº·t hai bÃ¬nh gas cÃ´ng nghiá»‡p 45kg.",
     expression: "commercial kitchen cylinder",
     related: ["heavy tank", "hand truck", "bulk order"],
   },
@@ -40,7 +41,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "BÃ¬nh gas mini du lá»‹ch / báº¿p nhá»",
     exampleEn: "Can I pick up a portable gas canister for my table stove?",
-    exampleVi: "MÃ¬nh mua má»™t bÃ¬nh gas mini cho báº¿p nhá» Ä‘á»ƒ bÃ n Ä‘Æ°á»£c khÃ´ng?",
+    exampleVi:
+      "MÃ¬nh mua má»™t bÃ¬nh gas mini cho báº¿p nhá» Ä‘á»ƒ bÃ n Ä‘Æ°á»£c khÃ´ng?",
     expression: "a pack of portable gas canisters",
     related: ["butane", "portable stove", "camping"],
   },
@@ -51,7 +53,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "Vá» bÃ¬nh gas rá»—ng (Ä‘á»ƒ Ä‘á»•i bÃ¬nh Ä‘áº§y)",
     exampleEn: "Bring back your empty tank so you don't pay the deposit.",
-    exampleVi: "Mang vá» bÃ¬nh rá»—ng ra Ä‘á»•i Ä‘á»ƒ khá»i tá»‘n tiá»n cá»c vá» nhÃ©.",
+    exampleVi:
+      "Mang vá» bÃ¬nh rá»—ng ra Ä‘á»•i Ä‘á»ƒ khá»i tá»‘n tiá»n cá»c vá» nhÃ©.",
     expression: "return an empty tank",
     related: ["exchange", "deposit", "refill"],
   },
@@ -86,7 +89,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "Van Ä‘iá»u Ã¡p gas (á»•n Ä‘á»‹nh Ã¡p suáº¥t an toÃ n)",
     exampleEn: "A good gas regulator keeps the stove flame steady and safe.",
-    exampleVi: "Van Ä‘iá»u Ã¡p tá»‘t giÃºp ngá»n lá»­a báº¿p á»•n Ä‘á»‹nh vÃ  an toÃ n.",
+    exampleVi:
+      "Van Ä‘iá»u Ã¡p tá»‘t giÃºp ngá»n lá»­a báº¿p á»•n Ä‘á»‹nh vÃ  an toÃ n.",
     expression: "attach the regulator tightly",
     related: ["pressure gauge", "valve", "gas hose"],
   },
@@ -97,7 +101,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "DÃ¢y dáº«n gas chá»‹u lá»±c chá»‘ng rÃ² rá»‰",
     exampleEn: "My old gas hose looks worn out, so I'd like a new one.",
-    exampleVi: "DÃ¢y dáº«n gas cÅ© cá»§a mÃ¬nh hÆ¡i mÃ²n rá»“i, cho mÃ¬nh mua dÃ¢y má»›i.",
+    exampleVi:
+      "DÃ¢y dáº«n gas cÅ© cá»§a mÃ¬nh hÆ¡i mÃ²n rá»“i, cho mÃ¬nh mua dÃ¢y má»›i.",
     expression: "replace a worn-out gas hose",
     related: ["hose clamp", "leak check", "regulator"],
   },
@@ -108,7 +113,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "Van khÃ³a Ä‘áº§u bÃ¬nh gas",
     exampleEn: "Turn off the cylinder valve right away if you smell gas.",
-    exampleVi: "KhÃ³a van Ä‘áº§u bÃ¬nh gas ngay láº­p tá»©c náº¿u báº¡n ngá»­i tháº¥y mÃ¹i gas.",
+    exampleVi:
+      "KhÃ³a van Ä‘áº§u bÃ¬nh gas ngay láº­p tá»©c náº¿u báº¡n ngá»­i tháº¥y mÃ¹i gas.",
     expression: "shut off / turn off the valve",
     related: ["safety seal", "knob", "gas leak"],
   },
@@ -130,7 +136,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "Thiáº¿t bá»‹ cáº£m biáº¿n bÃ¡o rÃ² rá»‰ gas",
     exampleEn: "A gas leak detector sounds an alarm if gas builds up.",
-    exampleVi: "Äáº§u bÃ¡o rÃ² rá»‰ gas sáº½ hÃº cÃ²i cáº£nh bÃ¡o náº¿u cÃ³ khÃ­ gas tÃ­ch tá»¥.",
+    exampleVi:
+      "Äáº§u bÃ¡o rÃ² rá»‰ gas sáº½ hÃº cÃ²i cáº£nh bÃ¡o náº¿u cÃ³ khÃ­ gas tÃ­ch tá»¥.",
     expression: "sound an alarm",
     related: ["gas leak", "ventilation", "safety"],
   },
@@ -141,7 +148,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "BÃ¬nh chá»¯a chÃ¡y",
     exampleEn: "Keep a fire extinguisher near the storage area for safety.",
-    exampleVi: "LuÃ´n Ä‘á»ƒ bÃ¬nh chá»¯a chÃ¡y gáº§n khu kho Ä‘á»ƒ Ä‘áº£m báº£o an toÃ n.",
+    exampleVi:
+      "LuÃ´n Ä‘á»ƒ bÃ¬nh chá»¯a chÃ¡y gáº§n khu kho Ä‘á»ƒ Ä‘áº£m báº£o an toÃ n.",
     expression: "flammable Â· no smoking",
     related: ["emergency", "safety guide", "hazard"],
   },
@@ -163,7 +171,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "GiÃ¡ sáº¯t chá»Ÿ hÃ ng phÃ­a sau yÃªn xe mÃ¡y",
     exampleEn: "Place the cylinder upright on the rear cargo rack.",
-    exampleVi: "Äáº·t bÃ¬nh gas tháº³ng Ä‘á»©ng trÃªn giÃ¡ chá»Ÿ hÃ ng phÃ­a sau xe.",
+    exampleVi:
+      "Äáº·t bÃ¬nh gas tháº³ng Ä‘á»©ng trÃªn giÃ¡ chá»Ÿ hÃ ng phÃ­a sau xe.",
     expression: "secure on the back rack",
     related: ["bungee straps", "delivery motorbike", "upright"],
   },
@@ -185,7 +194,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "Xe Ä‘áº©y tay chuyÃªn chá»Ÿ bÃ¬nh gas náº·ng (45kg)",
     exampleEn: "We always move 45kg tanks with a steel hand truck.",
-    exampleVi: "ChÃºng tÃ´i luÃ´n di chuyá»ƒn bÃ¬nh 45kg báº±ng xe Ä‘áº©y thÃ©p.",
+    exampleVi:
+      "ChÃºng tÃ´i luÃ´n di chuyá»ƒn bÃ¬nh 45kg báº±ng xe Ä‘áº©y thÃ©p.",
     expression: "wheel it out on a hand truck",
     related: ["heavy cylinder", "warehouse", "safe lifting"],
   },
@@ -196,7 +206,8 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     pos: "noun phrase",
     meaningVi: "Báº£ng lá»‹ch giao hÃ ng",
     exampleEn: "Your address is next on our afternoon delivery schedule.",
-    exampleVi: "Äá»‹a chá»‰ nhÃ  báº¡n lÃ  Ä‘Æ¡n tiáº¿p theo trong lá»‹ch giao buá»•i chiá»u.",
+    exampleVi:
+      "Äá»‹a chá»‰ nhÃ  báº¡n lÃ  Ä‘Æ¡n tiáº¿p theo trong lá»‹ch giao buá»•i chiá»u.",
     expression: "delivery time slot",
     related: ["dispatch", "address", "on the way"],
   },
@@ -213,7 +224,6 @@ export const GAS_VOCAB: Record<string, GasVocabEntry> = {
     related: ["invoice", "refund", "payment"],
   },
 };
-
 
 export const GAS_QUESTS = [
   {

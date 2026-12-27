@@ -1,4 +1,4 @@
-import { memo, useMemo, useEffect } from "react";
+import { memo, useMemo, useEffect, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -16,6 +16,8 @@ import {
   Vector3,
 } from "three";
 import { people, conversation, type Person } from "./people";
+import { localPlayerRuntime } from "./multiplayerRuntime";
+import { isDynamicObjectVisible } from "./spatial/VisibilityRegistry";
 
 export type ResidentPose = {
   carry?: "none" | "cup" | "tray" | "sip" | "brew" | "pos";
@@ -192,9 +194,11 @@ export function Resident({
     },
     [rig],
   );
+  const animFrameRef = useRef(0);
   useFrame(({ camera, clock }, dt) => {
     const {
       scene,
+      mesh,
       head,
       legs,
       leftAnchor,
@@ -202,9 +206,19 @@ export function Resident({
       leftWorld,
       rightWorld,
     } = rig;
-    const d = Math.hypot(camera.position.x - p.x, camera.position.z - p.z);
-    scene.visible = rider || (!p.riding && d < 55);
+    const playerX = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarX
+      : camera.position.x;
+    const playerZ = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarZ
+      : camera.position.z;
+    const d = Math.hypot(playerX - p.x, playerZ - p.z);
+    scene.visible =
+      rider ||
+      (!p.riding &&
+        isDynamicObjectVisible(p.x, 0.9, p.z, 1.2, playerX, playerZ));
     if (!scene.visible) return;
+    mesh.castShadow = rider || d < 18;
     const talk = conversation.person === p;
     const sitting = rider || p.state === "Sitting";
     const t = clock.elapsedTime + p.id;
@@ -220,6 +234,12 @@ export function Resident({
       scene.rotation.y = p.yaw;
     }
     if (!rider && d > 32) return;
+    // Halve limb animation update rate for distant NPCs (>14m) while keeping close NPCs at full rate
+    animFrameRef.current += 1;
+    if (!rider && !talk && d > 14 && (animFrameRef.current + p.id) % 2 !== 0) {
+      return;
+    }
+    const animDt = !rider && !talk && d > 14 ? dt * 2 : dt;
     head.rotation.x = Math.sin(t * (talk ? 10 : 3)) * (talk ? 0.12 : 0.035);
     const swing = p.moving
       ? Math.sin(p.phase) * (p.role === "Runner" ? 0.86 : 0.55)
@@ -229,7 +249,7 @@ export function Resident({
 
     legs.forEach(([arm, thigh, knee], i) => {
       const stride = i ? swing : -swing;
-      const blend = (a: number, b: number) => MathUtils.damp(a, b, 15, dt);
+      const blend = (a: number, b: number) => MathUtils.damp(a, b, 15, animDt);
       let targetArmX = rider
         ? -1
         : talk && i

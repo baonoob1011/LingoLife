@@ -38,6 +38,7 @@ import { RoyalParkGrandGate } from "./RoyalParkGrandGate";
 import { RoyalParkMonument } from "./RoyalParkMonument";
 import { EUROPEAN_PARK_BOUNDS } from "./southExtension";
 import { VersaillesReflectionFountain } from "./VersaillesReflectionFountain";
+import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
 
 const {
   minX,
@@ -262,6 +263,76 @@ type BalustradeSeg = {
   x2: number;
   z2: number;
 };
+
+function PerimeterPiers({
+  segment,
+  gatePiers,
+  geometry,
+  materials,
+}: {
+  segment: BalustradeSeg;
+  gatePiers: readonly [number, number][];
+  geometry: readonly [BufferGeometry, BufferGeometry, BufferGeometry];
+  materials: readonly [Material, Material, Material];
+}) {
+  const shaft = useRef<InstancedMesh>(null);
+  const cap = useRef<InstancedMesh>(null);
+  const glow = useRef<InstancedMesh>(null);
+  const positions = useMemo(() => {
+    const dx = segment.x2 - segment.x1;
+    const dz = segment.z2 - segment.z1;
+    const count = Math.max(2, Math.round(Math.hypot(dx, dz) / 3.6));
+    const points: [number, number][] = [];
+    for (let i = 0; i <= count; i++) {
+      const x = segment.x1 + (dx * i) / count;
+      const z = segment.z1 + (dz * i) / count;
+      const tallGatePier =
+        (Math.abs(x - minX) < 0.05 &&
+          (Math.abs(z - westGateMinZ) < 0.1 ||
+            Math.abs(z - westGateMaxZ) < 0.1)) ||
+        gatePiers.some(
+          ([gx, gz]) => Math.abs(x - gx) < 0.1 && Math.abs(z - gz) < 0.1,
+        );
+      if (!tallGatePier) points.push([x, z]);
+    }
+    return points;
+  }, [segment, gatePiers]);
+
+  useLayoutEffect(() => {
+    const meshes = [shaft.current, cap.current, glow.current];
+    const heights = [0.68, 1.4, 1.59];
+    const matrix = new Matrix4();
+    meshes.forEach((mesh, part) => {
+      if (!mesh) return;
+      positions.forEach(([x, z], i) => {
+        mesh.setMatrixAt(i, matrix.makeTranslation(x, heights[part], z));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    });
+  }, [positions]);
+
+  return (
+    <>
+      <instancedMesh
+        ref={shaft}
+        args={[geometry[0], materials[0], positions.length]}
+        castShadow
+        dispose={null}
+      />
+      <instancedMesh
+        ref={cap}
+        args={[geometry[1], materials[1], positions.length]}
+        dispose={null}
+      />
+      <instancedMesh
+        ref={glow}
+        args={[geometry[2], materials[2], positions.length]}
+        dispose={null}
+      />
+    </>
+  );
+}
 
 /**
  * Grand Expanded European Royal Park (`Jardin Royal · St. Maple Park`,
@@ -750,6 +821,11 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
     const arborArchGeo = regGeo(new TorusGeometry(1.58, 0.055, 6, 22, Math.PI));
     const picketGeo = regGeo(new CylinderGeometry(0.015, 0.017, 0.62, 5));
     const spearGeo = regGeo(new ConeGeometry(0.028, 0.1, 4));
+    const perimeterPierGeos = [
+      regGeo(new BoxGeometry(0.46, 1.36, 0.46)),
+      regGeo(new BoxGeometry(0.56, 0.1, 0.56)),
+      regGeo(new SphereGeometry(0.13, 10, 8)),
+    ] as const;
     const spriteGeo = regGeo(new OctahedronGeometry(1, 0));
     const lakeWalkwayGeo = regGeo(
       createOvalRingGeometry(
@@ -945,6 +1021,7 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       arborArchGeo,
       picketGeo,
       spearGeo,
+      perimeterPierGeos,
       spriteGeo,
       lakeWalkwayGeo,
       lakeWalkwayCurbGeos,
@@ -1154,7 +1231,7 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
   const westGateWidth = westGateMaxZ - westGateMinZ;
 
   return (
-    <group name="EuropeanRoyalPark">
+    <StaticMeshBatcher name="EuropeanRoyalPark" batchKey={night}>
       {/* Warm evening illumination across West Gate, Rotunda, Reflection Fountain, Colonnade & Orangerie */}
       {night && (
         <>
@@ -1398,22 +1475,24 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       {/* =====================================================================
           2. CENTERPIECE SWAN LAKE, FOUNTAIN, 3 SWANS, KOI & VENETIAN BRIDGE
          ===================================================================== */}
-      <EuropeanParkLake night={night} textures={textures} />
-      <ParkWildlife night={night} />
+      <group userData={{ dynamic: true }}>
+        <EuropeanParkLake night={night} textures={textures} />
+        <ParkWildlife night={night} />
 
-      {/* =====================================================================
-          3. REALISTIC BRANCHING TREES, WILLOWS, SHRUBS, SHADOWS & FLOWERS
-         ===================================================================== */}
-      <ParkBotanicals
-        textures={parkTextures}
-        oaks={botanicalLayout.oaks}
-        willows={botanicalLayout.willows}
-        blossoms={botanicalLayout.blossoms}
-        cypresses={botanicalLayout.cypresses}
-        flowers={botanicalLayout.flowers}
-        vines={botanicalLayout.vines}
-        shrubs={botanicalLayout.shrubs}
-      />
+        {/* =====================================================================
+            3. REALISTIC BRANCHING TREES, WILLOWS, SHRUBS, SHADOWS & FLOWERS
+           ===================================================================== */}
+        <ParkBotanicals
+          textures={parkTextures}
+          oaks={botanicalLayout.oaks}
+          willows={botanicalLayout.willows}
+          blossoms={botanicalLayout.blossoms}
+          cypresses={botanicalLayout.cypresses}
+          flowers={botanicalLayout.flowers}
+          vines={botanicalLayout.vines}
+          shrubs={botanicalLayout.shrubs}
+        />
+      </group>
 
       {/* =====================================================================
           4. EAST LAKESIDE CLASSICAL MARBLE BELVEDERE ROTUNDA GAZEBO
@@ -1519,11 +1598,13 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       {/* =====================================================================
           5. MIDDLE ZONE: FLOWING VERSAILLES FOUNTAIN, ARCHED COLONNADE & CAFÉ
          ===================================================================== */}
-      <VersaillesReflectionFountain
-        position={[centerX, 0, southGardenZ]}
-        night={night}
-        textures={textures}
-      />
+      <group userData={{ dynamic: true }}>
+        <VersaillesReflectionFountain
+          position={[centerX, 0, southGardenZ]}
+          night={night}
+          textures={textures}
+        />
+      </group>
 
       {/* West Classical Marble & Parisian Wrought-Iron Rose Colonnade Gallery */}
       <group position={[35.6, 0, southGardenZ]}>
@@ -2035,7 +2116,6 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
         const dz = seg.z2 - seg.z1;
         const len = Math.hypot(dx, dz);
         const yaw = Math.atan2(-dz, dx);
-        const pierCount = Math.max(2, Math.round(len / 3.6));
         return (
           <group key={`bal-${idx}`}>
             <group position={[mx, 0, mz]} rotation={[0, yaw, 0]}>
@@ -2063,37 +2143,16 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
                 </mesh>
               ))}
             </group>
-            {Array.from({ length: pierCount + 1 }, (_, pi) => {
-              const t = pi / pierCount;
-              const px = seg.x1 + dx * t;
-              const pz = seg.z1 + dz * t;
-              const isTallGatePier =
-                (Math.abs(px - minX) < 0.05 &&
-                  (Math.abs(pz - westGateMinZ) < 0.1 ||
-                    Math.abs(pz - westGateMaxZ) < 0.1)) ||
-                secondaryGatePiers.some(
-                  ([gx, gz]) =>
-                    Math.abs(px - gx) < 0.1 && Math.abs(pz - gz) < 0.1,
-                );
-              if (isTallGatePier) return null;
-              return (
-                <group key={`ppier-${idx}-${pi}`} position={[px, 0, pz]}>
-                  <mesh
-                    position={[0, 0.68, 0]}
-                    material={shared.stoneMainMat}
-                    castShadow
-                  >
-                    <boxGeometry args={[0.46, 1.36, 0.46]} />
-                  </mesh>
-                  <mesh position={[0, 1.4, 0]} material={shared.marbleMat}>
-                    <boxGeometry args={[0.56, 0.1, 0.56]} />
-                  </mesh>
-                  <mesh position={[0, 1.59, 0]} material={shared.lampGlowMat}>
-                    <sphereGeometry args={[0.13, 10, 8]} />
-                  </mesh>
-                </group>
-              );
-            })}
+            <PerimeterPiers
+              segment={seg}
+              gatePiers={secondaryGatePiers}
+              geometry={shared.perimeterPierGeos}
+              materials={[
+                shared.stoneMainMat,
+                shared.marbleMat,
+                shared.lampGlowMat,
+              ]}
+            />
           </group>
         );
       })}
@@ -2433,6 +2492,6 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
         args={[shared.spriteGeo, shared.spriteMat, ambientSeeds.length]}
         frustumCulled={false}
       />
-    </group>
+    </StaticMeshBatcher>
   );
 });

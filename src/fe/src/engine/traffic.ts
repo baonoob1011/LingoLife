@@ -1,3 +1,5 @@
+import { updateDriverEncounter } from "./driverEncounter";
+import { cab } from "./ride";
 import { bikeBlocked, type RoadBody } from "./bikeCollision";
 import { redAt, stopLine } from "./signals";
 import { isVf3PassengerCar } from "./vf3Brand";
@@ -210,7 +212,7 @@ function driveCity(
 }
 export const signals = [end + end, half + end + end];
 export function overlaps(
-  car: typeof taxi,
+  car: Pick<typeof taxi, "x" | "z" | "yaw"> & { kind: string },
   x: number,
   z: number,
   margin = 0.28,
@@ -241,7 +243,7 @@ export function step(
   const red = redAt(time);
   const player = passenger ? { x: Infinity, z: Infinity } : { x, z };
   walk(dt, time, player, fleet);
-  for (const driver of drivers) {
+  for (const [driverIndex, driver] of drivers.entries()) {
     let gap = Math.min(
       signalDistance(driver, time),
       junctionGap(driver, dt, taxi),
@@ -256,6 +258,9 @@ export function step(
         gap = Math.min(gap, Math.max(0, f - space));
     }
     yieldTo(player, 1.5, 2.9);
+    if (updateDriverEncounter(driverIndex + 1, driver, dt, x, z, !passenger)) {
+      gap = 0;
+    }
     for (const p of people)
       if (!p.riding) yieldTo(p, p.crossing ? 2.25 : 1.5, 2.9);
     for (const other of fleet) if (other !== driver) yieldTo(other, 1.98, 5.1);
@@ -263,6 +268,15 @@ export function step(
   }
 
   for (const car of [taxi]) {
+    const serviceActive = passenger || cab.phase !== "CRUISING";
+    const encountering = updateDriverEncounter(
+      0,
+      car,
+      dt,
+      x,
+      z,
+      !serviceActive,
+    );
     if (target === null && !route && !taxi.plan.length) cruise();
     if (route || (target === null && taxi.plan.length)) {
       driveCity(time, dt, x, z, passenger, target, bikes);
@@ -273,6 +287,7 @@ export function step(
         ? Math.max(0, target - car.travel)
         : Infinity;
     let gap = Math.min(left, clearance());
+    if (encountering) gap = 0;
     if (red)
       for (const signal of signals) {
         const distance = ahead(car.node, signal);

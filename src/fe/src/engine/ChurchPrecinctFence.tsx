@@ -17,6 +17,7 @@ import {
 } from "three";
 import { CHURCH_PRECINCT_BOUNDS } from "./southExtension";
 import type { CathedralTextureSet } from "./cathedralTextures";
+import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
 
 type SpanSegment = {
   x1: number;
@@ -474,7 +475,7 @@ export const ChurchPrecinctFence = memo(function ChurchPrecinctFence({
   const lotD = maxZ - minZ;
 
   return (
-    <group name="ChurchPrecinctFence">
+    <StaticMeshBatcher name="ChurchPrecinctFence" batchKey={night}>
       {/* === 1. Manicured Cathedral Lawn, Forecourt Plaza & Limestone Paths === */}
       <mesh
         position={[centerX, 0.015, centerZ]}
@@ -1045,6 +1046,6 @@ export const ChurchPrecinctFence = memo(function ChurchPrecinctFence({
           </group>
         ))}
       </group>
-    </group>
+    </StaticMeshBatcher>
   );
 });

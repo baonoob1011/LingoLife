@@ -22,39 +22,70 @@ function Paths() {
     let i = 0;
     const pos = geometry.attributes.position,
       color = geometry.attributes.color;
-    function line(a: Point, b: Point, r: number, g: number, blue: number) {
-      for (const p of [a, b]) {
-        pos.setXYZ(i, p.x, 0.18, p.z);
-        color.setXYZ(i++, r, g, blue);
+    function line(
+      ax: number,
+      az: number,
+      bx: number,
+      bz: number,
+      r: number,
+      g: number,
+      blue: number,
+    ) {
+      pos.setXYZ(i, ax, 0.18, az);
+      color.setXYZ(i++, r, g, blue);
+      pos.setXYZ(i, bx, 0.18, bz);
+      color.setXYZ(i++, r, g, blue);
+    }
+    for (let li = 0; li < lanes.length; li++) {
+      const l = lanes[li];
+      line(l.a.x, l.a.z, l.b.x, l.b.z, 1, 1, 1);
+      const red = redAt(clock.elapsedTime, l.a.x === l.b.x);
+      const p0 = lanePoint(l, 4);
+      const p1 = lanePoint(l, distance(l.a, l.b) - 4);
+      line(p0.x, p0.z, p1.x, p1.z, +red, +!red, 0);
+    }
+    for (let wi = 0; wi < walks.length; wi++) {
+      const a = walks[wi];
+      for (let bi = 0; bi < a.links.length; bi++) {
+        const b = a.links[bi];
+        line(a.x, a.z, b.x, b.z, 0, 0.7, 1);
       }
     }
-    for (const l of lanes) {
-      line(l.a, l.b, 1, 1, 1);
-      const red = redAt(clock.elapsedTime, l.a.x === l.b.x);
-      line(
-        lanePoint(l, 4),
-        lanePoint(l, distance(l.a, l.b) - 4),
-        +red,
-        +!red,
-        0,
-      );
+    const drawActor = (
+      x: number,
+      z: number,
+      yaw: number,
+      route: Point[],
+      dx: number,
+      dz: number,
+    ) => {
+      for (let ri = 0; ri < route.length; ri++) {
+        const fromX = ri === 0 ? x : route[ri - 1].x;
+        const fromZ = ri === 0 ? z : route[ri - 1].z;
+        line(fromX, fromZ, route[ri].x, route[ri].z, 1, 0.6, 0.1);
+      }
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      const c0x = x - dx * cos - dz * sin;
+      const c0z = z + dx * sin - dz * cos;
+      const c1x = x + dx * cos - dz * sin;
+      const c1z = z - dx * sin - dz * cos;
+      const c2x = x + dx * cos + dz * sin;
+      const c2z = z - dx * sin + dz * cos;
+      const c3x = x - dx * cos + dz * sin;
+      const c3z = z + dx * sin + dz * cos;
+      line(c0x, c0z, c1x, c1z, 1, 0, 0.8);
+      line(c1x, c1z, c2x, c2z, 1, 0, 0.8);
+      line(c2x, c2z, c3x, c3z, 1, 0, 0.8);
+      line(c3x, c3z, c0x, c0z, 1, 0, 0.8);
+    };
+    for (let fi = 0; fi < fleet.length; fi++) {
+      const c = fleet[fi];
+      drawActor(c.x, c.z, c.yaw, c.plan, 2.1, 1);
     }
-    for (const a of walks) for (const b of a.links) line(a, b, 0, 0.7, 1);
-    for (const c of [...fleet, ...people]) {
-      const route = "plan" in c ? c.plan : c.route;
-      route.forEach((p, i) => line(i ? route[i - 1] : c, p, 1, 0.6, 0.1));
-      const dx = "plan" in c ? 2.1 : 0.3,
-        dz = "plan" in c ? 1 : 0.3;
-      const corners = [
-        [-dx, -dz],
-        [dx, -dz],
-        [dx, dz],
-        [-dx, dz],
-      ].map(([x, z]) => ({
-        x: c.x + x * Math.cos(c.yaw) + z * Math.sin(c.yaw),
-        z: c.z - x * Math.sin(c.yaw) + z * Math.cos(c.yaw),
-      }));
-      corners.forEach((p, i) => line(p, corners[(i + 1) % 4], 1, 0, 0.8));
+    for (let pi = 0; pi < people.length; pi++) {
+      const p = people[pi];
+      drawActor(p.x, p.z, p.yaw, p.route, 0.3, 0.3);
     }
     geometry.setDrawRange(0, i);
     pos.needsUpdate = true;

@@ -12,7 +12,10 @@
   background: #006b31ee;
   border: 1.5px solid #00b14f;
   color: #ffffff;
-  font: 700 14px/1.2 "Segoe UI", system-ui, sans-serif;
+  font:
+    700 14px/1.2 "Segoe UI",
+    system-ui,
+    sans-serif;
   box-shadow: 0 8px 22px #00000044;
 }
 .gb-toast-logo {

@@ -1,0 +1,68 @@
+{
+  "cellSize": 32,
+  "sourceMeshes": 100,
+  "expandedInstances": 40,
+  "chunks": [
+    {
+      "cell": "1:0",
+      "file": "lake-bridge-cell-1-0.glb",
+      "byteLength": 383492,
+      "bakedMeshes": 9,
+      "source": {
+        "meshes": 9,
+        "triangles": 4800,
+        "normalMeshes": 9,
+        "uvMeshes": 9
+      },
+      "roundtrip": {
+        "meshes": 9,
+        "triangles": 4800,
+        "normalMeshes": 9,
+        "uvMeshes": 9
+      },
+      "bounds": {
+        "min": [
+          45.90999999761581,
+          -0.10689579936078158,
+          22.200000001192095
+        ],
+        "max": [
+          49.29000000238419,
+          3.0159999984502797,
+          34.88136730194092
+        ]
+      }
+    },
+    {
+      "cell": "1:1",
+      "file": "lake-bridge-cell-1-1.glb",
+      "byteLength": 141708,
+      "bakedMeshes": 7,
+      "source": {
+        "meshes": 7,
+        "triangles": 948,
+        "normalMeshes": 7,
+        "uvMeshes": 7
+      },
+      "roundtrip": {
+        "meshes": 7,
+        "triangles": 948,
+        "normalMeshes": 7,
+        "uvMeshes": 7
+      },
+      "bounds": {
+        "min": [
+          45.90999999761581,
+          -0.1068957993607818,
+          31.917270823785973
+        ],
+        "max": [
+          49.29000000238419,
+          2.131450145371656,
+          34.99999999880791
+        ]
+      }
+    }
+  ],
+  "placement": "Load each chunk as a child of EuropeanSwanLake at local origin"
+}

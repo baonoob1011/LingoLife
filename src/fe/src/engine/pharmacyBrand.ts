@@ -27,7 +27,8 @@ export const PHARMACY_BRAND = {
     logoPng: "/assets/brands/longchau/logo/longchau-1024.png",
     storefrontSign: "/assets/brands/longchau/textures/storefront-sign.png",
     windowDecals: "/assets/brands/longchau/textures/window-decals.png",
-    promotionalPoster: "/assets/brands/longchau/textures/promotional-poster.png",
+    promotionalPoster:
+      "/assets/brands/longchau/textures/promotional-poster.png",
     windowProducts: "/assets/brands/longchau/textures/window-products.png",
     upperWindowGlass: "/assets/brands/longchau/textures/upper-window-glass.png",
   },

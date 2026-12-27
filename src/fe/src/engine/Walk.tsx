@@ -4,7 +4,7 @@ import { useCinema } from "./cinema/state";
 import { usePortal } from "./Portals";
 import { takeTableDrinkOnStandUp } from "./cafeSimulation";
 import { roomClear, outside } from "./buildings";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils } from "three";
 import { clear, nearby, spawn, onMap } from "./world";
@@ -16,8 +16,21 @@ import {
 import { cab } from "./ride";
 import { isRidingGrabBike } from "./grabBike";
 import { free } from "./traffic";
+import { worldObjectsClear } from "./worldColliders";
 import { playerPose } from "./map/mapRuntime";
-export function Walk({
+import { localPlayerRuntime } from "./multiplayerRuntime";
+const EYE_HEIGHT = 1.62;
+const TPS_DEFAULT_DIST = 4.6;
+const TPS_MIN_DIST = 2.6;
+const TPS_MAX_DIST = 7.0;
+const TPS_SHOULDER_OFFSET = 0.28;
+const TPS_TARGET_HEIGHT = 1.28;
+const TPS_MIN_CAM_CLEARANCE = 0.45;
+const TPS_DEFAULT_PITCH = -0.26;
+const TPS_MIN_PITCH = -0.78;
+const TPS_MAX_PITCH = 0.35;
+
+export const Walk = memo(function Walk({
   onReady,
   onWord,
   onMove,
@@ -31,6 +44,23 @@ export function Walk({
   const vertical = useRef({ height: 0, speed: 0 });
   const held = useRef(new Set<string>());
   const last = useRef("");
+  const wasThirdPerson = useRef(false);
+  const anchor = useRef({ x: spawn[0], z: spawn[2] });
+  const orbit = useRef({
+    yaw: 0,
+    pitch: TPS_DEFAULT_PITCH,
+    dist: TPS_DEFAULT_DIST,
+    currentDist: TPS_DEFAULT_DIST,
+  });
+  const camSmooth = useRef({
+    x: spawn[0],
+    y: EYE_HEIGHT,
+    z: spawn[2],
+    initialized: false,
+  });
+  const lastRenderedCam = useRef({ x: spawn[0], y: EYE_HEIGHT, z: spawn[2] });
+  const lastVisitId = useRef<string | undefined>(undefined);
+  const smoothDt = useRef(1 / 60);
   useEffect(() => {
     onReady(true);
     camera.rotation.order = "YXZ";
@@ -66,13 +96,38 @@ export function Walk({
       );
     };
     const rotateBy = (dx: number, dy: number) => {
+      const sens = localPlayerRuntime.mouseSensitivity || 1.0;
+      if (localPlayerRuntime.thirdPerson) {
+        orbit.current.yaw -= dx * 0.0042 * sens;
+        orbit.current.pitch = MathUtils.clamp(
+          orbit.current.pitch - dy * 0.0036 * sens,
+          TPS_MIN_PITCH,
+          TPS_MAX_PITCH,
+        );
+        return;
+      }
       camera.rotation.order = "YXZ";
-      camera.rotation.y -= dx * 0.0042;
+      camera.rotation.y -= dx * 0.0042 * sens;
       camera.rotation.x = MathUtils.clamp(
-        camera.rotation.x - dy * 0.0036,
+        camera.rotation.x - dy * 0.0036 * sens,
         -0.65,
         0.65,
       );
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (
+        !localPlayerRuntime.thirdPerson ||
+        !(e.target instanceof HTMLCanvasElement) ||
+        isBlocked()
+      )
+        return;
+      e.preventDefault();
+      orbit.current.dist = MathUtils.clamp(
+        orbit.current.dist + e.deltaY * 0.0025,
+        TPS_MIN_DIST,
+        TPS_MAX_DIST,
+      );
+      localPlayerRuntime.orbitDistance = orbit.current.dist;
     };
     const reset = () => {
       keys.clear();
@@ -126,6 +181,7 @@ export function Walk({
     window.addEventListener("pointermove", pointerMove);
     window.addEventListener("dblclick", doubleClick);
     window.addEventListener("contextmenu", contextMenu);
+    window.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
@@ -136,20 +192,25 @@ export function Walk({
       window.removeEventListener("pointermove", pointerMove);
       window.removeEventListener("dblclick", doubleClick);
       window.removeEventListener("contextmenu", contextMenu);
+      window.removeEventListener("wheel", onWheel);
       if (document.pointerLockElement) document.exitPointerLock();
     };
   }, [onReady, camera]);
   useFrame(({ camera, clock }, delta) => {
     const { visit, loading, talking, inspectingId, seated } =
       usePortal.getState();
+    const visitId = visit?.building.id;
+    const visitChanged = visitId !== lastVisitId.current;
+    lastVisitId.current = visitId;
+
     if (
       loading ||
       talking ||
       inspectingId ||
       cab.inside ||
       isRidingGrabBike() ||
-      document.querySelector('[role="dialog"]') ||
-      document.activeElement instanceof HTMLInputElement
+      document.activeElement instanceof HTMLInputElement ||
+      document.activeElement instanceof HTMLTextAreaElement
     ) {
       if (loading || cab.inside || isRidingGrabBike()) {
         vertical.current.height = 0;
@@ -157,40 +218,34 @@ export function Walk({
       }
       if (document.pointerLockElement) document.exitPointerLock();
       held.current.clear();
+      localPlayerRuntime.moving = false;
+      localPlayerRuntime.sprinting = false;
+      localPlayerRuntime.jumping = false;
+      localPlayerRuntime.moveDirX = 0;
+      localPlayerRuntime.moveDirZ = 0;
+      localPlayerRuntime.actualMoveX = 0;
+      localPlayerRuntime.actualMoveZ = 0;
       return;
     }
-    const dt = Math.min(delta, 0.05);
+    const rawDt = Math.min(delta, 0.04);
+    smoothDt.current += (rawDt - smoothDt.current) * 0.35;
+    const dt = smoothDt.current;
     const key = (code: string) => Number(held.current.has(code));
     if (seated) {
       camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
       if (held.current.delete("Space")) {
         takeTableDrinkOnStandUp();
-        camera.position.set(seated.standPos[0], 1.62, seated.standPos[1]);
+        camera.position.set(seated.standPos[0], EYE_HEIGHT, seated.standPos[1]);
         camera.rotation.x = 0;
+        anchor.current.x = seated.standPos[0];
+        anchor.current.z = seated.standPos[1];
+        camSmooth.current.initialized = false;
         usePortal.setState({ seated: null });
       }
+      localPlayerRuntime.moving = false;
       return;
     }
-    if (!visit) {
-      const p = camera.position;
-      const inPlayableWorld = onMap(p.x, p.z) || inSouthExtension(p.x, p.z);
-      if (!inPlayableWorld || !Number.isFinite(p.y) || p.y < 0) {
-        const [a, b] = safe.current;
-        if ((clear(a, b) || southExtensionClear(a, b)) && free(a, b))
-          p.set(a, 1.62, b);
-        else p.set(spawn[0], 1.62, spawn[2]);
-        held.current.clear();
-        vertical.current = { height: 0, speed: 0 };
-        onMove(p.x, p.z);
-      } else if (
-        (clear(p.x, p.z) || southExtensionClear(p.x, p.z)) &&
-        outside(p.x, p.z) &&
-        free(p.x, p.z)
-      ) {
-        safe.current[0] = p.x;
-        safe.current[1] = p.z;
-      }
-    }
+
     const cinema = visit?.building.id === "cinema";
     const { room, posture } = useCinema.getState();
     const motion = vertical.current;
@@ -213,61 +268,251 @@ export function Walk({
         ),
       );
       held.current.delete("Space");
+      localPlayerRuntime.moving = false;
       return;
     }
+
+    const thirdPerson = localPlayerRuntime.thirdPerson;
+
+    // Handle 1st <-> 3rd person toggle and external camera teleports
+    if (thirdPerson && !wasThirdPerson.current) {
+      anchor.current.x = camera.position.x;
+      anchor.current.z = camera.position.z;
+      orbit.current.yaw = camera.rotation.y;
+      orbit.current.pitch = MathUtils.clamp(
+        camera.rotation.x + TPS_DEFAULT_PITCH,
+        TPS_MIN_PITCH,
+        TPS_MAX_PITCH,
+      );
+      orbit.current.currentDist = orbit.current.dist;
+      localPlayerRuntime.bodyYaw = orbit.current.yaw + Math.PI;
+      camSmooth.current.initialized = false;
+    } else if (!thirdPerson && wasThirdPerson.current) {
+      const groundY =
+        cinema && room >= 0
+          ? tier(anchor.current.z)
+          : !visit
+            ? europeanParkBridgeY(anchor.current.x, anchor.current.z)
+            : 0;
+      camera.position.set(
+        anchor.current.x,
+        EYE_HEIGHT + motion.height + groundY,
+        anchor.current.z,
+      );
+      camera.rotation.order = "YXZ";
+      camera.rotation.set(
+        MathUtils.clamp(orbit.current.pitch - TPS_DEFAULT_PITCH, -0.65, 0.65),
+        orbit.current.yaw,
+        0,
+      );
+    } else if (thirdPerson) {
+      // Detect external teleports (portal enter/exit, initial checkpoint, reconciliation)
+      const extDx = camera.position.x - lastRenderedCam.current.x;
+      const extDz = camera.position.z - lastRenderedCam.current.z;
+      if (visitChanged || Math.hypot(extDx, extDz) > 0.35) {
+        anchor.current.x = camera.position.x;
+        anchor.current.z = camera.position.z;
+        orbit.current.yaw = camera.rotation.y;
+        orbit.current.currentDist = orbit.current.dist;
+        localPlayerRuntime.bodyYaw = orbit.current.yaw + Math.PI;
+        camSmooth.current.initialized = false;
+      }
+    }
+    wasThirdPerson.current = thirdPerson;
+
+    // Logical player position (anchor in 3rd-person, camera.position in 1st-person)
+    const logical = thirdPerson ? anchor.current : camera.position;
+
+    if (!visit) {
+      const inPlayableWorld =
+        onMap(logical.x, logical.z) || inSouthExtension(logical.x, logical.z);
+      if (
+        !inPlayableWorld ||
+        (!thirdPerson &&
+          (!Number.isFinite(camera.position.y) || camera.position.y < 0))
+      ) {
+        const [a, b] = safe.current;
+        if ((clear(a, b) || southExtensionClear(a, b)) && free(a, b)) {
+          logical.x = a;
+          logical.z = b;
+        } else {
+          logical.x = spawn[0];
+          logical.z = spawn[2];
+        }
+        if (!thirdPerson) camera.position.y = EYE_HEIGHT;
+        held.current.clear();
+        vertical.current = { height: 0, speed: 0 };
+        camSmooth.current.initialized = false;
+        onMove(logical.x, logical.z);
+      } else if (
+        (clear(logical.x, logical.z) ||
+          southExtensionClear(logical.x, logical.z)) &&
+        outside(logical.x, logical.z) &&
+        free(logical.x, logical.z)
+      ) {
+        safe.current[0] = logical.x;
+        safe.current[1] = logical.z;
+      }
+    }
+
     if (held.current.delete("Space") && motion.height === 0)
       motion.speed = 3.65;
     motion.speed -= 9.81 * dt;
     motion.height = Math.max(0, motion.height + motion.speed * dt);
     if (motion.height === 0) motion.speed = 0;
-    camera.position.y =
-      1.62 +
-      motion.height +
-      (cinema && room >= 0
-        ? tier(camera.position.z)
-        : !visit
-          ? europeanParkBridgeY(camera.position.x, camera.position.z)
-          : 0);
-    camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
-    if (!visit) {
-      playerPose.x = camera.position.x;
-      playerPose.z = camera.position.z;
-      playerPose.yaw = camera.rotation.y;
+
+    if (thirdPerson) {
+      orbit.current.yaw += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
+    } else {
+      camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
     }
+
+    const lookYaw = thirdPerson ? orbit.current.yaw : camera.rotation.y;
     const forward =
       key("KeyW") - key("KeyS") + key("ArrowUp") - key("ArrowDown");
     const side = key("KeyD") - key("KeyA");
-    if (!forward && !side) return;
-    const speed =
-      (dt * (key("ShiftLeft") ? 7.2 : 3.6)) /
-      Math.max(1, Math.hypot(forward, side));
-    const angle = camera.rotation.y;
-    const p = camera.position;
-    const x =
-      p.x + speed * (side * Math.cos(angle) - forward * Math.sin(angle));
-    const z =
-      p.z - speed * (forward * Math.cos(angle) + side * Math.sin(angle));
-    const valid = (a: number, b: number) =>
-      cinema
-        ? passable(room, a, b)
-        : visit
-          ? roomClear(visit.building.room!, a, b)
-          : canStep(p, a, b, clock.elapsedTime) &&
-            outside(a, b) &&
-            (clear(a, b) || southExtensionClear(a, b)) &&
-            free(a, b);
-    if (valid(x, p.z)) p.x = x;
-    if (valid(p.x, z)) p.z = z;
-    if (visit) return;
-    playerPose.x = p.x;
-    playerPose.z = p.z;
-    playerPose.yaw = camera.rotation.y;
-    onMove(p.x, p.z);
-    const word = nearby(p.x, p.z);
-    if (last.current !== word) {
-      onWord(word);
-      last.current = word;
+    const sprinting = Boolean(key("ShiftLeft") || key("ShiftRight"));
+    const moveDirX = side * Math.cos(lookYaw) - forward * Math.sin(lookYaw);
+    const moveDirZ = -(forward * Math.cos(lookYaw) + side * Math.sin(lookYaw));
+    const hasMoveInput = Boolean(forward || side);
+    let actualMoveX = 0;
+    let actualMoveZ = 0;
+
+    if (hasMoveInput) {
+      const prevX = logical.x;
+      const prevZ = logical.z;
+      const speed =
+        (dt * (sprinting ? 7.2 : 3.6)) / Math.max(1, Math.hypot(forward, side));
+      const x = logical.x + speed * moveDirX;
+      const z = logical.z + speed * moveDirZ;
+      const sceneCode = visit ? visit.building.id : "maple-street";
+      const valid = (a: number, b: number) =>
+        (cinema
+          ? passable(room, a, b)
+          : visit
+            ? roomClear(visit.building.room!, a, b)
+            : canStep(logical, a, b, clock.elapsedTime) &&
+              outside(a, b) &&
+              (clear(a, b) || southExtensionClear(a, b)) &&
+              free(a, b)) &&
+        worldObjectsClear(logical.x, logical.z, a, b, sceneCode, !visit);
+      if (valid(x, logical.z)) logical.x = x;
+      if (valid(logical.x, z)) logical.z = z;
+
+      const dx = logical.x - prevX;
+      const dz = logical.z - prevZ;
+      const movedLen = Math.hypot(dx, dz);
+      if (movedLen > 1e-4) {
+        actualMoveX = dx / movedLen;
+        actualMoveZ = dz / movedLen;
+      }
     }
-  }, -1);
+
+    const actuallyMoved = actualMoveX !== 0 || actualMoveZ !== 0;
+
+    const groundY =
+      cinema && room >= 0
+        ? tier(logical.z)
+        : !visit
+          ? europeanParkBridgeY(logical.x, logical.z)
+          : 0;
+    const footY = groundY + motion.height;
+
+    // Sync shared runtime state for LocalPlayerSync & Portals
+    localPlayerRuntime.avatarX = logical.x;
+    localPlayerRuntime.avatarY = footY;
+    localPlayerRuntime.avatarZ = logical.z;
+    localPlayerRuntime.lookYaw = lookYaw;
+    localPlayerRuntime.lookPitch = thirdPerson
+      ? orbit.current.pitch
+      : camera.rotation.x;
+    localPlayerRuntime.moving = actuallyMoved;
+    localPlayerRuntime.sprinting = sprinting && actuallyMoved;
+    localPlayerRuntime.jumping = motion.height > 0.04;
+    localPlayerRuntime.moveDirX = actuallyMoved ? actualMoveX : moveDirX;
+    localPlayerRuntime.moveDirZ = actuallyMoved ? actualMoveZ : moveDirZ;
+    localPlayerRuntime.actualMoveX = actualMoveX;
+    localPlayerRuntime.actualMoveZ = actualMoveZ;
+
+    if (thirdPerson) {
+      const yaw = orbit.current.yaw;
+      const pitch = orbit.current.pitch;
+      const desiredDist = orbit.current.dist;
+      const targetX = logical.x + Math.cos(yaw) * TPS_SHOULDER_OFFSET;
+      const targetY = footY + TPS_TARGET_HEIGHT;
+      const targetZ = logical.z - Math.sin(yaw) * TPS_SHOULDER_OFFSET;
+
+      const horizDirX = Math.sin(yaw);
+      const horizDirZ = Math.cos(yaw);
+      const cosPitch = Math.cos(pitch);
+      const idealHorizDist = desiredDist * cosPitch;
+
+      // Lightweight camera-wall pull-in so the camera never clips inside buildings
+      let allowedDist = desiredDist;
+      const steps = 14;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const sx = targetX + horizDirX * idealHorizDist * t;
+        const sz = targetZ + horizDirZ * idealHorizDist * t;
+        const blocked =
+          visit && !cinema && visit.building.room
+            ? !roomClear(visit.building.room, sx, sz)
+            : !visit
+              ? !outside(sx, sz)
+              : false;
+        if (blocked) {
+          allowedDist = Math.max(0.95, desiredDist * Math.max(0.22, t - 0.08));
+          break;
+        }
+      }
+
+      const distLambda = allowedDist < orbit.current.currentDist ? 20 : 8;
+      orbit.current.currentDist = MathUtils.damp(
+        orbit.current.currentDist,
+        allowedDist,
+        distLambda,
+        dt,
+      );
+
+      const activeDist = orbit.current.currentDist;
+      const camX = targetX + horizDirX * activeDist * cosPitch;
+      const camZ = targetZ + horizDirZ * activeDist * cosPitch;
+      const camY = Math.max(
+        footY + TPS_MIN_CAM_CLEARANCE,
+        targetY - Math.sin(pitch) * activeDist,
+      );
+
+      // Lock horizontal camera position to the character anchor (only damping distance & Y)
+      // so varying frame deltas never cause character micro-jitter relative to the camera.
+      if (!camSmooth.current.initialized) {
+        camSmooth.current.y = camY;
+        camSmooth.current.initialized = true;
+      } else {
+        camSmooth.current.y = MathUtils.damp(camSmooth.current.y, camY, 18, dt);
+      }
+
+      camera.position.set(camX, camSmooth.current.y, camZ);
+      camera.lookAt(targetX, targetY, targetZ);
+      lastRenderedCam.current.x = camera.position.x;
+      lastRenderedCam.current.y = camera.position.y;
+      lastRenderedCam.current.z = camera.position.z;
+    } else {
+      camera.position.y = EYE_HEIGHT + footY;
+    }
+
+    if (!visit) {
+      playerPose.x = logical.x;
+      playerPose.z = logical.z;
+      playerPose.yaw = lookYaw;
+      if (hasMoveInput) {
+        onMove(logical.x, logical.z);
+        const word = nearby(logical.x, logical.z);
+        if (last.current !== word) {
+          onWord(word);
+          last.current = word;
+        }
+      }
+    }
+  }, -2);
   return null;
-}
+});

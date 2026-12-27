@@ -1,0 +1,277 @@
+import { memo, useEffect, useMemo, useRef } from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { Color, MathUtils, Object3D, SkinnedMesh } from "three";
+import { usePortal } from "../../engine/Portals";
+import { cab } from "../../engine/ride";
+import { isRidingGrabBike } from "../../engine/grabBike";
+import { outside } from "../../engine/buildings";
+import { clear, spawn } from "../../engine/world";
+import { southExtensionClear } from "../../engine/southExtension";
+import { free } from "../../engine/traffic";
+import { pointClearOfStreetObjects } from "../../engine/worldColliders";
+import {
+  localPlayerRuntime,
+  multiplayerMetrics,
+  wrapAngleDelta,
+} from "../../engine/multiplayerRuntime";
+import { worldSocket } from "./worldSocket";
+import type { WorldEnterDto } from "../auth";
+
+const INPUT_SEND_INTERVAL_MS = 50; // 20 Hz
+const SHARED_MODEL_URL = "/assets/3d/resident.glb";
+
+function isWalkableOutdoor(x: number, z: number): boolean {
+  return (
+    (clear(x, z) || southExtensionClear(x, z)) &&
+    outside(x, z) &&
+    free(x, z) &&
+    pointClearOfStreetObjects(x, z)
+  );
+}
+
+const AVATAR_SHIRT_COLORS: Record<string, string> = {
+  EXPLORER_CLASSIC: "#ef7141",
+  MAPLE_BARISTA: "#8b5a3c",
+  CITY_STUDENT: "#4f86c6",
+  PARK_RUNNER: "#49a890",
+  CINEMA_BUFF: "#91579d",
+  GARDEN_ARTIST: "#d4a338",
+};
+
+/**
+ * Bridges local Walk.tsx movement with server-authoritative WebSocket input streaming,
+ * reconciliation, scene transitions, and optional third-person human character preview (V key).
+ */
+export const LocalPlayerSync = memo(function LocalPlayerSync({
+  worldEnter,
+}: {
+  worldEnter: WorldEnterDto;
+}) {
+  const camera = useThree((s) => s.camera);
+  const visit = usePortal((s) => s.visit);
+  const model = useLoader(GLTFLoader, SHARED_MODEL_URL);
+
+  const keysRef = useRef(new Set<string>());
+  const lastSceneCode = useRef(worldEnter.sceneCode);
+  const initializedPos = useRef(false);
+  const walkPhase = useRef(0);
+  const thirdPersonRef = useRef(false);
+
+  // Local player's own 3D human body (visible when third-person camera is toggled with V)
+  const selfRig = useMemo(() => {
+    const scene = clone(model.scene);
+    const mesh = scene.getObjectByProperty(
+      "isSkinnedMesh",
+      true,
+    ) as SkinnedMesh;
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    mesh.geometry = mesh.geometry.clone();
+    const colorAttr = mesh.geometry.getAttribute("color");
+    const shirt = new Color(
+      AVATAR_SHIRT_COLORS[worldEnter.avatarCode] ?? "#ef7141",
+    );
+    if (colorAttr) {
+      for (let i = 0; i < colorAttr.count; i++) {
+        if (colorAttr.getX(i) > 0.92 && colorAttr.getY(i) < 0.4) {
+          colorAttr.setXYZ(i, shirt.r, shirt.g, shirt.b);
+        }
+      }
+      colorAttr.needsUpdate = true;
+    }
+    const bone = (n: string): Object3D | undefined =>
+      scene.getObjectByName(n) ?? undefined;
+    scene.scale.setScalar(0.86);
+    scene.visible = false;
+    return {
+      scene,
+      mesh,
+      legs: [
+        [bone("ArmL"), bone("ThighL"), bone("KneeL")],
+        [bone("ArmR"), bone("ThighR"), bone("KneeR")],
+      ] as Array<
+        [Object3D | undefined, Object3D | undefined, Object3D | undefined]
+      >,
+    };
+  }, [model, worldEnter.avatarCode]);
+
+  useEffect(
+    () => () => {
+      selfRig.mesh.geometry.dispose();
+      selfRig.mesh.skeleton.dispose();
+    },
+    [selfRig],
+  );
+
+  // Restore authoritative checkpoint spawn position on initial world entry
+  useEffect(() => {
+    if (initializedPos.current) return;
+    initializedPos.current = true;
+    const validCheckpoint =
+      Number.isFinite(worldEnter.positionX) &&
+      Number.isFinite(worldEnter.positionZ) &&
+      isWalkableOutdoor(worldEnter.positionX, worldEnter.positionZ);
+    const startX = validCheckpoint ? worldEnter.positionX : spawn[0];
+    const startY = validCheckpoint ? Math.max(0, worldEnter.positionY) : 0;
+    const startZ = validCheckpoint ? worldEnter.positionZ : spawn[2];
+    camera.position.set(startX, startY + 1.62, startZ);
+    camera.rotation.y = Number.isFinite(worldEnter.rotationY)
+      ? worldEnter.rotationY
+      : 0;
+    localPlayerRuntime.avatarX = startX;
+    localPlayerRuntime.avatarY = startY;
+    localPlayerRuntime.avatarZ = startZ;
+  }, [camera, worldEnter]);
+
+  // Establish authenticated WebSocket connection on mount
+  useEffect(() => {
+    worldSocket.connect(worldEnter);
+    return () => {
+      worldSocket.disconnect(true);
+    };
+  }, [worldEnter]);
+
+  // Sync building enter / exit with server SceneTransitionService
+  useEffect(() => {
+    const nextSceneCode = visit ? visit.building.id : "maple-street";
+    if (nextSceneCode !== lastSceneCode.current) {
+      lastSceneCode.current = nextSceneCode;
+      worldSocket.sendSceneTransition(nextSceneCode);
+    }
+  }, [visit]);
+
+  // Track movement keys + V key for optional third-person toggle
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      if (e.code === "KeyV" && !e.repeat) {
+        thirdPersonRef.current = !thirdPersonRef.current;
+        localPlayerRuntime.thirdPerson = thirdPersonRef.current;
+      }
+      keysRef.current.add(e.code);
+    };
+    const up = (e: KeyboardEvent) => {
+      keysRef.current.delete(e.code);
+    };
+    const blur = () => keysRef.current.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!multiplayerMetrics.connected) return;
+      const moveX = localPlayerRuntime.actualMoveX;
+      const moveZ = localPlayerRuntime.actualMoveZ;
+      const sprint = localPlayerRuntime.sprinting;
+      const seq = ++localPlayerRuntime.inputSeq;
+      localPlayerRuntime.pendingInputs.push({
+        seq,
+        moveX,
+        moveZ,
+        sprint,
+        dt: INPUT_SEND_INTERVAL_MS / 1000,
+      });
+      if (localPlayerRuntime.pendingInputs.length > 64) {
+        localPlayerRuntime.pendingInputs.shift();
+      }
+      worldSocket.sendInput(
+        seq,
+        moveX,
+        moveZ,
+        sprint,
+        keysRef.current.has("Space"),
+        localPlayerRuntime.lookYaw,
+      );
+    }, INPUT_SEND_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.04);
+
+    // Third-person local human avatar positioned at true character anchor
+    const { seated } = usePortal.getState();
+    const showBody =
+      thirdPersonRef.current && !seated && !cab.inside && !isRidingGrabBike();
+    selfRig.scene.visible = showBody;
+    if (showBody) {
+      const moving = localPlayerRuntime.moving;
+      const isSprinting = localPlayerRuntime.sprinting;
+      const isJumping = localPlayerRuntime.jumping;
+
+      if (moving && !isJumping) {
+        walkPhase.current += dt * (isSprinting ? 12.5 : 8.2);
+      }
+
+      // Smoothly turn character body toward WASD movement direction (standard TPS feel)
+      if (
+        moving &&
+        Math.hypot(localPlayerRuntime.moveDirX, localPlayerRuntime.moveDirZ) >
+          0.01
+      ) {
+        const targetBodyYaw = Math.atan2(
+          localPlayerRuntime.moveDirX,
+          localPlayerRuntime.moveDirZ,
+        );
+        const turnDelta = wrapAngleDelta(
+          localPlayerRuntime.bodyYaw,
+          targetBodyYaw,
+        );
+        localPlayerRuntime.bodyYaw +=
+          turnDelta * (1 - Math.exp(-12 * Math.max(dt, 0.001)));
+      }
+
+      const walkBob =
+        moving && !isJumping
+          ? (1 - Math.cos(walkPhase.current * 2)) *
+            0.5 *
+            (isSprinting ? 0.022 : 0.012)
+          : 0;
+      selfRig.scene.position.set(
+        localPlayerRuntime.avatarX,
+        localPlayerRuntime.avatarY + walkBob,
+        localPlayerRuntime.avatarZ,
+      );
+      selfRig.scene.rotation.y = localPlayerRuntime.bodyYaw;
+
+      const swing = isJumping
+        ? 0.35
+        : moving
+          ? Math.sin(walkPhase.current) * (isSprinting ? 0.85 : 0.55)
+          : 0;
+      selfRig.legs.forEach(([arm, thigh, knee], i) => {
+        const stride = i ? swing : -swing;
+        const damp = (a: number, b: number) => MathUtils.damp(a, b, 14, dt);
+        if (arm)
+          arm.rotation.x = damp(arm.rotation.x, isJumping ? -0.45 : stride);
+        if (thigh) thigh.rotation.x = damp(thigh.rotation.x, -stride);
+        if (knee)
+          knee.rotation.x = damp(
+            knee.rotation.x,
+            isJumping ? 0.55 : moving ? Math.max(0, stride) * 0.7 : 0,
+          );
+      });
+    }
+  }, -1);
+
+  return (
+    <group userData={{ mapExclude: true }}>
+      <primitive object={selfRig.scene} dispose={null} />
+    </group>
+  );
+});

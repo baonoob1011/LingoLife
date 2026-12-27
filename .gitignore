@@ -2,3 +2,4 @@
 *.log
 *.blend1
 assets/backups/
+src/fe/world-profile-*

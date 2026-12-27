@@ -133,7 +133,6 @@ export function ObjectVocabCard({ objectId }: { objectId: string }) {
             ))}
           </div>
         </div>
-
       </section>
     </div>
   );

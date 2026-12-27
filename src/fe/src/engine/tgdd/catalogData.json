@@ -8,7 +8,12 @@
     "department": "Smartphones",
     "zone": "Apple iPhone",
     "simulatedPrice": 999,
-    "colors": ["Desert Titanium", "Natural Titanium", "Black Titanium", "White Titanium"],
+    "colors": [
+      "Desert Titanium",
+      "Natural Titanium",
+      "Black Titanium",
+      "White Titanium"
+    ],
     "storage": "256 GB",
     "ram": "8 GB",
     "battery": "3,582 mAh · Fast Charge",

@@ -121,45 +121,44 @@ export function WorldMap({
     .replace(/^nearest\s+/, "")
     .trim();
 
-  const filteredLocations = useMemo(
-    () =>
-      mapLocations
-        .filter(
-          (loc) =>
-            (!district || loc.district === district) &&
-            (!category || loc.category === category) &&
-            (!normalizedQuery || loc.searchText.includes(normalizedQuery)),
-        )
-        .sort((a, b) => distance(player, a) - distance(player, b)),
-    [district, category, normalizedQuery, player],
-  );
+  const filteredLocations = useMemo(() => {
+    if (!open) return [];
+    return mapLocations
+      .filter(
+        (loc) =>
+          (!district || loc.district === district) &&
+          (!category || loc.category === category) &&
+          (!normalizedQuery || loc.searchText.includes(normalizedQuery)),
+      )
+      .sort((a, b) => distance(player, a) - distance(player, b));
+  }, [open, district, category, normalizedQuery, player]);
 
-  const positioned = useMemo(
-    () =>
-      filteredLocations.map((location) => ({
-        location,
-        ...worldToMap(location.x, location.z, MAP_SPACE, bounds),
-      })),
-    [filteredLocations, bounds],
-  );
+  const positioned = useMemo(() => {
+    if (!open) return [];
+    return filteredLocations.map((location) => ({
+      location,
+      ...worldToMap(location.x, location.z, MAP_SPACE, bounds),
+    }));
+  }, [open, filteredLocations, bounds]);
 
   // Cluster markers when zoomed out; expand to individual service icons when zoomed in
   const clusters: MarkerCluster[] = useMemo(() => {
+    if (!open || positioned.length === 0) return [];
     const threshold = zoom < 1.25 ? 44 : zoom < 1.8 ? 22 : 0;
     return clusterMarkers(positioned, threshold);
-  }, [positioned, zoom]);
+  }, [open, positioned, zoom]);
 
   const selected =
     findMapLocation(selectedId) ?? findMapLocation(destinationId);
   const destination = findMapLocation(destinationId);
 
   const navRoute = useMemo(() => {
-    if (!destination) return null;
+    if (!open || !destination) return null;
     return computePedestrianRoute(player, {
       x: destination.x,
       z: destination.z,
     });
-  }, [destination, player]);
+  }, [open, destination, player]);
 
   const routeSvgPoints = useMemo(() => {
     if (!navRoute || navRoute.points.length < 2) return "";
@@ -574,7 +573,7 @@ export function WorldMap({
 
         <div className="worldmap-status">
           {captured
-            ? `3D Orthographic Capture (${captured.size}×${captured.size}) · ${filteredLocations.length}/${mapLocations.length} locations · ${visited.length} visited · Scroll to zoom, drag to pan`
+            ? `3D City Map (${captured.size}×${captured.size}) · ${filteredLocations.length}/${mapLocations.length} locations · ${visited.length} visited · Scroll to zoom, drag to pan`
             : "Capturing 3D city…"}
         </div>
       </div>

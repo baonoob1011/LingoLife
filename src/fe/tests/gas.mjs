@@ -34,7 +34,7 @@ const { GAS_OBJECT_ANCHORS, GAS_WALLS } = await import(
   "data:text/javascript;base64," +
     Buffer.from(layoutOut[0].code).toString("base64")
 );
-const { GAS_SCENARIOS, GAS_VOCAB } = await import(
+const { GAS_VOCAB } = await import(
   "data:text/javascript;base64," +
     Buffer.from(dataOut[0].code).toString("base64")
 );
@@ -144,18 +144,7 @@ test("FR-CGS-02: 18 Object Vocabulary anchors match GAS_VOCAB keys 1:1 with vali
   }
 });
 
-test("BR-CGS-05: Gas leak safety scenario accepts all 3 rules in any order", () => {
-  const leak = GAS_SCENARIOS.find((s) => s.id === "cgs-gas-leak-safety");
-  assert.ok(leak);
-  assert.ok(
-    leak.matchPattern.test(
-      "First open all windows, do not switch on any lights, and shut off the valve!",
-    ),
-  );
-  assert.ok(
-    !leak.matchPattern.test("I will open the window and turn off the valve."),
-  );
-});
+// Guided gas scenarios retired by owner approval; see shop SRS.
 
 test("AC-SYS-02: Exit Learning Summary only fires on visits with actual activity and captures per-session deltas", () => {
   const sim = useGasSim.getState();

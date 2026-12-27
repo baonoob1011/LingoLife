@@ -40,7 +40,7 @@ const CAFE_TEXTURE_URLS = [
   "/assets/cafe-real/textures/brick/rough.jpg",
 ];
 
-const CAFE_MODEL_URLS = [
+const CORE_CAFE_MODEL_URLS = [
   "/assets/cafe-real/models/wooden_table_02.glb",
   "/assets/cafe-real/models/GreenChair_01.glb",
   "/assets/cafe-real/models/sofa_02.glb",
@@ -48,6 +48,9 @@ const CAFE_MODEL_URLS = [
   "/assets/cafe-real/models/ArmChair_01.glb",
   "/assets/cafe-real/models/coffee_table_round_01.glb",
   "/assets/cafe-real/models/modern_ceiling_lamp_01.glb",
+];
+
+const DECOR_CAFE_MODEL_URLS = [
   "/assets/cafe-real/models/croissant.glb",
   "/assets/cafe-real/models/strawberry_chocolate_cake.glb",
   "/assets/cafe-real/models/tea_set_01.glb",
@@ -56,16 +59,124 @@ const CAFE_MODEL_URLS = [
   "/assets/cafe-real/models/metal_jug.glb",
 ];
 
+const CAFE_MODEL_URLS = [...CORE_CAFE_MODEL_URLS, ...DECOR_CAFE_MODEL_URLS];
+
 const CAFE_HDRI_URL = "/assets/cafe-real/hdri/comfy_cafe_1k.hdr";
 
-let preloaded = false;
+export type CafePreloadStatus = "idle" | "loading" | "loaded" | "error";
 
-export function preloadRealCafeAssets() {
-  if (preloaded) return;
-  preloaded = true;
-  useLoader.preload(TextureLoader, CAFE_TEXTURE_URLS);
-  useLoader.preload(GLTFLoader, CAFE_MODEL_URLS);
-  useLoader.preload(RGBELoader, CAFE_HDRI_URL);
+const PRELOAD_BATCH_SIZE = 3;
+const PRELOAD_BATCH_DELAY_MS = 180;
+
+let preloadStatus: CafePreloadStatus = "idle";
+let preloadFailedUrls: string[] = [];
+const preloadedUrlSet = new Set<string>();
+let scheduledTimer: number | undefined;
+let scheduledIdle: number | undefined;
+
+export function getCafePreloadState(): {
+  status: CafePreloadStatus;
+  failedUrls: readonly string[];
+} {
+  return { status: preloadStatus, failedUrls: preloadFailedUrls };
+}
+
+function scheduleNextBatch(fn: () => void): void {
+  scheduledTimer = window.setTimeout(() => {
+    scheduledTimer = undefined;
+    if (typeof window.requestIdleCallback === "function") {
+      scheduledIdle = window.requestIdleCallback(
+        () => {
+          scheduledIdle = undefined;
+          fn();
+        },
+        { timeout: 600 },
+      );
+    } else {
+      fn();
+    }
+  }, PRELOAD_BATCH_DELAY_MS);
+}
+
+function preloadEntry(kind: "tex" | "glb" | "hdr", url: string): void {
+  if (preloadedUrlSet.has(url)) return;
+  try {
+    if (kind === "tex") useLoader.preload(TextureLoader, url);
+    else if (kind === "glb") useLoader.preload(GLTFLoader, url);
+    else useLoader.preload(RGBELoader, url);
+    preloadedUrlSet.add(url);
+  } catch {
+    if (!preloadFailedUrls.includes(url)) {
+      preloadFailedUrls.push(url);
+    }
+  }
+}
+
+/**
+ * Preloads cafe assets without starving Maple Street rendering.
+ * - Background mode (`urgent = false`): staggers core textures -> core models -> HDRI
+ *   in small batches of 3 so decoding never stalls street frames. Decorative props wait
+ *   for the final idle batches or cafe entry.
+ * - Entry mode (`urgent = true`): immediately queues any remaining unloaded cafe assets
+ *   so entering the cafe never stalls on background timers.
+ */
+export function preloadRealCafeAssets(options?: { urgent?: boolean }): void {
+  const urgent = Boolean(options?.urgent);
+
+  if (urgent) {
+    if (scheduledTimer !== undefined) {
+      window.clearTimeout(scheduledTimer);
+      scheduledTimer = undefined;
+    }
+    if (scheduledIdle !== undefined) {
+      window.cancelIdleCallback(scheduledIdle);
+      scheduledIdle = undefined;
+    }
+    useLoader.preload(TextureLoader, CAFE_TEXTURE_URLS);
+    useLoader.preload(GLTFLoader, CAFE_MODEL_URLS);
+    useLoader.preload(RGBELoader, CAFE_HDRI_URL);
+    if (preloadStatus !== "loaded") {
+      preloadStatus = "loading";
+    }
+    return;
+  }
+
+  if (preloadStatus === "loading" || preloadStatus === "loaded") return;
+
+  preloadStatus = "loading";
+  preloadFailedUrls = [];
+
+  const queue: Array<{ kind: "tex" | "glb" | "hdr"; url: string }> = [
+    ...CAFE_TEXTURE_URLS.map((url) => ({ kind: "tex" as const, url })),
+    ...CORE_CAFE_MODEL_URLS.map((url) => ({ kind: "glb" as const, url })),
+    { kind: "hdr" as const, url: CAFE_HDRI_URL },
+    ...DECOR_CAFE_MODEL_URLS.map((url) => ({ kind: "glb" as const, url })),
+  ].filter((item) => !preloadedUrlSet.has(item.url));
+
+  if (queue.length === 0) {
+    preloadStatus = "loaded";
+    return;
+  }
+
+  let cursor = 0;
+  const runBatch = () => {
+    const slice = queue.slice(cursor, cursor + PRELOAD_BATCH_SIZE);
+    cursor += slice.length;
+    if (slice.length === 0) {
+      preloadStatus = preloadFailedUrls.length > 0 ? "error" : "loaded";
+      return;
+    }
+    for (const item of slice) {
+      preloadEntry(item.kind, item.url);
+    }
+    if (cursor >= queue.length) {
+      preloadStatus = preloadFailedUrls.length > 0 ? "error" : "loaded";
+    } else {
+      scheduleNextBatch(runBatch);
+    }
+  };
+
+  scheduleNextBatch(runBatch);
 }
 
 function setupPbr(

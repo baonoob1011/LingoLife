@@ -1,4 +1,5 @@
-import { vehicleModel } from "./vehicleModel";
+import { FleetDriver } from "./FleetDriver";
+import { encounters } from "./driverEncounter";
 import { grid } from "./city";
 import { useEffect, useMemo, useRef } from "react";
 import { useLoader, useFrame } from "@react-three/fiber";
@@ -13,26 +14,23 @@ import { BUS_BRAND } from "./busBrand";
 import { VF3_BRAND, getVf3ColorVariant, isVf3PassengerCar } from "./vf3Brand";
 import { grabBikes } from "./grabBike";
 import { GrabBikes } from "./GrabBikes";
+import { localPlayerRuntime } from "./multiplayerRuntime";
+import { isDynamicObjectVisible } from "./spatial/VisibilityRegistry";
 function Vehicle({ index }: { index: number }) {
   const car = fleet[index];
   const isTaxi = car.kind === "taxi";
   const isBus = car.kind === "bus";
   const isVf3 = isVf3PassengerCar(car.kind);
-  const isCustom = isTaxi || isBus || isVf3;
   const model = useLoader(
     GLTFLoader,
     isTaxi
       ? TAXI_BRAND.vehicleAsset
       : isBus
         ? BUS_BRAND.vehicleAsset
-        : isVf3
-          ? VF3_BRAND.vehicleAsset
-          : "/assets/3d/vehicles/taxi.glb",
+        : VF3_BRAND.vehicleAsset,
   );
   const rig = useMemo(() => {
-    const scene = isCustom
-      ? model.scene.clone(true)
-      : vehicleModel(model.scene).clone(true);
+    const scene = model.scene.clone(true);
     const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
     scene.traverse((o) => {
       if (o instanceof Mesh) {
@@ -44,10 +42,8 @@ function Vehicle({ index }: { index: number }) {
             mat.depthWrite = false;
             o.castShadow = false;
           }
-          if (isCustom) {
-            if (mat.map) mat.map.anisotropy = 8;
-            if (mat.emissiveMap) mat.emissiveMap.anisotropy = 8;
-          }
+          if (mat.map) mat.map.anisotropy = 4;
+          if (mat.emissiveMap) mat.emissiveMap.anisotropy = 4;
         }
         if (isVf3) {
           const variant = getVf3ColorVariant(car.kind);
@@ -77,37 +73,26 @@ function Vehicle({ index }: { index: number }) {
             o.material = swapMat(o.material);
           }
         }
-        if (!isCustom && o.material instanceof MeshStandardMaterial) {
-          const m = o.material;
-          if (m.name.startsWith("TaxiPaint")) {
-            if (!materials.has(m)) {
-              const paint = m.clone();
-              paint.color.set(
-                [
-                  "gold",
-                  "#c44b40",
-                  "#f2ebe1",
-                  "#268b84",
-                  "#ffaf24",
-                  "#457493",
-                  "#ae7f98",
-                  "#e6b5a2",
-                  "#952b32",
-                  "#468a70",
-                  "#8fb6c4",
-                  "#df9650",
-                ][index],
-              );
-              materials.set(m, paint);
-            }
-            o.material = materials.get(m)!;
-          }
-        }
       }
     });
     const get = (key: string) => scene.getObjectByName(key)!;
     const taxiSign = get("Taxi_Sign");
     if (taxiSign) taxiSign.visible = isTaxi;
+    for (const noShadowName of [
+      "Cabin",
+      "Steering_Wheel",
+      "Headlights",
+      "Brake_Lights",
+      "Indicator_R",
+      "Driver_Maya",
+    ]) {
+      const part = get(noShadowName);
+      if (part) {
+        part.traverse((child) => {
+          if (child instanceof Mesh) child.castShadow = false;
+        });
+      }
+    }
     const wheels = ["FL", "FR", "RL", "RR"].map((n) => get("Wheel_" + n));
     const lamps = ["Brake_Lights", "Indicator_R", "Headlights"].map((key) => {
       const obj = get(key);
@@ -148,14 +133,30 @@ function Vehicle({ index }: { index: number }) {
       lod2Mesh: get("VF3_LOD2"),
       materials,
     };
-  }, [model, index, isTaxi, isVf3, isCustom, car.kind]);
+  }, [model, index, isTaxi, isVf3, car.kind]);
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
     const { scene, door, lamps, wheels, steer } = rig;
     scene.position.set(car.x, isBus || isTaxi ? 0 : -0.02, car.z);
     const distance = camera.position.distanceTo(scene.position);
     const maxDist = isVf3 ? VF3_BRAND.lodDistances.cullMax : 41;
-    scene.visible = distance < maxDist;
+    const playerX = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarX
+      : camera.position.x;
+    const playerZ = localPlayerRuntime.thirdPerson
+      ? localPlayerRuntime.avatarZ
+      : camera.position.z;
+    scene.visible =
+      (index === 0 && cab.inside) ||
+      (distance < maxDist &&
+        isDynamicObjectVisible(
+          car.x,
+          1.0,
+          car.z,
+          isBus ? 4.2 : 2.6,
+          playerX,
+          playerZ,
+        ));
     if (!scene.visible) return;
     if (isVf3 && rig.lod2Mesh) {
       const useLod2 = distance >= VF3_BRAND.lodDistances.lod1Max;
@@ -183,12 +184,30 @@ function Vehicle({ index }: { index: number }) {
       wheel.rotation.set(0, i < 2 ? turn : 0, -car.travel / wheelRadius, "YXZ"),
     );
     steer.rotation.x = turn * 2;
+    const encounter = encounters[index];
     door.rotation.y =
-      index === 0
-        ? cab.door * 1.14
-        : isBus && car.dwell > 0
-          ? Math.min(1, car.dwell * 3, (4 - car.dwell) * 3)
-          : 0;
+      encounter &&
+      [
+        "DRIVER_EXITING",
+        "TALKING",
+        "WAITING_CLEAR",
+        "DRIVER_ENTERING",
+      ].includes(encounter.phase)
+        ? -1.12 *
+          MathUtils.smoothstep(
+            encounter.phase === "DRIVER_ENTERING"
+              ? 2 - encounter.elapsed
+              : encounter.phase === "DRIVER_EXITING"
+                ? encounter.elapsed
+                : 2,
+            0,
+            0.55,
+          )
+        : index === 0
+          ? cab.door * 1.14
+          : isBus && car.dwell > 0
+            ? Math.min(1, car.dwell * 3, (4 - car.dwell) * 3)
+            : 0;
     lamps[0].emissiveIntensity = car.brake ? 3 : 0.12;
     lamps[1].emissiveIntensity =
       (Math.abs(car.turn) > 0.05 ||
@@ -198,7 +217,15 @@ function Vehicle({ index }: { index: number }) {
         : 0;
     lamps[2].emissiveIntensity = 0.55;
   });
-  return <primitive object={rig.scene} dispose={null} />;
+  return (
+    <>
+      <primitive object={rig.scene} dispose={null} />
+      <FleetDriver
+        index={index}
+        seated={rig.scene.getObjectByName("Driver_Maya") ?? undefined}
+      />
+    </>
+  );
 }
 const start = new Vector3();
 let yaw = 0;
@@ -265,8 +292,12 @@ export function Traffic({
     const dt = Math.min(0.12, delta);
     const inside = cab.inside;
     if (!inside) {
-      cab.x = camera.position.x;
-      cab.z = camera.position.z;
+      cab.x = localPlayerRuntime.thirdPerson
+        ? localPlayerRuntime.avatarX
+        : camera.position.x;
+      cab.z = localPlayerRuntime.thirdPerson
+        ? localPlayerRuntime.avatarZ
+        : camera.position.z;
       if (cab.phase === "PICKING_UP" && cab.anim < 1.35) {
         const facing =
           cab.z - Math.round(cab.z / grid.depth) * grid.depth < 0 ? Math.PI : 0;

@@ -24,8 +24,13 @@ export function getCapturedMap(): CapturedMapTexture | null {
 }
 
 export function setCapturedMap(texture: CapturedMapTexture) {
+  const prevUrl = cachedCapture?.dataUrl;
   cachedCapture = texture;
   for (const fn of captureListeners) fn(texture);
+  if (prevUrl && prevUrl !== texture.dataUrl && prevUrl.startsWith("blob:")) {
+    // Defer revocation one tick so React <img> tags finish swapping to the new URL
+    window.setTimeout(() => URL.revokeObjectURL(prevUrl), 500);
+  }
 }
 
 export function subscribeCapturedMap(
