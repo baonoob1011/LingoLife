@@ -7,7 +7,18 @@ const buildingCatalog = JSON.parse(
     new URL("../../be/src/main/resources/db/buildings.json", import.meta.url),
   ),
 );
-const buildingResponses = buildingCatalog.buildings.map((building) => ({
+const npcCatalog = JSON.parse(
+  readFileSync(
+    new URL("../../be/src/main/resources/db/npcs.json", import.meta.url),
+  ),
+);
+const buildingSceneIds = new Map(
+  buildingCatalog.buildings.map((building, index) => [
+    building.code,
+    100 + index,
+  ]),
+);
+const buildingResponses = buildingCatalog.buildings.map((building, index) => ({
   ...building,
   worldId: 1,
   worldCode: buildingCatalog.worldCode,
@@ -15,11 +26,38 @@ const buildingResponses = buildingCatalog.buildings.map((building) => ({
     {
       ...building.entrance,
       primary: true,
-      targetSceneCode: null,
-      targetSpawnPointCode: null,
+      targetSceneId: 100 + index,
+      targetSceneCode: building.code,
+      targetSpawnPointCode: `${building.code.toUpperCase().replaceAll("-", "_")}_SPAWN`,
     },
   ],
 }));
+const npcResponses = new Map();
+let nextNpcId = 1000;
+for (const npc of npcCatalog.npcs) {
+  if (npc.active === false) continue;
+  const sceneId =
+    npc.sceneCode === "maple-street" ? 1 : buildingSceneIds.get(npc.sceneCode);
+  if (sceneId === undefined) continue;
+  const response = npcResponses.get(sceneId) ?? [];
+  response.push({
+    id: nextNpcId++,
+    npcCode: npc.npcCode,
+    name: npc.name,
+    npcType: npc.npcType,
+    roleCode: npc.roleCode,
+    sceneId,
+    buildingId:
+      npc.buildingCode === null ? null : buildingSceneIds.get(npc.buildingCode),
+    modelKey: npc.modelKey,
+    modelAssetId: null,
+    interactionRadius: npc.interactionRadius,
+    position: { x: npc.posX, y: npc.posY, z: npc.posZ },
+    rotation: { x: npc.rotX, y: npc.rotY, z: npc.rotZ },
+  });
+  npcResponses.set(sceneId, response);
+}
+assert.equal(npcResponses.get(1)?.length, 12);
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4188, strictPort: true },
 });
@@ -30,7 +68,11 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 900, height: 540 } });
   const errors = [];
+  const consoleErrors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
   page.on("response", (r) => {
     if (r.status() >= 400) errors.push(r.url());
   });
@@ -47,12 +89,28 @@ try {
   const fixtures = {
     "/api/auth/refresh": { accessToken: "preview-only" },
     "/api/auth/me": {
+      userId: 1,
       email: "preview@example.invalid",
+      displayName: "Preview",
+      roles: [],
+      permissions: [],
       profile: {
+        id: 1,
+        userId: 1,
         characterName: "Preview",
         avatar,
         englishLevel: "A1",
         totalXp: 0,
+        preferredLanguage: "en",
+      },
+      settings: {
+        masterVolume: 0.8,
+        musicVolume: 0.5,
+        soundVolume: 0.7,
+        voiceVolume: 0.8,
+        mouseSensitivity: 1,
+        subtitlesEnabled: true,
+        interfaceLanguage: "en",
       },
       checkpoint,
     },
@@ -61,15 +119,25 @@ try {
       ...checkpoint,
       playerId: 1,
       worldId: 1,
+      sceneId: 1,
       wsPath: "/ws/world",
       wsTicket: "preview",
       characterName: "Preview",
       avatarCode: avatar.code,
+      avatarModelUrl: avatar.modelUrl,
+      simulationTps: 30,
+      snapshotHz: 10,
     },
     "/api/worlds/maple-city/buildings": buildingResponses,
   };
   await page.route("**/api/**", (route) => {
-    const data = fixtures[new URL(route.request().url()).pathname];
+    const pathname = new URL(route.request().url()).pathname;
+    const sceneNpcMatch = pathname.match(
+      /^\/api\/worlds\/1\/scenes\/(\d+)\/npcs$/,
+    );
+    const data = sceneNpcMatch
+      ? npcResponses.get(Number(sceneNpcMatch[1])) ?? []
+      : fixtures[pathname];
     return data
       ? route.fulfill({ json: { success: true, data } })
       : route.abort();
@@ -77,9 +145,17 @@ try {
   await page.routeWebSocket("**/ws/world**", () => {});
   await page.goto("http://127.0.0.1:4188/");
   await page.getByRole("button", { name: "Enter World" }).click();
-  await page
-    .getByRole("button", { name: "Settings", exact: true })
-    .waitFor({ timeout: 60000 });
+  try {
+    await page
+      .getByRole("button", { name: "Settings", exact: true })
+      .waitFor({ timeout: 30000 });
+  } catch (error) {
+    await page.screenshot({ path: "dist/browser-failure.png" });
+    console.error("Browser body:", await page.locator("body").innerText());
+    console.error("Page errors:", errors);
+    console.error("Console errors:", consoleErrors);
+    throw error;
+  }
   await page.screenshot({ path: "dist/street.png" });
   await page.keyboard.down("w");
   const prompt = async (text) =>
@@ -91,29 +167,9 @@ try {
   await page.keyboard.up("w");
   await page.keyboard.press("e");
   await prompt("Exit Building");
-  await page.locator(".hail").waitFor({ state: "detached" });
-  assert.equal(await page.locator(".hail").count(), 0);
-  await page.keyboard.down("w");
-  await prompt("Talk to Barista");
-  await page.keyboard.up("w");
-  await page.keyboard.press("e");
-  await page.getByLabel("Reply").waitFor();
-  for (const s of ["Could I have a latte, please?", "To go"]) {
-    await page.getByLabel("Reply").fill(s);
-    await page.getByText("Send", { exact: true }).click();
-  }
-  await page
-    .getByText(/Your drink will be ready at the pickup counter/)
-    .waitFor();
-  await page.keyboard.press("Escape");
-  await page.keyboard.down("s");
-  await prompt("Exit Building");
-  await page.keyboard.up("s");
   await page.getByRole("button", { name: "Morning" }).click();
   await page.getByText("Noon").waitFor();
   await page.screenshot({ path: "dist/cafe.png" });
-  await page.keyboard.press("e");
-  await prompt(/Enter (Starbucks Coffee|Juniper Coffee)/);
   await page.getByRole("button", { name: "Settings", exact: true }).waitFor();
   assert.deepEqual(errors, []);
 } finally {

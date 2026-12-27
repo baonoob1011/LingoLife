@@ -7,6 +7,7 @@ interface EntranceMetadata {
   posX: number;
   posY: number;
   posZ: number;
+  targetSceneId: number | null;
 }
 
 export interface BuildingMetadata {
@@ -89,6 +90,14 @@ export function applyBuildingCatalog(
         `Building geometry or portal differs from collision map: ${footprint.id}`,
       );
     }
+    if (
+      entrance.targetSceneId === null ||
+      !Number.isInteger(entrance.targetSceneId)
+    ) {
+      throw new Error(
+        `Building catalog is missing an interior scene: ${footprint.id}`,
+      );
+    }
     return { footprint, building, entrance, lot, rendered };
   });
 
@@ -111,6 +120,8 @@ export function applyBuildingCatalog(
     rendered.side = building.facingSide;
     rendered.name = building.displayName;
     rendered.buildingType = building.buildingTypeCode;
+    rendered.worldId = building.worldId;
+    rendered.interiorSceneId = entrance.targetSceneId;
     rendered.entrancePortal = [entrance.posX, entrance.posZ];
   }
   rebuildBuildingSpatialIndices();

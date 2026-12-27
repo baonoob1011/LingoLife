@@ -6,8 +6,9 @@ import { TextureLoader, SRGBColorSpace } from "three";
 import { CINEMA_BRAND } from "./cinemaBrand";
 import { Box, Sign } from "./Decor";
 import { hosts, fixtures, doors } from "./layout";
-import { people } from "../people";
 import { Resident } from "../Residents";
+import { usePortal } from "../Portals";
+import { npcToPerson } from "../npcPerson";
 function Logo({ width }: { width: number }) {
   const logo = useLoader(TextureLoader, CINEMA_BRAND.assets.logoPng);
   logo.colorSpace = SRGBColorSpace;
@@ -139,6 +140,7 @@ function Fixture({
   );
 }
 export function Lobby() {
+  const npcs = usePortal((s) => s.visit?.npcs ?? []);
   const shows = useCinema((s) => s.movies);
   return (
     <>
@@ -269,23 +271,25 @@ export function Lobby() {
           <Fixture kind={kind} x={x} w={w} d={d} />
         </group>
       ))}
-      {hosts.map(({ x, z, role }, i) => (
-        <group key={role}>
-          <Resident
-            p={{
-              ...people[i],
-              id: [6, 3, 6, 5, 2, 4][i],
-              x,
-              z,
-              yaw: 0,
-              moving: false,
-              riding: false,
-              state: "Idle",
-            }}
-          />
-          <Sign p={[x, 2.12, z]} w={1.64} h={0.37} text={role} />
-        </group>
-      ))}
+      {hosts.flatMap((host, i) => {
+        const npc = npcs.find(
+          (item) =>
+            item.roleCode === host.role.replaceAll(" ", "_").toUpperCase(),
+        );
+        if (!npc) return [];
+        const person = npcToPerson(npc, i);
+        return [
+          <group key={npc.id}>
+            <Resident p={person} modelKey={npc.modelKey} />
+            <Sign
+              p={[person.x, 2.12, person.z]}
+              w={1.64}
+              h={0.37}
+              text={host.role}
+            />
+          </group>,
+        ];
+      })}
     </>
   );
 }

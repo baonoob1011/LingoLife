@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/world")
+@RequestMapping("/world")
 @RequiredArgsConstructor
 @Tag(name = "World Entry", description = "Enter the 3D multiplayer city and obtain a WS ticket")
 public class WorldEntryController extends BaseController {

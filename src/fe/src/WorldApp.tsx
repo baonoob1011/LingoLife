@@ -49,7 +49,7 @@ const DevPerfOverlay = lazy(() =>
   })),
 );
 import { StreetTalk } from "./StreetTalk";
-import { Residents } from "./engine/Residents";
+import { NpcResidents } from "./engine/NpcResidents";
 import { chunks, spawn } from "./engine/world";
 import { Walk } from "./engine/Walk";
 import { Traffic } from "./engine/Vehicles";
@@ -70,6 +70,7 @@ import { LocalPlayerSync } from "./features/multiplayer/LocalPlayerSync";
 import { localPlayerRuntime } from "./engine/multiplayerRuntime";
 import { worldSocket } from "./features/multiplayer/worldSocket";
 import { useAuthStore, type WorldEnterDto } from "./features/auth";
+import { loadSceneNpcs, loadSceneNpcsByCode } from "./features/world";
 import {
   loadDeviceGraphicsSettings,
   SettingsModal,
@@ -134,8 +135,17 @@ export default function WorldApp({
 }: {
   worldEnter: WorldEnterDto;
 }) {
-  const { visit, prompt, loading, error, talking, inspectingId, seated } =
-    usePortal();
+  const {
+    visit,
+    outdoorNpcs,
+    npcError,
+    prompt,
+    loading,
+    error,
+    talking,
+    inspectingId,
+    seated,
+  } = usePortal();
   const cafeNotice = useCafeSim((s) => s.notice);
   const playerOrderPhase = useCafeSim((s) => s.playerOrderPhase);
   const playerDrinkName = useCafeSim((s) => s.playerDrinkName);
@@ -285,7 +295,12 @@ export default function WorldApp({
                 />
               </>
             )}
-            <Portals worldReady={ready} />
+            <Portals
+              worldReady={ready}
+              worldEnter={worldEnter}
+              loadNpcs={loadSceneNpcs}
+              loadNpcsByCode={loadSceneNpcsByCode}
+            />
             <CarriedItemLayer />
             <WorldCullingController quality={quality} />
             <WorldStreamingManager quality={quality} worldReady={ready} />
@@ -368,7 +383,7 @@ export default function WorldApp({
                   )}
                   <OptionalAssetBoundary label="residents">
                     <Suspense fallback={null}>
-                      <Residents />
+                      <NpcResidents npcs={outdoorNpcs} />
                     </Suspense>
                   </OptionalAssetBoundary>
                   <OptionalAssetBoundary label="traffic">
@@ -594,7 +609,8 @@ export default function WorldApp({
             </button>
           </header>
           <output>
-            {error ||
+            {npcError ||
+              error ||
               (prompt ? "[E] " + prompt : "") ||
               (!visit && word) ||
               (seated

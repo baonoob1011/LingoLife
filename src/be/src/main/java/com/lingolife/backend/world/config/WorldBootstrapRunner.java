@@ -1,5 +1,6 @@
 package com.lingolife.backend.world.config;
 
+import com.lingolife.backend.world.entity.Building;
 import com.lingolife.backend.world.entity.Scene;
 import com.lingolife.backend.world.entity.SceneTransition;
 import com.lingolife.backend.world.entity.SpawnPoint;
@@ -7,12 +8,13 @@ import com.lingolife.backend.world.entity.World;
 import com.lingolife.backend.world.enums.SceneType;
 import com.lingolife.backend.world.enums.SpawnType;
 import com.lingolife.backend.world.enums.TransitionType;
+import com.lingolife.backend.world.enums.WorldStatus;
+import com.lingolife.backend.world.repository.BuildingRepository;
 import com.lingolife.backend.world.repository.SceneRepository;
 import com.lingolife.backend.world.repository.SceneTransitionRepository;
 import com.lingolife.backend.world.repository.SpawnPointRepository;
 import com.lingolife.backend.world.repository.WorldRepository;
 import com.lingolife.backend.world.service.BuildingImportService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +37,7 @@ public class WorldBootstrapRunner implements ApplicationRunner {
   public static final String DEFAULT_OUTDOOR_SCENE_CODE = "maple-street";
 
   private final WorldRepository worldRepository;
+  private final BuildingRepository buildingRepository;
   private final SceneRepository sceneRepository;
   private final SpawnPointRepository spawnPointRepository;
   private final SceneTransitionRepository sceneTransitionRepository;
@@ -87,30 +90,21 @@ public class WorldBootstrapRunner implements ApplicationRunner {
     SpawnPoint mainEntry =
         ensureSpawn(outdoor, "MAPLE_MAIN_ENTRY", SpawnType.PLAYER_ENTRY, -4.356, 0.0, -3.65, 0.0);
 
-    List<InteriorSeed> interiors =
-        List.of(
-            new InteriorSeed("cafe", "Juniper Coffee", SceneType.INTERIOR_CUSTOM),
-            new InteriorSeed("fast-food", "Maple Diner", SceneType.INTERIOR_GLB),
-            new InteriorSeed("cinema", "CGV Cinema", SceneType.AUDITORIUM),
-            new InteriorSeed("market", "Bach Hoa Xanh Market", SceneType.INTERIOR_CUSTOM),
-            new InteriorSeed("pharmacy", "Long Chau Pharmacy", SceneType.INTERIOR_CUSTOM),
-            new InteriorSeed("gas-station", "Maple Gas Station", SceneType.INTERIOR_CUSTOM),
-            new InteriorSeed("library", "FPTU Library", SceneType.INTERIOR_GLB),
-            new InteriorSeed("school", "English Academy", SceneType.INTERIOR_GLB),
-            new InteriorSeed("home", "Maple Apartment", SceneType.INTERIOR_GLB));
-
-    for (InteriorSeed interior : interiors) {
+    for (Building building :
+        buildingRepository.findByWorldCodeAndStatusOrderByCodeAsc(
+            mapleCity.getCode(), WorldStatus.ACTIVE)) {
       Scene interiorScene =
           sceneRepository
-              .findByCode(interior.code())
+              .findByCode(building.getCode())
               .orElseGet(
                   () ->
                       sceneRepository.save(
                           Scene.builder()
-                              .code(interior.code())
-                              .name(interior.name())
-                              .sceneType(interior.sceneType())
+                              .code(building.getCode())
+                              .name(building.getDisplayName())
+                              .sceneType(sceneTypeFor(building.getCode()))
                               .world(mapleCity)
+                              .buildingId(building.getId())
                               .minX(-40.0)
                               .minY(-5.0)
                               .minZ(-40.0)
@@ -119,22 +113,31 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                               .maxZ(40.0)
                               .build()));
 
+      if (!interiorScene.getWorld().getId().equals(mapleCity.getId())
+          || (interiorScene.getBuildingId() != null
+              && !interiorScene.getBuildingId().equals(building.getId()))) {
+        throw new IllegalStateException(
+            "Interior scene does not match building " + building.getCode());
+      }
+      interiorScene.setBuildingId(building.getId());
+      sceneRepository.save(interiorScene);
+
       SpawnPoint interiorEntry =
           ensureSpawn(
               interiorScene,
-              interior.code().toUpperCase().replace('-', '_') + "_ENTRY",
+              building.getCode().toUpperCase().replace('-', '_') + "_ENTRY",
               SpawnType.PLAYER_ENTRY,
               0.0,
               0.0,
               3.0,
               0.0);
 
-      buildingImportService.linkInterior(interior.code(), interiorScene, interiorEntry);
+      buildingImportService.linkInterior(building.getCode(), interiorScene, interiorEntry);
 
       ensureTransition(
-          "ENTER_" + interior.code().toUpperCase().replace('-', '_'),
+          "ENTER_" + building.getCode().toUpperCase().replace('-', '_'),
           TransitionType.ENTER_BUILDING,
-          "Enter " + interior.name(),
+          "Enter " + building.getDisplayName(),
           0.0,
           0.0,
           0.0,
@@ -144,7 +147,7 @@ public class WorldBootstrapRunner implements ApplicationRunner {
           interiorEntry);
 
       ensureTransition(
-          "EXIT_" + interior.code().toUpperCase().replace('-', '_'),
+          "EXIT_" + building.getCode().toUpperCase().replace('-', '_'),
           TransitionType.EXIT_BUILDING,
           "Exit to Maple Street",
           0.0,
@@ -156,7 +159,19 @@ public class WorldBootstrapRunner implements ApplicationRunner {
           mainEntry);
     }
 
-    LOG.info("Verified Maple City world, scenes, spawn points, and transitions bootstrap data");
+    LOG.info(
+        "Verified Maple City world, outdoor scene, and {} building scenes",
+        buildingRepository
+            .findByWorldCodeAndStatusOrderByCodeAsc(mapleCity.getCode(), WorldStatus.ACTIVE)
+            .size());
+  }
+
+  private SceneType sceneTypeFor(String buildingCode) {
+    return switch (buildingCode) {
+      case "cafe", "market", "pharmacy", "gas-station" -> SceneType.INTERIOR_CUSTOM;
+      case "cinema" -> SceneType.AUDITORIUM;
+      default -> SceneType.INTERIOR_GLB;
+    };
   }
 
   private SpawnPoint ensureSpawn(
@@ -206,6 +221,4 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                         .targetSpawnPoint(targetSpawn)
                         .build()));
   }
-
-  private record InteriorSeed(String code, String name, SceneType sceneType) {}
 }

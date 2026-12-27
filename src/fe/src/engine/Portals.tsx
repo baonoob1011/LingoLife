@@ -14,7 +14,11 @@ import { entrance, portals, roomClear, type Building } from "./buildings";
 import { cab } from "./ride";
 import { motor, doorChime, enable } from "./sound";
 import { Resident, type ResidentPose } from "./Residents";
-import { conversation, people } from "./people";
+import { conversation, syncOutdoorNpcSnapshot } from "./people";
+import type { NpcDto } from "../contracts/npc";
+import type { WorldEnterDto } from "../contracts/world";
+import { npcToPerson } from "./npcPerson";
+import { OUTDOOR_SCENE_CODE } from "./sceneCodes";
 const CafeInterior = lazy(() =>
   import("./CafeInterior").then((m) => ({ default: m.CafeInterior })),
 );
@@ -49,10 +53,14 @@ import { localPlayerRuntime } from "./multiplayerRuntime";
 type Visit = {
   building: Building;
   scene: Group;
+  sceneId: number;
+  npcs: NpcDto[];
   back: [number, number, number];
 };
 type State = {
   visit?: Visit;
+  outdoorNpcs: NpcDto[];
+  npcError: string;
   loading: boolean;
   cafeReady: boolean;
   error: string;
@@ -68,6 +76,8 @@ type State = {
   pointMode: boolean;
 };
 export const usePortal = create<State>(() => ({
+  outdoorNpcs: [],
+  npcError: "",
   loading: false,
   cafeReady: false,
   prompt: "",
@@ -311,11 +321,90 @@ function scheduleCafePreload(start: () => void): () => void {
   };
 }
 
-export function Portals({ worldReady = true }: { worldReady?: boolean }) {
+export function Portals({
+  worldReady = true,
+  worldEnter,
+  loadNpcs,
+  loadNpcsByCode,
+}: {
+  worldReady?: boolean;
+  worldEnter: WorldEnterDto;
+  loadNpcs: (worldId: number, sceneId: number) => Promise<NpcDto[]>;
+  loadNpcsByCode: (worldId: number, sceneCode: string) => Promise<NpcDto[]>;
+}) {
   const camera = useThree((s) => s.camera);
   const cafePreload = useRef<"waiting" | "scheduled" | "started">("waiting");
   const cancelCafePreload = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelCafePreload.current?.(), []);
+  useEffect(() => {
+    let cancelled = false;
+    const isOutdoor = worldEnter.sceneCode === OUTDOOR_SCENE_CODE;
+    update({ loading: true, npcError: "" });
+    void Promise.all([
+      loadNpcs(worldEnter.worldId, worldEnter.sceneId),
+      isOutdoor
+        ? Promise.resolve<NpcDto[] | null>(null)
+        : loadNpcsByCode(worldEnter.worldId, OUTDOOR_SCENE_CODE),
+    ])
+      .then(async ([npcs, outdoorNpcs]) => {
+        if (cancelled) return;
+        if (isOutdoor) {
+          if (!syncOutdoorNpcSnapshot(npcs)) {
+            throw new Error(
+              "Outdoor NPC catalog does not match the pedestrian runtime",
+            );
+          }
+          update({ outdoorNpcs: npcs, npcError: "" });
+          return;
+        }
+        const building = portals.find(
+          (item) => item.id === worldEnter.sceneCode,
+        );
+        if (!building?.room) {
+          throw new Error(
+            `No building is registered for scene ${worldEnter.sceneCode}`,
+          );
+        }
+        const scene =
+          building.id === "market" ||
+          building.id === "pharmacy" ||
+          building.id === "gas-station" ||
+          building.id === "cafe" ||
+          building.id === "cinema"
+            ? new Group()
+            : await load(building.fullInteriorAsset);
+        if (cancelled) return;
+        if (!outdoorNpcs || !syncOutdoorNpcSnapshot(outdoorNpcs)) {
+          throw new Error("Outdoor NPC catalog could not be restored");
+        }
+        update({
+          visit: {
+            building,
+            scene,
+            sceneId: worldEnter.sceneId,
+            npcs,
+            back: [
+              building.entrancePortal[0],
+              building.entrancePortal[1],
+              building.side === 1 ? Math.PI : 0,
+            ],
+          },
+          outdoorNpcs: outdoorNpcs ?? [],
+          npcError: "",
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          update({ npcError: "NPC data could not be loaded for this scene." });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) update({ loading: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadNpcs, loadNpcsByCode, worldEnter]);
   useFrame(() => {
     const { visit, prompt, error, focusedObject } = usePortal.getState();
     if (
@@ -541,12 +630,27 @@ export function Portals({ worldReady = true }: { worldReady?: boolean }) {
             useGasSim.getState().triggerExitSummaryIfNeeded();
           }
         } else if (building?.room) {
+          if (building.worldId === null || building.interiorSceneId === null) {
+            throw new Error("Building is missing its backend scene mapping");
+          }
+          const [npcs, loadedScene] = await Promise.all([
+            loadNpcs(building.worldId, building.interiorSceneId),
+            building.id === "cinema" ||
+            building.id === "market" ||
+            building.id === "pharmacy" ||
+            building.id === "gas-station" ||
+            enteringCafe
+              ? Promise.resolve(new Group())
+              : load(building.fullInteriorAsset),
+          ]);
           if (building.id === "cinema") {
             setCinema({ room: -1, panel: "", status: "", playing: false });
             update({
               visit: {
                 building,
-                scene: new Group(),
+                scene: loadedScene,
+                sceneId: building.interiorSceneId,
+                npcs,
                 back: [x, z, backYaw],
               },
             });
@@ -558,17 +662,17 @@ export function Portals({ worldReady = true }: { worldReady?: boolean }) {
               update({ cafeReady: false });
             }
             const room = building.room;
-            const scene =
-              building.id === "market" ||
-              building.id === "pharmacy" ||
-              building.id === "gas-station" ||
-              enteringCafe
-                ? new Group()
-                : await load(building.fullInteriorAsset);
+            const scene = loadedScene;
             const [a, b] = room.spawn;
             if (!roomClear(room, a, b)) throw Error("Blocked entrance");
             update({
-              visit: { building, scene, back: [x, z, backYaw] },
+              visit: {
+                building,
+                scene,
+                sceneId: building.interiorSceneId,
+                npcs,
+                back: [x, z, backYaw],
+              },
             });
             camera.position.set(a, 1.62, b);
             camera.rotation.set(0, 0, 0);
@@ -585,16 +689,12 @@ export function Portals({ worldReady = true }: { worldReady?: boolean }) {
     }
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [camera]);
+  }, [camera, loadNpcs]);
   return null;
 }
 function shortestAngleDelta(from: number, to: number) {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
-
-const STAFF_ID: Record<string, number> = {
-  cafe: 109,
-};
 
 export function Interior({
   visit,
@@ -610,18 +710,12 @@ export function Interior({
   const greeting = usePortal((s) => s.greeting);
   const talkingToBarista = talking && talkTarget === "barista";
   const markCafeReady = useCallback(() => update({ cafeReady: true }), []);
+  const staffNpc = visit.npcs.find(
+    (npc) => npc.roleCode === "BARISTA" || npc.npcType === "EMPLOYEE",
+  );
   const staff = useMemo(
-    () => ({
-      ...people[1],
-      id: STAFF_ID[visit.building.id] ?? 104 + visit.building.name.length,
-      x: room.staff[0],
-      z: room.staff[1],
-      yaw: 0,
-      moving: false,
-      riding: false,
-      state: "Idle" as const,
-    }),
-    [room, visit],
+    () => (staffNpc ? npcToPerson(staffNpc, 1) : null),
+    [staffNpc],
   );
   const baristaPose = useRef<ResidentPose>({
     carry: "none",
@@ -636,12 +730,14 @@ export function Interior({
     };
   }, [isCafe]);
   useEffect(() => {
-    conversation.person = talkingToBarista || greeting ? staff : null;
+    conversation.person =
+      staff && (talkingToBarista || greeting) ? staff : null;
     return () => {
-      if (conversation.person === staff) conversation.person = null;
+      if (staff && conversation.person === staff) conversation.person = null;
     };
   }, [talkingToBarista, greeting, staff]);
   useFrame(({ camera }, rawDt) => {
+    if (!staff) return;
     const dt = Math.min(rawDt, 0.05);
     if (isCafe && !talkingToBarista && !greeting && simActors.baristaBusy) {
       const dx = simActors.baristaTargetX - staff.x;
@@ -713,7 +809,7 @@ export function Interior({
     <>
       {isCafe ? (
         <Suspense fallback={null}>
-          <CafeInterior time={time} onReady={markCafeReady} />
+          <CafeInterior time={time} npcs={visit.npcs} onReady={markCafeReady} />
         </Suspense>
       ) : (
         <>
@@ -727,7 +823,13 @@ export function Interior({
           />
         </>
       )}
-      <Resident p={staff} pose={isCafe ? baristaPose.current : undefined} />
+      {staff && (
+        <Resident
+          p={staff}
+          modelKey={staffNpc?.modelKey}
+          pose={isCafe ? baristaPose.current : undefined}
+        />
+      )}
     </>
   );
 }

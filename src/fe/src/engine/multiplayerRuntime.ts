@@ -1,3 +1,5 @@
+import { OUTDOOR_SCENE_CODE } from "./sceneCodes";
+
 export interface SnapshotSample {
   serverTime: number;
   x: number;
@@ -79,7 +81,7 @@ export const localPlayerRuntime = {
   latestServerSelf: null as AuthoritativeSelf | null,
   thirdPerson: false,
   mouseSensitivity: 1.0,
-  currentSceneCode: "maple-street",
+  currentSceneCode: OUTDOOR_SCENE_CODE,
   avatarX: -4.356,
   avatarY: 0,
   avatarZ: -3.65,

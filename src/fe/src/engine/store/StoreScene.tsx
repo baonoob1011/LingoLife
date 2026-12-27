@@ -17,13 +17,14 @@ import {
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { actors, brand, money, seats, stations, store, zones } from "./layout";
+import { brand, money, seats, stations, store, zones } from "./layout";
 import { Resident } from "../Residents";
 import { people } from "../people";
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { presence } from "./presence";
 import { usePortal } from "../Portals";
+import { npcToPerson } from "../npcPerson";
 const blue = "#0054a6",
   cyan = "#00b6cf",
   ink = "#17324a",
@@ -389,6 +390,7 @@ export default function StoreScene() {
   useEffect(() => () => room.dispose(), [room]);
   const eating = store((s) => s.eating);
   const seat = usePortal((s) => s.seated);
+  const npcs = usePortal((s) => s.visit?.npcs ?? []);
   const panel = store((s) => s.panel);
   const visitors = presence((s) => s.others);
   return (
@@ -423,27 +425,24 @@ export default function StoreScene() {
       />
       <hemisphereLight args={["#fffaf2", "#e8ebfc", 2.25]} />
       <directionalLight position={[4, 8, 5]} intensity={1.12} />
-      {actors.map(([role, x, z, yaw], i) => (
+      {npcs.map((npc, i) => (
         <Resident
-          key={role + i}
+          key={npc.id}
           p={{
-            ...people[i],
-            id: 150 + i,
+            ...npcToPerson(npc, i),
             riding: false,
-            x,
-            z,
-            yaw,
             moving: false,
             state: "Idle",
           }}
+          modelKey={npc.modelKey}
           pose={{
-            shirtColor: i < 5 ? blue : undefined,
+            shirtColor: npc.npcType === "EMPLOYEE" ? blue : undefined,
             carry:
-              i === 0 && panel === "Checkout"
+              npc.roleCode === "CASHIER" && panel === "Checkout"
                 ? "pos"
-                : i === 2
+                : npc.roleCode === "STOCK_CLERK"
                   ? "tray"
-                  : i === 3
+                  : npc.roleCode === "COOK"
                     ? "brew"
                     : "none",
           }}

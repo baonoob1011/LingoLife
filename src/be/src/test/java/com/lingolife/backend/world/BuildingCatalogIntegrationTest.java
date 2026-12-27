@@ -43,7 +43,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
       "spring.datasource.driver-class-name=org.h2.Driver",
       "spring.jpa.hibernate.ddl-auto=create-drop",
       "spring.sql.init.mode=never",
-      "app.bootstrap.enabled=true"
+      "app.bootstrap.enabled=true",
+      "app.bootstrap.admin.enabled=false"
     })
 class BuildingCatalogIntegrationTest {
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
@@ -104,28 +105,30 @@ class BuildingCatalogIntegrationTest {
     assertEquals(world.getId(), cafe.getWorld().getId());
     assertEquals(world.getId(), cafe.getZone().getWorld().getId());
     assertEquals(cafe.getId(), sceneRepository.findByCode("cafe").orElseThrow().getBuildingId());
+    assertNotNull(catalogService.findByCode("cafe").entrances().getFirst().targetSceneId());
     assertNotNull(catalogService.findByCode("cafe").entrances().getFirst().targetSceneCode());
     assertTrue(catalogService.findByCode("pet-shop").displayName().contains("Gioi Di Dong"));
   }
 
   @Test
   void endpointsReturnDtosAndRequireWorldPermission() throws Exception {
-    mvc.perform(get("/api/worlds/maple-city/buildings")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/worlds/maple-city/buildings")).andExpect(status().isUnauthorized());
     mvc.perform(
-            get("/api/worlds/maple-city/buildings")
+            get("/worlds/maple-city/buildings")
                 .with(jwt().authorities(new SimpleGrantedAuthority("WORLD_ENTER"))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.length()").value(35));
     mvc.perform(
-            get("/api/buildings/cafe")
+            get("/buildings/cafe")
                 .with(jwt().authorities(new SimpleGrantedAuthority("WORLD_ENTER"))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.code").value("cafe"))
         .andExpect(jsonPath("$.data.entrances[0].code").value("main"));
     mvc.perform(
-            get("/api/buildings/cafe/entrances")
+            get("/buildings/cafe/entrances")
                 .with(jwt().authorities(new SimpleGrantedAuthority("WORLD_ENTER"))))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data[0].targetSceneCode").value("cafe"));
+        .andExpect(jsonPath("$.data[0].targetSceneCode").value("cafe"))
+        .andExpect(jsonPath("$.data[0].targetSceneId").isNumber());
   }
 }

@@ -18,6 +18,7 @@ import com.lingolife.backend.world.dto.response.SpawnPointResponse;
 import com.lingolife.backend.world.service.WorldCatalogService;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +33,7 @@ public class WorldEntryServiceImpl implements WorldEntryService {
   private final WsTicketService wsTicketService;
   private final MultiplayerProperties properties;
   private final CurrentUserService currentUserService;
+  private final ServerProperties serverProperties;
 
   @Override
   public WorldEnterResponse enterWorld() {
@@ -102,7 +104,7 @@ public class WorldEntryServiceImpl implements WorldEntryService {
 
     return new WorldEnterResponse(
         ticket,
-        WS_WORLD_PATH,
+        resolveWsWorldPath(),
         bootstrap.profile().id(),
         worldId,
         sceneId,
@@ -116,5 +118,17 @@ public class WorldEntryServiceImpl implements WorldEntryService {
         avatarModelUrl,
         properties.simulationTps(),
         properties.snapshotHz());
+  }
+
+  private String resolveWsWorldPath() {
+    String contextPath = serverProperties.getServlet().getContextPath();
+    if (contextPath == null || contextPath.isBlank() || "/".equals(contextPath)) {
+      return WS_WORLD_PATH;
+    }
+    String normalized =
+        contextPath.endsWith("/")
+            ? contextPath.substring(0, contextPath.length() - 1)
+            : contextPath;
+    return normalized + WS_WORLD_PATH;
   }
 }

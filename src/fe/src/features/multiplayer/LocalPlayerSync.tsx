@@ -18,6 +18,7 @@ import {
 } from "../../engine/multiplayerRuntime";
 import { worldSocket } from "./worldSocket";
 import type { WorldEnterDto } from "../auth";
+import { OUTDOOR_SCENE_CODE } from "../../engine/sceneCodes";
 
 const INPUT_SEND_INTERVAL_MS = 50; // 20 Hz
 const SHARED_MODEL_URL = "/assets/3d/resident.glb";
@@ -109,10 +110,14 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
   useEffect(() => {
     if (initializedPos.current) return;
     initializedPos.current = true;
-    const validCheckpoint =
+    const hasCoordinates =
       Number.isFinite(worldEnter.positionX) &&
-      Number.isFinite(worldEnter.positionZ) &&
-      isWalkableOutdoor(worldEnter.positionX, worldEnter.positionZ);
+      Number.isFinite(worldEnter.positionY) &&
+      Number.isFinite(worldEnter.positionZ);
+    const validCheckpoint =
+      hasCoordinates &&
+      (worldEnter.sceneCode !== OUTDOOR_SCENE_CODE ||
+        isWalkableOutdoor(worldEnter.positionX, worldEnter.positionZ));
     const startX = validCheckpoint ? worldEnter.positionX : spawn[0];
     const startY = validCheckpoint ? Math.max(0, worldEnter.positionY) : 0;
     const startZ = validCheckpoint ? worldEnter.positionZ : spawn[2];
@@ -135,7 +140,7 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
 
   // Sync building enter / exit with server SceneTransitionService
   useEffect(() => {
-    const nextSceneCode = visit ? visit.building.id : "maple-street";
+    const nextSceneCode = visit ? visit.building.id : OUTDOOR_SCENE_CODE;
     if (nextSceneCode !== lastSceneCode.current) {
       lastSceneCode.current = nextSceneCode;
       worldSocket.sendSceneTransition(nextSceneCode);

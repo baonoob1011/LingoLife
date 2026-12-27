@@ -9,6 +9,11 @@ const proxy = {
   "/api/npcs": backend,
   "/api/learning": backend,
   "/api/dialogue": backend,
+  "/api/ws": {
+    target: backend,
+    ws: true,
+    changeOrigin: true,
+  },
   "/ws": {
     target: backend,
     ws: true,

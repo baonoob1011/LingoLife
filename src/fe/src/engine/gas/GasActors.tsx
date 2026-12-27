@@ -4,8 +4,9 @@ import { MathUtils, Vector3, type Group } from "three";
 import { people, type Person } from "../people";
 import { Resident, type ResidentPose } from "../Residents";
 import { usePortal } from "../Portals";
+import { npcToPerson } from "../npcPerson";
 import { useDeliveryStore } from "../carriedState";
-import { GAS_CLERK_POS, SAM_WAYPOINTS } from "./layout";
+import { SAM_WAYPOINTS } from "./layout";
 import {
   gasAnimRef,
   playCylinderClank,
@@ -71,33 +72,20 @@ export function GasActors() {
   const riderCarrying = useGasSim((s) => s.riderCarrying);
   const riderCylinderSize = useGasSim((s) => s.riderCylinderSize);
   const samMountedOnBike = riderPhase === "DEPART_DELIVERY";
+  const npcs = usePortal((s) => s.visit?.npcs ?? []);
+  const alexNpc = npcs.find(
+    (npc) => npc.npcCode === "GAS_STATION_ALEX_MILLER_01",
+  );
+  const samNpc = npcs.find((npc) => npc.npcCode === "GAS_STATION_BA_DO_01");
 
   const alex = useMemo<Person>(
-    () => ({
-      ...people[1],
-      id: 141,
-      x: GAS_CLERK_POS[0],
-      z: GAS_CLERK_POS[1],
-      yaw: 0,
-      moving: false,
-      riding: false,
-      state: "Idle",
-    }),
-    [],
+    () => (alexNpc ? npcToPerson(alexNpc, 1) : { ...people[1], id: -1 }),
+    [alexNpc],
   );
 
   const sam = useMemo<Person>(
-    () => ({
-      ...people[2],
-      id: 142,
-      x: SAM_WAYPOINTS.idle[0],
-      z: SAM_WAYPOINTS.idle[1],
-      yaw: 0,
-      moving: false,
-      riding: false,
-      state: "Idle",
-    }),
-    [],
+    () => (samNpc ? npcToPerson(samNpc, 2) : { ...people[2], id: -1 }),
+    [samNpc],
   );
 
   const carriedRef = useRef<Group>(null);
@@ -333,8 +321,16 @@ export function GasActors() {
 
   return (
     <>
-      <Resident p={alex} pose={alexPose.current} />
-      {!samMountedOnBike && <Resident p={sam} pose={samPose.current} />}
+      {alexNpc && (
+        <Resident
+          p={alex}
+          modelKey={alexNpc.modelKey}
+          pose={alexPose.current}
+        />
+      )}
+      {samNpc && !samMountedOnBike && (
+        <Resident p={sam} modelKey={samNpc.modelKey} pose={samPose.current} />
+      )}
       <group ref={carriedRef} visible={riderCarrying && !samMountedOnBike}>
         {riderCylinderSize === "45kg" ? (
           <HandTruckMesh withCylinder />

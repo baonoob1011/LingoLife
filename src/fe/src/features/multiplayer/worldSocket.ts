@@ -1,4 +1,9 @@
 import { resolveWsUrl } from "../../infrastructure/apiClient";
+import {
+  acceptNpcSnapshot,
+  resetNpcMotions,
+  type NpcMotionSample,
+} from "../../engine/npcMotionRuntime";
 import { authService, type WorldEnterDto } from "../auth";
 import {
   clearRemotePlayers,
@@ -16,6 +21,8 @@ interface ServerMessage {
   type: string;
   serverTick?: number;
   serverTime?: number;
+  sceneId?: number;
+  npcs?: NpcMotionSample[];
   clientTime?: number;
   self?: AuthoritativeSelf;
   player?: {
@@ -90,6 +97,7 @@ class WorldSocketClient {
     socket.onclose = () => {
       if (this.ws !== socket) return;
       multiplayerMetrics.connected = false;
+      resetNpcMotions(null);
       this.stopPingLoop();
       if (!this.manualClose) {
         this.scheduleReconnect();
@@ -121,6 +129,7 @@ class WorldSocketClient {
     }
     multiplayerMetrics.connected = false;
     clearRemotePlayers();
+    resetNpcMotions(null);
   }
 
   sendInput(
@@ -176,6 +185,7 @@ class WorldSocketClient {
       case "WORLD_JOINED":
       case "SCENE_CHANGED": {
         clearRemotePlayers();
+        resetNpcMotions(msg.self?.sceneId ?? null);
         if (msg.self) {
           reconcileLocalSelf(msg.self);
         }
@@ -195,6 +205,16 @@ class WorldSocketClient {
               serverTime,
             });
           }
+        }
+        break;
+      }
+      case "NPC_SNAPSHOT": {
+        if (
+          typeof msg.sceneId === "number" &&
+          typeof msg.serverTick === "number" &&
+          Array.isArray(msg.npcs)
+        ) {
+          acceptNpcSnapshot(msg.sceneId, msg.serverTick, msg.npcs);
         }
         break;
       }

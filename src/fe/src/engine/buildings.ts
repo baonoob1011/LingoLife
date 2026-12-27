@@ -145,6 +145,8 @@ export const registry = footprints.map((f) => {
               ? VINMEC_BRAND.displayName
               : (effectiveSite?.name ?? room.name),
     buildingId: f.id,
+    worldId: null as number | null,
+    interiorSceneId: null as number | null,
     buildingType:
       f.id === TGDD_BRAND.buildingId
         ? TGDD_BRAND.category

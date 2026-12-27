@@ -9,5 +9,6 @@ public record BuildingEntranceResponse(
     double posZ,
     double facingYaw,
     double triggerRadius,
+    Long targetSceneId,
     String targetSceneCode,
     String targetSpawnPointCode) {}

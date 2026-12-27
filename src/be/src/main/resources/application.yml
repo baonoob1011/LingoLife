@@ -1,3 +1,7 @@
+server:
+  servlet:
+    context-path: ${SERVER_SERVLET_CONTEXT_PATH:/api}
+
 spring:
   threads:
     virtual:
@@ -44,6 +48,10 @@ app:
       email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
       display-name: ${APP_BOOTSTRAP_ADMIN_DISPLAY_NAME:System Admin}
+
+npc:
+  movement:
+    walk-speed-mps: ${NPC_WALK_SPEED_MPS:1.2}
 
 multiplayer:
   simulation-tps: ${MP_SIMULATION_TPS:20}

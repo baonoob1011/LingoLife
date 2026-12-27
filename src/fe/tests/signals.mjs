@@ -68,27 +68,22 @@ test("Pedestrians wait at both curbs but can finish after the countdown", () => 
     assert.ok(canStep({ ...b, z: side * 3 }, b.x, side * 2.8, 2));
   }
 });
-test("NPCs enter only on WALK and finish crossings on both axes", async () => {
+test("database-backed scene NPCs remain stationary at their seeded transforms", async () => {
   const { people, step } = await engine("traffic");
-  const active = new Set(),
-    axes = new Set();
+  const initial = people.map(({ x, y, z, yaw }) => ({ x, y, z, yaw }));
+  assert.equal(people.length, 12);
   for (let i = 0; i < 4800; i++) {
     const t = i * 0.025;
     step(0.025, t, -4.356, -3.65, false, null);
-    for (const p of people) {
-      if (!p.crossing) {
-        active.delete(p.id);
-        continue;
-      }
-      if (active.has(p.id)) continue;
-      const goal = p.route[0];
-      const vertical = Math.abs(goal.z - p.z) > Math.abs(goal.x - p.x);
-      assert.ok(signalAt(t, vertical).walk, "NPC " + p.id + " at " + t);
-      axes.add(vertical);
-      active.add(p.id);
-    }
+    people.forEach((person, index) => {
+      assert.equal(person.stationary, true);
+      assert.equal(person.crossing, false);
+      assert.deepEqual(
+        { x: person.x, y: person.y, z: person.z, yaw: person.yaw },
+        initial[index],
+      );
+    });
   }
-  assert.equal(axes.size, 2);
 });
 test("traffic lights stay inside the playable boundary", async () => {
   const { bounds, nodes, grid } = await engine("city");

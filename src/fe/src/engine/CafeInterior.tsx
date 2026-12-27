@@ -23,11 +23,12 @@ import {
   useRealCafeTextures,
   type PbrSet,
 } from "./RealCafeAssets";
-import { people } from "./people";
 import { Resident } from "./Residents";
 import { CafeActors } from "./CafeActors";
 import { CafeObjectHighlights } from "./CafeObjectHighlights";
 import { CafePointHand } from "./CafePointHand";
+import type { NpcDto } from "../contracts/npc";
+import { npcToPerson } from "./npcPerson";
 
 const PENDANT_X = [-3, 0, 3];
 const PENDANT_Z = [-2, -6, -10];
@@ -857,9 +858,11 @@ function BaristaWorkstationBack({
 
 function RealCafeContent({
   time,
+  npcs,
   onReady,
 }: {
   time: string;
+  npcs: NpcDto[];
   onReady?: () => void;
 }) {
   const mood = cafeMood(time);
@@ -958,20 +961,24 @@ function RealCafeContent({
 
   const patrons = useMemo(
     () =>
-      CAFE_PATRONS.map((cfg) => ({
-        cfg,
-        person: {
-          ...people[1],
-          id: cfg.id,
-          x: cfg.x,
-          z: cfg.z,
-          yaw: cfg.yaw,
-          moving: false,
-          riding: false,
-          state: "Sitting" as const,
-        },
-      })),
-    [],
+      CAFE_PATRONS.flatMap((cfg, index) => {
+        const npc = npcs.find(
+          (item) => item.npcCode === `CAFE_PATRON_0${index + 1}`,
+        );
+        return npc
+          ? [
+              {
+                cfg,
+                npc,
+                person: {
+                  ...npcToPerson(npc, index),
+                  state: "Sitting" as const,
+                },
+              },
+            ]
+          : [];
+      }),
+    [npcs],
   );
 
   return (
@@ -1751,12 +1758,12 @@ function RealCafeContent({
       })}
 
       {/* Autonomous live customer + Maya server + barista brew/serve + player held cup */}
-      <CafeActors croissant={models.croissant} cake={models.cake} />
+      <CafeActors croissant={models.croissant} cake={models.cake} npcs={npcs} />
 
       {/* Seated Cafe Patrons with Laptop & Book */}
-      {patrons.map(({ cfg, person }) => (
+      {patrons.map(({ cfg, npc, person }) => (
         <group key={cfg.id}>
-          <Resident p={person} />
+          <Resident p={person} modelKey={npc.modelKey} />
           {cfg.laptop ? (
             <group position={[cfg.tableX, 0.805, cfg.tableZ]}>
               <mesh position={[0, 0.01, 0]} castShadow>
@@ -2104,14 +2111,16 @@ function RealCafeContent({
 
 export function CafeInterior({
   time,
+  npcs,
   onReady,
 }: {
   time: string;
+  npcs: NpcDto[];
   onReady?: () => void;
 }) {
   return (
     <Suspense fallback={null}>
-      <RealCafeContent time={time} onReady={onReady} />
+      <RealCafeContent time={time} npcs={npcs} onReady={onReady} />
     </Suspense>
   );
 }

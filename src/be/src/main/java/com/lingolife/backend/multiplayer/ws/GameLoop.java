@@ -11,6 +11,8 @@ import com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager;
 import com.lingolife.backend.multiplayer.spatial.AreaOfInterestManager.AoiUpdate;
 import com.lingolife.backend.multiplayer.spatial.SpatialHashGrid;
 import com.lingolife.backend.multiplayer.ws.WsTicketService.TicketPayload;
+import com.lingolife.backend.npc.domain.NpcMotion;
+import com.lingolife.backend.npc.service.NpcSimulationService;
 import com.lingolife.backend.world.dto.response.SceneResponse;
 import com.lingolife.backend.world.dto.response.SpawnPointResponse;
 import com.lingolife.backend.world.entity.SceneTransition;
@@ -56,6 +58,7 @@ public class GameLoop {
   private final WorldCatalogService worldCatalogService;
   private final SceneTransitionRepository sceneTransitionRepository;
   private final AsyncCheckpointPersistenceService checkpointPersistence;
+  private final NpcSimulationService npcSimulationService;
 
   private final Map<Long, PlayerRuntimeState> players = new ConcurrentHashMap<>();
   private final ConcurrentLinkedQueue<Runnable> controlQueue = new ConcurrentLinkedQueue<>();
@@ -180,6 +183,7 @@ public class GameLoop {
     while ((cmd = controlQueue.poll()) != null) {
       cmd.run();
     }
+    npcSimulationService.advance(fixedDtSeconds, tick);
 
     List<Long> timedOut = new ArrayList<>();
     Map<Long, SceneResponse> sceneCache = new HashMap<>();
@@ -276,6 +280,7 @@ public class GameLoop {
     joinedMsg.put("self", toSelfPlayerDto(state));
     joinedMsg.put("players", nearbyInitial);
     sessionManager.sendJson(playerId, joinedMsg);
+    sendNpcSnapshot(playerId, state.getSceneId(), serverTick.get(), nowMs);
 
     for (Long otherId : aoi.visible()) {
       PlayerRuntimeState other = players.get(otherId);
@@ -381,6 +386,7 @@ public class GameLoop {
     changedMsg.put("self", toSelfPlayerDto(state));
     changedMsg.put("players", newScenePlayers);
     sessionManager.sendJson(playerId, changedMsg);
+    sendNpcSnapshot(playerId, state.getSceneId(), serverTick.get(), System.currentTimeMillis());
 
     for (Long otherId : newAoi.visible()) {
       PlayerRuntimeState other = players.get(otherId);
@@ -440,8 +446,24 @@ public class GameLoop {
       snapshotMsg.put("self", toSelfPlayerDto(viewer));
       snapshotMsg.put("players", visibleSnapshots);
       sessionManager.sendJson(viewer.getPlayerId(), snapshotMsg);
+      sendNpcSnapshot(viewer.getPlayerId(), viewer.getSceneId(), tick, nowMs);
     }
     lastAoiCandidateCount = totalCandidates;
+  }
+
+  private void sendNpcSnapshot(Long playerId, Long sceneId, long tick, long nowMs) {
+    List<NpcMotion> npcs = npcSimulationService.snapshotForScene(sceneId);
+    if (npcs.isEmpty()) {
+      return;
+    }
+    Map<String, Object> message = new LinkedHashMap<>();
+    message.put("v", PROTOCOL_VERSION);
+    message.put("type", "NPC_SNAPSHOT");
+    message.put("sceneId", sceneId);
+    message.put("serverTick", tick);
+    message.put("serverTime", nowMs);
+    message.put("npcs", npcs);
+    sessionManager.sendJson(playerId, message);
   }
 
   private double[] computeSafeSpawnOffset(Long sceneId, double baseX, double baseY, double baseZ) {

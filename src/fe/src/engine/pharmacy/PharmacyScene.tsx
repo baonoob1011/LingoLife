@@ -15,6 +15,8 @@ import { people } from "../people";
 import { pharmacyActors, pharmacyZones } from "./layout";
 import { pharmacyPresence } from "./presence";
 import { PharmacyShelfProducts } from "./PharmacyProducts";
+import { usePortal } from "../Portals";
+import { npcToPerson } from "../npcPerson";
 
 const ARCH_GLB = "/assets/3d/rooms/pharmacy-architecture.glb";
 const BADGE_URL = "/assets/brands/longchau/textures/staff-uniform-badge.png";
@@ -148,6 +150,7 @@ export default function PharmacyScene() {
   const { scene } = useLoader(GLTFLoader, ARCH_GLB);
   const badgeMap = useLoader(TextureLoader, BADGE_URL);
   const others = pharmacyPresence((s) => s.others);
+  const npcs = usePortal((s) => s.visit?.npcs ?? []);
 
   useLayoutEffect(() => {
     badgeMap.colorSpace = SRGBColorSpace;
@@ -191,38 +194,41 @@ export default function PharmacyScene() {
       </Suspense>
 
       {/* Pharmacy NPCs (Pharmacists, Customer Service, Cashier, Customers) */}
-      {pharmacyActors.map((actor, i) => (
-        <group key={actor.id}>
-          <Resident
-            p={{
-              ...people[actor.variant % people.length],
-              id: 210 + i,
-              riding: false,
-              x: actor.x,
-              z: actor.z,
-              yaw: actor.yaw,
-              moving: false,
-              state: "Idle",
-            }}
-            pose={{
-              shirtColor: actor.staff
-                ? actor.role.includes("Pharmacist")
-                  ? "#F8FBFF"
-                  : "#1250DC"
-                : undefined,
-              carry: "none",
-            }}
-          />
-          {actor.staff && (
-            <PharmacistUniformOverlay
-              x={actor.x}
-              z={actor.z}
-              yaw={actor.yaw}
-              badgeMap={badgeMap}
+      {pharmacyActors.flatMap((actor, i) => {
+        const npc = npcs.find(
+          (item) =>
+            item.npcCode ===
+            `PHARMACY_${actor.id.replaceAll("-", "_").toUpperCase()}`,
+        );
+        if (!npc) return [];
+        const person = npcToPerson(npc, i);
+        const isPharmacist = npc.roleCode.includes("PHARMACIST");
+        return [
+          <group key={npc.id}>
+            <Resident
+              p={person}
+              modelKey={npc.modelKey}
+              pose={{
+                shirtColor:
+                  npc.npcType === "EMPLOYEE"
+                    ? isPharmacist
+                      ? "#F8FBFF"
+                      : "#1250DC"
+                    : undefined,
+                carry: "none",
+              }}
             />
-          )}
-        </group>
-      ))}
+            {actor.staff && (
+              <PharmacistUniformOverlay
+                x={person.x}
+                z={person.z}
+                yaw={person.yaw}
+                badgeMap={badgeMap}
+              />
+            )}
+          </group>,
+        ];
+      })}
 
       {/* Multiplayer room visitors */}
       {others.map((visitor, i) => (

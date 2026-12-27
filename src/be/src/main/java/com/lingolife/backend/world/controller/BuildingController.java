@@ -19,20 +19,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class BuildingController extends BaseController {
   private final BuildingCatalogService buildingCatalogService;
 
-  @GetMapping("/api/worlds/{worldCode}/buildings")
+  @GetMapping("/worlds/{worldCode}/buildings")
   @PreAuthorize("hasAuthority('" + PermissionCodes.WORLD_ENTER + "')")
   public ResponseEntity<ApiResponse<List<BuildingResponse>>> byWorld(
       @PathVariable String worldCode) {
     return ok(buildingCatalogService.findByWorld(worldCode));
   }
 
-  @GetMapping("/api/buildings/{code}")
+  @GetMapping("/buildings/{code}")
   @PreAuthorize("hasAuthority('" + PermissionCodes.WORLD_ENTER + "')")
   public ResponseEntity<ApiResponse<BuildingResponse>> byCode(@PathVariable String code) {
     return ok(buildingCatalogService.findByCode(code));
   }
 
-  @GetMapping("/api/buildings/{code}/entrances")
+  @GetMapping("/buildings/{code}/entrances")
   @PreAuthorize("hasAuthority('" + PermissionCodes.WORLD_ENTER + "')")
   public ResponseEntity<ApiResponse<List<BuildingEntranceResponse>>> entrances(
       @PathVariable String code) {

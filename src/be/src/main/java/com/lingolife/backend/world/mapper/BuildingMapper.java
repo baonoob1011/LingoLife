@@ -16,6 +16,7 @@ public interface BuildingMapper {
   BuildingResponse toResponse(Building building);
 
   @Mapping(target = "targetSceneCode", source = "targetScene.code")
+  @Mapping(target = "targetSceneId", source = "targetScene.id")
   @Mapping(target = "targetSpawnPointCode", source = "targetSpawnPoint.code")
   BuildingEntranceResponse toResponse(BuildingEntrance entrance);
 }

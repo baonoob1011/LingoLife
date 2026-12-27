@@ -18,6 +18,7 @@ import {
 import { people, conversation, type Person } from "./people";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 import { isDynamicObjectVisible } from "./spatial/VisibilityRegistry";
+import { resolveNpcModel } from "./npcModelRegistry";
 
 export type ResidentPose = {
   carry?: "none" | "cup" | "tray" | "sip" | "brew" | "pos";
@@ -113,12 +114,14 @@ export function Resident({
   p,
   rider = false,
   pose,
+  modelKey = "resident",
 }: {
   p: Person;
   rider?: boolean;
   pose?: ResidentPose;
+  modelKey?: string;
 }) {
-  const model = useLoader(GLTFLoader, "/assets/3d/resident.glb");
+  const model = useLoader(GLTFLoader, resolveNpcModel(modelKey));
   const customShirt = pose?.shirtColor;
   const hasHelmet = Boolean(pose?.helmet);
   const rig = useMemo(() => {
@@ -225,7 +228,8 @@ export function Resident({
     if (!rider) {
       scene.position.set(
         p.x,
-        (sitting ? -0.37 : 0) +
+        p.y +
+          (sitting ? -0.37 : 0) +
           (p.moving
             ? 0.042 * Math.abs(Math.sin(p.phase))
             : 0.006 * Math.sin(t * 3)),

@@ -4,9 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lingolife.backend.checkpoint.repository.PlayerCheckpointRepository;
 import com.lingolife.backend.multiplayer.checkpoint.AsyncCheckpointPersistenceService;
 import com.lingolife.backend.multiplayer.checkpoint.AsyncCheckpointPersistenceService.CheckpointWriteTask;
@@ -25,10 +29,13 @@ import com.lingolife.backend.provisioning.dto.response.PlayerBootstrapResponse;
 import com.lingolife.backend.provisioning.service.PlayerProvisioningService;
 import com.lingolife.backend.role.config.RbacBootstrapRunner;
 import com.lingolife.backend.user.repository.UserRepository;
+import com.lingolife.backend.world.repository.SceneRepository;
+import com.lingolife.backend.world.repository.WorldRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
@@ -41,6 +48,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 
@@ -70,6 +78,74 @@ class MultiplayerProvisioningAndPersistenceIntegrationTest {
   @Autowired private PlayerProfileRepository profileRepository;
   @Autowired private PlayerSettingsRepository settingsRepository;
   @Autowired private PlayerCheckpointRepository checkpointRepository;
+  @Autowired private WorldRepository worldRepository;
+  @Autowired private SceneRepository sceneRepository;
+  @Autowired private ObjectMapper objectMapper;
+
+  @Test
+  void twoClientsReceiveTheSameNpcSnapshotOnlyInTheirScene() throws Exception {
+    var world = worldRepository.findByCode("maple-city").orElseThrow();
+    var outdoor = sceneRepository.findByCode("maple-street").orElseThrow();
+    var cafe = sceneRepository.findByCode("cafe").orElseThrow();
+    List<String> firstMessages = new CopyOnWriteArrayList<>();
+    List<String> secondMessages = new CopyOnWriteArrayList<>();
+    List<String> cafeMessages = new CopyOnWriteArrayList<>();
+    long[] ids = {23001L, 23002L, 23003L};
+    List<List<String>> captures = List.of(firstMessages, secondMessages, cafeMessages);
+    try {
+      for (int index = 0; index < ids.length; index++) {
+        WebSocketSession session = mock(WebSocketSession.class);
+        when(session.getId()).thenReturn("npc-test-" + index);
+        when(session.isOpen()).thenReturn(true);
+        List<String> capture = captures.get(index);
+        doAnswer(
+                invocation -> {
+                  capture.add(((TextMessage) invocation.getArgument(0)).getPayload());
+                  return null;
+                })
+            .when(session)
+            .sendMessage(any(TextMessage.class));
+        sessionManager.register(ids[index], session);
+        var scene = index == 2 ? cafe : outdoor;
+        gameLoop.enqueueJoin(
+            new TicketPayload(
+                ids[index],
+                ids[index],
+                "NpcViewer" + index,
+                "EXPLORER_CLASSIC",
+                "/assets/3d/resident.glb",
+                world.getId(),
+                scene.getId(),
+                scene.getCode(),
+                0,
+                0,
+                0,
+                0,
+                Instant.now().plusSeconds(60)));
+      }
+      gameLoop.runSingleTickForTest();
+      JsonNode first = firstNpcSnapshot(firstMessages);
+      JsonNode second = firstNpcSnapshot(secondMessages);
+      assertEquals(12, first.path("npcs").size());
+      assertEquals(first.path("sceneId"), second.path("sceneId"));
+      assertEquals(first.path("npcs"), second.path("npcs"));
+      assertTrue(cafeMessages.stream().noneMatch(message -> message.contains("NPC_SNAPSHOT")));
+    } finally {
+      for (long id : ids) {
+        gameLoop.enqueueLeave(id, false);
+        sessionManager.closePlayerSession(id, CloseStatus.NORMAL);
+      }
+      gameLoop.runSingleTickForTest();
+    }
+  }
+
+  private JsonNode firstNpcSnapshot(List<String> messages) throws Exception {
+    for (String message : messages) {
+      JsonNode root = objectMapper.readTree(message);
+      if ("NPC_SNAPSHOT".equals(root.path("type").asText())) return root;
+    }
+    throw new AssertionError("NPC_SNAPSHOT was not received");
+  }
 
   @Test
   void provisioningIsIdempotentAssignsPlayerRoleNotAdminAndCreatesAllRecords() {
@@ -179,7 +255,7 @@ class MultiplayerProvisioningAndPersistenceIntegrationTest {
       SecurityContextHolder.clearContext();
     }
     assertNotNull(enter.wsTicket());
-    assertEquals("/ws/world", enter.wsPath());
+    assertEquals("/api/ws/world", enter.wsPath());
     assertEquals("maple-street", enter.sceneCode());
 
     // Simulate 20 concurrent players joining and moving across 40 ticks (2 seconds @ 20 TPS)
@@ -190,7 +266,7 @@ class MultiplayerProvisioningAndPersistenceIntegrationTest {
       simIds.add(pid);
       WebSocketSession mockSession = mock(WebSocketSession.class);
       when(mockSession.getId()).thenReturn("sim-" + i);
-      when(mockSession.isOpen()).thenReturn(false);
+      when(mockSession.isOpen()).thenReturn(true);
       sessionManager.register(pid, mockSession);
       gameLoop.enqueueJoin(
           new TicketPayload(

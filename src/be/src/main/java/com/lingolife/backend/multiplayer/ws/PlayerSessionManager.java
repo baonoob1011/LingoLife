@@ -99,7 +99,7 @@ public class PlayerSessionManager {
           session.sendMessage(new TextMessage(json));
         }
       }
-    } catch (IOException ex) {
+    } catch (IOException | IllegalStateException ex) {
       LOG.debug("Failed to send WS message to session {}: {}", session.getId(), ex.getMessage());
     }
   }

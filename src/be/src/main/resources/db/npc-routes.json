@@ -1,0 +1,182 @@
+{
+  "sceneCode": "maple-street",
+  "routes": [
+    {
+      "npcCode": "CITY_OUTDOOR_STUDENT_001",
+      "routineCode": "CITY_OUTDOOR_STUDENT_001_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_028",
+        "MAPLE_SIDEWALK_029",
+        "MAPLE_SIDEWALK_030",
+        "MAPLE_SIDEWALK_031",
+        "MAPLE_SIDEWALK_038",
+        "MAPLE_SIDEWALK_039",
+        "MAPLE_SIDEWALK_040",
+        "MAPLE_SIDEWALK_041"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_SHOPPER_002",
+      "routineCode": "CITY_OUTDOOR_SHOPPER_002_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_031",
+        "MAPLE_SIDEWALK_037",
+        "MAPLE_SIDEWALK_036",
+        "MAPLE_SIDEWALK_035",
+        "MAPLE_SIDEWALK_034"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_RUNNER_003",
+      "routineCode": "CITY_OUTDOOR_RUNNER_003_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_037",
+        "MAPLE_SIDEWALK_031",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_005",
+        "MAPLE_SIDEWALK_004",
+        "MAPLE_SIDEWALK_003",
+        "MAPLE_SIDEWALK_002",
+        "MAPLE_SIDEWALK_001"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_VISITOR_004",
+      "routineCode": "CITY_OUTDOOR_VISITOR_004_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_004",
+        "MAPLE_SIDEWALK_005",
+        "MAPLE_SIDEWALK_013",
+        "MAPLE_SIDEWALK_014",
+        "MAPLE_SIDEWALK_015",
+        "MAPLE_SIDEWALK_016"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_CLERK_005",
+      "routineCode": "CITY_OUTDOOR_CLERK_005_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_021",
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_031",
+        "MAPLE_SIDEWALK_037",
+        "MAPLE_SIDEWALK_036",
+        "MAPLE_SIDEWALK_035",
+        "MAPLE_SIDEWALK_034",
+        "MAPLE_SIDEWALK_033"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_COURIER_006",
+      "routineCode": "CITY_OUTDOOR_COURIER_006_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_038",
+        "MAPLE_SIDEWALK_039",
+        "MAPLE_SIDEWALK_040",
+        "MAPLE_SIDEWALK_041",
+        "MAPLE_SIDEWALK_042",
+        "MAPLE_SIDEWALK_043",
+        "MAPLE_SIDEWALK_050"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_COMMUTER_007",
+      "routineCode": "CITY_OUTDOOR_COMMUTER_007_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_042",
+        "MAPLE_SIDEWALK_041",
+        "MAPLE_SIDEWALK_040",
+        "MAPLE_SIDEWALK_039",
+        "MAPLE_SIDEWALK_038",
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_005",
+        "MAPLE_SIDEWALK_004",
+        "MAPLE_SIDEWALK_003"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_DESIGNER_008",
+      "routineCode": "CITY_OUTDOOR_DESIGNER_008_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_022",
+        "MAPLE_SIDEWALK_021",
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_031",
+        "MAPLE_SIDEWALK_037",
+        "MAPLE_SIDEWALK_036",
+        "MAPLE_SIDEWALK_035",
+        "MAPLE_SIDEWALK_034",
+        "MAPLE_SIDEWALK_033"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_STUDENT_009",
+      "routineCode": "CITY_OUTDOOR_STUDENT_009_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_039",
+        "MAPLE_SIDEWALK_038",
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_005",
+        "MAPLE_SIDEWALK_004",
+        "MAPLE_SIDEWALK_003",
+        "MAPLE_SIDEWALK_002"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_SHOPPER_010",
+      "routineCode": "CITY_OUTDOOR_SHOPPER_010_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_006",
+        "MAPLE_SIDEWALK_007",
+        "MAPLE_SIDEWALK_008",
+        "MAPLE_SIDEWALK_009",
+        "MAPLE_SIDEWALK_010",
+        "MAPLE_SIDEWALK_011",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_021",
+        "MAPLE_SIDEWALK_022",
+        "MAPLE_SIDEWALK_023",
+        "MAPLE_SIDEWALK_024",
+        "MAPLE_SIDEWALK_025",
+        "MAPLE_SIDEWALK_019"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_RUNNER_011",
+      "routineCode": "CITY_OUTDOOR_RUNNER_011_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_023",
+        "MAPLE_SIDEWALK_022",
+        "MAPLE_SIDEWALK_021",
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_031",
+        "MAPLE_SIDEWALK_037"
+      ]
+    },
+    {
+      "npcCode": "CITY_OUTDOOR_VISITOR_012",
+      "routineCode": "CITY_OUTDOOR_VISITOR_012_PATROL",
+      "waypointCodes": [
+        "MAPLE_SIDEWALK_040",
+        "MAPLE_SIDEWALK_039",
+        "MAPLE_SIDEWALK_038",
+        "MAPLE_SIDEWALK_020",
+        "MAPLE_SIDEWALK_012",
+        "MAPLE_SIDEWALK_005",
+        "MAPLE_SIDEWALK_004",
+        "MAPLE_SIDEWALK_003",
+        "MAPLE_SIDEWALK_002",
+        "MAPLE_SIDEWALK_001",
+        "MAPLE_SIDEWALK_000"
+      ]
+    }
+  ]
+}

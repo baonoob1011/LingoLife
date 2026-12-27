@@ -1,0 +1,32 @@
+import { memo } from "react";
+import { useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import type { NpcDto } from "../contracts/npc";
+import { Resident } from "./Residents";
+import { npcToPerson } from "./npcPerson";
+import { applyNpcMotion } from "./npcMotionRuntime";
+import { people } from "./people";
+
+function NpcResident({ npc, index }: { npc: NpcDto; index: number }) {
+  const person = useMemo(() => npcToPerson(npc, index), [npc, index]);
+  useFrame((_, dt) => {
+    applyNpcMotion(person, npc.sceneId, dt);
+    if (npc.buildingId === null && index < people.length) {
+      people[index].x = person.x;
+      people[index].y = person.y;
+      people[index].z = person.z;
+      people[index].yaw = person.yaw;
+    }
+  });
+  return <Resident p={person} modelKey={npc.modelKey} />;
+}
+
+export const NpcResidents = memo(function NpcResidents({
+  npcs,
+}: {
+  npcs: NpcDto[];
+}) {
+  return npcs.map((npc, index) => (
+    <NpcResident key={npc.id} npc={npc} index={index} />
+  ));
+});

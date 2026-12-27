@@ -159,7 +159,13 @@ public class BuildingImportServiceImpl implements BuildingImportService {
         buildingEntranceRepository
             .findByBuildingIdAndCode(building.getId(), seed.code())
             .orElseGet(
-                () -> BuildingEntrance.builder().building(building).code(seed.code()).build());
+                () ->
+                    BuildingEntrance.builder()
+                        .building(building)
+                        .world(building.getWorld())
+                        .code(seed.code())
+                        .build());
+    entrance.setWorld(building.getWorld());
     entrance.setName(seed.name());
     entrance.setPrimary(true);
     entrance.setPosX(seed.posX());

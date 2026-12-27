@@ -96,7 +96,7 @@ type State =
   | "BoardingBus"
   | "ReturningHome";
 const usedInitialHomes = new Set<Vertex>();
-export const people = Array.from({ length: 24 }, (_, i) => {
+export const people = Array.from({ length: 12 }, (_, i) => {
   let homeIdx = (i * 17 + 3) % walks.length;
   while (
     usedInitialHomes.has(walks[homeIdx]) &&
@@ -117,10 +117,13 @@ export const people = Array.from({ length: 24 }, (_, i) => {
         : home;
   return {
     id: i,
+    name: "",
+    stationary: true,
     role: roles[i % 8],
     home,
     schedule,
     x: start.x + (i === 0 ? 1.15 : 0),
+    y: 0,
     z: start.z,
     yaw: i === 0 ? -0.5 : Math.PI,
     phase: i,
@@ -139,8 +142,66 @@ export const people = Array.from({ length: 24 }, (_, i) => {
     bypass: null as Point | null,
   };
 });
+
+const PEDESTRIAN_SPAWN_CLEARANCE = 0.72;
+for (const person of [...people].reverse()) {
+  const overlapsAnother = people.some(
+    (other) =>
+      other !== person &&
+      Math.hypot(person.x - other.x, person.z - other.z) <
+        PEDESTRIAN_SPAWN_CLEARANCE,
+  );
+  if (!overlapsAnother) continue;
+  const safeSidewalkNode = walks
+    .map((node) => ({
+      node,
+      distance: Math.hypot(person.x - node.x, person.z - node.z),
+    }))
+    .filter(({ node }) =>
+      people.every(
+        (other) =>
+          other === person ||
+          Math.hypot(node.x - other.x, node.z - other.z) >=
+            PEDESTRIAN_SPAWN_CLEARANCE,
+      ),
+    )
+    .sort((left, right) => left.distance - right.distance)[0]?.node;
+  if (!safeSidewalkNode) {
+    throw new Error(
+      `No collision-free sidewalk spawn found for pedestrian ${person.id}`,
+    );
+  }
+  person.x = safeSidewalkNode.x;
+  person.z = safeSidewalkNode.z;
+}
+
 export type Person = (typeof people)[number];
 export const conversation = { person: null as Person | null };
+
+export function syncOutdoorNpcSnapshot(
+  npcs: Array<{
+    id: number;
+    npcCode: string;
+    name: string;
+    roleCode: string;
+    buildingId: number | null;
+    position: { x: number; y: number; z: number };
+    rotation: { y: number };
+  }>,
+): boolean {
+  const outdoorNpcs = npcs
+    .filter((npc) => npc.buildingId === null)
+    .sort((left, right) => left.npcCode.localeCompare(right.npcCode));
+  if (outdoorNpcs.length !== people.length) return false;
+  outdoorNpcs.forEach((npc, index) => {
+    const person = people[index];
+    person.x = npc.position.x;
+    person.y = npc.position.y;
+    person.z = npc.position.z;
+    person.yaw = npc.rotation.y;
+  });
+  return true;
+}
 
 const bus = drivers.find((d) => d.kind === "bus")!;
 function itinerary(p: Person) {
@@ -283,6 +344,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       p.yaw = Math.atan2(player.x - p.x, player.z - p.z);
       continue;
     }
+    if (p.stationary) continue;
     if (p.riding) {
       p.stuck = 0;
       if (bus.dwell > 1 && distance(bus, gate(park)) < 6) {
@@ -428,10 +490,10 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
   const minGap = 0.62;
   for (let i = 0; i < people.length; i++) {
     const a = people[i];
-    if (a.riding || a.state === "Sitting") continue;
+    if (a.stationary || a.riding || a.state === "Sitting") continue;
     for (let j = i + 1; j < people.length; j++) {
       const b = people[j];
-      if (b.riding || b.state === "Sitting") continue;
+      if (b.stationary || b.riding || b.state === "Sitting") continue;
       let dx = b.x - a.x;
       let dz = b.z - a.z;
       const dist = Math.hypot(dx, dz);

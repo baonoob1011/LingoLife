@@ -29,6 +29,10 @@ public class BuildingEntrance extends BaseEntity {
   @JoinColumn(name = "building_id", nullable = false)
   private Building building;
 
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "world_id", nullable = false)
+  private World world;
+
   @Column(nullable = false, length = 80)
   private String code;
 

@@ -14,6 +14,8 @@ import {
 import { CAFE_SEATS, type CafeSeat } from "./cafeObjects";
 import { conversation, people, type Person } from "./people";
 import { Resident, type ResidentPose } from "./Residents";
+import type { NpcDto } from "../contracts/npc";
+import { npcToPerson } from "./npcPerson";
 import { ModelClone } from "./RealCafeAssets";
 import { doorChime } from "./sound";
 import { usePortal } from "./Portals";
@@ -404,9 +406,11 @@ function HeldPlayerCup() {
 export function CafeActors({
   croissant,
   cake,
+  npcs,
 }: {
   croissant: Group;
   cake: Group;
+  npcs: NpcDto[];
 }) {
   const customerPhase = useCafeSim((s) => s.customerPhase);
   const customerOrderIdx = useCafeSim((s) => s.customerOrderIdx);
@@ -430,37 +434,45 @@ export function CafeActors({
   const playerTableDrinkRef = useRef<Group>(null);
   const playerTableFoodRef = useRef<Group>(null);
 
-  const customer = useMemo(
-    () => ({
-      ...people[2],
-      id: 121,
-      role: "Customer",
-      x: DOOR_POS[0],
-      z: DOOR_POS[1],
-      yaw: Math.PI,
-      moving: false,
-      riding: false,
-      state: "Idle" as Person["state"],
-      phase: 0,
-    }),
-    [],
+  const customerNpc = npcs.find((npc) => npc.npcCode === "CAFE_CUSTOMER_01");
+  const customer = useMemo<Person>(
+    () =>
+      customerNpc
+        ? { ...npcToPerson(customerNpc, 2), role: "Customer", phase: 0 }
+        : {
+            ...people[2],
+            id: -1,
+            role: "Customer",
+            x: DOOR_POS[0],
+            z: DOOR_POS[1],
+            yaw: Math.PI,
+            moving: false,
+            riding: false,
+            state: "Idle",
+            phase: 0,
+          },
+    [customerNpc],
   );
 
   // Floor Server NPC: Maya (Starbucks Siren-Green staff uniform!)
-  const maya = useMemo(
-    () => ({
-      ...people[3],
-      id: 115,
-      role: "Server",
-      x: MAYA_STAND[0],
-      z: MAYA_STAND[1],
-      yaw: 0,
-      moving: false,
-      riding: false,
-      state: "Idle" as Person["state"],
-      phase: 0,
-    }),
-    [],
+  const mayaNpc = npcs.find((npc) => npc.npcCode === "CAFE_SERVER_MAYA_01");
+  const maya = useMemo<Person>(
+    () =>
+      mayaNpc
+        ? { ...npcToPerson(mayaNpc, 3), role: "Server", phase: 0 }
+        : {
+            ...people[3],
+            id: -1,
+            role: "Server",
+            x: MAYA_STAND[0],
+            z: MAYA_STAND[1],
+            yaw: 0,
+            moving: false,
+            riding: false,
+            state: "Idle",
+            phase: 0,
+          },
+    [mayaNpc],
   );
 
   const customerPose = useRef<ResidentPose>({
@@ -1148,7 +1160,13 @@ export function CafeActors({
   return (
     <group>
       {/* Floor Server: Maya (Starbucks-green uniform, table service!) */}
-      <Resident p={maya} pose={mayaPose.current} />
+      {mayaNpc && (
+        <Resident
+          p={maya}
+          modelKey={mayaNpc.modelKey}
+          pose={mayaPose.current}
+        />
+      )}
 
       {/* Maya's loaded Wooden Serving Tray held cleanly in BOTH hands */}
       {serverCarryingTray && tableOrder && (
@@ -1165,9 +1183,15 @@ export function CafeActors({
       )}
 
       {/* Autonomous live customer Emma / Chloe / Hannah */}
-      <group visible={customerPhase !== "OUTSIDE_WAIT"}>
-        <Resident p={customer} pose={customerPose.current} />
-      </group>
+      {customerNpc && (
+        <group visible={customerPhase !== "OUTSIDE_WAIT"}>
+          <Resident
+            p={customer}
+            modelKey={customerNpc.modelKey}
+            pose={customerPose.current}
+          />
+        </group>
+      )}
 
       {/* Customer's EXACT ordered drink on PICK UP counter when Leo calls out */}
       {customerCupOnPickup && (
