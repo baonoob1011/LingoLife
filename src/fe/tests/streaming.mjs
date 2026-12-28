@@ -185,8 +185,11 @@ test("AssetCacheManager protects referenced assets and evicts LRU unreferenced e
   assert.equal(stats.hitRate, 25);
 });
 
-test("AssetPriorityQueue tracks shared chunk assets, re-entry hits, refcounts, and safe eviction", () => {
-  const queue = new AssetPriorityQueue();
+test("AssetPriorityQueue tracks shared chunk assets, re-entry hits, refcounts, and safe eviction", async () => {
+  const queue = new AssetPriorityQueue({
+    load: async () => ({ scenes: [] }),
+    dispose: () => {},
+  });
   queue.setMaxConcurrent(3);
   queue.setMaxCachedUrls(16);
 
@@ -205,6 +208,7 @@ test("AssetPriorityQueue tracks shared chunk assets, re-entry hits, refcounts, a
   assert.equal(queue.getCacheStats().queueHits, 0);
 
   queue.pump();
+  await new Promise(setImmediate);
   assert.equal(queue.isLoaded(sharedUrl), true);
 
   // 2. Two chunks sharing an asset: second chunk gets genuine HIT and refCount becomes 2
@@ -234,6 +238,163 @@ test("AssetPriorityQueue tracks shared chunk assets, re-entry hits, refcounts, a
   assert.equal(queue.pendingCount, 1);
   queue.releaseForChunk("chunk-1", uniqueUrl, "glb", 1500);
   assert.equal(queue.pendingCount, 0);
+});
+
+test("asset jobs respect concurrency, priority and deduplication until completion", async () => {
+  const started = [];
+  const finish = new Map();
+  let active = 0;
+  let peak = 0;
+  const queue = new AssetPriorityQueue({
+    load: (_kind, url) => new Promise((resolve) => {
+      started.push(url);
+      peak = Math.max(peak, ++active);
+      finish.set(url, () => {
+        active--;
+        resolve({ scenes: [] });
+      });
+    }),
+    dispose: () => {},
+  });
+  queue.setMaxConcurrent(2);
+  for (const [url, priority] of [["low", 1], ["high", 3], ["mid", 2]]) {
+    queue.requestForChunk(url, url, "glb", priority);
+  }
+  queue.requestForChunk("other", "high", "glb", 4);
+  queue.pump();
+  await new Promise(setImmediate);
+  assert.deepEqual(started, ["high", "mid"]);
+  assert.equal(queue.loadingCount, 2);
+  finish.get("high")();
+  await new Promise(setImmediate);
+  assert.deepEqual(started, ["high", "mid", "low"]);
+  finish.get("mid")();
+  finish.get("low")();
+  await new Promise(setImmediate);
+  assert.equal(peak, 2);
+  assert.equal(queue.loadingCount, 0);
+  assert.equal(queue.getCacheStats().peakLoading, 2);
+  queue.clear();
+});
+
+test("failed jobs retry and do not block subsequent jobs", async () => {
+  let attempts = 0;
+  const queue = new AssetPriorityQueue({
+    load: async (_kind, url) => {
+      if (url === "bad") {
+        attempts++;
+        throw new Error("failed");
+      }
+      return { scenes: [] };
+    },
+    dispose: () => {},
+    retryDelayMs: 1,
+  });
+  queue.setMaxConcurrent(1);
+  queue.requestForChunk("a", "bad", "glb", 2);
+  queue.requestForChunk("b", "good", "glb", 1);
+  queue.pump();
+  const deadline = Date.now() + 2000;
+  while ((queue.loadingCount || queue.pendingCount) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(attempts, 3);
+  assert.equal(queue.isLoaded("good"), true);
+  assert.equal(queue.loadingCount, 0);
+  queue.clear();
+});
+
+test("releasing one owner keeps a shared job; releasing the last aborts it", async () => {
+  let signal;
+  const queue = new AssetPriorityQueue({
+    load: (_kind, _url, currentSignal) => new Promise((_resolve, reject) => {
+      signal = currentSignal;
+      currentSignal.addEventListener("abort", () => reject(currentSignal.reason), { once: true });
+    }),
+    dispose: () => {},
+  });
+  queue.requestForChunk("a", "shared", "glb", 1);
+  queue.requestForChunk("b", "shared", "glb", 1);
+  queue.pump();
+  await new Promise(setImmediate);
+  queue.releaseForChunk("a", "shared");
+  assert.equal(signal.aborted, false);
+  queue.releaseForChunk("b", "shared");
+  assert.equal(signal.aborted, true);
+  await new Promise(setImmediate);
+  assert.equal(queue.loadingCount, 0);
+  assert.equal(queue.pendingCount, 0);
+});
+
+test("timed out jobs retry without exceeding the slot limit", async () => {
+  let attempts = 0;
+  const queue = new AssetPriorityQueue({
+    load: (_kind, _url, signal) => new Promise((_resolve, reject) => {
+      attempts++;
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }),
+    dispose: () => {},
+    timeoutMs: 5,
+    retryDelayMs: 1,
+  });
+  queue.setMaxConcurrent(1);
+  queue.requestForChunk("a", "timeout", "glb", 1);
+  queue.pump();
+  const deadline = Date.now() + 2000;
+  while ((queue.loadingCount || queue.pendingCount) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(attempts, 3);
+  assert.equal(queue.getCacheStats().peakLoading, 1);
+  assert.equal(queue.loadingCount, 0);
+  queue.clear();
+});
+
+test("a non-cancellable load cannot hold the queue forever and late results are disposed", async () => {
+  let finish;
+  let disposed = 0;
+  const queue = new AssetPriorityQueue({
+    load: (_kind, url) => url === "stalled"
+      ? new Promise((resolve) => { finish = resolve; })
+      : Promise.resolve({ scenes: [] }),
+    dispose: () => { disposed++; },
+    timeoutMs: 10,
+    retryDelayMs: 1000,
+  });
+  queue.setMaxConcurrent(1);
+  queue.requestForChunk("a", "stalled", "glb", 2);
+  queue.requestForChunk("b", "next", "glb", 1);
+  queue.pump();
+  const deadline = Date.now() + 2000;
+  while (!queue.isLoaded("next") && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(queue.isLoaded("next"), true);
+  finish({ scenes: [] });
+  await new Promise(setImmediate);
+  assert.equal(disposed, 1);
+  assert.equal(queue.isLoaded("stalled"), false);
+  queue.clear();
+});
+
+test("pending priorities fall when a nearby owner leaves", async () => {
+  const started = [];
+  const queue = new AssetPriorityQueue({
+    load: async (_kind, url) => {
+      started.push(url);
+      return { scenes: [] };
+    },
+    dispose: () => {},
+  });
+  queue.setMaxConcurrent(1);
+  queue.requestForChunk("near", "shared", "glb", 100);
+  queue.requestForChunk("far", "shared", "glb", 1);
+  queue.requestForChunk("other", "other", "glb", 50);
+  queue.releaseForChunk("near", "shared");
+  queue.pump();
+  await new Promise(setImmediate);
+  assert.deepEqual(started, ["other", "shared"]);
+  queue.clear();
 });
 
 test("GPUWarmupManager deduplicates materials, slices per frame, and yields during rotation", async () => {

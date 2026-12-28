@@ -7,6 +7,8 @@ import {
   memo,
   Suspense,
   useLayoutEffect,
+  useCallback,
+  useSyncExternalStore,
   useMemo,
   useRef,
   useEffect,
@@ -27,11 +29,7 @@ import {
   type BufferGeometry,
   type Material,
 } from "three";
-import {
-  collisionQueryStats,
-  registerExteriorPropCollidersFromInstances,
-  unregisterExteriorPropColliders,
-} from "./worldColliders";
+import { collisionQueryStats } from "./worldColliders";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cells, kit, sites } from "./city";
 import { fleet } from "./traffic";
@@ -49,6 +47,13 @@ import { StreetLampLighting, type StreetLampSpot } from "./StreetLampLighting";
 import { OptionalAssetBoundary } from "./SceneErrorBoundary";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 import { streamingMetrics } from "./streaming/ChunkLifecycleManager";
+import {
+  useProgressiveMount,
+  useStreamedGltf,
+} from "./streaming/useStreamedGltf";
+import { registerStreamedSceneCleanup } from "./streaming/StreamedAssetLoader";
+import { getStreamingConfig } from "./streaming/StreamingConfig";
+import { assetPriorityQueue } from "./streaming/AssetPriorityQueue";
 import { getCapturedMap, requestMapRecapture } from "./map/mapRuntime";
 import {
   registerStaticWorldObject,
@@ -56,6 +61,14 @@ import {
   unregisterStaticWorldObject,
 } from "./spatial/VisibilityRegistry";
 const hostMaterial = new MeshBasicMaterial({ vertexColors: true });
+function loadedPreviewIds(): string {
+  return registry
+    .filter((building) =>
+      assetPriorityQueue.isLoaded(building.storefrontPreviewAsset),
+    )
+    .map((building) => building.id)
+    .join(",");
+}
 const exteriors = new Map(
   cells.flatMap((c) =>
     c.lots.map(
@@ -338,6 +351,12 @@ function getOptimizedExteriorScene(
   mergedRoot.updateMatrix();
 
   mergedExteriorCache.set(scene, mergedRoot);
+  registerStreamedSceneCleanup(scene, () => {
+    mergedRoot.traverse((object) => {
+      if (object instanceof Mesh) object.geometry.dispose();
+    });
+    mergedExteriorCache.delete(scene);
+  });
   return mergedRoot;
 }
 
@@ -346,21 +365,19 @@ const Batch = memo(
     asset,
     items,
     night,
+    scene,
   }: {
     asset: string;
     items: Instance[];
     itemsKey: string;
     night: boolean;
+    scene: Group;
   }) {
     const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
     const receivesShadow =
       exteriors.get(asset) === station?.exteriorAsset
         ? TAXI_BRAND.stationRendering.receiveShadow
         : true;
-    const { scene } = useLoader(
-      GLTFLoader,
-      exteriors.get(asset) ?? kit[asset].url,
-    );
     const multiMesh =
       scene.children.length > 1 || !(scene.children[0] instanceof Mesh);
     const displayScene = useMemo(
@@ -373,10 +390,8 @@ const Batch = memo(
     useLayoutEffect(() => {
       if (multiMesh) {
         updateNightSignEmissive(displayScene, night);
-        const colliderKey = `exterior:${asset}`;
         const registeredIds: string[] = [];
         if (multiRef.current) {
-          registerExteriorPropCollidersFromInstances(colliderKey, scene, items);
           const children = multiRef.current.children;
           if (children.length > 1) {
             for (let i = 0; i < children.length; i++) {
@@ -391,7 +406,6 @@ const Batch = memo(
           }
         }
         return () => {
-          unregisterExteriorPropColliders(colliderKey);
           for (let i = 0; i < registeredIds.length; i++) {
             unregisterStaticWorldObject(registeredIds[i]);
           }
@@ -430,10 +444,7 @@ const Batch = memo(
               position={[x, 0, z]}
               scale={[-side * scale, 1, -side]}
             >
-              <primitive
-                object={i === 0 ? displayScene : displayScene.clone(true)}
-                dispose={null}
-              />
+              <primitive object={displayScene.clone(true)} dispose={null} />
             </group>
           ))}
         </group>
@@ -456,6 +467,7 @@ const Batch = memo(
   },
   (prev, next) =>
     prev.asset === next.asset &&
+    prev.scene === next.scene &&
     prev.night === next.night &&
     prev.itemsKey === next.itemsKey,
 );
@@ -508,6 +520,7 @@ export const stats = {
 };
 export const qualityDpr = [0.8, 1, 1.25, 1.5];
 type RenderScale = (scale: number) => void;
+
 function Meter({
   quality,
   onScale,
@@ -541,7 +554,7 @@ function Meter({
     return () => {
       Reflect.deleteProperty(window, "benchmarkWorld");
     };
-  }, [scene, camera]);
+  }, [scene, camera, renderer]);
   useEffect(() => {
     onScale(1);
     const previous = renderer.shadowMap.autoUpdate;
@@ -634,6 +647,73 @@ export const Streets = memo(function Streets() {
     </mesh>
   );
 });
+
+function StreamedBatch({
+  asset,
+  items,
+  night,
+  x,
+  z,
+  loadDistance,
+  hysteresis,
+}: {
+  asset: string;
+  items: Instance[];
+  night: boolean;
+  x: number;
+  z: number;
+  loadDistance: number;
+  hysteresis: number;
+}) {
+  const distance = Math.min(
+    ...items.map(([ix, iz]) => Math.hypot(ix - x, iz - z)),
+  );
+  const priority = 10_000 - distance;
+  const wasNearby = useRef(false);
+  const nearby =
+    distance <= loadDistance + (wasNearby.current ? hysteresis : 0);
+  useEffect(() => {
+    wasNearby.current = nearby;
+  }, [nearby]);
+  const gltf = useStreamedGltf(
+    exteriors.get(asset) ?? kit[asset].url,
+    `city-batch:${asset}`,
+    priority,
+    nearby,
+  );
+  const scene = gltf?.scene;
+  const prepare = useCallback(() => {
+    if (
+      !scene ||
+      (scene.children.length <= 1 && scene.children[0] instanceof Mesh)
+    )
+      return;
+    const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
+    const receivesShadow =
+      exteriors.get(asset) === station?.exteriorAsset
+        ? TAXI_BRAND.stationRendering.receiveShadow
+        : true;
+    getOptimizedExteriorScene(scene, receivesShadow);
+  }, [asset, scene]);
+  const mounted = useProgressiveMount(
+    `city-batch:${asset}`,
+    !!gltf,
+    priority,
+    prepare,
+    scene,
+  );
+  if (!gltf || !mounted) return null;
+  return (
+    <Batch
+      asset={asset}
+      items={items}
+      itemsKey={serializeInstances(items)}
+      night={night}
+      scene={gltf.scene}
+    />
+  );
+}
+
 export const CityScene = memo(
   function CityScene({
     onScale,
@@ -642,6 +722,7 @@ export const CityScene = memo(
     z,
     range,
     night,
+    worldReady,
   }: {
     x: number;
     z: number;
@@ -649,7 +730,13 @@ export const CityScene = memo(
     onScale: RenderScale;
     quality: number;
     night: boolean;
+    worldReady: boolean;
   }) {
+    const loadedPreviews = useSyncExternalStore(
+      assetPriorityQueue.subscribe,
+      loadedPreviewIds,
+      () => "",
+    );
     const gx = Math.round(x / 8) * 8,
       gz = Math.round(z / 8) * 8;
     const content = useMemo(() => {
@@ -680,22 +767,34 @@ export const CityScene = memo(
       const windows = registry.filter(
         (b) =>
           (gz - b.z) * b.side < 5 &&
-          Math.hypot(gx - b.x, gz - b.z) < b.previewVisibilityDistance + 5,
+          Math.hypot(gx - b.x, gz - b.z) < b.previewVisibilityDistance + 14,
       );
-      for (const b of windows) {
-        const npc = b.npcDefinitions[0];
-        add(
-          "Host" + npc.variant,
-          b.x + b.side * 0.51,
-          b.z + b.side * npc.previewDepth,
-          b.side,
-        );
-      }
       const lamps: StreetLampSpot[] = (batches.get("Light") ?? []).map(
         ([lx, lz]) => ({ x: lx, z: lz }),
       );
       return { visible, batches, windows, lamps };
     }, [gx, gz, range]);
+    const hostBatches = useMemo(() => {
+      const batches = new Map<string, Instance[]>();
+      const loadedWindowIds = new Set(loadedPreviews.split(","));
+      for (const b of content.windows) {
+        if (
+          !loadedWindowIds.has(b.id) ||
+          Math.hypot(gx - b.x, gz - b.z) > b.previewVisibilityDistance
+        )
+          continue;
+        const npc = b.npcDefinitions[0];
+        const asset = "Host" + npc.variant;
+        const items = batches.get(asset) ?? [];
+        items.push([
+          b.x + b.side * 0.51,
+          b.z + b.side * npc.previewDepth,
+          b.side,
+        ]);
+        batches.set(asset, items);
+      }
+      return batches;
+    }, [content.windows, gx, gz, loadedPreviews]);
     useEffect(() => {
       stats.active = content.windows.length;
       stats.neighbors = content.visible.length;
@@ -717,18 +816,31 @@ export const CityScene = memo(
           .map((b) => (
             <OptionalAssetBoundary key={b.id} label={`shop-window:${b.id}`}>
               <Suspense fallback={null}>
-                <ShopWindow building={b} night={night} />
+                <ShopWindow
+                  building={b}
+                  night={night}
+                  playerX={gx}
+                  playerZ={gz}
+                  quality={quality}
+                />
               </Suspense>
             </OptionalAssetBoundary>
           ))}
-        {[...content.batches].map(([key, items]) => (
+        {[...content.batches, ...hostBatches].map(([key, items]) => (
           <OptionalAssetBoundary key={key} label={`city-batch:${key}`}>
             <Suspense fallback={null}>
-              <Batch
+              <StreamedBatch
                 asset={key}
                 items={items}
-                itemsKey={serializeInstances(items)}
                 night={night}
+                x={gx}
+                z={gz}
+                loadDistance={
+                  worldReady
+                    ? range
+                    : getStreamingConfig(quality).hysteresis * 2
+                }
+                hysteresis={getStreamingConfig(quality).hysteresis}
               />
             </Suspense>
           </OptionalAssetBoundary>

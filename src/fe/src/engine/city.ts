@@ -1,7 +1,13 @@
 import data from "../../public/assets/3d/city/index.json";
 export const { cells, nodes, sites, bounds, grid, footprints } = data;
 export type Site = (typeof sites)[number];
-export const kit: Record<string, { triangles: number; url: string }> = data.kit;
+export const kit: Record<string, { triangles: number; url: string }> = {
+  ...data.kit,
+  Host0: { triangles: 220, url: "/assets/3d/city/Host0.glb" },
+  Host1: { triangles: 220, url: "/assets/3d/city/Host1.glb" },
+  Host2: { triangles: 220, url: "/assets/3d/city/Host2.glb" },
+  Host3: { triangles: 220, url: "/assets/3d/city/Host3.glb" },
+};
 export const blocks = new Map(cells.map((c) => [c.id, c]));
 export const current = (x: number, z: number) =>
   blocks.get(Math.round(x / grid.width) + ":" + Math.round(z / grid.depth));
@@ -18,6 +24,7 @@ export function allowed(x: number, z: number, r: number) {
     )
   );
 }
+
 export type Point = { x: number; z: number };
 export const distance = (a: Point, b: Point) =>
   Math.hypot(b.x - a.x, b.z - a.z);
@@ -38,6 +45,7 @@ export function path(start: string, finish: string) {
   for (let id = finish; id; id = seen.get(id)!) route.unshift(graph.get(id)!);
   return route;
 }
+
 export function route(from: Point, to: Point) {
   const a = current(from.x, from.z)!,
     b = current(to.x, to.z)!;

@@ -13,39 +13,71 @@ export type ChunkState =
 
 export interface StreamableChunk {
   id: string;
+
   label: string;
+
   aabb: Aabb3D;
+
   centerX: number;
+
   centerZ: number;
+
   assetUrls: string[];
+
   state: ChunkState;
+
   priority: number;
+
   lastTouchedMs: number;
+
   mountStage: number;
+
   totalMountStages: number;
 }
 
 export interface StreamingMetricsSnapshot {
   activeChunks: number;
+
   preloadingChunks: number;
+
   warmingChunks: number;
+
   visibleChunks: number;
+
   cachedChunks: number;
+
   evictedChunks: number;
+
   pendingAssets: number;
+
   loadingAssets: number;
+
+  peakLoadingAssets: number;
+
   failedAssets: number;
+
   cacheHits: number;
+
   cacheMisses: number;
+
   cacheHitRate: number;
+
   lastWarmupMs: number;
+
   totalWarmupMs: number;
+
   frameTimeP95Ms: number;
+
   frameTimeP99Ms: number;
+
   frameSpikeCount: number;
+
   jsHeapMb: number | null;
+
   predictedX: number;
+
   predictedZ: number;
+
   speedMps: number;
 }
 
@@ -64,6 +96,7 @@ export const streamingMetrics: StreamingMetricsSnapshot = {
   evictedChunks: 0,
   pendingAssets: 0,
   loadingAssets: 0,
+  peakLoadingAssets: 0,
   failedAssets: 0,
   cacheHits: 0,
   cacheMisses: 0,

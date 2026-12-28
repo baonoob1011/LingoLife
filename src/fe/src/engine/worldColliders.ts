@@ -1,6 +1,7 @@
 import { Box3, Mesh, Object3D } from "three";
-import { cells } from "./city";
-import { portals } from "./buildings";
+import { cells, kit } from "./city";
+import { portals, registry } from "./buildings";
+import exteriorColliderTemplates from "./exteriorColliderTemplates.json";
 import { signalCorners } from "./signals";
 import { grabBikes, isRidingGrabBike } from "./grabBike";
 import { remotePlayers } from "./multiplayerRuntime";
@@ -11,6 +12,7 @@ import {
 } from "./spatial/WorldSpatialIndex";
 
 type CircleCollider = readonly [cx: number, cz: number, radius: number];
+
 type BoxCollider = readonly [
   minX: number,
   minZ: number,
@@ -20,13 +22,17 @@ type BoxCollider = readonly [
 
 interface IndexedCollider extends SpatialGridItem {
   kind: "circle" | "box";
+
   circle?: CircleCollider;
+
   box?: BoxCollider;
 }
 
 export interface CollisionQueryStats {
   totalColliders: number;
+
   lastCandidates: number;
+
   lastQueryTimeMs: number;
 }
 
@@ -224,9 +230,20 @@ export function registerExteriorPropCollidersFromInstances(
   templateScene: Object3D,
   instances: ReadonlyArray<readonly [number, number, number, number?]>,
 ): void {
+  registerExteriorPropColliderBoxes(
+    key,
+    getTemplateLocalBoxes(templateScene),
+    instances,
+  );
+}
+
+function registerExteriorPropColliderBoxes(
+  key: string,
+  localBoxes: readonly Box3[],
+  instances: ReadonlyArray<readonly [number, number, number, number?]>,
+): void {
   const scratchParent = new Object3D();
   const boxes: BoxCollider[] = [];
-  const localBoxes = getTemplateLocalBoxes(templateScene);
 
   for (let i = 0; i < instances.length; i++) {
     const [ix, iz, side, scale = 1] = instances[i];
@@ -252,6 +269,52 @@ export function registerExteriorPropCollidersFromInstances(
   }
 
   setDynamicPropBoxes(key, boxes);
+}
+
+// Collision is available before any visual GLB is streamed or mounted.
+// Templates are generated from the same GLB bounds used by the previous registration path.
+// Regenerate with: node scripts/generate-exterior-colliders.mjs (from src/fe).
+const exteriorUrls = new Map(
+  cells.flatMap((cell) =>
+    cell.lots.map(
+      (lot) =>
+        [
+          lot.asset,
+          registry.find((building) => building.id === lot.site)
+            ?.exteriorAsset ?? kit[lot.asset]?.url,
+        ] as const,
+    ),
+  ),
+);
+const exteriorInstances = new Map<
+  string,
+  Array<readonly [number, number, number, number?]>
+>();
+for (const cell of cells) {
+  for (const lot of cell.lots) {
+    const instances = exteriorInstances.get(lot.asset) ?? [];
+    instances.push([lot.x, lot.z, lot.side]);
+    exteriorInstances.set(lot.asset, instances);
+  }
+  for (const [key, x, z, side] of cell.props) {
+    const asset = String(key);
+    const instances = exteriorInstances.get(asset) ?? [];
+    instances.push([Number(x), Number(z), Number(side)]);
+    exteriorInstances.set(asset, instances);
+  }
+}
+const templates: Record<string, number[][]> = exteriorColliderTemplates;
+for (const [asset, instances] of exteriorInstances) {
+  const url = exteriorUrls.get(asset) ?? kit[asset]?.url;
+  const bounds = url ? templates[url] : undefined;
+  if (!bounds) continue;
+  const boxes = bounds.map(([minX, minY, minZ, maxX, maxY, maxZ]) => {
+    const box = new Box3();
+    box.min.set(minX, minY, minZ);
+    box.max.set(maxX, maxY, maxZ);
+    return box;
+  });
+  registerExteriorPropColliderBoxes(`exterior:${asset}`, boxes, instances);
 }
 
 function hitCircle(x: number, z: number, c: CircleCollider): boolean {

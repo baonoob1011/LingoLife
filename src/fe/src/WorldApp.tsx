@@ -26,6 +26,12 @@ import {
 } from "./engine/spatial/VisibilityRegistry";
 import { WorldCullingController } from "./engine/spatial/WorldCullingController";
 import { WorldStreamingManager } from "./engine/streaming/WorldStreamingManager";
+import {
+  useProgressiveMount,
+  useStreamedGltf,
+} from "./engine/streaming/useStreamedGltf";
+import { getStreamingConfig } from "./engine/streaming/StreamingConfig";
+import { distanceSqPointToAabbXZ } from "./engine/spatial/WorldSpatialIndex";
 import { isCafeLofiEnabled, setCafeLofiEnabled } from "./engine/lofi";
 import {
   eatTableFood,
@@ -57,6 +63,7 @@ import { TaxiPanel, send } from "./features/taxi";
 import { GrabBikePanel } from "./features/grabbike";
 import { CityScene, Streets, qualityDpr } from "./engine/CityScene";
 import { MapCaptureService } from "./engine/map/MapCaptureService";
+import { getCapturedMap } from "./engine/map/mapRuntime";
 import { CarriedItemLayer } from "./engine/CarriedItemLayer";
 import { OutdoorGasDelivery } from "./engine/gas/OutdoorGasDelivery";
 import {
@@ -91,8 +98,59 @@ const useGame = create<{ word: string; setWord: (word: string) => void }>(
   (set) => ({ word: "", setWord: (word) => set({ word }) }),
 );
 
-const Model = memo(function Model({ path }: { path: string }) {
-  const { scene } = useLoader(GLTFLoader, path);
+const Model = memo(function Model({
+  path,
+  x,
+  z,
+  range,
+  quality,
+  worldReady,
+}: {
+  path: string;
+  x: number;
+  z: number;
+  range: number;
+  quality: number;
+  worldReady: boolean;
+}) {
+  const asset = chunks.find((c) => c.assetPath === path)!;
+  const [min, max] = asset.boundingBox;
+  const distance = Math.sqrt(
+    distanceSqPointToAabbXZ(x, z, {
+      minX: min[0],
+      minY: min[1],
+      minZ: min[2],
+      maxX: max[0],
+      maxY: max[1],
+      maxZ: max[2],
+    }),
+  );
+  const nearbyRef = useRef(false);
+  const limit = worldReady ? range : 3;
+  const nearby =
+    distance <=
+    limit + (nearbyRef.current ? getStreamingConfig(quality).hysteresis : 0);
+  useEffect(() => {
+    nearbyRef.current = nearby;
+  }, [nearby]);
+  const gltf = useStreamedGltf(
+    path,
+    `world-chunk:${path}`,
+    11_000 - distance,
+    nearby,
+  );
+  const mounted = useProgressiveMount(
+    `world-chunk:${path}`,
+    !!gltf,
+    11_000 - distance,
+    undefined,
+    gltf?.scene,
+  );
+  if (!gltf || !mounted) return null;
+  return <LoadedModel path={path} scene={gltf.scene} />;
+});
+
+function LoadedModel({ path, scene }: { path: string; scene: Group }) {
   const groupRef = useRef<Group>(null);
   const asset = chunks.find((c) => c.assetPath === path)!;
   useLayoutEffect(() => {
@@ -116,7 +174,7 @@ const Model = memo(function Model({ path }: { path: string }) {
       <primitive object={scene} dispose={null} />
     </group>
   );
-});
+}
 
 const WORLD_LOAD_TIMEOUT_MS = 25_000;
 const WORLD_CELL_STEP = 8;
@@ -126,7 +184,6 @@ const quantizeCell = (vx: number, vz: number) =>
   Math.round(vz / WORLD_CELL_STEP) * WORLD_CELL_STEP;
 const REQUIRED_WORLD_GLBS = [
   "/assets/3d/city/Streets.glb",
-  "/assets/3d/environment/County.glb",
   "/assets/3d/resident.glb",
 ] as const;
 
@@ -201,6 +258,13 @@ export default function WorldApp({
     }, WORLD_LOAD_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [ready, sceneError, attemptKey]);
+
+  useEffect(() => {
+    const overview = getCapturedMap();
+    if (!overview) return;
+    const image = new Image();
+    image.src = overview.dataUrl;
+  }, []);
 
   useEffect(() => {
     if (bootstrapSettings) {
@@ -303,13 +367,17 @@ export default function WorldApp({
             />
             <CarriedItemLayer />
             <WorldCullingController quality={quality} />
-            <WorldStreamingManager quality={quality} worldReady={ready} />
+            <WorldStreamingManager
+              quality={quality}
+              worldReady={ready}
+              spawnX={initialX}
+              spawnZ={initialZ}
+            />
 
             {/* Required Maple Street core: ready flips true only once all of these resolve */}
             <RequiredSceneBoundary onError={handleSceneError}>
               <Suspense fallback={null}>
                 <Streets />
-                {!visit && <County x={x} z={z} night={time === "Night"} />}
                 <LocalPlayerSync worldEnter={worldEnter} />
                 <Walk
                   onReady={handleWorldReady}
@@ -338,6 +406,11 @@ export default function WorldApp({
               </OptionalAssetBoundary>
             ) : (
               <>
+                <OptionalAssetBoundary label="county">
+                  <Suspense fallback={null}>
+                    <County x={x} z={z} night={time === "Night"} />
+                  </Suspense>
+                </OptionalAssetBoundary>
                 {Math.hypot(x - 34, z + 6) < 40 && (
                   <OptionalAssetBoundary label="cinema-marquee">
                     <Suspense fallback={null}>
@@ -349,6 +422,7 @@ export default function WorldApp({
                   <Suspense fallback={null}>
                     <CityScene
                       onScale={setRenderScale}
+                      worldReady={ready}
                       quality={quality}
                       night={time === "Night"}
                       x={x}
@@ -362,19 +436,25 @@ export default function WorldApp({
                     <OutdoorGasDelivery playerX={x} playerZ={z} />
                   </Suspense>
                 </OptionalAssetBoundary>
-                {Math.hypot(x, z) < range + 33 &&
-                  chunks.map(({ assetPath }) =>
-                    assetPath.includes("/interiors/") ? null : (
-                      <OptionalAssetBoundary
-                        key={assetPath}
-                        label={`chunk:${assetPath}`}
-                      >
-                        <Suspense fallback={null}>
-                          <Model path={assetPath} />
-                        </Suspense>
-                      </OptionalAssetBoundary>
-                    ),
-                  )}
+                {chunks.map(({ assetPath }) =>
+                  assetPath.includes("/interiors/") ? null : (
+                    <OptionalAssetBoundary
+                      key={assetPath}
+                      label={`chunk:${assetPath}`}
+                    >
+                      <Suspense fallback={null}>
+                        <Model
+                          path={assetPath}
+                          x={x}
+                          z={z}
+                          range={range}
+                          quality={quality}
+                          worldReady={ready}
+                        />
+                      </Suspense>
+                    </OptionalAssetBoundary>
+                  ),
+                )}
                 <group userData={{ mapExclude: true }}>
                   {import.meta.env.DEV && (
                     <Suspense fallback={null}>

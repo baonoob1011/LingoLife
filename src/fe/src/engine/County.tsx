@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useLoader } from "@react-three/fiber";
 import {
   Color,
   InstancedMesh,
@@ -18,7 +17,6 @@ import {
   Vector3,
   type Group,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import belt from "../../public/assets/3d/environment/county.json";
 import {
   CHURCH_PRECINCT_BOUNDS,
@@ -39,6 +37,10 @@ import {
 import { assetCacheManager } from "./streaming/AssetCacheManager";
 import { frameBudgetScheduler } from "./streaming/FrameBudgetScheduler";
 import { gpuWarmupManager } from "./streaming/GPUWarmupManager";
+import {
+  useProgressiveMount,
+  useStreamedGltf,
+} from "./streaming/useStreamedGltf";
 
 const ChurchPrecinctFence = lazy(() =>
   import("./ChurchPrecinctFence").then((m) => ({
@@ -158,41 +160,66 @@ export function Sky({ light }: { light: Light }) {
   );
 }
 
-function Grove({
-  id,
-  model,
-  points,
-}: {
+const Grove = memo(
+  function Grove({
+    id,
+    model,
+    points,
+  }: {
+    id: string;
+    model: Mesh;
+    points: number[][];
+  }) {
+    const ref = useRef<InstancedMesh>(null);
+    useLayoutEffect(() => {
+      const trees = ref.current!,
+        matrix = new Matrix4();
+      points.forEach(([x, z, s], i) =>
+        trees.setMatrixAt(
+          i,
+          matrix.makeScale(s, s, s).setPosition(x, -0.15, z),
+        ),
+      );
+      trees.instanceMatrix.needsUpdate = true;
+      trees.computeBoundingBox();
+      trees.computeBoundingSphere();
+      trees.matrixAutoUpdate = false;
+      trees.updateMatrix();
+      const spatialKey = `grove:${id}`;
+      registerStaticWorldObject(spatialKey, trees, "foliage", {
+        shadowCaster: false,
+      });
+      return () => unregisterStaticWorldObject(spatialKey);
+    }, [id, points]);
+    return (
+      <instancedMesh
+        ref={ref}
+        args={[model.geometry, model.material, points.length]}
+        dispose={null}
+      />
+    );
+  },
+  (previous, next) =>
+    previous.id === next.id &&
+    previous.model === next.model &&
+    previous.points.length === next.points.length &&
+    previous.points.every((point, index) => point === next.points[index]),
+);
+
+function ProgressiveGrove(props: {
   id: string;
   model: Mesh;
   points: number[][];
+  playerX: number;
+  playerZ: number;
 }) {
-  const ref = useRef<InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const trees = ref.current!,
-      matrix = new Matrix4();
-    points.forEach(([x, z, s], i) =>
-      trees.setMatrixAt(i, matrix.makeScale(s, s, s).setPosition(x, -0.15, z)),
-    );
-    trees.instanceMatrix.needsUpdate = true;
-    trees.computeBoundingBox();
-    trees.computeBoundingSphere();
-    trees.matrixAutoUpdate = false;
-    trees.updateMatrix();
-    const spatialKey = `grove:${id}`;
-    registerStaticWorldObject(spatialKey, trees, "foliage", {
-      shadowCaster: false,
-    });
-    return () => unregisterStaticWorldObject(spatialKey);
-  }, [id, points]);
-  return (
-    <instancedMesh
-      ref={ref}
-      args={[model.geometry, model.material, points.length]}
-      dispose={null}
-    />
-  );
+  const [x, z] = props.points[0];
+  const priority = 8_000 - Math.hypot(x - props.playerX, z - props.playerZ);
+  const mounted = useProgressiveMount(`grove:${props.id}`, true, priority);
+  if (!mounted) return null;
+  return <Grove id={props.id} model={props.model} points={props.points} />;
 }
+
 function OpenedSouthGate() {
   return (
     <group>
@@ -265,8 +292,18 @@ function distanceToAabbXZ(
   return Math.hypot(dx, dz);
 }
 
-export const County = memo(
-  function County({ x, z, night }: { x: number; z: number; night: boolean }) {
+const CountyScene = memo(
+  function CountyScene({
+    x,
+    z,
+    night,
+    scene,
+  }: {
+    x: number;
+    z: number;
+    night: boolean;
+    scene: Group;
+  }) {
     const [cathedralStage, setCathedralStage] = useState(0);
     const [parkStage, setParkStage] = useState(0);
     const [cathedralTextures, setCathedralTextures] =
@@ -341,10 +378,6 @@ export const County = memo(
       return () => frameBudgetScheduler.cancel("mount:park");
     }, [showPark, parkStage]);
 
-    const { scene } = useLoader(
-      GLTFLoader,
-      "/assets/3d/environment/County.glb",
-    );
     const extensionsMesh = scene.getObjectByName("Extensions") as Mesh | null;
     const lanternsMesh = scene.getObjectByName("Lanterns") as Mesh | null;
     const southBlocksMesh = scene.getObjectByName("South_blocks") as
@@ -376,6 +409,14 @@ export const County = memo(
           ? createClearedSouthBlocksGeometry(southBlocksFallback.geometry)
           : null,
       [southBlocksFallback],
+    );
+    useEffect(
+      () => () => {
+        openedExtensionsGeo?.dispose();
+        clearedLanternsGeo?.dispose();
+        clearedSouthBlocksGeo?.dispose();
+      },
+      [openedExtensionsGeo, clearedLanternsGeo, clearedSouthBlocksGeo],
     );
     const needCathedralTextures = cathedralStage >= 1 || parkStage >= 1;
     const needParkTextures = parkStage >= 1;
@@ -542,9 +583,7 @@ export const County = memo(
         const d = Math.hypot(tree[0] - gx * 10, tree[1] - gz * 10);
         if (d >= 221) continue;
         const lod = d < 38 ? "Maple_near" : "Maple_distant";
-        const sector = Math.floor(
-          (Math.atan2(tree[1] - gz * 10, tree[0] - gx * 10) * 4) / Math.PI,
-        );
+        const sector = Math.floor((Math.atan2(tree[1], tree[0]) * 4) / Math.PI);
         const id = lod + sector;
         if (!batches.has(id))
           batches.set(id, {
@@ -637,13 +676,45 @@ export const County = memo(
           playerZ={z}
         />
         {groups.map(([id, batch]) => (
-          <Grove key={id} id={id} {...batch} />
+          <ProgressiveGrove
+            key={id}
+            id={id}
+            {...batch}
+            playerX={x}
+            playerZ={z}
+          />
         ))}
       </>
     );
   },
   (a, b) =>
+    a.scene === b.scene &&
     a.night === b.night &&
     Math.round(a.x / 10) === Math.round(b.x / 10) &&
     Math.round(a.z / 10) === Math.round(b.z / 10),
 );
+
+export const County = memo(function County({
+  x,
+  z,
+  night,
+}: {
+  x: number;
+  z: number;
+  night: boolean;
+}) {
+  const gltf = useStreamedGltf(
+    "/assets/3d/environment/County.glb",
+    "county",
+    9_500,
+  );
+  const mounted = useProgressiveMount(
+    "county",
+    !!gltf,
+    9_500,
+    undefined,
+    gltf?.scene,
+  );
+  if (!gltf || !mounted) return null;
+  return <CountyScene x={x} z={z} night={night} scene={gltf.scene} />;
+});

@@ -1,10 +1,15 @@
 import { spawn } from "../world";
 import { getWorldBounds, type WorldBounds } from "./MapCoordinateService";
+import cityOverviewUrl from "./cityOverview.jpg?url";
+import cityOverviewMeta from "./cityOverviewMeta.json";
 
 export interface CapturedMapTexture {
   dataUrl: string;
+
   size: number;
+
   bounds: WorldBounds;
+
   capturedAt: number;
 }
 
@@ -15,7 +20,22 @@ export const playerPose = {
   yaw: 0,
 };
 
-let cachedCapture: CapturedMapTexture | null = null;
+const worldBounds = getWorldBounds();
+const bakedBounds = cityOverviewMeta.bounds;
+const bakedMatches =
+  Math.abs(bakedBounds.minX - worldBounds.minX) <= 0.01 &&
+  Math.abs(bakedBounds.maxX - worldBounds.maxX) <= 0.01 &&
+  Math.abs(bakedBounds.minZ - worldBounds.minZ) <= 0.01 &&
+  Math.abs(bakedBounds.maxZ - worldBounds.maxZ) <= 0.01;
+
+let cachedCapture: CapturedMapTexture | null = bakedMatches
+  ? {
+      dataUrl: cityOverviewUrl,
+      size: cityOverviewMeta.size,
+      bounds: worldBounds,
+      capturedAt: Date.now(),
+    }
+  : null;
 const captureListeners = new Set<(texture: CapturedMapTexture) => void>();
 const recaptureListeners = new Set<() => void>();
 

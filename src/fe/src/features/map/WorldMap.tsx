@@ -540,9 +540,9 @@ export function WorldMap({
           <button
             type="button"
             onClick={() => requestMapRecapture()}
-            title="Re-capture 3D city map"
+            title="Refresh city overview"
           >
-            Refresh 3D
+            Refresh map
           </button>
         </div>
 

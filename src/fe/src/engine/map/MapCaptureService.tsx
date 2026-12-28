@@ -315,14 +315,6 @@ export function MapCaptureService({ active }: { active: boolean }) {
       }
     }
 
-    let timer: number | undefined;
-    const unsubscribe = subscribeRecaptureRequest(() => {
-      if (capturingRef.current) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(captureNow, 250);
-    });
-
-    // One readback after streaming settles (or if world bounds expanded); manual refresh supersedes it.
     const expectedBounds = getWorldBounds();
     const matchesBounds = (
       bounds:
@@ -336,6 +328,25 @@ export function MapCaptureService({ active }: { active: boolean }) {
         Math.abs(bounds.maxZ - expectedBounds.maxZ) <= 0.01
       );
     };
+    let timer: number | undefined;
+    const unsubscribe = subscribeRecaptureRequest(() => {
+      if (capturingRef.current) return;
+      window.clearTimeout(timer);
+      if (matchesBounds(cityOverviewMeta.bounds)) {
+        // The streamed scene contains only nearby buildings. The baked overview
+        // covers the whole city and avoids an incomplete, expensive live capture.
+        setCapturedMap({
+          dataUrl: cityOverviewUrl,
+          size: cityOverviewMeta.size,
+          bounds: expectedBounds,
+          capturedAt: Date.now(),
+        });
+        return;
+      }
+      timer = window.setTimeout(captureNow, 250);
+    });
+
+    // Capture only when the baked overview cannot cover the current bounds.
     let existing = getCapturedMap();
     if (
       !matchesBounds(existing?.bounds) &&

@@ -58,8 +58,6 @@ function registerCityStreamingChunks(): void {
     for (const lot of c.lots) {
       const url = exteriorsByAsset.get(lot.asset) ?? kit[lot.asset]?.url;
       if (url) urls.add(url);
-      const b = registry.find((item) => item.id === lot.site);
-      if (b?.storefrontPreviewAsset) urls.add(b.storefrontPreviewAsset);
     }
     for (const [propKey] of c.props) {
       const propUrl = kit[String(propKey)]?.url;
@@ -241,9 +239,13 @@ function StreamingDebugVisuals({ quality }: { quality: number }) {
 export function WorldStreamingManager({
   quality,
   worldReady = true,
+  spawnX,
+  spawnZ,
 }: {
   quality: number;
   worldReady?: boolean;
+  spawnX: number;
+  spawnZ: number;
 }) {
   const { gl, scene, camera } = useThree();
   const lastEvalRef = useRef({
@@ -267,6 +269,12 @@ export function WorldStreamingManager({
     const cfg = getStreamingConfig(quality);
     assetPriorityQueue.setMaxConcurrent(cfg.maxConcurrentLoads);
     assetCacheManager.setMaxEntries(cfg.maxCachedChunks);
+    return () => {
+      for (const chunk of chunkLifecycleManager.getAllChunks()) {
+        for (const url of chunk.assetUrls)
+          assetPriorityQueue.releaseForChunk(chunk.id, url);
+      }
+    };
   }, [quality]);
 
   useEffect(() => () => gpuWarmupManager.dispose(), []);
@@ -278,10 +286,6 @@ export function WorldStreamingManager({
     const { visit } = usePortal.getState();
     const cfg = getStreamingConfig(quality);
     const nowMs = performance.now();
-
-    // Wait until required Maple Street core is ready so background streaming
-    // never competes with initial scene load.
-    if (!worldReady) return;
 
     camera.getWorldDirection(_camDir);
     const camLen = Math.hypot(_camDir.x, _camDir.z) || 1;
@@ -295,15 +299,19 @@ export function WorldStreamingManager({
 
     // Always tick adaptive frame budget scheduler; defer GPU warm-up while
     // actively rotating camera or during heavy frames so rotation stays smooth.
-    frameBudgetScheduler.tick(cfg.frameBudgetMs, dtMs, 2);
-    if (!visit) {
+    frameBudgetScheduler.tick(
+      cfg.frameBudgetMs,
+      dtMs,
+      cfg.maxMountStepsPerFrame,
+    );
+    if (!visit && worldReady) {
       gpuWarmupManager.processOne(gl, scene, camera, dtMs, isRotating);
     }
 
     if (visit) return;
 
-    const px = localPlayerRuntime.avatarX;
-    const pz = localPlayerRuntime.avatarZ;
+    const px = worldReady ? localPlayerRuntime.avatarX : spawnX;
+    const pz = worldReady ? localPlayerRuntime.avatarZ : spawnZ;
 
     const cx = cellCoord(px, DEFAULT_SPATIAL_CELL_SIZE);
     const cz = cellCoord(pz, DEFAULT_SPATIAL_CELL_SIZE);
@@ -354,11 +362,14 @@ export function WorldStreamingManager({
         );
         chunk.priority = score.priority;
 
-        if (
-          score.zone === "RENDER" ||
-          score.zone === "WARMUP" ||
-          score.zone === "PRELOAD"
-        ) {
+        const shouldLoad = !worldReady
+          ? score.distToPlayer <= cfg.hysteresis * 2
+          : score.zone === "RENDER" ||
+            score.zone === "WARMUP" ||
+            (score.zone === "PRELOAD" &&
+              motion.speed > 0.15 &&
+              score.distToPredicted < score.distToPlayer);
+        if (shouldLoad) {
           let allLoaded = true;
           for (let i = 0; i < chunk.assetUrls.length; i++) {
             const url = chunk.assetUrls[i];
@@ -367,7 +378,6 @@ export function WorldStreamingManager({
               url,
               "glb",
               score.priority,
-              nowMs,
             );
             if (!ready) {
               allLoaded = false;
@@ -392,13 +402,12 @@ export function WorldStreamingManager({
           } else {
             chunkLifecycleManager.transition(chunk.id, "CPU_READY", nowMs);
           }
-        } else if (score.zone === "CACHE") {
+        } else if (score.zone !== "EVICT") {
           for (let i = 0; i < chunk.assetUrls.length; i++) {
             assetPriorityQueue.releaseForChunk(
               chunk.id,
               chunk.assetUrls[i],
               "glb",
-              nowMs,
             );
           }
           if (chunk.state === "VISIBLE" || chunk.state === "READY") {
@@ -410,7 +419,6 @@ export function WorldStreamingManager({
               chunk.id,
               chunk.assetUrls[i],
               "glb",
-              nowMs,
             );
           }
           if (chunk.state !== "UNLOADED" && chunk.state !== "EVICTED") {
@@ -426,12 +434,7 @@ export function WorldStreamingManager({
       for (let i = 0; i < evicted.length; i++) {
         const urls = evicted[i].assetUrls;
         for (let j = 0; j < urls.length; j++) {
-          assetPriorityQueue.releaseForChunk(
-            evicted[i].id,
-            urls[j],
-            "glb",
-            nowMs,
-          );
+          assetPriorityQueue.releaseForChunk(evicted[i].id, urls[j], "glb");
         }
       }
       assetPriorityQueue.pump();

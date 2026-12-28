@@ -5,6 +5,7 @@ import { stats } from "../../engine/CityScene";
 import {
   getCaptureBounds,
   subscribeCapturedMap,
+  getCapturedMap,
   type CapturedMapTexture,
 } from "../../engine/map/mapRuntime";
 import { counter } from "../../infrastructure/visits";
@@ -27,7 +28,9 @@ export function Guide({
   const setVisited = useMapStore((s) => s.setVisited);
   const showStats = useMapStore((s) => s.showStats);
 
-  const [captured, setCaptured] = useState<CapturedMapTexture | null>(null);
+  const [captured, setCaptured] = useState<CapturedMapTexture | null>(
+    getCapturedMap,
+  );
   const [reading, setReading] = useState({ ...stats });
 
   useEffect(() => subscribeCapturedMap(setCaptured), []);
