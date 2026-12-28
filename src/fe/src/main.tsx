@@ -10,6 +10,7 @@ import {
   type WorldEnterDto,
 } from "./features/auth";
 import { loadWorldBuildings, WORLD_CODE } from "./features/world";
+import { ApiError } from "./infrastructure/apiClient";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,19 +30,56 @@ const AdminDashboard = lazy(() =>
 function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [errorDetail, setErrorDetail] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [reloadRequired, setReloadRequired] = useState(false);
 
   useEffect(() => {
     let active = true;
     setState("loading");
-    Promise.all([loadWorldBuildings(), import("./engine/buildingCatalog")])
-      .then(([buildings, catalog]) => {
-        if (!active) return;
-        catalog.applyBuildingCatalog(WORLD_CODE, worldEnter.worldId, buildings);
+    setSessionExpired(false);
+    setReloadRequired(false);
+    Promise.allSettled([
+      loadWorldBuildings(),
+      import("./engine/buildingCatalog"),
+    ]).then(([buildingsResult, catalogResult]) => {
+      if (!active) return;
+      if (buildingsResult.status === "rejected") {
+        const error: unknown = buildingsResult.reason;
+        const expired = error instanceof ApiError && error.status === 401;
+        setSessionExpired(expired);
+        setErrorDetail(
+          expired
+            ? "Your session expired. Please sign in again."
+            : error instanceof ApiError
+              ? `Building request failed (${error.status}). Please retry.`
+              : "Could not connect to the building server. Please retry.",
+        );
+        setState("error");
+        return;
+      }
+      if (catalogResult.status === "rejected") {
+        setReloadRequired(true);
+        setErrorDetail("Game files failed to load. Please reload the page.");
+        setState("error");
+        return;
+      }
+      try {
+        catalogResult.value.applyBuildingCatalog(
+          WORLD_CODE,
+          worldEnter.worldId,
+          buildingsResult.value,
+        );
         setState("ready");
-      })
-      .catch(() => {
-        if (active) setState("error");
-      });
+      } catch (error) {
+        setErrorDetail(
+          error instanceof Error
+            ? error.message
+            : "Building data does not match the city collision map.",
+        );
+        setState("error");
+      }
+    });
     return () => {
       active = false;
     };
@@ -54,15 +92,24 @@ function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
           <h1 className="auth-title">Loading Maple City…</h1>
           {state === "error" ? (
             <>
-              <p className="auth-subtitle">
-                Building data could not be loaded or does not match the city
-                collision map.
-              </p>
+              <p className="auth-subtitle">{errorDetail}</p>
               <button
                 type="button"
-                onClick={() => setRetry((value) => value + 1)}
+                onClick={() => {
+                  if (sessionExpired) {
+                    void useAuthStore.getState().logout();
+                  } else if (reloadRequired) {
+                    window.location.reload();
+                  } else {
+                    setRetry((value) => value + 1);
+                  }
+                }}
               >
-                Retry
+                {sessionExpired
+                  ? "Sign in again"
+                  : reloadRequired
+                    ? "Reload page"
+                    : "Retry"}
               </button>
             </>
           ) : (
