@@ -46,16 +46,27 @@ public class PlayerProvisioningServiceImpl implements PlayerProvisioningService 
   private static final Logger LOG = LoggerFactory.getLogger(PlayerProvisioningServiceImpl.class);
 
   private final UserRepository userRepository;
+
   private final RoleRepository roleRepository;
+
   private final AvatarRepository avatarRepository;
+
   private final PlayerProfileRepository playerProfileRepository;
+
   private final PlayerSettingsRepository playerSettingsRepository;
+
   private final PlayerCheckpointRepository playerCheckpointRepository;
+
   private final PlayerProfileMapper playerProfileMapper;
+
   private final PlayerSettingsMapper playerSettingsMapper;
+
   private final PlayerCheckpointMapper playerCheckpointMapper;
+
   private final WorldCatalogService worldCatalogService;
+
   private final UserPermissionService userPermissionService;
+
   private final PlatformTransactionManager transactionManager;
 
   @Override

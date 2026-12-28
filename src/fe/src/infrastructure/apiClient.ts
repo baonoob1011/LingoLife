@@ -2,20 +2,27 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
 export interface FieldErrorDetail {
   field: string;
+
   message: string;
 }
 
 export interface ApiEnvelope<T> {
   success: boolean;
+
   code: string;
+
   message: string;
+
   data: T;
+
   errors?: FieldErrorDetail[];
 }
 
 export class ApiError extends Error {
   readonly status: number;
+
   readonly code: string;
+
   readonly errors: FieldErrorDetail[];
 
   constructor(

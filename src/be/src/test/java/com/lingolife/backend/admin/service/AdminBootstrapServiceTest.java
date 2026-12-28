@@ -35,11 +35,16 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UserType;
 class AdminBootstrapServiceTest {
 
   private final CognitoIdentityProviderClient cognito = mock(CognitoIdentityProviderClient.class);
+
   private final CognitoProperties cognitoProperties =
       new CognitoProperties("ap-southeast-1", "pool-123", "client-123", "", "issuer", "jwks");
+
   private final CognitoGroupService cognitoGroupService = mock(CognitoGroupService.class);
+
   private final UserRepository userRepository = mock(UserRepository.class);
+
   private final RoleRepository roleRepository = mock(RoleRepository.class);
+
   private final UserPermissionService userPermissionService = mock(UserPermissionService.class);
 
   @Test

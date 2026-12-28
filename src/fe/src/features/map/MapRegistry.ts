@@ -30,19 +30,33 @@ export type ServiceIconKind =
 
 export interface MapLocation {
   id: string;
+
   name: string;
+
   category: ServiceIconKind;
+
   categoryLabel: string;
+
   district: string;
+
   street: string;
+
   x: number;
+
   z: number;
+
   openingHours: string;
+
   npcs: string[];
+
   difficulty: string;
+
   scenarios: string[];
+
   vocabulary: string[];
+
   searchText: string;
+
   outdoor?: boolean;
 }
 

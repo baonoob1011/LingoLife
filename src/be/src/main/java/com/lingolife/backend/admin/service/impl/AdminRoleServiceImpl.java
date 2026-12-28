@@ -27,9 +27,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminRoleServiceImpl implements AdminRoleService {
 
   private final RoleRepository roleRepository;
+
   private final PermissionRepository permissionRepository;
+
   private final UserRepository userRepository;
+
   private final CognitoGroupService cognitoGroupService;
+
   private final AdminRoleMapper adminRoleMapper;
 
   @Override

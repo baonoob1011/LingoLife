@@ -46,21 +46,37 @@ import { getInitials } from "../utils/formatters";
 
 interface AdminTopbarProps {
   activeSection: AdminSectionId;
+
   theme: AdminThemeMode;
+
   isFetching: boolean;
+
   adminName: string;
+
   adminEmail: string;
+
   adminRoles: string[];
+
   activities: AdminActivityEntry[];
+
   unreadCount: number;
+
   onOpenMobileNav: () => void;
+
   onOpenCommandPalette: () => void;
+
   onOpenShortcuts: () => void;
+
   onToggleTheme: () => void;
+
   onRefresh: () => void;
+
   onMarkAllRead: () => void;
+
   onClearActivities: () => void;
+
   onEnterWorld: () => void;
+
   onLogout: () => void;
 }
 

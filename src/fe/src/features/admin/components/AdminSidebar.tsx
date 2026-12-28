@@ -46,19 +46,29 @@ const SECTION_ICONS: Record<AdminSectionId, LucideIcon> = {
 
 export interface AdminSidebarCounts {
   npcs: number;
+
   users: number;
+
   roles: number;
+
   buildings: number;
+
   avatars: number;
 }
 
 interface AdminSidebarProps {
   activeSection: AdminSectionId;
+
   collapsed: boolean;
+
   mobileOpen: boolean;
+
   counts: AdminSidebarCounts;
+
   onSelectSection: (section: AdminSectionId) => void;
+
   onToggleCollapse: () => void;
+
   onMobileOpenChange: (open: boolean) => void;
 }
 

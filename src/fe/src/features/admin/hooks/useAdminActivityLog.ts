@@ -2,10 +2,15 @@ import { useCallback, useState } from "react";
 
 export interface AdminActivityEntry {
   id: string;
+
   level: "success" | "error" | "info";
+
   title: string;
+
   detail: string;
+
   timestamp: Date;
+
   read: boolean;
 }
 

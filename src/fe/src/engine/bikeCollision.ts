@@ -40,6 +40,7 @@ export function intersectsBike(a: RoadBody, b: RoadBody) {
       second.width + s * first.length + c * first.width + padding
   );
 }
+
 export function bikeBlocked(
   pose: RoadBody,
   bikes: readonly RoadBody[],

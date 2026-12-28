@@ -25,6 +25,7 @@ const set = useRide.setState;
 export function syncWallet(ticket: Ticket) {
   set({ ticket });
 }
+
 function apply(result: Ticket) {
   const r = result.ride;
   if (r.action === "HAIL") {
@@ -115,6 +116,7 @@ export function send(event: string, text = "") {
     })
     .finally(() => set({ busy: false }));
 }
+
 export function interact() {
   enable();
   if (useRide.getState().busy) return;

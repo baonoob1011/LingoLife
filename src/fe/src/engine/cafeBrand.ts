@@ -2,14 +2,18 @@ export type CoffeeSize = "Tall" | "Grande" | "Venti";
 
 export interface BrandMenuItem {
   id: string;
+
   name: string;
+
   category:
     | "HOT COFFEE"
     | "COLD COFFEE"
     | "FRAPPUCCINO"
     | "TEA & REFRESHERS"
     | "FOOD & BAKERY";
+
   price: number;
+
   defaultIced?: boolean;
 }
 

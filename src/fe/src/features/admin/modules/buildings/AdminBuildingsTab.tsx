@@ -29,10 +29,15 @@ import { BuildingInspectorSheet } from "./BuildingInspectorSheet";
 
 export interface AdminBuildingsTabProps {
   buildings: BuildingDto[];
+
   loading: boolean;
+
   error: string;
+
   initialInspectCode: string | null;
+
   onClearInitialInspect: () => void;
+
   onRetry: () => void;
 }
 

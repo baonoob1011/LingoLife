@@ -44,20 +44,33 @@ import tools.jackson.databind.json.JsonMapper;
 public class NpcBootstrapServiceImpl implements NpcBootstrapService {
 
   private static final String CATALOG_PATH = "db/npcs.json";
+
   private static final String SIDEWALK_PATH = "db/npc-sidewalk-graph.json";
+
   private static final String ROUTES_PATH = "db/npc-routes.json";
+
   private static final int SEED_LOCK_NAMESPACE = 71002;
+
   private static final int SEED_LOCK_KEY = 1;
 
   private final JsonMapper objectMapper;
+
   private final JdbcTemplate jdbcTemplate;
+
   private final NpcRoleRepository npcRoleRepository;
+
   private final NpcRepository npcRepository;
+
   private final NpcWaypointRepository npcWaypointRepository;
+
   private final NpcRoutineRepository npcRoutineRepository;
+
   private final NpcRoutineStepRepository npcRoutineStepRepository;
+
   private final SceneRepository sceneRepository;
+
   private final BuildingRepository buildingRepository;
+
   private final SpawnPointRepository spawnPointRepository;
 
   @Override

@@ -20,8 +20,11 @@ import type { AdminNpcDto } from "../../types";
 
 interface AdminNpcsTabProps {
   npcs: AdminNpcDto[];
+
   loading: boolean;
+
   error: string;
+
   onRetry: () => void;
 }
 

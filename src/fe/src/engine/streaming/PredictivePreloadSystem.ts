@@ -4,22 +4,35 @@ import type { StreamingQualityConfig } from "./StreamingConfig";
 
 export interface MotionSample {
   x: number;
+
   z: number;
+
   vx: number;
+
   vz: number;
+
   speed: number;
+
   moveDirX: number;
+
   moveDirZ: number;
+
   camForwardX: number;
+
   camForwardZ: number;
+
   predictedX: number;
+
   predictedZ: number;
 }
 
 export interface ChunkPriorityResult {
   priority: number;
+
   distToPlayer: number;
+
   distToPredicted: number;
+
   zone: "RENDER" | "WARMUP" | "PRELOAD" | "CACHE" | "EVICT";
 }
 

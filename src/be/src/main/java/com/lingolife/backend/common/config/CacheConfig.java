@@ -11,8 +11,11 @@ import org.springframework.context.annotation.Configuration;
 public class CacheConfig {
 
   public static final String CACHE_AVATARS = "avatars";
+
   public static final String CACHE_SCENES = "scenes";
+
   public static final String CACHE_SPAWN_POINTS = "spawnPoints";
+
   public static final String CACHE_USER_PERMISSIONS = "userPermissions";
 
   @Bean

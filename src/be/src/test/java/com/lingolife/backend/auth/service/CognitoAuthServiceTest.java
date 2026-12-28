@@ -40,13 +40,18 @@ class CognitoAuthServiceTest {
   private static final String COOKIE_NAME = "lingolife_refresh";
 
   private final CognitoIdentityProviderClient cognito = mock(CognitoIdentityProviderClient.class);
+
   private final CognitoProperties properties =
       new CognitoProperties("ap-southeast-1", "pool", "client", "secret", "issuer", "jwk");
+
   private final AuthCookieManager cookieManager =
       new AuthCookieManager(new AuthCookieProperties(COOKIE_NAME, "/api/auth", "Strict", true, 30));
+
   private final PlayerProvisioningService provisioningService =
       mock(PlayerProvisioningService.class);
+
   private final CurrentUserService currentUserService = mock(CurrentUserService.class);
+
   private final CognitoAuthServiceImpl service =
       new CognitoAuthServiceImpl(
           cognito, properties, cookieManager, provisioningService, currentUserService);

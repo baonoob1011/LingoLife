@@ -1,5 +1,7 @@
 # Backend rules
 
+- Leave one blank line between consecutive class or interface members, including JPA fields. Keep each field's annotations directly above that field and keep imports grouped normally.
+
 Read the root AGENTS.md first. The backend uses Java 21, Spring Boot 3, Maven and PostgreSQL in a modular monolith.
 
 ## Lombok

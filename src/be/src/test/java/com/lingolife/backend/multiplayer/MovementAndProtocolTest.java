@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lingolife.backend.interior.domain.InteriorCollider;
 import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import com.lingolife.backend.multiplayer.domain.MovementState;
 import com.lingolife.backend.multiplayer.domain.PlayerInputCommand;
@@ -20,6 +21,7 @@ import com.lingolife.backend.world.dto.response.SceneResponse;
 import com.lingolife.backend.world.enums.SceneType;
 import java.net.URI;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -33,8 +35,11 @@ import tools.jackson.databind.json.JsonMapper;
 class MovementAndProtocolTest {
 
   private final MultiplayerProperties props = MultiplayerProperties.defaults();
+
   private final MovementValidator validator = new MovementValidator();
+
   private final MovementProcessor processor = new MovementProcessor(validator, props);
+
   private final SceneResponse scene =
       new SceneResponse(
           1L,
@@ -91,6 +96,31 @@ class MovementAndProtocolTest {
     assertFalse(state.isGrounded());
     assertEquals(MovementState.JUMPING, state.getMovementState());
     assertEquals(1L, state.getLastProcessedInputSequence());
+  }
+
+  @Test
+  void authoritativeMovementStopsAtInteriorCollider() {
+    var state =
+        new PlayerRuntimeState(
+            1L,
+            1L,
+            "Alice",
+            "EXPLORER_CLASSIC",
+            "/assets/3d/resident.glb",
+            1L,
+            1L,
+            "cafe",
+            -1.4,
+            0,
+            0,
+            0,
+            32,
+            System.currentTimeMillis());
+    state.enqueueInput(new PlayerInputCommand(1, 1, 0, false, false, 0, 0));
+    var wall = new InteriorCollider(1, 0, 0, 0, 1, 0, 1, 1, 1, 1);
+    processor.step(state, scene, 0.1, List.of(wall));
+    assertEquals(-1.4, state.getPositionX(), 1e-6);
+    assertEquals(0, state.getPositionZ(), 1e-6);
   }
 
   @Test

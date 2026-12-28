@@ -53,16 +53,25 @@ class NpcPostgresWorldSeedIntegrationTest {
   }
 
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
+
   @MockitoBean private JwtDecoder jwtDecoder;
 
   @Autowired private NpcBootstrapService npcBootstrapService;
+
   @Autowired private NpcRepository npcRepository;
+
   @Autowired private NpcRoleRepository roleRepository;
+
   @Autowired private SpawnPointRepository spawnPointRepository;
+
   @Autowired private SceneRepository sceneRepository;
+
   @Autowired private BuildingRepository buildingRepository;
+
   @Autowired private WorldRepository worldRepository;
+
   @Autowired private JsonMapper objectMapper;
+
   @Autowired private MockMvc mvc;
 
   @Test

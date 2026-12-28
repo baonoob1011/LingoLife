@@ -37,19 +37,31 @@ const allowed: Record<Phase, Phase[]> = {
 };
 export class Cab {
   phase: Phase = "IDLE";
+
   target: number | null = null;
+
   destination = "";
+
   origin = 0;
+
   anim = 0;
+
   door = 0;
+
   stalled = 0;
+
   x = 0;
+
   z = -1;
+
   look = 0;
+
   pitch = 0;
+
   get remaining() {
     return Math.max(0, (this.target ?? taxi.travel) - taxi.travel);
   }
+
   get inside() {
     return (
       [
@@ -64,6 +76,7 @@ export class Cab {
       (this.phase === "BLOCKED" && this.origin >= 0)
     );
   }
+
   get pickup() {
     return stops.find(
       (s) =>
@@ -73,6 +86,7 @@ export class Cab {
           grid.pickup - 0.16,
     );
   }
+
   get next() {
     return stops
       .map((s) => ({
@@ -82,6 +96,7 @@ export class Cab {
       .filter((s) => s.d > 6)
       .sort((a, b) => a.d - b.d)[0];
   }
+
   get atDoor() {
     return (
       Math.hypot(
@@ -90,16 +105,19 @@ export class Cab {
       ) < 1.55 && Math.abs(this.z) > grid.radius
     );
   }
+
   move(to: Phase) {
     if (!allowed[this.phase].includes(to)) throw Error(this.phase + " → " + to);
     this.phase = to;
     this.anim = 0;
     this.stalled = 0;
   }
+
   dispatch(id: string) {
     this.target = dispatchCity(id);
     this.destination = id;
   }
+
   release() {
     releaseCity();
     this.target = null;

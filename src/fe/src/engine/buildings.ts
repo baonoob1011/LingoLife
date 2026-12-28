@@ -1,3 +1,7 @@
+import {
+  hasInteriorColliders,
+  interiorBlocked,
+} from "./interior/layoutRuntime";
 import { walls } from "./store/layout";
 import { pharmacyWalls } from "./pharmacy/layout";
 import {
@@ -313,17 +317,27 @@ export function outside(x: number, z: number) {
   }
   return true;
 }
+
 export function roomClear(room: Room, x: number, z: number) {
   const r = 0.29;
   const market = room.asset.endsWith("/market.glb");
   const pharmacy = room.asset.endsWith("/pharmacy.glb");
-  const extra = room.asset.endsWith("/cafe.glb") ? CAFE_EXTRA_WALLS : [];
+  const cafe = room.asset.endsWith("/cafe.glb");
+  const managed = hasInteriorColliders(room.asset);
+  const walls =
+    managed && cafe
+      ? room.walls.slice(0, 2)
+      : managed && market
+        ? room.walls.slice(14)
+        : room.walls;
+  const extra = cafe ? CAFE_EXTRA_WALLS : [];
   return (
     Math.abs(x) < (market ? 10 : pharmacy ? 9 : 6) - r &&
     z < -0.26 - r &&
     z > (market ? -24 : pharmacy ? -25 : -12) + r &&
     Math.hypot(x - room.staff[0], z - room.staff[1]) > 0.65 &&
-    !room.walls.some(
+    !(managed && interiorBlocked(room.asset, x, z, r)) &&
+    !walls.some(
       ([a, b, c, d]) => x > a - r && x < c + r && z > b - r && z < d + r,
     ) &&
     !extra.some(

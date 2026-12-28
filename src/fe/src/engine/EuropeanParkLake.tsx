@@ -60,8 +60,11 @@ const REED_BLADES = [
 
 interface ReedBlade {
   x: number;
+
   z: number;
+
   yaw: number;
+
   heightScale: number;
 }
 

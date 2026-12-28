@@ -3,7 +3,9 @@ import { walks } from "../people";
 
 export interface PedestrianRoute {
   points: Point[];
+
   totalMeters: number;
+
   arrived: boolean;
 }
 

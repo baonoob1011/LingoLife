@@ -41,8 +41,11 @@ export type TreePlacement = {
 
 interface OakInstance {
   x: number;
+
   z: number;
+
   matrix: Matrix4;
+
   color: Color;
 }
 

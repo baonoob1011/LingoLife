@@ -2,51 +2,85 @@ import { OUTDOOR_SCENE_CODE } from "./sceneCodes";
 
 export interface SnapshotSample {
   serverTime: number;
+
   x: number;
+
   y: number;
+
   z: number;
+
   rotY: number;
+
   anim: string;
 }
 
 export interface RemotePlayerRuntime {
   playerId: number;
+
   characterName: string;
+
   avatarCode: string;
+
   avatarModelUrl: string;
+
   sceneCode: string;
+
   snapshots: SnapshotSample[];
+
   renderX: number;
+
   renderY: number;
+
   renderZ: number;
+
   renderRotY: number;
+
   anim: string;
+
   walkPhase: number;
+
   lodLevel: 0 | 1 | 2 | 3;
+
   lastAnimUpdateMs: number;
 }
 
 export interface PendingLocalInput {
   seq: number;
+
   moveX: number;
+
   moveZ: number;
+
   sprint: boolean;
+
   dt: number;
 }
 
 export interface AuthoritativeSelf {
   playerId: number;
+
   sceneId: number;
+
   sceneCode: string;
+
   x: number;
+
   y: number;
+
   z: number;
+
   vx: number;
+
   vy: number;
+
   vz: number;
+
   rotY: number;
+
   grounded: boolean;
+
   anim: string;
+
   ackSeq: number;
 }
 

@@ -13,12 +13,15 @@ import { formatVnd } from "../../engine/grabBikeBrand";
 
 export interface ChatLine {
   role: "driver" | "player";
+
   en: string;
+
   vi?: string;
 }
 
 export interface DestinationOption {
   id: string;
+
   name: string;
 }
 

@@ -77,7 +77,12 @@ import { LocalPlayerSync } from "./features/multiplayer/LocalPlayerSync";
 import { localPlayerRuntime } from "./engine/multiplayerRuntime";
 import { worldSocket } from "./features/multiplayer/worldSocket";
 import { useAuthStore, type WorldEnterDto } from "./features/auth";
-import { loadSceneNpcs, loadSceneNpcsByCode } from "./features/world";
+import {
+  loadInteriorLayout,
+  loadSceneNpcs,
+  loadSceneNpcsByCode,
+} from "./features/world";
+import { InteriorModels } from "./engine/interior/InteriorObject";
 import {
   loadDeviceGraphicsSettings,
   SettingsModal,
@@ -362,6 +367,7 @@ export default function WorldApp({
             <Portals
               worldReady={ready}
               worldEnter={worldEnter}
+              loadInterior={loadInteriorLayout}
               loadNpcs={loadSceneNpcs}
               loadNpcsByCode={loadSceneNpcsByCode}
             />
@@ -401,6 +407,9 @@ export default function WorldApp({
                     <GasScene time={time} />
                   ) : (
                     <Interior visit={visit} time={time} />
+                  )}
+                  {visit.building.id !== "cafe" && visit.interior && (
+                    <InteriorModels layout={visit.interior} />
                   )}
                 </Suspense>
               </OptionalAssetBoundary>

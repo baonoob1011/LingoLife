@@ -18,6 +18,7 @@ export type Ticket = {
     fare: number;
   };
 };
+
 export async function request(event?: string, body?: object): Promise<Ticket> {
   const r = await fetch("/api/taxi/" + (event ? "turn" : "session"), {
     method: "POST",

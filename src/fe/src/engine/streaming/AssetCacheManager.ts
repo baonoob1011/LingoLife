@@ -1,17 +1,26 @@
 interface CacheEntry<T> {
   key: string;
+
   value: T;
+
   refCount: number;
+
   lastUsedMs: number;
+
   dispose: (value: T) => void;
 }
 
 export interface AssetCacheStats {
   hits: number;
+
   misses: number;
+
   hitRate: number;
+
   evictions: number;
+
   size: number;
+
   activeRefs: number;
 }
 
@@ -24,9 +33,13 @@ export interface AssetCacheStats {
  */
 export class AssetCacheManager {
   private readonly entries = new Map<string, CacheEntry<unknown>>();
+
   private maxEntries: number;
+
   private hits = 0;
+
   private misses = 0;
+
   private evictions = 0;
 
   constructor(maxEntries = 12) {

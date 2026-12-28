@@ -1,6 +1,8 @@
 export interface BudgetTask {
   id: string;
+
   priority: number;
+
   run: () => void;
 }
 
@@ -11,6 +13,7 @@ export interface BudgetTask {
  */
 export class FrameBudgetScheduler {
   private readonly queue = new Map<string, BudgetTask>();
+
   private lastFrameMs = 16.67;
 
   enqueue(id: string, priority: number, run: () => void): void {

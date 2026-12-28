@@ -1,5 +1,8 @@
 import { create } from "zustand";
 import type { CafeSeat } from "../cafeObjects";
+import type { InteriorLayout } from "../../contracts/interior";
+import { interiorPlacements } from "../interior/layoutRuntime";
+import { Matrix4, Vector3 } from "three";
 export const brand = "GS25";
 import products from "./products.json";
 const root = "/assets/3d/products/";
@@ -43,6 +46,47 @@ export const zones = [...new Set(catalog.map((p) => p.category))].map(
     items: catalog.filter((p) => p.category === name),
   }),
 );
+let managedShelves: { inverse: Matrix4; width: number; name: string }[] | null =
+  null;
+let managedCheckouts:
+  { inverse: Matrix4; halfX: number; name: string }[] | null = null;
+const shelfPoint = new Vector3();
+export function setStoreInteriorLayout(layout: InteriorLayout | null): void {
+  managedCheckouts =
+    !layout || (!layout.zones.length && !layout.instances.length)
+      ? null
+      : interiorPlacements(layout).flatMap(({ renderer, matrix }) => {
+          if (renderer !== "gs25-checkout" && renderer !== "gs25-self-checkout")
+            return [];
+          const self = renderer === "gs25-self-checkout";
+          return [
+            {
+              inverse: matrix.clone().invert(),
+              halfX: self ? 0.5 : 1.95,
+              name: self ? "Self-checkout" : "Checkout",
+            },
+          ];
+        });
+  managedShelves =
+    !layout || (!layout.zones.length && !layout.instances.length)
+      ? null
+      : interiorPlacements(layout).flatMap(({ renderer, instance, matrix }) => {
+          if (renderer !== "gs25-shelf" && renderer !== "gs25-cooler")
+            return [];
+          const zone = zones.find(
+            (item) => item.name === instance.propertyOverrides?.catalogCategory,
+          );
+          return zone
+            ? [
+                {
+                  inverse: matrix.clone().invert(),
+                  width: zone.w,
+                  name: zone.name,
+                },
+              ]
+            : [];
+        });
+}
 export const money = (c: number) => "$" + (c / 100).toFixed(2);
 export const stations = [
   "Make coffee",
@@ -87,11 +131,30 @@ export const walls = [
 ];
 export function action(x: number, z: number) {
   if (Math.hypot(x + 1.5, z + 1.2) < 1.2) return "Pick up basket";
-  if (z > -5 && x < -2.4) return x < -7 ? "Self-checkout" : "Checkout";
+  if (managedCheckouts) {
+    const checkout = managedCheckouts.find(({ inverse, halfX }) => {
+      shelfPoint.set(x, 0, z).applyMatrix4(inverse);
+      return (
+        Math.abs(shelfPoint.x) < halfX + 0.5 && Math.abs(shelfPoint.z) < 2.1
+      );
+    });
+    if (checkout) return checkout.name;
+  } else if (z > -5 && x < -2.4) return x < -7 ? "Self-checkout" : "Checkout";
   if (x > 7.25 && z < -5.1 && z > -15)
     return stations[Math.min(4, Math.max(0, Math.round((-z - 6.4) / 1.8)))];
   const npc = actors.find(([, a, b]) => Math.hypot(a - x, b - z) < 1.15);
   if (npc) return "Ask " + npc[0];
+  if (managedShelves) {
+    return (
+      managedShelves.find(({ inverse, width }) => {
+        shelfPoint.set(x, 0, z).applyMatrix4(inverse);
+        return (
+          Math.abs(shelfPoint.x) < width / 2 + 0.42 &&
+          Math.abs(shelfPoint.z) < 1.87
+        );
+      })?.name ?? ""
+    );
+  }
   const zone = zones.find(
     (a) => Math.abs(a.x - x) < a.w / 2 + 0.42 && Math.abs(a.z - z) < 1.87,
   );

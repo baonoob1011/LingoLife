@@ -1,5 +1,6 @@
 package com.lingolife.backend.world.entity;
 
+import com.lingolife.backend.asset.entity.Asset;
 import com.lingolife.backend.common.entity.BaseEntity;
 import com.lingolife.backend.world.enums.SceneType;
 import com.lingolife.backend.world.enums.WorldStatus;
@@ -51,6 +52,10 @@ public class Scene extends BaseEntity {
 
   @Column(name = "floor_id")
   private Long floorId;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shell_asset_id")
+  private Asset shellAsset;
 
   @Column(name = "min_x", nullable = false)
   private double minX;

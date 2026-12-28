@@ -2,11 +2,13 @@ import { cellCoord } from "./WorldSpatialIndex";
 
 export interface SpatialPlacement {
   x: number;
+
   z: number;
 }
 
 export interface SpatialPartition<T extends SpatialPlacement> {
   key: string;
+
   items: T[];
 }
 

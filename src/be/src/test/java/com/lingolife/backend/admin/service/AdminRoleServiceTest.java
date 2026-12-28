@@ -29,9 +29,13 @@ import org.springframework.test.util.ReflectionTestUtils;
 class AdminRoleServiceTest {
 
   private final RoleRepository roleRepository = mock(RoleRepository.class);
+
   private final PermissionRepository permissionRepository = mock(PermissionRepository.class);
+
   private final UserRepository userRepository = mock(UserRepository.class);
+
   private final CognitoGroupService cognitoGroupService = mock(CognitoGroupService.class);
+
   private final AdminRoleMapper mapper = Mappers.getMapper(AdminRoleMapper.class);
 
   private final AdminRoleServiceImpl service =

@@ -3,21 +3,37 @@ import catalogData from "./catalogData.json";
 
 export interface TgddProduct {
   id: string;
+
   sku: string;
+
   name: string;
+
   brand: string;
+
   model: string;
+
   department: "Smartphones" | "Laptops & Tablets" | "Accessories";
+
   zone: string;
+
   simulatedPrice: number;
+
   colors: string[];
+
   storage: string;
+
   ram: string;
+
   battery: string;
+
   camera: string;
+
   warranty: string;
+
   inStock: boolean;
+
   vi: string;
+
   sampleSentence: string;
 }
 
@@ -25,8 +41,11 @@ export const tgddCatalog: TgddProduct[] = catalogData as TgddProduct[];
 
 export interface TgddMission {
   id: string;
+
   title: string;
+
   description: string;
+
   xpReward: number;
 }
 
@@ -98,16 +117,27 @@ export type TgddRoleCode =
 
 export interface TgddEmployee {
   id: string;
+
   roleCode: TgddRoleCode;
+
   roleTitle: string;
+
   name: string;
+
   workstation: string;
+
   x: number;
+
   z: number;
+
   yaw: number;
+
   shirtColor: string;
+
   schedule: string;
+
   waypoints: [number, number][];
+
   greeting: string;
 }
 
@@ -273,12 +303,19 @@ export const tgddEmployees: TgddEmployee[] = [
 
 export interface TgddInteractiveAnchor {
   id: string;
+
   label: string;
+
   x: number;
+
   z: number;
+
   radius: number;
+
   kind: "product" | "employee" | "checkout" | "service";
+
   productIds?: string[];
+
   employeeId?: string;
 }
 
@@ -463,21 +500,29 @@ export function tgddAction(x: number, z: number): TgddInteractiveAnchor | null {
 
 export interface TgddCartItem {
   productId: string;
+
   color: string;
+
   qty: number;
 }
 
 export interface TgddReceipt {
   id: string;
+
   timestamp: string;
+
   paymentMethod: "Cash" | "Card" | "Simulated QR";
+
   items: { name: string; color: string; qty: number; price: number }[];
+
   totalUsd: number;
 }
 
 export interface TgddChatMessage {
   sender: "customer" | "employee";
+
   speakerName: string;
+
   text: string;
 }
 

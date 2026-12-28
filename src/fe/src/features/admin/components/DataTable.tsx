@@ -66,25 +66,40 @@ export type AdminTableFeatures = typeof adminTableFeatures;
 
 export interface DataTableProps<TData extends object> {
   data: TData[];
+
   columns: ColumnDef<AdminTableFeatures, TData, unknown>[];
+
   getRowId: (row: TData) => string;
+
   searchPlaceholder?: string;
+
   searchFilter?: (row: TData, debouncedQuery: string) => boolean;
+
   filterSlot?: ReactNode;
+
   enableRowSelection?: boolean;
+
   renderBulkActions?: (
     selectedRows: TData[],
     clearSelection: () => void,
   ) => ReactNode;
+
   loading?: boolean;
+
   error?: string;
+
   onRetry?: () => void;
+
   emptyTitle?: string;
+
   emptyDescription?: string;
+
   defaultPageSize?: number;
+
   columnLabels?: Record<string, string>;
   /** Ready for server-side pagination when backend endpoints return Page<T>. */
   manualPagination?: boolean;
+
   totalRowCount?: number;
 }
 

@@ -26,7 +26,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class CognitoAuthControllerTest {
 
   private final CognitoAuthService authService = mock(CognitoAuthService.class);
+
   private final CognitoAuthController controller = new CognitoAuthController(authService);
+
   private final MockMvc mvc =
       MockMvcBuilders.standaloneSetup(controller)
           .setControllerAdvice(new GlobalExceptionHandler())

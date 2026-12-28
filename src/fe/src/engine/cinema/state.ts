@@ -47,6 +47,7 @@ export function cinemaAction(x: number, z: number) {
   );
   return host?.role ?? "";
 }
+
 export function interact(label: string, camera: Camera) {
   const { room, seat } = useCinema.getState();
   if (seat) {

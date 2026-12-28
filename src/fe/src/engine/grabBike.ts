@@ -31,38 +31,67 @@ const ALLOWED_TRANSITIONS: Record<GrabBikeRideState, GrabBikeRideState[]> = {
 
 export interface GrabBikeUnit {
   vehicleId: string;
+
   driverId: string;
+
   driverName: string;
+
   plate: string;
+
   x: number;
+
   z: number;
+
   yaw: number;
+
   speed: number;
+
   travel: number;
+
   turn: number;
+
   lean: number;
+
   brake: boolean;
+
   rideState: GrabBikeRideState;
+
   passengerId: string | null;
+
   helmetOn: boolean;
+
   destinationId: string;
+
   destinationName: string;
+
   fareVnd: number;
+
   remainingMeters: number;
+
   plan: Point[];
+
   patrol: boolean;
+
   laneIdx: number;
+
   anim: number;
 }
 
 export interface GrabBikeSyncSnapshot {
   vehicleId: string;
+
   x: number;
+
   z: number;
+
   yaw: number;
+
   speed: number;
+
   driverId: string;
+
   passengerId: string | null;
+
   rideState: GrabBikeRideState;
 }
 

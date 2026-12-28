@@ -29,10 +29,15 @@ public class WorldEntryServiceImpl implements WorldEntryService {
   private static final String WS_WORLD_PATH = "/ws/world";
 
   private final PlayerProvisioningService provisioningService;
+
   private final WorldCatalogService worldCatalogService;
+
   private final WsTicketService wsTicketService;
+
   private final MultiplayerProperties properties;
+
   private final CurrentUserService currentUserService;
+
   private final ServerProperties serverProperties;
 
   @Override

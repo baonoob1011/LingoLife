@@ -4,18 +4,31 @@ import catalogData from "./catalogData.json";
 
 export interface PharmacyProduct {
   id: number;
+
   sku: string;
+
   title: string;
+
   vi: string;
+
   category: string;
+
   family: string;
+
   price: number;
+
   ipa: string;
+
   sentence: string;
+
   accent: string;
+
   band: string;
+
   prescriptionOnly: boolean;
+
   cellX: number;
+
   cellY: number;
 }
 
@@ -23,11 +36,17 @@ export const pharmacyCatalog: PharmacyProduct[] = catalogData;
 
 export interface PharmacyZone {
   name: string;
+
   x: number;
+
   z: number;
+
   w: number;
+
   vertical?: boolean;
+
   prescriptionOnly?: boolean;
+
   items: PharmacyProduct[];
 }
 
@@ -113,14 +132,23 @@ export const pharmacySeats: CafeSeat[] = Array.from({ length: 4 }, (_, i) => {
 
 export interface PharmacyActor {
   id: string;
+
   role: string;
+
   name: string;
+
   x: number;
+
   z: number;
+
   yaw: number;
+
   staff: boolean;
+
   variant: number;
+
   ambientEn: string;
+
   ambientVi: string;
 }
 
@@ -209,12 +237,19 @@ export const pharmacyActors: PharmacyActor[] = [
 
 export interface LearningScenario {
   id: string;
+
   title: string;
+
   promptEn: string;
+
   promptVi: string;
+
   replyEn: string;
+
   replyVi: string;
+
   role: "pharmacist" | "cashier";
+
   xp: number;
 }
 
@@ -384,9 +419,13 @@ export function pharmacyAction(x: number, z: number): string {
 
 export interface Receipt {
   id: string;
+
   method: string;
+
   total: number;
+
   items: PharmacyProduct[];
+
   timestamp: string;
 }
 

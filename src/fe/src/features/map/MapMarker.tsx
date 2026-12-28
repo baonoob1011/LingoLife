@@ -232,14 +232,19 @@ export function ServiceGlyph({ kind }: { kind: ServiceIconKind }) {
 
 export interface PositionedMarker {
   location: MapLocation;
+
   u: number;
+
   v: number;
 }
 
 export interface MarkerCluster {
   id: string;
+
   u: number;
+
   v: number;
+
   items: PositionedMarker[];
 }
 

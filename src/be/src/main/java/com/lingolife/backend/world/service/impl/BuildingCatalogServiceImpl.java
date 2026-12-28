@@ -19,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BuildingCatalogServiceImpl implements BuildingCatalogService {
   private final WorldRepository worldRepository;
+
   private final BuildingRepository buildingRepository;
+
   private final BuildingMapper buildingMapper;
 
   @Override

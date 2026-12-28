@@ -32,26 +32,43 @@ import type { AdminRoleDto, AdminUserDto } from "../types";
 
 interface CommandOption {
   id: string;
+
   group: string;
+
   label: string;
+
   detail?: string;
+
   badge?: string;
+
   icon: "nav" | "user" | "role" | "building" | "action";
+
   onSelect: () => void;
 }
 
 interface AdminCommandPaletteProps {
   open: boolean;
+
   onOpenChange: (open: boolean) => void;
+
   theme: AdminThemeMode;
+
   users: AdminUserDto[];
+
   roles: AdminRoleDto[];
+
   buildings: BuildingDto[];
+
   onNavigate: (section: AdminSectionId) => void;
+
   onInspectBuilding: (buildingCode: string) => void;
+
   onToggleTheme: () => void;
+
   onRefresh: () => void;
+
   onEnterWorld: () => void;
+
   onLogout: () => void;
 }
 

@@ -4,7 +4,9 @@ export const DEFAULT_SPATIAL_CELL_SIZE = 32;
 
 export interface SpatialGridItem {
   id: string;
+
   aabb: Aabb3D;
+
   cells: string[];
 }
 
@@ -76,9 +78,13 @@ export function distanceSqPointToAabbXZ(
  */
 export class WorldSpatialIndex<T extends SpatialGridItem> {
   readonly cellSize: number;
+
   readonly originX: number;
+
   readonly originZ: number;
+
   private readonly grid = new Map<string, Set<T>>();
+
   private readonly items = new Map<string, T>();
 
   constructor(cellSize = DEFAULT_SPATIAL_CELL_SIZE, originX = 0, originZ = 0) {

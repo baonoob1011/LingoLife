@@ -97,6 +97,7 @@ function Paths() {
     </lineSegments>
   );
 }
+
 export function DebugPaths() {
   const [show, toggle] = useState(false);
   useEffect(() => {

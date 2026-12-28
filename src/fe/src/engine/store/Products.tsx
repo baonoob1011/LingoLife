@@ -24,14 +24,17 @@ const root = "/assets/3d/products/";
 function configure(loader: GLTFLoader) {
   loader.setMeshoptDecoder(MeshoptDecoder);
 }
+
 function geometry(scene: Group, family: string) {
   const obj = scene.getObjectByName(family);
   if (!(obj instanceof Mesh)) throw Error("Missing package " + family);
   return obj.geometry;
 }
+
 export function slot(zone: (typeof zones)[number], row: number, col: number) {
   return zone.items[(row * 4 + col) % zone.items.length];
 }
+
 function batches(scene: Group, map: Texture, orm: Texture) {
   const group = new Group();
   const mat = new MeshStandardMaterial({
@@ -205,6 +208,7 @@ export function Products() {
   });
   return data ? <primitive object={data.group} dispose={null} /> : null;
 }
+
 export function DetailedProduct({
   product,
   yaw,

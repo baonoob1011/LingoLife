@@ -23,7 +23,9 @@ public class NpcCatalogServiceImpl implements NpcCatalogService {
   private static final Logger LOG = LoggerFactory.getLogger(NpcCatalogServiceImpl.class);
 
   private final NpcRepository npcRepository;
+
   private final SceneRepository sceneRepository;
+
   private final NpcMapper npcMapper;
 
   @Override

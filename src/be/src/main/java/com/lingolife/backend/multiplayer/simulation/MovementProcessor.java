@@ -1,5 +1,6 @@
 package com.lingolife.backend.multiplayer.simulation;
 
+import com.lingolife.backend.interior.domain.InteriorCollider;
 import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import com.lingolife.backend.multiplayer.domain.MovementState;
 import com.lingolife.backend.multiplayer.domain.PlayerInputCommand;
@@ -15,10 +16,21 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class MovementProcessor {
 
+  private static final double INTERIOR_PLAYER_RADIUS = 0.29;
+
   private final MovementValidator validator;
+
   private final MultiplayerProperties properties;
 
   public boolean step(PlayerRuntimeState state, SceneResponse scene, double dtSeconds) {
+    return step(state, scene, dtSeconds, List.of());
+  }
+
+  public boolean step(
+      PlayerRuntimeState state,
+      SceneResponse scene,
+      double dtSeconds,
+      List<InteriorCollider> colliders) {
     List<PlayerInputCommand> commands = state.drainInputs(8);
     if (commands.isEmpty()
         && state.isGrounded()
@@ -86,6 +98,21 @@ public class MovementProcessor {
       nextX = validator.clamp(nextX, scene.minX(), scene.maxX());
       nextY = validator.clamp(nextY, Math.max(0.0, scene.minY()), scene.maxY());
       nextZ = validator.clamp(nextZ, scene.minZ(), scene.maxZ());
+    }
+
+    for (var collider : colliders) {
+      if (collider.blocks(nextX, posZ, INTERIOR_PLAYER_RADIUS)) {
+        nextX = posX;
+        velX = 0;
+        break;
+      }
+    }
+    for (var collider : colliders) {
+      if (collider.blocks(nextX, nextZ, INTERIOR_PLAYER_RADIUS)) {
+        nextZ = posZ;
+        velZ = 0;
+        break;
+      }
     }
 
     MovementState movementState;

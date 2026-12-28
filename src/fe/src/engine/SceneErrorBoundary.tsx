@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface OptionalBoundaryProps {
   label: string;
+
   children: ReactNode;
 }
 
@@ -40,6 +41,7 @@ export class OptionalAssetBoundary extends Component<
 
 interface RequiredBoundaryProps {
   onError: (message: string) => void;
+
   children: ReactNode;
 }
 

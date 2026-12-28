@@ -20,11 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlayerSettingsServiceImpl implements PlayerSettingsService {
 
   private static final int MAX_VOLUME = 100;
+
   private static final double MAX_MOUSE_SENSITIVITY = 5.0;
 
   private final CurrentUserService currentUserService;
+
   private final PlayerProfileRepository playerProfileRepository;
+
   private final PlayerSettingsRepository playerSettingsRepository;
+
   private final PlayerSettingsMapper playerSettingsMapper;
 
   @Override

@@ -19,10 +19,15 @@ import org.junit.jupiter.api.Test;
 
 class PlayerSettingsServiceTest {
   private final CurrentUserService currentUser = mock(CurrentUserService.class);
+
   private final PlayerProfileRepository profiles = mock(PlayerProfileRepository.class);
+
   private final PlayerSettingsRepository settingsRepository = mock(PlayerSettingsRepository.class);
+
   private final PlayerSettingsMapper mapper = mock(PlayerSettingsMapper.class);
+
   private final PlayerSettings settings = PlayerSettings.builder().build();
+
   private final PlayerSettingsService service =
       new PlayerSettingsServiceImpl(currentUser, profiles, settingsRepository, mapper);
 

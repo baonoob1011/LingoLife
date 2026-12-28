@@ -14,6 +14,7 @@ export const lanes = nodes
       ),
   );
 type Lane = (typeof lanes)[number];
+
 export function lanePoint({ a, b }: Lane, d: number, offset = grid.radius / 2) {
   const dx = Math.sign(b.x - a.x),
     dz = Math.sign(b.z - a.z);
@@ -69,6 +70,7 @@ export const drivers = kinds.map((kind, i) => {
   };
 });
 export type Driver = (typeof drivers)[number];
+
 export function plan(car: Driver) {
   const start = car.goal;
   const service = car.kind === "bus" || car.kind === "van";
@@ -105,6 +107,7 @@ export function patrolStreets(start: Lane, trip: number, points: Point[]) {
   const goal = goals[trip % goals.length];
   trace({ goal, kind: "taxi", plan: points }, shortest(start, goal));
 }
+
 function trace(car: Pick<Driver, "goal" | "kind" | "plan">, route: Lane[]) {
   const goal = car.goal,
     service = car.kind === "bus" || car.kind === "van";
@@ -161,6 +164,7 @@ function trace(car: Pick<Driver, "goal" | "kind" | "plan">, route: Lane[]) {
       ),
     );
 }
+
 export function signalDistance(car: Point & { yaw: number }, time: number) {
   const vertical = Math.abs(Math.sin(car.yaw)) > 0.98;
   if (
@@ -180,6 +184,7 @@ export function signalDistance(car: Point & { yaw: number }, time: number) {
   }
   return gap;
 }
+
 export function advance(
   car: Driver,
   dt: number,
@@ -254,6 +259,7 @@ function exitBlocked(lane: Lane, fleet: Vehicle[], car: Vehicle) {
     );
   });
 }
+
 function detour(car: Driver, incoming: Lane, outgoing: Lane, fleet: Vehicle[]) {
   const alternative = lanes.find(
     (l) =>

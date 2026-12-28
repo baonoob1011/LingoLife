@@ -23,8 +23,10 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UpdateGroup
 class CognitoGroupServiceTest {
 
   private final CognitoIdentityProviderClient cognito = mock(CognitoIdentityProviderClient.class);
+
   private final CognitoProperties properties =
       new CognitoProperties("ap-southeast-1", "pool-123", "client-123", "", "issuer", "jwks");
+
   private final CognitoGroupServiceImpl service = new CognitoGroupServiceImpl(cognito, properties);
 
   @Test

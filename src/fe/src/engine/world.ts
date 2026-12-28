@@ -18,12 +18,14 @@ export function clear(x: number, z: number) {
     )
   );
 }
+
 export function nearby(x: number, z: number) {
   return (
     words.find((m) => Math.hypot(x - m.position[0], z - m.position[2]) < 2.1)
       ?.englishName ?? ""
   );
 }
+
 export function onMap(x: number, z: number) {
   return (
     x > bounds[0] + 0.28 &&

@@ -257,3 +257,5 @@ JOIN (VALUES
 ) AS v(sc_code, obj_code, descr, obj_type, seq)
   ON s.scenario_code = v.sc_code
 ON CONFLICT (scenario_id, objective_code) DO NOTHING@@
+
+-- Reusable interior constraints are maintained in db/interior-schema-extras.sql.

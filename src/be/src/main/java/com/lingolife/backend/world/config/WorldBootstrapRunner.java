@@ -34,13 +34,19 @@ public class WorldBootstrapRunner implements ApplicationRunner {
   private static final Logger LOG = LoggerFactory.getLogger(WorldBootstrapRunner.class);
 
   public static final String DEFAULT_WORLD_CODE = "maple-city";
+
   public static final String DEFAULT_OUTDOOR_SCENE_CODE = "maple-street";
 
   private final WorldRepository worldRepository;
+
   private final BuildingRepository buildingRepository;
+
   private final SceneRepository sceneRepository;
+
   private final SpawnPointRepository spawnPointRepository;
+
   private final SceneTransitionRepository sceneTransitionRepository;
+
   private final BuildingImportService buildingImportService;
 
   @Override

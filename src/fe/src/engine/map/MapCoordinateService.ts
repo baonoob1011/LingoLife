@@ -4,24 +4,37 @@ import { SOUTH_DISTRICT_BOUNDS } from "../southExtension";
 
 export interface WorldBounds {
   minX: number;
+
   maxX: number;
+
   minZ: number;
+
   maxZ: number;
+
   width: number;
+
   depth: number;
+
   centerX: number;
+
   centerZ: number;
   /** Square orthographic capture span so aspect ratio is always 1:1 without distortion. */
   span: number;
+
   halfSpan: number;
+
   orthoMinX: number;
+
   orthoMaxX: number;
+
   orthoMinZ: number;
+
   orthoMaxZ: number;
 }
 
 export interface MapPoint {
   u: number;
+
   v: number;
 }
 

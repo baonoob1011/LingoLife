@@ -19,7 +19,9 @@ import {
 
 export interface StaticBatchResult {
   sourceMeshCount: number;
+
   mergedMeshCount: number;
+
   dispose: () => void;
 }
 
@@ -66,10 +68,15 @@ export function batchStaticMeshesInGroup(
 
   interface Bucket {
     material: Material;
+
     castShadow: boolean;
+
     receiveShadow: boolean;
+
     hasIndexed: boolean;
+
     hasNonIndexed: boolean;
+
     meshes: Mesh[];
   }
 

@@ -21,6 +21,7 @@ export function videoId(raw: string) {
     return "";
   }
 }
+
 type Player = {
   destroy(): void;
   playVideo(): void;
@@ -37,10 +38,12 @@ type Player = {
   unloadModule?(id: string): void;
   setOption(module: string, key: string, value: object): void;
 };
+
 type API = { Player: new (node: HTMLElement, options: object) => Player };
 declare global {
   interface Window {
     YT?: API;
+
     onYouTubeIframeAPIReady?: () => void;
   }
 }
@@ -73,6 +76,7 @@ export function enableSound() {
   if (useCinema.getState().status === "Enable sound")
     setCinema({ status: "Playing" });
 }
+
 export function connect(node: HTMLElement, room: number) {
   let mutedRetry = false;
   let active = true,
@@ -171,6 +175,7 @@ export function connect(node: HTMLElement, room: number) {
     instance?.destroy();
   };
 }
+
 export function attachLocal(video: HTMLVideoElement) {
   const notify = (status: string, playing = false) =>
     setCinema({ status, playing });

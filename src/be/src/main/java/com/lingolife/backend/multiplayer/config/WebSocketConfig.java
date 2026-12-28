@@ -16,7 +16,9 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
 public class WebSocketConfig implements WebSocketConfigurer {
 
   private final GameWebSocketHandler gameWebSocketHandler;
+
   private final WorldHandshakeInterceptor handshakeInterceptor;
+
   private final MultiplayerProperties properties;
 
   @Override

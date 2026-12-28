@@ -15,8 +15,11 @@ import { DataTable, type AdminTableFeatures } from "../../components/DataTable";
 
 export interface AdminAssetsTabProps {
   avatars: AvatarDto[];
+
   loading: boolean;
+
   error: string;
+
   onRetry: () => void;
 }
 

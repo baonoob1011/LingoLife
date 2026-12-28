@@ -1,8 +1,12 @@
 export interface DistrictMeta {
   code: string;
+
   label: string;
+
   color: string;
+
   tint: string;
+
   order: number;
 }
 

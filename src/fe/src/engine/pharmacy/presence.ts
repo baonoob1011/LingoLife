@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 export interface RoomVisitor {
   key: string;
+
   pose: { x: number; z: number; yaw: number; seat: number };
 }
 

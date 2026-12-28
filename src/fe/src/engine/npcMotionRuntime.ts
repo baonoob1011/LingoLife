@@ -2,19 +2,29 @@ import type { Person } from "./people";
 
 export interface NpcMotionSample {
   id: number;
+
   sceneId: number;
+
   x: number;
+
   y: number;
+
   z: number;
+
   rotY: number;
+
   movementState: "IDLE" | "WALKING";
+
   serverTick: number;
+
   revision: number;
 }
 
 interface NpcMotionState {
   from: NpcMotionSample;
+
   to: NpcMotionSample;
+
   receivedAt: number;
 }
 

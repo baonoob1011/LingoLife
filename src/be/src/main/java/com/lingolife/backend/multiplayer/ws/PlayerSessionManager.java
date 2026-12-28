@@ -26,13 +26,18 @@ import tools.jackson.databind.json.JsonMapper;
 public class PlayerSessionManager {
 
   private static final Logger LOG = LoggerFactory.getLogger(PlayerSessionManager.class);
+
   private static final CloseStatus SUPERSEDED_STATUS =
       new CloseStatus(4001, "Superseded by newer session");
 
   private final JsonMapper objectMapper;
+
   private final MultiplayerProperties properties;
+
   private final Map<Long, WebSocketSession> sessionByPlayerId = new ConcurrentHashMap<>();
+
   private final Map<String, Long> playerIdBySessionId = new ConcurrentHashMap<>();
+
   private final Map<String, RateWindow> rateWindows = new ConcurrentHashMap<>();
 
   public Optional<WebSocketSession> register(Long playerId, WebSocketSession session) {
@@ -126,6 +131,7 @@ public class PlayerSessionManager {
 
   private static final class RateWindow {
     private final AtomicLong windowStartMs;
+
     private final AtomicInteger count = new AtomicInteger(0);
 
     private RateWindow(long startMs) {

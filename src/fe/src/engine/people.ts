@@ -10,6 +10,7 @@ function vertex(x: number, z: number) {
   walks.push(node);
   return node;
 }
+
 function join(a: Vertex, b: Vertex) {
   a.links.push(b);
   b.links.push(a);
@@ -274,6 +275,7 @@ function itinerary(p: Person) {
   p.state = "EnteringBuilding";
   p.route = [{ x: current.exit[0], z: current.exit[1] }];
 }
+
 function openSegment(a: Point, b: Point) {
   const steps = Math.ceil(distance(a, b) / 0.09);
   for (let i = 1; i <= steps; i++) {
@@ -336,6 +338,7 @@ function aroundCorner(p: Person, goal: Point, player: Point, cars: Point[]) {
     null
   );
 }
+
 export function walk(dt: number, time: number, player: Point, cars: Point[]) {
   for (const p of people) {
     p.moving = false;

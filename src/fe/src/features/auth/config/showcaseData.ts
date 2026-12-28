@@ -11,12 +11,19 @@ import {
 
 export interface DioramaSpot {
   id: string;
+
   label: string;
+
   context: string;
+
   cefr: string;
+
   sampleLine: string;
+
   icon: LucideIcon;
+
   positionClass: string;
+
   delayClass: string;
 }
 

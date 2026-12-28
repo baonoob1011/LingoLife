@@ -69,6 +69,15 @@ Juniper Coffee simulates an authentic American specialty coffee shop where learn
 
 ## 4. Revision History (Changelog)
 
+### Interior layout integration
+
+The reusable layout supports café tables, chairs, the counter, espresso
+machine, grinder, pastry display and POS. FR-03 seating and FR-07 object
+anchors are partially integrated with scene transforms. FR-01/FR-02 portal
+and collision regression checks remain pending until a live authenticated
+session is verified. Existing learning and dialogue acceptance remains
+unchanged. See [interior layouts](interior-layouts.md).
+
 | Version | Date | Summary of Improvements |
 | :--- | :--- | :--- |
 | **v1.0** | `2026-12-23` | Upgraded TTS voice scoring (prefer Natural/Google, male Barista voice), added time-aware entry greeting banner (`GreetingBanner.tsx`), stopped Barista pacing and added smooth player-facing + talking gesture, redesigned right-side cafe practice panel. |

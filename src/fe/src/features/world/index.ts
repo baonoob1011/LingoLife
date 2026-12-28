@@ -10,3 +10,5 @@ export type {
   NpcDto,
   NpcVectorDto,
 } from "./buildingService";
+
+export { loadInteriorLayout } from "./interiorService";

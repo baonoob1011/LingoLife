@@ -16,11 +16,14 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
     open-in-view: false
+    defer-datasource-initialization: true
     hibernate:
       ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
   sql:
     init:
       mode: ${SPRING_SQL_INIT_MODE:never}
+      schema-locations: classpath:db/interior-schema-extras.sql,classpath:db/store-schema-extras.sql
+      separator: "@@"
 
 auth:
   cookie:
@@ -39,6 +42,8 @@ cognito:
   jwk-set-uri: ${COGNITO_JWK_SET_URI:}
 
 app:
+  interior:
+    seed-enabled: ${INTERIOR_SEED_ENABLED:false}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
   bootstrap:

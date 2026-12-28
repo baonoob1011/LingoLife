@@ -81,6 +81,7 @@ const total = (ids: number[]) =>
 function change(panel: string) {
   store.setState({ panel });
 }
+
 export default function StorePanel() {
   const { panel, items, owned, basket, eating } = store();
   const seat = usePortal((s) => s.seated);
@@ -171,6 +172,7 @@ export default function StorePanel() {
     </div>
   );
 }
+
 function Panel() {
   const { panel, items, owned, basket } = store();
   const zone = zones.find((z) => z.name === panel);

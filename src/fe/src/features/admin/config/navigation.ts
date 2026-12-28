@@ -12,20 +12,31 @@ export type AdminThemeMode = "dark" | "light";
 
 export interface AdminNavItem {
   id: AdminSectionId;
+
   label: string;
+
   group: "platform" | "identity" | "world" | "roadmap";
+
   description: string;
+
   shortcut?: string;
+
   status: "live" | "partial" | "planned";
+
   badgeKey?: "users" | "roles" | "buildings" | "avatars" | "npcs";
 }
 
 export interface PlannedModuleSpec {
   id: "learning" | "system";
+
   title: string;
+
   subtitle: string;
+
   capabilities: string[];
+
   existingBackendContracts: string[];
+
   requiredBackendApis: string[];
 }
 

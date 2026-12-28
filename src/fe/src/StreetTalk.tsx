@@ -45,6 +45,7 @@ function nearby() {
     .filter((p) => !p.riding && !p.crossing && distance(p, cab) < 2.85)
     .sort((a, b) => distance(a, cab) - distance(b, cab))[0];
 }
+
 export function StreetTalk() {
   const [near, setNear] = useState<Person>();
   const [speaker, set] = useState<Person | null>(null);

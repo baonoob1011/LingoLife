@@ -3,34 +3,59 @@ import { rebuildBuildingSpatialIndices, registry } from "./buildings";
 
 interface EntranceMetadata {
   code: string;
+
   primary: boolean;
+
   posX: number;
+
   posY: number;
+
   posZ: number;
+
   targetSceneId: number | null;
 }
 
 export interface BuildingMetadata {
   code: string;
+
   displayName: string;
+
   buildingTypeCode: string;
+
   worldId: number;
+
   worldCode: string;
+
   zoneCode: string;
+
   posX: number;
+
   posY: number;
+
   posZ: number;
+
   rotX: number;
+
   rotY: number;
+
   rotZ: number;
+
   scaleX: number;
+
   scaleY: number;
+
   scaleZ: number;
+
   width: number;
+
   depth: number;
+
   height: number | null;
+
   facingSide: number;
+
   footprintRearZ: number;
+
   entrances: EntranceMetadata[];
 }
 

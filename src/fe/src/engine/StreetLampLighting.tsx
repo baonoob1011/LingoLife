@@ -17,7 +17,9 @@ import {
 
 export interface StreetLampSpot {
   x: number;
+
   z: number;
+
   bulbY?: number;
   /** Render the 12-sided emissive diffuser sleeve matching `Light.glb` (`r=0.225, y=3.33..3.93`). */
   includeBulbMesh?: boolean;

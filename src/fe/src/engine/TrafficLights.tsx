@@ -22,6 +22,7 @@ function panel(height: number) {
   texture.colorSpace = SRGBColorSpace;
   return { ctx: canvas.getContext("2d")!, texture };
 }
+
 function updatePanel(
   { ctx, texture }: ReturnType<typeof panel>,
   phase: ReturnType<typeof signalAt>,
@@ -60,6 +61,7 @@ function updatePanel(
 }
 
 type Placement = { x: number; z: number; yaw: number };
+
 function Copies({
   points,
   y,
@@ -85,6 +87,7 @@ function Copies({
     </instancedMesh>
   );
 }
+
 function Axis({ vertical }: { vertical: boolean }) {
   const [traffic, foot] = useMemo(() => [panel(504), panel(216)], []);
   const previous = useRef(-1);
@@ -133,6 +136,7 @@ function Axis({ vertical }: { vertical: boolean }) {
     </>
   );
 }
+
 export function Signals() {
   return (
     <>

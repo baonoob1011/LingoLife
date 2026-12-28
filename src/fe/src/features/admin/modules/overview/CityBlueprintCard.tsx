@@ -18,7 +18,9 @@ import type { AdminSectionId } from "../../config/navigation";
 
 export interface OverviewDistrictGroup {
   meta: DistrictMeta;
+
   buildings: BuildingDto[];
+
   entrances: number;
 }
 

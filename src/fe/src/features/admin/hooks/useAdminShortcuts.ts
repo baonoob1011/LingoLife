@@ -14,9 +14,13 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export interface UseAdminShortcutsOptions {
   onToggleCommandPalette: () => void;
+
   onToggleSidebar: () => void;
+
   onSelectSection: (section: AdminSectionId) => void;
+
   onRefresh: () => void;
+
   onToggleShortcuts: () => void;
 }
 

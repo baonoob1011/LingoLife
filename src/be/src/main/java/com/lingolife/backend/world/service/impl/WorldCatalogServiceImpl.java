@@ -27,7 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorldCatalogServiceImpl implements WorldCatalogService {
 
   private final SceneRepository sceneRepository;
+
   private final SpawnPointRepository spawnPointRepository;
+
   private final WorldMapper worldMapper;
 
   @Override

@@ -34,12 +34,19 @@ import org.springframework.test.util.ReflectionTestUtils;
 class AdminManagementServiceTest {
 
   private final UserRepository userRepository = mock(UserRepository.class);
+
   private final RoleRepository roleRepository = mock(RoleRepository.class);
+
   private final BuildingRepository buildingRepository = mock(BuildingRepository.class);
+
   private final AvatarRepository avatarRepository = mock(AvatarRepository.class);
+
   private final AdminUserMapper mapper = Mappers.getMapper(AdminUserMapper.class);
+
   private final CognitoGroupService cognitoGroupService = mock(CognitoGroupService.class);
+
   private final CurrentUserService currentUserService = mock(CurrentUserService.class);
+
   private final UserPermissionService userPermissionService = mock(UserPermissionService.class);
 
   private final AdminManagementServiceImpl service =

@@ -13,6 +13,7 @@ public enum ErrorCode {
   MALFORMED_REQUEST("Định dạng dữ liệu hoặc tham số không hợp lệ", HttpStatus.BAD_REQUEST),
   INVALID_REQUEST("Yêu cầu không hợp lệ", HttpStatus.BAD_REQUEST),
   RESOURCE_NOT_FOUND("Không tìm thấy tài nguyên yêu cầu", HttpStatus.NOT_FOUND),
+  STORE_CONFLICT("Store operation conflicts with the current state", HttpStatus.CONFLICT),
   METHOD_NOT_ALLOWED("Phương thức HTTP không được hỗ trợ", HttpStatus.METHOD_NOT_ALLOWED),
   UNSUPPORTED_MEDIA_TYPE(
       "Định dạng Content-Type không được hỗ trợ", HttpStatus.UNSUPPORTED_MEDIA_TYPE),

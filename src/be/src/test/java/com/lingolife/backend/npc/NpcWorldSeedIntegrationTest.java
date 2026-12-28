@@ -69,16 +69,25 @@ class NpcWorldSeedIntegrationTest {
   }
 
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
+
   @MockitoBean private JwtDecoder jwtDecoder;
 
   @Autowired private NpcBootstrapService npcBootstrapService;
+
   @Autowired private NpcCatalogService npcCatalogService;
+
   @Autowired private NpcRepository npcRepository;
+
   @Autowired private NpcRoleRepository roleRepository;
+
   @Autowired private SpawnPointRepository spawnPointRepository;
+
   @Autowired private SceneRepository sceneRepository;
+
   @Autowired private BuildingRepository buildingRepository;
+
   @Autowired private WorldRepository worldRepository;
+
   @Autowired private MockMvc mvc;
 
   @Test

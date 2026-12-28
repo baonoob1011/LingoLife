@@ -46,6 +46,20 @@ public class PermissionBootstrapRunner implements ApplicationRunner {
         "settings",
         "update",
         "Update own player audio and control settings");
+    ensurePermission(
+        PermissionCodes.STORE_READ, "Read Stores", "store", "read", "Read store catalogs");
+    ensurePermission(
+        PermissionCodes.STORE_ORDER,
+        "Place Store Orders",
+        "store",
+        "order",
+        "Manage own store orders and bookings");
+    ensurePermission(
+        PermissionCodes.ADMIN_STORE_MANAGE,
+        "Manage Store Work",
+        "admin-store",
+        "manage",
+        "Assign and update store work");
 
     ensurePermission(
         PermissionCodes.ADMIN_DASHBOARD_READ,

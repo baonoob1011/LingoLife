@@ -19,7 +19,9 @@ import org.springframework.stereotype.Component;
 public class WsTicketService {
 
   private final MultiplayerProperties properties;
+
   private final SecureRandom secureRandom = new SecureRandom();
+
   private final Map<String, TicketPayload> tickets = new ConcurrentHashMap<>();
 
   public String issueTicket(

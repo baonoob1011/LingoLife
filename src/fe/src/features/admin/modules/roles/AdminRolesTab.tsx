@@ -22,17 +22,26 @@ import { DeleteRoleDialog, RoleEditorDialog } from "./RoleEditorDialog";
 
 export interface AdminRolesTabProps {
   roles: AdminRoleDto[];
+
   permissions: AdminPermissionDto[];
+
   loading: boolean;
+
   error: string;
+
   savingRole: boolean;
+
   busyRoleId: number | null;
+
   onRetry: () => void;
+
   onCreateRole: (payload: CreateRolePayload) => Promise<boolean>;
+
   onUpdateRole: (
     roleId: number,
     payload: UpdateRolePayload,
   ) => Promise<boolean>;
+
   onDeleteRole: (role: AdminRoleDto) => Promise<boolean>;
 }
 

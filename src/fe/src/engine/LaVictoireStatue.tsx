@@ -32,6 +32,7 @@ const MAX_VERTS_FOR_CURVATURE_BAKE = 140000;
 
 interface LoadedCustomStatue {
   root: Group;
+
   dispose: () => void;
 }
 

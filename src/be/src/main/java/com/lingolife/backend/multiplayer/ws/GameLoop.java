@@ -1,5 +1,6 @@
 package com.lingolife.backend.multiplayer.ws;
 
+import com.lingolife.backend.interior.service.InteriorCollisionService;
 import com.lingolife.backend.multiplayer.checkpoint.AsyncCheckpointPersistenceService;
 import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import com.lingolife.backend.multiplayer.domain.PlayerInputCommand;
@@ -16,6 +17,7 @@ import com.lingolife.backend.npc.service.NpcSimulationService;
 import com.lingolife.backend.world.dto.response.SceneResponse;
 import com.lingolife.backend.world.dto.response.SpawnPointResponse;
 import com.lingolife.backend.world.entity.SceneTransition;
+import com.lingolife.backend.world.enums.SceneType;
 import com.lingolife.backend.world.repository.SceneTransitionRepository;
 import com.lingolife.backend.world.service.WorldCatalogService;
 import jakarta.annotation.PostConstruct;
@@ -50,29 +52,49 @@ import org.springframework.web.socket.CloseStatus;
 public class GameLoop {
 
   private static final Logger LOG = LoggerFactory.getLogger(GameLoop.class);
+
   private static final int PROTOCOL_VERSION = 1;
+
   private static final double SPAWN_OFFSET_RADIUS = 1.1;
 
   private final MultiplayerProperties properties;
+
   private final PlayerSessionManager sessionManager;
+
   private final WorldCatalogService worldCatalogService;
+
   private final SceneTransitionRepository sceneTransitionRepository;
+
   private final AsyncCheckpointPersistenceService checkpointPersistence;
+
   private final NpcSimulationService npcSimulationService;
 
+  private final InteriorCollisionService interiorCollisions;
+
   private final Map<Long, PlayerRuntimeState> players = new ConcurrentHashMap<>();
+
   private final ConcurrentLinkedQueue<Runnable> controlQueue = new ConcurrentLinkedQueue<>();
+
   private final AtomicBoolean tickInProgress = new AtomicBoolean(false);
+
   private final AtomicLong serverTick = new AtomicLong(0L);
 
   private SpatialHashGrid spatialGrid;
+
   private AreaOfInterestManager aoiManager;
+
   private MovementProcessor movementProcessor;
+
   private ScheduledExecutorService scheduler;
+
   private volatile double lastTickDurationMs;
+
   private volatile int lastAoiCandidateCount;
+
   private long lastSnapshotNanos;
+
   private long snapshotIntervalNanos;
+
   private double fixedDtSeconds;
 
   @PostConstruct
@@ -150,6 +172,13 @@ public class GameLoop {
     return players.size();
   }
 
+  public Optional<Long> findWorldIdForUser(Long userId) {
+    return players.values().stream()
+        .filter(player -> player.getUserId().equals(userId))
+        .map(PlayerRuntimeState::getWorldId)
+        .findFirst();
+  }
+
   public void runSingleTickForTest() {
     while (!tickInProgress.compareAndSet(false, true)) {
       Thread.yield();
@@ -196,7 +225,14 @@ public class GameLoop {
       SceneResponse scene =
           sceneCache.computeIfAbsent(
               state.getSceneId(), id -> worldCatalogService.findActiveSceneById(id).orElse(null));
-      boolean stepped = movementProcessor.step(state, scene, fixedDtSeconds);
+      boolean stepped =
+          movementProcessor.step(
+              state,
+              scene,
+              fixedDtSeconds,
+              scene != null && scene.sceneType() != SceneType.OUTDOOR
+                  ? interiorCollisions.forScene(state.getSceneId())
+                  : List.of());
       if (stepped) {
         SpatialCellKey nextCell =
             spatialGrid.upsert(

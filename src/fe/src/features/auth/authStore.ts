@@ -35,24 +35,40 @@ export function isAdminUser(bootstrap: PlayerBootstrapDto | null): boolean {
 
 interface AuthState {
   initialized: boolean;
+
   authenticated: boolean;
+
   view: AuthView;
+
   pendingEmail: string;
+
   bootstrap: PlayerBootstrapDto | null;
+
   avatars: AvatarDto[];
+
   worldEnter: WorldEnterDto | null;
+
   setView: (view: AuthView, email?: string) => void;
+
   initialize: () => Promise<void>;
+
   completeLogin: (accessToken: string) => Promise<void>;
+
   updateProfile: (payload: {
     characterName?: string;
     avatarId?: number;
   }) => Promise<PlayerProfileDto>;
+
   updateSettings: (payload: PlayerSettingsDto) => Promise<PlayerSettingsDto>;
+
   enterWorld: () => Promise<WorldEnterDto>;
+
   leaveWorld: () => void;
+
   openAdminDashboard: () => void;
+
   openCharacterSetup: () => void;
+
   logout: () => Promise<void>;
 }
 

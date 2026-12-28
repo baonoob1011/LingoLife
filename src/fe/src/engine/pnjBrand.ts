@@ -1,20 +1,36 @@
 export interface PnjBrandConfig {
   readonly brandId: string;
+
   readonly buildingId: string;
+
   readonly displayName: string;
+
   readonly shortName: string;
+
   readonly secondarySignage: string;
+
   readonly category: string;
+
   readonly role: string;
+
   readonly enterPrompt: string;
+
   readonly openingHours: string;
+
   readonly glassPrefix: string;
+
   readonly item: string;
+
   readonly topic: string;
+
   readonly vocabulary: readonly string[];
+
   readonly mission: string;
+
   readonly dialogue: readonly string[];
+
   readonly description: string;
+
   readonly palette: {
     readonly navyPrimary: string;
     readonly navyDeep: string;
@@ -24,6 +40,7 @@ export interface PnjBrandConfig {
     readonly velvetNavy: string;
     readonly warmLed: string;
   };
+
   readonly assets: {
     readonly logo: string;
     readonly storefrontSign: string;

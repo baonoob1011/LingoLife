@@ -1,4 +1,7 @@
-import { Vector3, type Camera } from "three";
+import { Matrix4, Vector3, type Camera } from "three";
+import type { InteriorLayout } from "../contracts/interior";
+import { interiorPlacements } from "./interior/layoutRuntime";
+import { cafeFeaturePivots } from "./interior/assetRegistry";
 
 export type CafeSeat = {
   id: string;
@@ -60,6 +63,60 @@ export const CAFE_SEATS: CafeSeat[] = [
     foodPos: [3.94, 0.802, -7.84],
   },
 ];
+
+const originalCafeSeats = [...CAFE_SEATS];
+
+export function configureCafeSeats(layout: InteriorLayout | null): void {
+  configureCafeAnchors(layout);
+  if (!layout || (!layout.zones.length && !layout.instances.length)) {
+    CAFE_SEATS.splice(0, CAFE_SEATS.length, ...originalCafeSeats);
+    return;
+  }
+  const seats = [originalCafeSeats[0]];
+  for (const { instance, matrix } of interiorPlacements(layout)) {
+    const seat = instance.propertyOverrides?.seat as
+      | {
+          id: string;
+          trigger: number[];
+          seatPos: number[];
+          standPos: number[];
+          lookYaw: number;
+          servePos: number[];
+          drinkPos: number[];
+          foodPos: number[];
+        }
+      | undefined;
+    if (!seat || !seat.id) continue;
+    const point = (p: number[]) =>
+      new Vector3(p[0], p[1], p[2]).applyMatrix4(matrix);
+    const flat = (p: number[]): [number, number] => {
+      const v = point([p[0], 0, p[2]]);
+      return [v.x, v.z];
+    };
+    const tuple = (p: number[]): [number, number, number] => {
+      const v = point(p);
+      return [v.x, v.y, v.z];
+    };
+    const direction = new Vector3(
+      Math.sin(seat.lookYaw),
+      0,
+      Math.cos(seat.lookYaw),
+    ).transformDirection(matrix);
+    seats.push({
+      id: seat.id,
+      label:
+        originalCafeSeats.find((s) => s.id === seat.id)?.label ?? instance.name,
+      trigger: flat(seat.trigger),
+      seatPos: tuple(seat.seatPos),
+      standPos: flat(seat.standPos),
+      servePos: flat(seat.servePos),
+      drinkPos: tuple(seat.drinkPos),
+      foodPos: tuple(seat.foodPos),
+      lookYaw: Math.atan2(direction.x, direction.z),
+    });
+  }
+  CAFE_SEATS.splice(0, CAFE_SEATS.length, ...seats);
+}
 
 export const CAFE_OBJECTS: CafeObjectAnchor[] = [
   {
@@ -147,6 +204,40 @@ export const CAFE_OBJECTS: CafeObjectAnchor[] = [
     radius: 2.2,
   },
 ];
+
+const originalCafeObjects = [...CAFE_OBJECTS];
+const anchorFeatures: Record<string, string> = {
+  "espresso-machine": "CAFE-ESPRESSO",
+  "pastry-case": "CAFE-PASTRY",
+  "pos-terminal": "CAFE-POS",
+  "takeaway-cups": "CAFE-COUNTER-DECOR",
+  "pickup-counter": "CAFE-COUNTER",
+};
+
+function configureCafeAnchors(layout: InteriorLayout | null): void {
+  if (!layout || (!layout.zones.length && !layout.instances.length)) {
+    CAFE_OBJECTS.splice(0, CAFE_OBJECTS.length, ...originalCafeObjects);
+    return;
+  }
+  const placements = new Map(
+    interiorPlacements(layout).map((p) => [p.instance.code, p]),
+  );
+  const anchors = originalCafeObjects.flatMap((anchor) => {
+    const feature = anchorFeatures[anchor.id];
+    if (!feature) return [anchor];
+    const placement = placements.get(feature);
+    const pivot = cafeFeaturePivots[feature];
+    if (!placement || !pivot) return [];
+    const transform = placement.matrix
+      .clone()
+      .multiply(new Matrix4().makeTranslation(-pivot[0], -pivot[1], -pivot[2]));
+    const pos = new Vector3(...anchor.pos).applyMatrix4(transform);
+    return [
+      { ...anchor, pos: [pos.x, pos.y, pos.z] as [number, number, number] },
+    ];
+  });
+  CAFE_OBJECTS.splice(0, CAFE_OBJECTS.length, ...anchors);
+}
 
 export const playerRoomPos = { x: 0, z: -1.25 };
 

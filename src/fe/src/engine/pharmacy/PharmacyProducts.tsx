@@ -42,9 +42,13 @@ vMapUv = pTile;`,
 
 interface Placement {
   x: number;
+
   y: number;
+
   z: number;
+
   yaw: number;
+
   product: PharmacyProduct;
 }
 

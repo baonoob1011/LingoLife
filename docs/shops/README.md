@@ -50,3 +50,8 @@ Gas #12: owner approved retirement of guided scenarios (BR-CGS-05 / AC-CGS-06); 
 Building metadata integration (cross-shop infrastructure): Done — existing 35 city footprints and 35 E-portal entrances are cataloged by backend building code across four world zones; FE loads the catalog before mounting the city. Pending — live PostgreSQL rollout, height/floor/asset references without authoritative source values, and in-game portal/collider verification. This infrastructure milestone does not mark any shop-specific FR/AC complete or change the Wave 1/Wave 2 scope.
 
 NPC world directory and outdoor movement (cross-scene infrastructure): implemented for all 35 existing building scenes and Maple Street. The catalog retains 80 NPC IDs, 51 roles and 80 spawn points; 12 of 24 outdoor pedestrians are active and follow server-owned sidewalk routes. Scene-filtered WebSocket snapshots and frontend interpolation are implemented. This slice does not mark any shop-specific FR/AC complete; interaction, learning and dialogue status remains as recorded in each SRS. See [NPC World Seed](../npc-world-seed.md). A local headless browser smoke verified scene entry using fixtures; two live authenticated browser clients remain unverified.
+
+Reusable interior layouts: café furniture and counter assemblies plus the
+existing `market` GS25 shelves and checkouts can use opt-in scene data.
+See [Interior layouts](../interior-layouts.md). The GS25 example is distinct
+from `convenience-store` (#06). Shop gameplay acceptance remains unchanged.

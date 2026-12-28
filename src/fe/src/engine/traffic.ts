@@ -49,6 +49,7 @@ export function stop(id: string) {
   if (!result) throw Error("Unknown stop");
   return result;
 }
+
 export function pose(node: number, offset = 0) {
   const side = node < half ? 1 : -1;
   const d = node % half;
@@ -104,16 +105,19 @@ function pickupRoute(destination: ReturnType<typeof stop>) {
   }
   return road(taxi, destination);
 }
+
 export function dispatchCity(id: string) {
   const destination = stop(id);
   const points = pickupRoute(destination);
   route = taxi.plan = points.slice(1);
   return taxi.travel + meters(points);
 }
+
 export function releaseCity() {
   route = null;
   taxi.plan.length = 0;
 }
+
 function clearance(heading = taxi.yaw) {
   let free = Infinity;
   for (const other of drivers) {
@@ -127,6 +131,7 @@ function clearance(heading = taxi.yaw) {
   }
   return free;
 }
+
 function driveCity(
   time: number,
   dt: number,

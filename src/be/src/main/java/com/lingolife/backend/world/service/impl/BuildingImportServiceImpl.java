@@ -34,9 +34,13 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class BuildingImportServiceImpl implements BuildingImportService {
   private final JsonMapper objectMapper;
+
   private final WorldZoneRepository worldZoneRepository;
+
   private final BuildingTypeRepository buildingTypeRepository;
+
   private final BuildingRepository buildingRepository;
+
   private final BuildingEntranceRepository buildingEntranceRepository;
 
   @Override

@@ -17,6 +17,7 @@ import {
 
 export interface AdminPlannedModuleProps {
   moduleId: PlannedModuleSpec["id"];
+
   onBackToOverview: (section: AdminSectionId) => void;
 }
 

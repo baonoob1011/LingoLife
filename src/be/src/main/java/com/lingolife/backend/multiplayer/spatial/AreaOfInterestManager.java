@@ -15,9 +15,13 @@ import java.util.function.Function;
 public class AreaOfInterestManager {
 
   private final double enterRadius;
+
   private final double exitRadius;
+
   private final double exitRadiusSq;
+
   private final double verticalLimit;
+
   private final Map<Long, Set<Long>> visiblePlayersBySession = new HashMap<>();
 
   public AreaOfInterestManager(double enterRadius, double exitRadius, double verticalLimit) {

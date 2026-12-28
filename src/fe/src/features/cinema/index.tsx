@@ -166,6 +166,7 @@ function Desk({ role }: { role: string }) {
     </>
   );
 }
+
 export default function CinemaUI() {
   const { panel, room, ticket, snack, local, movies, playing, status } =
     useCinema();

@@ -48,17 +48,27 @@ import tools.jackson.databind.json.JsonMapper;
     })
 class BuildingCatalogIntegrationTest {
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
+
   @MockitoBean private JwtDecoder jwtDecoder;
 
   @Autowired private WorldRepository worldRepository;
+
   @Autowired private WorldZoneRepository zoneRepository;
+
   @Autowired private BuildingRepository buildingRepository;
+
   @Autowired private BuildingTypeRepository buildingTypeRepository;
+
   @Autowired private BuildingEntranceRepository entranceRepository;
+
   @Autowired private SceneRepository sceneRepository;
+
   @Autowired private BuildingImportService importService;
+
   @Autowired private BuildingCatalogService catalogService;
+
   @Autowired private MockMvc mvc;
+
   @Autowired private JsonMapper objectMapper;
 
   @Test

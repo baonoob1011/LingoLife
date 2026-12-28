@@ -32,6 +32,7 @@ public class CognitoGroupServiceImpl implements CognitoGroupService {
   private static final Logger LOG = LoggerFactory.getLogger(CognitoGroupServiceImpl.class);
 
   private final CognitoIdentityProviderClient cognito;
+
   private final CognitoProperties cognitoProperties;
 
   @Override

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CurrentUserServiceImpl implements CurrentUserService {
 
   private final SecurityContextHelper securityContextHelper;
+
   private final UserRepository userRepository;
 
   @Override

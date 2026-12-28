@@ -52,13 +52,21 @@ class NpcWebSocketLoadIntegrationTest {
   private static final int CLIENT_COUNT = 20;
 
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
+
   @MockitoBean private JwtDecoder jwtDecoder;
+
   @LocalServerPort private int port;
+
   @Autowired private WsTicketService ticketService;
+
   @Autowired private WorldRepository worldRepository;
+
   @Autowired private SceneRepository sceneRepository;
+
   @Autowired private AsyncCheckpointPersistenceService checkpointPersistence;
+
   @Autowired private GameLoop gameLoop;
+
   @Autowired private JsonMapper objectMapper;
 
   @Test

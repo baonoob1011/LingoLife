@@ -1,0 +1,1016 @@
+{
+  "definitions": [
+    {
+      "code": "CAFE_TABLE",
+      "name": "Cafe Table",
+      "renderer": "cafe-table",
+      "halfX": 0.8,
+      "halfZ": 0.475
+    },
+    {
+      "code": "CAFE_ROUND_TABLE",
+      "name": "Cafe Round Table",
+      "renderer": "cafe-round-table",
+      "halfX": 0.7,
+      "halfZ": 0.7
+    },
+    {
+      "code": "CAFE_CHAIR",
+      "name": "Cafe Chair",
+      "renderer": "cafe-chair",
+      "halfX": 0.29,
+      "halfZ": 0.28
+    },
+    {
+      "code": "CAFE_LOUNGE_CHAIR",
+      "name": "Cafe Lounge Chair",
+      "renderer": "cafe-lounge-chair",
+      "halfX": 0.29,
+      "halfZ": 0.28
+    },
+    {
+      "code": "CAFE_ARMCHAIR",
+      "name": "Cafe Armchair",
+      "renderer": "cafe-armchair",
+      "halfX": 0.29,
+      "halfZ": 0.28
+    },
+    {
+      "code": "GS25_SHELF",
+      "name": "Gs25 Shelf",
+      "renderer": "gs25-shelf",
+      "halfX": 2.7,
+      "halfZ": 0.58
+    },
+    {
+      "code": "GS25_COOLER",
+      "name": "Gs25 Cooler",
+      "renderer": "gs25-cooler",
+      "halfX": 2.12,
+      "halfZ": 0.58
+    },
+    {
+      "code": "CAFE_COUNTER",
+      "name": "Cafe order counter",
+      "renderer": "cafe-counter",
+      "halfX": 2.29,
+      "halfZ": 0.495
+    },
+    {
+      "code": "CAFE_ESPRESSO",
+      "name": "Espresso machine",
+      "renderer": "cafe-espresso",
+      "halfX": null,
+      "halfZ": null
+    },
+    {
+      "code": "CAFE_GRINDER",
+      "name": "Coffee grinder and syrups",
+      "renderer": "cafe-grinder",
+      "halfX": null,
+      "halfZ": null
+    },
+    {
+      "code": "CAFE_COUNTER_DECOR",
+      "name": "Counter accessories",
+      "renderer": "cafe-counter-decor",
+      "halfX": null,
+      "halfZ": null
+    },
+    {
+      "code": "CAFE_PASTRY",
+      "name": "Pastry display",
+      "renderer": "cafe-pastry",
+      "halfX": null,
+      "halfZ": null
+    },
+    {
+      "code": "CAFE_POS",
+      "name": "POS station",
+      "renderer": "cafe-pos",
+      "halfX": null,
+      "halfZ": null
+    },
+    {
+      "code": "GS25_CHECKOUT",
+      "name": "GS25 Checkout",
+      "renderer": "gs25-checkout",
+      "halfX": 1.95,
+      "halfZ": 0.475
+    },
+    {
+      "code": "GS25_SELF_CHECKOUT",
+      "name": "GS25 Self Checkout",
+      "renderer": "gs25-self-checkout",
+      "halfX": 0.5,
+      "halfZ": 0.475
+    }
+  ],
+  "scenes": [
+    {
+      "code": "cafe",
+      "floorHeight": 4,
+      "zones": [
+        {
+          "code": "seating",
+          "name": "Seating",
+          "type": "SEATING",
+          "bounds": [
+            -5.5,
+            0,
+            -10,
+            5.5,
+            4,
+            -1
+          ]
+        }
+      ],
+      "instances": [
+        {
+          "code": "CAFE-COUNTER",
+          "definition": "CAFE_COUNTER",
+          "zone": "seating",
+          "position": [
+            0,
+            0,
+            -8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "parent": null
+        },
+        {
+          "code": "CAFE-ESPRESSO",
+          "definition": "CAFE_ESPRESSO",
+          "zone": "seating",
+          "position": [
+            -1.44,
+            1.045,
+            0.02
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "parent": "CAFE-COUNTER"
+        },
+        {
+          "code": "CAFE-GRINDER",
+          "definition": "CAFE_GRINDER",
+          "zone": "seating",
+          "position": [
+            -0.56,
+            1.045,
+            -0.16
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "parent": "CAFE-COUNTER"
+        },
+        {
+          "code": "CAFE-COUNTER-DECOR",
+          "definition": "CAFE_COUNTER_DECOR",
+          "zone": "seating",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "parent": "CAFE-COUNTER"
+        },
+        {
+          "code": "CAFE-PASTRY",
+          "definition": "CAFE_PASTRY",
+          "zone": "seating",
+          "position": [
+            0.68,
+            1.045,
+            0.05
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "parent": "CAFE-COUNTER"
+        },
+        {
+          "code": "CAFE-POS",
+          "definition": "CAFE_POS",
+          "zone": "seating",
+          "position": [
+            1.72,
+            1.045,
+            0.02
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "parent": "CAFE-COUNTER"
+        },
+        {
+          "code": "CAFE-TABLE-0",
+          "definition": "CAFE_ROUND_TABLE",
+          "zone": "seating",
+          "position": [
+            -3.8,
+            0,
+            -2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.68,
+            0.96,
+            0.68
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-0-0",
+          "definition": "CAFE_LOUNGE_CHAIR",
+          "zone": "seating",
+          "position": [
+            -4.35,
+            0,
+            -2.84
+          ],
+          "rotation": [
+            0,
+            0.32,
+            0
+          ],
+          "scale": [
+            0.72,
+            0.72,
+            0.72
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-0-1",
+          "definition": "CAFE_LOUNGE_CHAIR",
+          "zone": "seating",
+          "position": [
+            -3.25,
+            0,
+            -2.84
+          ],
+          "rotation": [
+            0,
+            -0.32,
+            0
+          ],
+          "scale": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "properties": {
+            "seat": {
+              "id": "window-table-left",
+              "trigger": [
+                1.0269544355307891,
+                0.0,
+                0.4497877630483991
+              ],
+              "seatPos": [
+                0.0,
+                1.6111111111111112,
+                0.0
+              ],
+              "standPos": [
+                1.1587926880422394,
+                0.0,
+                0.4060979629628272
+              ],
+              "lookYaw": 3.141592653589793,
+              "servePos": [
+                1.4394069165210543,
+                0.0,
+                0.6788968541302091
+              ],
+              "drinkPos": [
+                -0.15560528319107228,
+                0.6555555555555556,
+                1.0757820678796521
+              ],
+              "foodPos": [
+                -0.48596976672443204,
+                0.6555555555555556,
+                1.6242111257135043
+              ]
+            }
+          }
+        },
+        {
+          "code": "CAFE-TABLE-1",
+          "definition": "CAFE_TABLE",
+          "zone": "seating",
+          "position": [
+            4,
+            0,
+            -2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            1,
+            1.24
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-1-0",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            3.52,
+            0,
+            -2.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-1-1",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            4.48,
+            0,
+            -2.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-TABLE-2",
+          "definition": "CAFE_TABLE",
+          "zone": "seating",
+          "position": [
+            -3.8,
+            0,
+            -5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            1,
+            1.24
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-2-0",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            -4.279999999999999,
+            0,
+            -5.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-2-1",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            -3.32,
+            0,
+            -5.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-TABLE-3",
+          "definition": "CAFE_TABLE",
+          "zone": "seating",
+          "position": [
+            4,
+            0,
+            -5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            1,
+            1.24
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-3-0",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            3.52,
+            0,
+            -5.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-3-1",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            4.48,
+            0,
+            -5.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-TABLE-4",
+          "definition": "CAFE_TABLE",
+          "zone": "seating",
+          "position": [
+            -3.8,
+            0,
+            -8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            1,
+            1.24
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-4-0",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            -4.279999999999999,
+            0,
+            -8.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-4-1",
+          "definition": "CAFE_CHAIR",
+          "zone": "seating",
+          "position": [
+            -3.32,
+            0,
+            -8.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.86,
+            0.86,
+            0.86
+          ]
+        },
+        {
+          "code": "CAFE-TABLE-5",
+          "definition": "CAFE_TABLE",
+          "zone": "seating",
+          "position": [
+            4,
+            0,
+            -8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            1,
+            1.24
+          ]
+        },
+        {
+          "code": "CAFE-CHAIR-5-0",
+          "definition": "CAFE_ARMCHAIR",
+          "zone": "seating",
+          "position": [
+            3.52,
+            0,
+            -8.84
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.84,
+            0.84,
+            0.84
+          ],
+          "properties": {
+            "seat": {
+              "id": "dining-table-right",
+              "trigger": [
+                -0.9166666666666667,
+                0.0,
+                0.6428571428571419
+              ],
+              "seatPos": [
+                0.0,
+                1.4285714285714286,
+                0.0
+              ],
+              "standPos": [
+                -0.9166666666666667,
+                0.0,
+                0.7023809523809522
+              ],
+              "lookYaw": 3.141592653589793,
+              "servePos": [
+                -0.9523809523809522,
+                0.0,
+                1.1785714285714288
+              ],
+              "drinkPos": [
+                0.023809523809523832,
+                0.9547619047619048,
+                1.1190476190476184
+              ],
+              "foodPos": [
+                0.49999999999999994,
+                0.9547619047619048,
+                1.1904761904761905
+              ]
+            }
+          }
+        },
+        {
+          "code": "CAFE-CHAIR-5-1",
+          "definition": "CAFE_ARMCHAIR",
+          "zone": "seating",
+          "position": [
+            4.48,
+            0,
+            -8.84
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.84,
+            0.84,
+            0.84
+          ]
+        }
+      ]
+    },
+    {
+      "code": "market",
+      "floorHeight": 4.1,
+      "zones": [
+        {
+          "code": "aisles",
+          "name": "Aisles",
+          "type": "RETAIL",
+          "bounds": [
+            -6,
+            0,
+            -20,
+            6,
+            4.1,
+            -5
+          ]
+        },
+        {
+          "code": "coolers",
+          "name": "Coolers",
+          "type": "RETAIL",
+          "bounds": [
+            -6,
+            0,
+            -24,
+            6,
+            4.1,
+            -20
+          ]
+        }
+      ],
+      "instances": [
+        {
+          "code": "GS25-RACK-0",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            -3.7,
+            0,
+            -7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Snacks"
+        },
+        {
+          "code": "GS25-RACK-1",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            3.7,
+            0,
+            -7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Candy"
+        },
+        {
+          "code": "GS25-RACK-2",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            -3.7,
+            0,
+            -11
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Noodles"
+        },
+        {
+          "code": "GS25-RACK-3",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            3.7,
+            0,
+            -11
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Bakery"
+        },
+        {
+          "code": "GS25-RACK-4",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            -3.7,
+            0,
+            -15
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Personal care"
+        },
+        {
+          "code": "GS25-RACK-5",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            3.7,
+            0,
+            -15
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Household"
+        },
+        {
+          "code": "GS25-RACK-6",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            -3.7,
+            0,
+            -19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Fresh food"
+        },
+        {
+          "code": "GS25-RACK-7",
+          "definition": "GS25_SHELF",
+          "zone": "aisles",
+          "position": [
+            3.7,
+            0,
+            -19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Hot food"
+        },
+        {
+          "code": "GS25-RACK-8",
+          "definition": "GS25_COOLER",
+          "zone": "coolers",
+          "position": [
+            -6.6000000000000005,
+            0,
+            -23.3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Beverages"
+        },
+        {
+          "code": "GS25-RACK-9",
+          "definition": "GS25_COOLER",
+          "zone": "coolers",
+          "position": [
+            -2.2,
+            0,
+            -23.3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Dairy"
+        },
+        {
+          "code": "GS25-RACK-10",
+          "definition": "GS25_COOLER",
+          "zone": "coolers",
+          "position": [
+            2.2,
+            0,
+            -23.3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Ready meals"
+        },
+        {
+          "code": "GS25-RACK-11",
+          "definition": "GS25_COOLER",
+          "zone": "coolers",
+          "position": [
+            6.6000000000000005,
+            0,
+            -23.3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "category": "Frozen"
+        },
+        {
+          "code": "GS25-CHECKOUT",
+          "definition": "GS25_CHECKOUT",
+          "zone": "aisles",
+          "position": [
+            -4.55,
+            0,
+            -2.9
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "code": "GS25-SELF-CHECKOUT",
+          "definition": "GS25_SELF_CHECKOUT",
+          "zone": "aisles",
+          "position": [
+            -8,
+            0,
+            -2.9
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

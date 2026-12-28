@@ -32,12 +32,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminManagementServiceImpl implements AdminManagementService {
 
   private final UserRepository userRepository;
+
   private final RoleRepository roleRepository;
+
   private final BuildingRepository buildingRepository;
+
   private final AvatarRepository avatarRepository;
+
   private final AdminUserMapper adminUserMapper;
+
   private final CognitoGroupService cognitoGroupService;
+
   private final CurrentUserService currentUserService;
+
   private final UserPermissionService userPermissionService;
 
   @Override

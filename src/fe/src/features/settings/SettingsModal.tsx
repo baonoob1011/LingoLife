@@ -6,9 +6,13 @@ const LOCAL_GRAPHICS_KEY = "lifelingo_device_graphics_v1";
 
 export interface DeviceGraphicsSettings {
   quality: number;
+
   fpsLimit: number;
+
   renderDistance: number;
+
   shadowQuality: "off" | "low" | "high";
+
   antialiasing: boolean;
 }
 

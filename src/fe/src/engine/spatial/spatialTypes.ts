@@ -2,10 +2,15 @@ import type { Box3, Object3D } from "three";
 
 export interface Aabb3D {
   minX: number;
+
   minY: number;
+
   minZ: number;
+
   maxX: number;
+
   maxY: number;
+
   maxZ: number;
 }
 
@@ -14,10 +19,15 @@ export type SpatialCategory =
 
 export interface RenderQualityPreset {
   quality: number;
+
   label: string;
+
   renderDistance: number;
+
   hysteresis: number;
+
   shadowSafeRadius: number;
+
   dynamicDistance: number;
 }
 
@@ -66,14 +76,23 @@ export function getRenderQualityPreset(quality: number): RenderQualityPreset {
 
 export interface SpatialObjectEntry {
   id: string;
+
   object: Object3D;
+
   aabb: Aabb3D;
+
   box3: Box3;
+
   category: SpatialCategory;
+
   shadowCaster: boolean;
+
   cells: string[];
+
   visible: boolean;
+
   insideDistance: boolean;
+
   lodLevel: 0 | 1 | 2;
   /** Optional custom max distance (m) for detail layers such as shop-window previews. */
   detailMaxDistance?: number;
@@ -81,17 +100,30 @@ export interface SpatialObjectEntry {
 
 export interface CullingStats {
   totalStatic: number;
+
   candidates: number;
+
   visible: number;
+
   distanceCulled: number;
+
   frustumCulled: number;
+
   lodNear: number;
+
   lodMedium: number;
+
   lodFar: number;
+
   lastCullingTimeMs: number;
+
   renderDistance: number;
+
   hysteresis: number;
+
   cellSize: number;
+
   gridCells: number;
+
   captureOverride: boolean;
 }

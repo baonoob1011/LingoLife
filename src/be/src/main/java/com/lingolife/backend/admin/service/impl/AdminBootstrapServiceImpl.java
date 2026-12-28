@@ -40,11 +40,17 @@ public class AdminBootstrapServiceImpl implements AdminBootstrapService {
   private static final Logger LOG = LoggerFactory.getLogger(AdminBootstrapServiceImpl.class);
 
   private final CognitoIdentityProviderClient cognito;
+
   private final CognitoProperties cognitoProperties;
+
   private final AdminBootstrapProperties adminProperties;
+
   private final CognitoGroupService cognitoGroupService;
+
   private final UserRepository userRepository;
+
   private final RoleRepository roleRepository;
+
   private final UserPermissionService userPermissionService;
 
   @Override

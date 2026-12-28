@@ -16,7 +16,9 @@ import java.util.function.Function;
 public class SpatialHashGrid {
 
   private final double cellSize;
+
   private final Map<Long, SpatialCellKey> playerCells = new HashMap<>();
+
   private final Map<SpatialCellKey, Set<Long>> cells = new HashMap<>();
 
   public SpatialHashGrid(double cellSize) {

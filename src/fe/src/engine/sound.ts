@@ -14,11 +14,13 @@ export function enable() {
   }
   void context.resume();
 }
+
 export function motor(speed: number, near: boolean) {
   if (!engine || !gain) return;
   engine.frequency.value = 39 + speed * 9;
   gain.gain.value = near ? 0.038 : 0;
 }
+
 export function sound(horn = false) {
   if (!context) return;
   const osc = context.createOscillator(),
@@ -33,6 +35,7 @@ export function sound(horn = false) {
   osc.start();
   osc.stop(t + 0.3);
 }
+
 export function doorChime() {
   if (!context) return;
   for (const [delay, hz] of [

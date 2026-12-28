@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AvatarServiceImpl implements AvatarService {
 
   private final AvatarRepository avatarRepository;
+
   private final AvatarMapper avatarMapper;
 
   @Override

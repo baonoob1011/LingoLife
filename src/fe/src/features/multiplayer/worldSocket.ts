@@ -18,13 +18,21 @@ import {
 
 interface ServerMessage {
   v?: number;
+
   type: string;
+
   serverTick?: number;
+
   serverTime?: number;
+
   sceneId?: number;
+
   npcs?: NpcMotionSample[];
+
   clientTime?: number;
+
   self?: AuthoritativeSelf;
+
   player?: {
     playerId: number;
     characterName: string;
@@ -37,7 +45,9 @@ interface ServerMessage {
     rotY: number;
     anim: string;
   };
+
   playerId?: number;
+
   players?: Array<{
     playerId: number;
     characterName?: string;
@@ -50,6 +60,7 @@ interface ServerMessage {
     rotY: number;
     anim: string;
   }>;
+
   metrics?: {
     tickDurationMs: number;
     onlinePlayers: number;
@@ -61,12 +72,19 @@ interface ServerMessage {
 
 class WorldSocketClient {
   private ws: WebSocket | null = null;
+
   private pingTimer: number | null = null;
+
   private reconnectTimer: number | null = null;
+
   private manualClose = false;
+
   private serverTimeOffsetMs = 0;
+
   private bytesInWindow = 0;
+
   private snapshotsInWindow = 0;
+
   private windowStartMs = performance.now();
 
   connect(enter: WorldEnterDto): void {

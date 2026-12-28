@@ -19,6 +19,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
   private static final Logger LOG = LoggerFactory.getLogger(AdminBootstrapRunner.class);
 
   private final AdminBootstrapProperties properties;
+
   private final AdminBootstrapService adminBootstrapService;
 
   @Override

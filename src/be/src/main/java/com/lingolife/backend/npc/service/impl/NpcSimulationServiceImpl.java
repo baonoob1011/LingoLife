@@ -34,15 +34,23 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class NpcSimulationServiceImpl implements NpcSimulationService {
   private static final String SIDEWALK_PATH = "db/npc-sidewalk-graph.json";
+
   private static final double ARRIVAL_EPSILON_METERS = 0.02;
 
   private final JsonMapper objectMapper;
+
   private final NpcMovementProperties properties;
+
   private final SceneRepository sceneRepository;
+
   private final NpcRepository npcRepository;
+
   private final NpcRoutineRepository routineRepository;
+
   private final NpcRoutineStepRepository routineStepRepository;
+
   private final NpcWaypointRepository waypointRepository;
+
   private Map<Long, MotionState> states = Map.of();
 
   @Override
@@ -180,18 +188,31 @@ public class NpcSimulationServiceImpl implements NpcSimulationService {
 
   private static final class MotionState {
     private final Long id;
+
     private final Long sceneId;
+
     private final NpcSidewalkGraph graph;
+
     private final Map<String, WaypointPosition> waypoints;
+
     private final List<Integer> route;
+
     private double x;
+
     private final double y;
+
     private double z;
+
     private double rotY;
+
     private int routeIndex;
+
     private int direction = 1;
+
     private long serverTick;
+
     private long revision;
+
     private String movementState = "IDLE";
 
     private MotionState(

@@ -3,6 +3,7 @@ import { CanvasTexture, SRGBColorSpace } from "three";
 import { registry } from "../buildings";
 import { useCinema } from "./state";
 type Vec = [number, number, number];
+
 export function Box({
   p,
   d,
@@ -25,6 +26,7 @@ export function Box({
     </mesh>
   );
 }
+
 export function Sign({
   p,
   w,

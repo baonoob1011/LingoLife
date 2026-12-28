@@ -105,6 +105,7 @@ export const seats = shows.map((_, room) =>
   }),
 );
 export type Seat = (typeof seats)[number][number];
+
 export function passable(room: number, x: number, z: number) {
   if (room < 0)
     return (
@@ -125,6 +126,7 @@ export function passable(room: number, x: number, z: number) {
     )
   );
 }
+
 export function nearbySeat(room: number, x: number, z: number) {
   return seats[room].find(
     (s) => Math.abs(x - s.x) < 0.49 && z < s.z - 0.59 && z > s.z - 1.01,

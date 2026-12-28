@@ -2,6 +2,8 @@
 
 Read the root `AGENTS.md` first. Use React, strict TypeScript, Vite, Tailwind CSS v4, `shadcn/ui`, and the existing feature-based architecture.
 
+Leave one blank line between consecutive class or interface members and between top-level functions and types. Keep related annotations and documentation attached to their declaration. Preserve Prettier conventions for JSX, object literals, and imports.
+
 ## Core architecture & state
 
 - Keep pages and components focused on presentation. Put server state in TanStack Query, local UI state in React, and client game, dialogue, settings, and non-sensitive auth state in Zustand.

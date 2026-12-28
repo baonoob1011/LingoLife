@@ -20,6 +20,7 @@ public class NpcBootstrapRunner implements ApplicationRunner {
   private static final Logger LOG = LoggerFactory.getLogger(NpcBootstrapRunner.class);
 
   private final NpcBootstrapService npcBootstrapService;
+
   private final NpcSimulationService npcSimulationService;
 
   @Override

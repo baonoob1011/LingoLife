@@ -19,9 +19,13 @@ import {
 
 export interface AgedBronzePBRTextures {
   albedoMap: CanvasTexture;
+
   bumpMap: CanvasTexture;
+
   roughnessMap: CanvasTexture;
+
   envMap: CanvasTexture;
+
   dispose: () => void;
 }
 
@@ -2386,7 +2390,9 @@ function createBronzePlinthBaseGeometry(): BufferGeometry {
 
 export interface LaVictoireSculptureAssets {
   statueGeo: BufferGeometry;
+
   bronzeMat: MeshStandardMaterial;
+
   dispose: () => void;
 }
 

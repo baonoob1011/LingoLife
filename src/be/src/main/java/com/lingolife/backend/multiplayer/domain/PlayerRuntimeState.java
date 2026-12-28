@@ -17,31 +17,53 @@ import lombok.Getter;
 public class PlayerRuntimeState {
 
   private final Long playerId;
+
   private final Long userId;
+
   private final String characterName;
+
   private final String avatarCode;
+
   private final String avatarModelUrl;
+
   private final ArrayBlockingQueue<PlayerInputCommand> inputQueue;
+
   private final AtomicLong checkpointSequence = new AtomicLong(0L);
 
-  private Long worldId;
+  private volatile Long worldId;
+
   private Long sceneId;
+
   private String sceneCode;
 
   private double positionX;
+
   private double positionY;
+
   private double positionZ;
+
   private double velocityX;
+
   private double velocityY;
+
   private double velocityZ;
+
   private double rotationY;
+
   private boolean grounded = true;
+
   private MovementState movementState = MovementState.IDLE;
+
   private String animationState = "IDLE";
+
   private SpatialCellKey spatialCell;
+
   private long lastProcessedInputSequence;
+
   private volatile long lastActivityTimeMs;
+
   private boolean dirty;
+
   private long lastCheckpointSavedMs;
 
   public PlayerRuntimeState(

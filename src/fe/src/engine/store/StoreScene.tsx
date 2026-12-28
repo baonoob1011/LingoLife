@@ -1,3 +1,7 @@
+import {
+  interiorPlacements,
+  type InteriorPlacement,
+} from "../interior/layoutRuntime";
 import { Suspense } from "react";
 import { Products, slot } from "./Products";
 import { useEffect, useMemo } from "react";
@@ -41,7 +45,8 @@ const hues = [
   "#16846a",
   "#ef7631",
 ];
-function fitout() {
+function fitout(placements: InteriorPlacement[] | null) {
+  let placementTransform: Matrix4 | null = null;
   const group = new Group();
   const bins = new Map<
     string,
@@ -90,7 +95,9 @@ function fitout() {
         ((slot % 8) + 0.01 + 0.98 * uv.getX(i)) / 8,
         1 - (Math.floor(slot / 8) + 0.03 + 0.94 * (1 - uv.getY(i))) / 32,
       );
-    faces.push(plane.rotateY(yaw).translate(x, y, z));
+    plane.rotateY(yaw).translate(x, y, z);
+    if (placementTransform) plane.applyMatrix4(placementTransform);
+    faces.push(plane);
   }
   function part(
     x: number,
@@ -121,7 +128,9 @@ function fitout() {
       };
       bins.set(shape, bin);
     }
-    bin.poses.push(new Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+    const pose = new Matrix4().makeScale(w, h, d).setPosition(x, y, z);
+    if (placementTransform) pose.premultiply(placementTransform);
+    bin.poses.push(pose);
     bin.colors.push(new Color(c));
   }
   const p = part;
@@ -151,7 +160,22 @@ function fitout() {
   p(0, 3.29, -23.88, 20, 1.27, 0.16, blue);
   sign(brand + "   •   FRESH EVERY DAY", 0, 3.34, -23.77, 6, 0.75, blue);
   p(0, 2.77, -23.78, 20, 0.11, 0.09, orange);
-  for (const [i, a] of zones.entries()) {
+  const shelves =
+    placements === null
+      ? zones.map((_, index) => ({ index, matrix: null as Matrix4 | null }))
+      : placements.flatMap(({ renderer, instance, matrix }) => {
+          if (renderer !== "gs25-shelf" && renderer !== "gs25-cooler")
+            return [];
+          const index = zones.findIndex(
+            (zone) => zone.name === instance.propertyOverrides?.catalogCategory,
+          );
+          return index < 0 ? [] : [{ index, matrix }];
+        });
+  for (const { index: i, matrix } of shelves) {
+    const a = zones[i];
+    placementTransform = matrix
+      ? matrix.clone().multiply(new Matrix4().makeTranslation(-a.x, 0, -a.z))
+      : null;
     const { x, z, w, name } = a,
       cold = i >= 8;
     p(x, 1, z, w, 2, 0.12, cold ? ink : "#c7d8df");
@@ -203,7 +227,26 @@ function fitout() {
         p(dx, 1.97, z + 0.45, w / 2 - 0.1, 0.04, 0.065, white, "light");
       }
   }
-  for (const x of [-4.55, -8]) {
+  placementTransform = null;
+  const checkouts = placements
+    ? placements
+        .filter(
+          (p) =>
+            p.renderer === "gs25-checkout" ||
+            p.renderer === "gs25-self-checkout",
+        )
+        .map((p) => ({
+          x: p.renderer === "gs25-self-checkout" ? -8 : -4.55,
+          matrix: p.matrix,
+        }))
+    : [
+        { x: -4.55, matrix: null },
+        { x: -8, matrix: null },
+      ];
+  for (const { x, matrix } of checkouts) {
+    placementTransform =
+      matrix?.clone().multiply(new Matrix4().makeTranslation(-x, 0, 2.9)) ??
+      null;
     const w = x === -8 ? 1 : 3.9;
     p(x, 0.52, -2.9, w, 1, 0.85, blue);
     p(x, 1.06, -2.9, w + 0.1, 0.1, 0.94, wood);
@@ -234,18 +277,25 @@ function fitout() {
     for (const s of [-1, 1])
       p(x + s * w * 0.4, 3.54, -2.9, 0.025, 0.9, 0.025, ink);
   }
-  p(-5.8, 1.31, -3, 0.48, 0.4, 0.41, ink);
-  p(-5.8, 1.52, -3, 0.42, 0.035, 0.19, white);
-  p(-5.8, 1.58, -3, 0.26, 0.13, 0.01, white);
-  p(-5.16, 1.16, -3, 0.56, 0.09, 0.51, ink);
-  p(-5.16, 1.21, -3, 0.44, 0.018, 0.37, cyan);
-  p(-5.16, 1.23, -3, 0.4, 0.014, 0.025, orange);
-  for (let j = 0; j < 4; j++) {
-    p(-3.12, 1.34, -2.8 - j * 0.063, 0.55, 0.48, 0.055, wood);
-    for (const dx of [-0.12, 0.12])
-      p(-3.12 + dx, 1.65, -2.8 - j * 0.063, 0.025, 0.18, 0.025, wood);
-    p(-3.12, 1.74, -2.8 - j * 0.063, 0.26, 0.025, 0.025, wood);
+  for (const checkout of checkouts.filter((c) => c.x === -4.55)) {
+    placementTransform =
+      checkout.matrix
+        ?.clone()
+        .multiply(new Matrix4().makeTranslation(4.55, 0, 2.9)) ?? null;
+    p(-5.8, 1.31, -3, 0.48, 0.4, 0.41, ink);
+    p(-5.8, 1.52, -3, 0.42, 0.035, 0.19, white);
+    p(-5.8, 1.58, -3, 0.26, 0.13, 0.01, white);
+    p(-5.16, 1.16, -3, 0.56, 0.09, 0.51, ink);
+    p(-5.16, 1.21, -3, 0.44, 0.018, 0.37, cyan);
+    p(-5.16, 1.23, -3, 0.4, 0.014, 0.025, orange);
+    for (let j = 0; j < 4; j++) {
+      p(-3.12, 1.34, -2.8 - j * 0.063, 0.55, 0.48, 0.055, wood);
+      for (const dx of [-0.12, 0.12])
+        p(-3.12 + dx, 1.65, -2.8 - j * 0.063, 0.025, 0.18, 0.025, wood);
+      p(-3.12, 1.74, -2.8 - j * 0.063, 0.26, 0.025, 0.025, wood);
+    }
   }
+  placementTransform = null;
   for (let i = 0; i < 5; i++)
     p(-4.6, 0.009, -4 - i * 0.43, 1, 0.007, 0.055, orange);
   for (let i = 0; i < 9; i++) {
@@ -384,9 +434,19 @@ function fitout() {
     },
   };
 }
+
 export default function StoreScene() {
   const machine = useLoader(GLTFLoader, "/assets/3d/rooms/coffee-unit.glb");
-  const room = useMemo(fitout, []);
+  const layout = usePortal((s) => s.visit?.interior ?? null);
+  const room = useMemo(
+    () =>
+      fitout(
+        layout && (layout.zones.length || layout.instances.length)
+          ? interiorPlacements(layout)
+          : null,
+      ),
+    [layout],
+  );
   useEffect(() => () => room.dispose(), [room]);
   const eating = store((s) => s.eating);
   const seat = usePortal((s) => s.seated);

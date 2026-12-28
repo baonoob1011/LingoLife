@@ -35,6 +35,7 @@ function Upholstery({ part, room }: { part: Mesh; room: number }) {
     />
   );
 }
+
 function Chairs({ room }: { room: number }) {
   const ticket = useCinema((s) => s.ticket);
   const { scene } = useLoader(GLTFLoader, "/assets/3d/Velvet.glb");
@@ -79,6 +80,7 @@ function Chairs({ room }: { room: number }) {
     </>
   );
 }
+
 function Auditorium({ room }: { room: number }) {
   const { width, accent } = shows[room];
   const light = useRef<HemisphereLight>(null!);
@@ -179,6 +181,7 @@ function Auditorium({ room }: { room: number }) {
     </>
   );
 }
+
 export default function Theater() {
   const room = useCinema((s) => s.room);
   return room < 0 ? <Lobby /> : <Auditorium room={room} />;

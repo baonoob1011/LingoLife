@@ -20,8 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlayerProfileServiceImpl implements PlayerProfileService {
 
   private final CurrentUserService currentUserService;
+
   private final PlayerProfileRepository playerProfileRepository;
+
   private final AvatarRepository avatarRepository;
+
   private final PlayerProfileMapper playerProfileMapper;
 
   @Override

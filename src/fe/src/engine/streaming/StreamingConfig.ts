@@ -1,15 +1,26 @@
 export interface StreamingQualityConfig {
   quality: number;
+
   label: string;
+
   preloadDistance: number;
+
   warmupDistance: number;
+
   renderDistance: number;
+
   hysteresis: number;
+
   unloadDistance: number;
+
   predictionSeconds: number;
+
   maxConcurrentLoads: number;
+
   frameBudgetMs: number;
+
   maxCachedChunks: number;
+
   maxMountStepsPerFrame: number;
 }
 

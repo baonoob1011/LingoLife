@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminNpcServiceImpl implements AdminNpcService {
 
   private final NpcRepository npcRepository;
+
   private final AdminNpcMapper adminNpcMapper;
 
   @Override

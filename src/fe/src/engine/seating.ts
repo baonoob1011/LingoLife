@@ -1,6 +1,7 @@
 import type { Camera } from "three";
 
 type Anchor = { x: number; y: number; z: number };
+
 type Seat = {
   occupied: boolean;
   sit: Anchor;

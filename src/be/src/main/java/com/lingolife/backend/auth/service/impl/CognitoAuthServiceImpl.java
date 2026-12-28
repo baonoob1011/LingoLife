@@ -55,13 +55,19 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.Unauthorize
 public class CognitoAuthServiceImpl implements CognitoAuthService {
 
   private static final Logger LOG = LoggerFactory.getLogger(CognitoAuthServiceImpl.class);
+
   private static final String BEARER = "Bearer";
+
   private static final String BEARER_PREFIX = "Bearer ";
 
   private final CognitoIdentityProviderClient cognito;
+
   private final CognitoProperties properties;
+
   private final AuthCookieManager cookieManager;
+
   private final PlayerProvisioningService playerProvisioningService;
+
   private final CurrentUserService currentUserService;
 
   @Override

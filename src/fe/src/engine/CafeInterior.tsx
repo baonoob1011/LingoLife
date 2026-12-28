@@ -1,3 +1,7 @@
+import type { InteriorLayout } from "../contracts/interior";
+import { interiorPlacements } from "./interior/layoutRuntime";
+import { InteriorBatches } from "./interior/InteriorObject";
+import { ProceduralFeature } from "./interior/ProceduralFeature";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh, Texture } from "three";
@@ -856,13 +860,83 @@ function BaristaWorkstationBack({
   );
 }
 
+function CafeFurniture({
+  layout,
+  models,
+  shadowMap,
+}: {
+  layout: InteriorLayout;
+  models: ReturnType<typeof useRealCafeModels>;
+  shadowMap: Texture;
+}) {
+  const placements = useMemo(() => interiorPlacements(layout), [layout]);
+  return (
+    <>
+      <InteriorBatches placements={placements} />
+      {placements
+        .filter(
+          (p) =>
+            p.renderer === "cafe-table" || p.renderer === "cafe-round-table",
+        )
+        .map(({ instance: item, renderer, matrix }) => {
+          const round = renderer === "cafe-round-table";
+          const index = Number(item.code.split("-").at(-1));
+          return (
+            <group key={item.id} matrix={matrix} matrixAutoUpdate={false}>
+              <ContactShadow
+                map={shadowMap}
+                x={0}
+                y={0.008}
+                z={0}
+                w={round ? 1.4 : 1.75}
+                d={round ? 1.4 : 1.15}
+              />
+              {round ? (
+                <>
+                  <ModelClone
+                    source={models.plant}
+                    position={[-0.08, 0.472, -0.06]}
+                    scale={0.78}
+                  />
+                  <ModelClone
+                    source={models.cupOnSaucer}
+                    position={[0.18, 0.472, 0.12]}
+                    scale={1.1}
+                  />
+                </>
+              ) : (
+                <>
+                  <ModelClone
+                    source={index % 2 === 0 ? models.plant : models.vase}
+                    position={[0, 0.801, 0]}
+                    scale={index % 2 === 0 ? 0.82 : 0.48}
+                  />
+                  {[2, 3, 4].includes(index) && (
+                    <ModelClone
+                      source={models.cupOnSaucer}
+                      position={[index % 2 === 0 ? 0.36 : -0.36, 0.801, 0.14]}
+                      rotation={[0, index * 0.9, 0]}
+                      scale={1.12}
+                    />
+                  )}
+                </>
+              )}
+            </group>
+          );
+        })}
+    </>
+  );
+}
+
 function RealCafeContent({
   time,
   npcs,
+  layout,
   onReady,
 }: {
   time: string;
   npcs: NpcDto[];
+  layout: InteriorLayout | null;
   onReady?: () => void;
 }) {
   const mood = cafeMood(time);
@@ -1059,432 +1133,451 @@ function RealCafeContent({
         </group>
       ))}
 
-      {/* MAIN BAR COUNTER (exact collider match: x ∈ [-2.29, 2.29], z ∈ [-8.5, -7.5]) */}
+      {/* MAIN BAR COUNTER */}
       <group>
-        <ContactShadow
-          map={signs.shadowMap}
-          x={0}
-          y={0.008}
-          z={-8.0}
-          w={5.0}
-          d={1.4}
-        />
-        {/* Deep Starbucks Siren-Green base body */}
-        <mesh position={[0, 0.49, -8.0]} castShadow receiveShadow>
-          <boxGeometry args={[4.48, 0.98, 0.9]} />
-          <meshStandardMaterial color="#1e3932" roughness={0.72} />
-        </mesh>
-        {/* Fluted Honey-Walnut front apron slats */}
-        {COUNTER_SLATS.map((x) => (
-          <mesh key={x} position={[x, 0.49, -7.53]} receiveShadow>
-            <boxGeometry args={[0.065, 0.86, 0.045]} />
-            <meshStandardMaterial
-              map={pbr.walnut.map}
-              normalMap={pbr.walnut.normalMap}
-              roughnessMap={pbr.walnut.roughnessMap}
-              color="#ab774c"
-              roughness={0.5}
-            />
-          </mesh>
-        ))}
-        {/* Brushed Brass horizontal foot rail & toe-kick */}
-        <mesh position={[0, 0.035, -7.52]}>
-          <boxGeometry args={[4.5, 0.07, 0.04]} />
-          <meshStandardMaterial
-            color="#d4a65a"
-            metalness={0.82}
-            roughness={0.24}
+        <ProceduralFeature layout={layout} code="CAFE-COUNTER">
+          <ContactShadow
+            map={signs.shadowMap}
+            x={0}
+            y={0.008}
+            z={-8.0}
+            w={5.0}
+            d={1.4}
           />
-        </mesh>
-        <mesh position={[0, 0.14, -7.38]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.016, 0.016, 4.3, 10]} />
-          <meshStandardMaterial
-            color="#d8aa60"
-            metalness={0.86}
-            roughness={0.2}
-          />
-        </mesh>
-        {/* Circular Starbucks-style Reserve Medallion badges flanking PICK UP */}
-        {[-1.42, 1.42].map((x) => (
-          <mesh key={x} position={[x, 0.62, -7.49]}>
-            <circleGeometry args={[0.21, 32]} />
-            <meshBasicMaterial map={signs.medallion} transparent />
+          {/* Deep Starbucks Siren-Green base body */}
+          <mesh position={[0, 0.49, -8.0]} castShadow receiveShadow>
+            <boxGeometry args={[4.48, 0.98, 0.9]} />
+            <meshStandardMaterial color="#1e3932" roughness={0.72} />
           </mesh>
-        ))}
-        {/* Real Poly Haven Marble Countertop Slab */}
-        <mesh position={[0, 1.01, -8.0]} castShadow receiveShadow>
-          <boxGeometry args={[4.58, 0.065, 1.0]} />
-          <meshStandardMaterial
-            map={pbr.marble.map}
-            normalMap={pbr.marble.normalMap}
-            roughnessMap={pbr.marble.roughnessMap}
-            color="#faf4ea"
-            roughness={0.22}
-            metalness={0.04}
-          />
-        </mesh>
-        {/* Warm under-lip LED glow strip */}
-        <mesh position={[0, 0.96, -7.51]}>
-          <boxGeometry args={[4.42, 0.02, 0.025]} />
-          <meshStandardMaterial
-            color="#ffebc2"
-            emissive="#ffbf61"
-            emissiveIntensity={1.6}
-          />
-        </mesh>
-        {/* Crisp PICK UP plaque on front of counter */}
-        <mesh position={[0, 0.62, -7.49]}>
-          <boxGeometry args={[1.65, 0.4, 0.04]} />
-          <meshStandardMaterial color="#152320" roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 0.62, -7.465]}>
-          <planeGeometry args={[1.58, 0.34]} />
-          <meshBasicMaterial map={signs.pickup} />
-        </mesh>
-
-        {/* Barista-side under-counter fridge, cup cubbies, cash drawers & wood end trim */}
-        <BaristaWorkstationBack walnut={pbr.walnut} steelMap={signs.steelMap} />
-
-        {/* Commercial 3-Group Brushed-Steel Espresso Machine (Barista-facing + branded backplate) */}
-        <CommercialEspressoMachine
-          steelMap={signs.steelMap}
-          medallionMap={signs.medallion}
-        />
-        {/* Commercial Coffee Bean Grinder + Knock-Box + 3 Syrup Pump Bottles */}
-        <group position={[-0.56, 1.045, -8.16]}>
-          {/* Grinder base & stainless tower */}
-          <mesh position={[0, 0.16, 0]}>
-            <boxGeometry args={[0.18, 0.32, 0.22]} />
+          {/* Fluted Honey-Walnut front apron slats */}
+          {COUNTER_SLATS.map((x) => (
+            <mesh key={x} position={[x, 0.49, -7.53]} receiveShadow>
+              <boxGeometry args={[0.065, 0.86, 0.045]} />
+              <meshStandardMaterial
+                map={pbr.walnut.map}
+                normalMap={pbr.walnut.normalMap}
+                roughnessMap={pbr.walnut.roughnessMap}
+                color="#ab774c"
+                roughness={0.5}
+              />
+            </mesh>
+          ))}
+          {/* Brushed Brass horizontal foot rail & toe-kick */}
+          <mesh position={[0, 0.035, -7.52]}>
+            <boxGeometry args={[4.5, 0.07, 0.04]} />
             <meshStandardMaterial
-              color="#22282a"
-              metalness={0.55}
-              roughness={0.32}
-            />
-          </mesh>
-          <mesh position={[0, 0.34, 0]}>
-            <cylinderGeometry args={[0.045, 0.065, 0.08, 12]} />
-            <meshStandardMaterial
-              color="#cfd6db"
-              metalness={0.85}
-              roughness={0.2}
-            />
-          </mesh>
-          {/* Clear glass bean hopper filled with dark espresso beans */}
-          <mesh position={[0, 0.44, 0]}>
-            <cylinderGeometry args={[0.095, 0.045, 0.15, 14]} />
-            <meshStandardMaterial color="#3c2415" roughness={0.65} />
-          </mesh>
-          <mesh position={[0, 0.46, 0]}>
-            <cylinderGeometry args={[0.105, 0.052, 0.19, 14]} />
-            <meshStandardMaterial
-              color="#eef5f8"
-              transparent
-              opacity={0.35}
-              depthWrite={false}
-              roughness={0.12}
-            />
-          </mesh>
-          <mesh position={[0, 0.56, 0]}>
-            <cylinderGeometry args={[0.11, 0.11, 0.018, 14]} />
-            <meshStandardMaterial color="#1f2527" roughness={0.4} />
-          </mesh>
-          {/* Stainless espresso knock-box + tamper beside grinder */}
-          <mesh position={[0.21, 0.05, -0.02]}>
-            <boxGeometry args={[0.14, 0.1, 0.16]} />
-            <meshStandardMaterial
-              color="#cad2d8"
+              color="#d4a65a"
               metalness={0.82}
               roughness={0.24}
             />
           </mesh>
-          <mesh position={[0.21, 0.08, -0.02]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.01, 0.01, 0.13, 8]} />
-            <meshStandardMaterial color="#1d2224" roughness={0.7} />
-          </mesh>
-          {/* 3 Artisanal Coffee Syrup Bottles (Vanilla, Caramel, Hazelnut) */}
-          {[
-            [0.34, 0.08, "#e6c27a"],
-            [0.43, 0.08, "#b86b2e"],
-            [0.52, 0.08, "#6e3b1f"],
-          ].map(([sx, sz, col], i) => (
-            <group key={i} position={[Number(sx), 0, Number(sz)]}>
-              <mesh position={[0, 0.11, 0]}>
-                <cylinderGeometry args={[0.032, 0.034, 0.22, 12]} />
-                <meshStandardMaterial
-                  color={String(col)}
-                  roughness={0.22}
-                  metalness={0.08}
-                />
-              </mesh>
-              <mesh position={[0, 0.25, 0]}>
-                <cylinderGeometry args={[0.01, 0.012, 0.07, 8]} />
-                <meshStandardMaterial
-                  color="#d8aa60"
-                  metalness={0.82}
-                  roughness={0.22}
-                />
-              </mesh>
-            </group>
-          ))}
-        </group>
-
-        <ModelClone
-          source={models.jug}
-          position={[-0.78, 1.045, -8.32]}
-          scale={0.62}
-        />
-        <SteamWisps />
-
-        {/* Real Ceramic Vase + Takeaway Cup Stack on Counter */}
-        <ModelClone
-          source={models.vase}
-          position={[-0.36, 1.045, -7.76]}
-          scale={0.58}
-        />
-        <group position={[-0.64, 1.045, -7.76]}>
-          <mesh position={[0, 0.12, 0]}>
-            <cylinderGeometry args={[0.055, 0.045, 0.24, 14]} />
-            <meshStandardMaterial color="#fff8ec" roughness={0.42} />
-          </mesh>
-          <mesh position={[0, 0.12, 0]}>
-            <cylinderGeometry args={[0.058, 0.052, 0.08, 14]} />
-            <meshStandardMaterial color="#a96e3c" roughness={0.82} />
-          </mesh>
-        </group>
-
-        {/* Glass Bakery Display Case (complete 360-degree brass-framed cabinet + porcelain trays) */}
-        <group position={[0.68, 1.045, -7.95]}>
-          <mesh position={[0, 0.015, 0]} receiveShadow>
-            <boxGeometry args={[1.24, 0.03, 0.72]} />
+          <mesh position={[0, 0.14, -7.38]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.016, 0.016, 4.3, 10]} />
             <meshStandardMaterial
-              map={pbr.walnut.map}
-              color="#6e482b"
-              roughness={0.5}
+              color="#d8aa60"
+              metalness={0.86}
+              roughness={0.2}
             />
           </mesh>
-          {/* White porcelain display trays under croissants & cake */}
-          <mesh position={[0, 0.034, 0.14]} receiveShadow>
-            <boxGeometry args={[1.04, 0.012, 0.26]} />
-            <meshStandardMaterial color="#fbf6ee" roughness={0.22} />
-          </mesh>
-          <mesh position={[0, 0.034, -0.15]} receiveShadow>
-            <cylinderGeometry args={[0.2, 0.18, 0.016, 20]} />
-            <meshStandardMaterial color="#fbf6ee" roughness={0.22} />
-          </mesh>
-          {/* Real flaky Poly Haven croissants (front porcelain tray) */}
-          {[-0.34, 0.0, 0.34].map((x, idx) => (
-            <ModelClone
-              key={x}
-              source={models.croissant}
-              position={[x, 0.04, 0.14]}
-              rotation={[0, 0.25 * (idx - 1), 0]}
-              scale={1.18}
-            />
-          ))}
-          {/* Real Poly Haven Strawberry Chocolate Cake centerpiece (back cake stand) */}
-          <ModelClone
-            source={models.cake}
-            position={[0, 0.042, -0.15]}
-            rotation={[0, 0.35, 0]}
-            scale={1.0}
-          />
-          {/* Small bakery price cards inside case */}
-          {[-0.42, 0.34].map((px) => (
-            <mesh key={px} position={[px, 0.06, 0.29]} rotation={[-0.25, 0, 0]}>
-              <boxGeometry args={[0.14, 0.06, 0.008]} />
-              <meshStandardMaterial color="#1e3932" roughness={0.5} />
+          {/* Circular Starbucks-style Reserve Medallion badges flanking PICK UP */}
+          {[-1.42, 1.42].map((x) => (
+            <mesh key={x} position={[x, 0.62, -7.49]}>
+              <circleGeometry args={[0.21, 32]} />
+              <meshBasicMaterial map={signs.medallion} transparent />
             </mesh>
           ))}
-          {/* Full 4 vertical brass pillars + 4 top perimeter brass frame rails */}
-          {[
-            [-0.6, -0.34],
-            [0.6, -0.34],
-            [-0.6, 0.34],
-            [0.6, 0.34],
-          ].map(([x, z], i) => (
-            <mesh key={i} position={[x, 0.22, z]}>
-              <boxGeometry args={[0.024, 0.42, 0.024]} />
-              <meshStandardMaterial
-                color="#d8aa60"
-                metalness={0.84}
-                roughness={0.22}
-              />
-            </mesh>
-          ))}
-          {[-0.34, 0.34].map((z) => (
-            <mesh key={z} position={[0, 0.43, z]}>
-              <boxGeometry args={[1.224, 0.022, 0.022]} />
-              <meshStandardMaterial
-                color="#d8aa60"
-                metalness={0.84}
-                roughness={0.22}
-              />
-            </mesh>
-          ))}
-          {[-0.6, 0.6].map((x) => (
-            <mesh key={x} position={[x, 0.43, 0]}>
-              <boxGeometry args={[0.022, 0.022, 0.7]} />
-              <meshStandardMaterial
-                color="#d8aa60"
-                metalness={0.84}
-                roughness={0.22}
-              />
-            </mesh>
-          ))}
-          <mesh position={[0, 0.415, 0]}>
-            <boxGeometry args={[1.16, 0.016, 0.03]} />
+          {/* Real Poly Haven Marble Countertop Slab */}
+          <mesh position={[0, 1.01, -8.0]} castShadow receiveShadow>
+            <boxGeometry args={[4.58, 0.065, 1.0]} />
             <meshStandardMaterial
-              color="#fff0cc"
-              emissive="#ffca75"
+              map={pbr.marble.map}
+              normalMap={pbr.marble.normalMap}
+              roughnessMap={pbr.marble.roughnessMap}
+              color="#faf4ea"
+              roughness={0.22}
+              metalness={0.04}
+            />
+          </mesh>
+          {/* Warm under-lip LED glow strip */}
+          <mesh position={[0, 0.96, -7.51]}>
+            <boxGeometry args={[4.42, 0.02, 0.025]} />
+            <meshStandardMaterial
+              color="#ffebc2"
+              emissive="#ffbf61"
               emissiveIntensity={1.6}
             />
           </mesh>
-          {/* Rear sliding door finger pulls on barista side (-Z) */}
-          {[-0.18, 0.18].map((hx) => (
-            <mesh key={hx} position={[hx, 0.22, -0.35]}>
-              <boxGeometry args={[0.016, 0.09, 0.018]} />
-              <meshStandardMaterial
-                color="#d8aa60"
-                metalness={0.85}
-                roughness={0.22}
-              />
-            </mesh>
-          ))}
-          {/* Front, Back, Top & Side glass panes */}
-          {[0.345, -0.345].map((z) => (
-            <mesh
-              key={z}
-              position={[0, 0.22, z]}
-              rotation={[0, z < 0 ? Math.PI : 0, 0]}
-            >
-              <planeGeometry args={[1.18, 0.39]} />
-              <meshStandardMaterial
-                color="#eef7ff"
-                transparent
-                opacity={0.14}
-                depthWrite={false}
-                roughness={0.08}
-                metalness={0.2}
-              />
-            </mesh>
-          ))}
-          <mesh position={[0, 0.432, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[1.2, 0.68]} />
-            <meshStandardMaterial
-              color="#eef7ff"
-              transparent
-              opacity={0.16}
-              depthWrite={false}
-              roughness={0.08}
-              metalness={0.2}
-            />
+          {/* Crisp PICK UP plaque on front of counter */}
+          <mesh position={[0, 0.62, -7.49]}>
+            <boxGeometry args={[1.65, 0.4, 0.04]} />
+            <meshStandardMaterial color="#152320" roughness={0.5} />
           </mesh>
-          {[-0.605, 0.605].map((x) => (
-            <mesh
-              key={x}
-              position={[x, 0.22, 0]}
-              rotation={[0, x < 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
-            >
-              <planeGeometry args={[0.68, 0.39]} />
-              <meshStandardMaterial
-                color="#eef7ff"
-                transparent
-                opacity={0.14}
-                depthWrite={false}
-                roughness={0.08}
-                metalness={0.2}
-              />
-            </mesh>
-          ))}
-        </group>
+          <mesh position={[0, 0.62, -7.465]}>
+            <planeGeometry args={[1.58, 0.34]} />
+            <meshBasicMaterial map={signs.pickup} />
+          </mesh>
 
-        {/* Dual-Screen Modern Starbucks POS Station: Barista Screen (-Z) + Customer Card Tap (+Z) */}
-        <group position={[1.72, 1.045, -7.98]}>
-          {/* Compact brushed-aluminum POS base & angled neck */}
-          <mesh position={[0, 0.015, 0]}>
-            <boxGeometry args={[0.26, 0.025, 0.22]} />
-            <meshStandardMaterial
-              color="#c8cfd4"
-              metalness={0.78}
-              roughness={0.26}
-            />
-          </mesh>
-          <mesh position={[0, 0.14, 0.02]} rotation={[0.18, 0, 0]}>
-            <boxGeometry args={[0.075, 0.26, 0.04]} />
-            <meshStandardMaterial
-              color="#bfc7cd"
-              metalness={0.78}
-              roughness={0.26}
-            />
-          </mesh>
-          {/* Tilted sleek tablet POS display facing BARISTA (-Z) */}
-          <group position={[0, 0.3, -0.02]} rotation={[0.26, Math.PI, 0]}>
-            <mesh>
-              <boxGeometry args={[0.48, 0.32, 0.028]} />
+          {/* Barista-side under-counter fridge, cup cubbies, cash drawers & wood end trim */}
+          <BaristaWorkstationBack
+            walnut={pbr.walnut}
+            steelMap={signs.steelMap}
+          />
+        </ProceduralFeature>
+
+        {/* Commercial 3-Group Brushed-Steel Espresso Machine (Barista-facing + branded backplate) */}
+        <ProceduralFeature layout={layout} code="CAFE-ESPRESSO">
+          <CommercialEspressoMachine
+            steelMap={signs.steelMap}
+            medallionMap={signs.medallion}
+          />
+          <SteamWisps />
+        </ProceduralFeature>
+        {/* Commercial Coffee Bean Grinder + Knock-Box + 3 Syrup Pump Bottles */}
+        <ProceduralFeature layout={layout} code="CAFE-GRINDER">
+          <group position={[-0.56, 1.045, -8.16]}>
+            {/* Grinder base & stainless tower */}
+            <mesh position={[0, 0.16, 0]}>
+              <boxGeometry args={[0.18, 0.32, 0.22]} />
               <meshStandardMaterial
-                color="#1c2224"
+                color="#22282a"
                 metalness={0.55}
-                roughness={0.3}
+                roughness={0.32}
               />
             </mesh>
-            <mesh position={[0, 0, 0.016]}>
-              <planeGeometry args={[0.44, 0.28]} />
-              <meshBasicMaterial map={signs.pos} />
-            </mesh>
-            {/* Polished brushed-aluminum back emblem facing customer */}
-            <mesh position={[0, 0, -0.016]} rotation={[0, Math.PI, 0]}>
-              <planeGeometry args={[0.44, 0.28]} />
+            <mesh position={[0, 0.34, 0]}>
+              <cylinderGeometry args={[0.045, 0.065, 0.08, 12]} />
               <meshStandardMaterial
-                map={signs.steelMap}
-                color="#d4dade"
-                metalness={0.75}
-                roughness={0.28}
+                color="#cfd6db"
+                metalness={0.85}
+                roughness={0.2}
               />
             </mesh>
-          </group>
-          {/* Customer-facing (+Z) compact contactless Tap-to-Pay card reader */}
-          <group position={[-0.08, 0.06, 0.24]} rotation={[-0.55, 0, 0]}>
-            <mesh>
-              <boxGeometry args={[0.15, 0.03, 0.19]} />
-              <meshStandardMaterial color="#f6f3ed" roughness={0.28} />
+            {/* Clear glass bean hopper filled with dark espresso beans */}
+            <mesh position={[0, 0.44, 0]}>
+              <cylinderGeometry args={[0.095, 0.045, 0.15, 14]} />
+              <meshStandardMaterial color="#3c2415" roughness={0.65} />
             </mesh>
-            <mesh position={[0, 0.017, -0.01]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[0.11, 0.11]} />
+            <mesh position={[0, 0.46, 0]}>
+              <cylinderGeometry args={[0.105, 0.052, 0.19, 14]} />
               <meshStandardMaterial
-                color="#173830"
-                emissive="#256b54"
-                emissiveIntensity={0.65}
-              />
-            </mesh>
-          </group>
-          {/* Thermal receipt printer with paper slip + clear Tip Jar */}
-          <group position={[0.28, 0, 0.06]}>
-            <mesh position={[0, 0.065, 0]}>
-              <boxGeometry args={[0.14, 0.13, 0.16]} />
-              <meshStandardMaterial color="#23282a" roughness={0.45} />
-            </mesh>
-            <mesh position={[0, 0.15, 0.02]} rotation={[0.22, 0, 0]}>
-              <planeGeometry args={[0.075, 0.08]} />
-              <meshStandardMaterial color="#faf7f0" roughness={0.8} />
-            </mesh>
-          </group>
-          <group position={[0.22, 0, 0.28]}>
-            <mesh position={[0, 0.075, 0]}>
-              <cylinderGeometry args={[0.062, 0.056, 0.15, 14]} />
-              <meshStandardMaterial
-                color="#eef6f8"
+                color="#eef5f8"
                 transparent
-                opacity={0.34}
+                opacity={0.35}
                 depthWrite={false}
                 roughness={0.12}
               />
             </mesh>
-            <mesh position={[0, 0.04, 0]}>
-              <cylinderGeometry args={[0.048, 0.045, 0.06, 10]} />
-              <meshStandardMaterial color="#588a5d" roughness={0.85} />
+            <mesh position={[0, 0.56, 0]}>
+              <cylinderGeometry args={[0.11, 0.11, 0.018, 14]} />
+              <meshStandardMaterial color="#1f2527" roughness={0.4} />
+            </mesh>
+            {/* Stainless espresso knock-box + tamper beside grinder */}
+            <mesh position={[0.21, 0.05, -0.02]}>
+              <boxGeometry args={[0.14, 0.1, 0.16]} />
+              <meshStandardMaterial
+                color="#cad2d8"
+                metalness={0.82}
+                roughness={0.24}
+              />
+            </mesh>
+            <mesh position={[0.21, 0.08, -0.02]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.01, 0.01, 0.13, 8]} />
+              <meshStandardMaterial color="#1d2224" roughness={0.7} />
+            </mesh>
+            {/* 3 Artisanal Coffee Syrup Bottles (Vanilla, Caramel, Hazelnut) */}
+            {[
+              [0.34, 0.08, "#e6c27a"],
+              [0.43, 0.08, "#b86b2e"],
+              [0.52, 0.08, "#6e3b1f"],
+            ].map(([sx, sz, col], i) => (
+              <group key={i} position={[Number(sx), 0, Number(sz)]}>
+                <mesh position={[0, 0.11, 0]}>
+                  <cylinderGeometry args={[0.032, 0.034, 0.22, 12]} />
+                  <meshStandardMaterial
+                    color={String(col)}
+                    roughness={0.22}
+                    metalness={0.08}
+                  />
+                </mesh>
+                <mesh position={[0, 0.25, 0]}>
+                  <cylinderGeometry args={[0.01, 0.012, 0.07, 8]} />
+                  <meshStandardMaterial
+                    color="#d8aa60"
+                    metalness={0.82}
+                    roughness={0.22}
+                  />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        </ProceduralFeature>
+        <ProceduralFeature layout={layout} code="CAFE-COUNTER-DECOR">
+          <ModelClone
+            source={models.jug}
+            position={[-0.78, 1.045, -8.32]}
+            scale={0.62}
+          />
+
+          {/* Real Ceramic Vase + Takeaway Cup Stack on Counter */}
+          <ModelClone
+            source={models.vase}
+            position={[-0.36, 1.045, -7.76]}
+            scale={0.58}
+          />
+          <group position={[-0.64, 1.045, -7.76]}>
+            <mesh position={[0, 0.12, 0]}>
+              <cylinderGeometry args={[0.055, 0.045, 0.24, 14]} />
+              <meshStandardMaterial color="#fff8ec" roughness={0.42} />
+            </mesh>
+            <mesh position={[0, 0.12, 0]}>
+              <cylinderGeometry args={[0.058, 0.052, 0.08, 14]} />
+              <meshStandardMaterial color="#a96e3c" roughness={0.82} />
             </mesh>
           </group>
-        </group>
+        </ProceduralFeature>
+        <ProceduralFeature layout={layout} code="CAFE-PASTRY">
+          {/* Glass Bakery Display Case (complete 360-degree brass-framed cabinet + porcelain trays) */}
+          <group position={[0.68, 1.045, -7.95]}>
+            <mesh position={[0, 0.015, 0]} receiveShadow>
+              <boxGeometry args={[1.24, 0.03, 0.72]} />
+              <meshStandardMaterial
+                map={pbr.walnut.map}
+                color="#6e482b"
+                roughness={0.5}
+              />
+            </mesh>
+            {/* White porcelain display trays under croissants & cake */}
+            <mesh position={[0, 0.034, 0.14]} receiveShadow>
+              <boxGeometry args={[1.04, 0.012, 0.26]} />
+              <meshStandardMaterial color="#fbf6ee" roughness={0.22} />
+            </mesh>
+            <mesh position={[0, 0.034, -0.15]} receiveShadow>
+              <cylinderGeometry args={[0.2, 0.18, 0.016, 20]} />
+              <meshStandardMaterial color="#fbf6ee" roughness={0.22} />
+            </mesh>
+            {/* Real flaky Poly Haven croissants (front porcelain tray) */}
+            {[-0.34, 0.0, 0.34].map((x, idx) => (
+              <ModelClone
+                key={x}
+                source={models.croissant}
+                position={[x, 0.04, 0.14]}
+                rotation={[0, 0.25 * (idx - 1), 0]}
+                scale={1.18}
+              />
+            ))}
+            {/* Real Poly Haven Strawberry Chocolate Cake centerpiece (back cake stand) */}
+            <ModelClone
+              source={models.cake}
+              position={[0, 0.042, -0.15]}
+              rotation={[0, 0.35, 0]}
+              scale={1.0}
+            />
+            {/* Small bakery price cards inside case */}
+            {[-0.42, 0.34].map((px) => (
+              <mesh
+                key={px}
+                position={[px, 0.06, 0.29]}
+                rotation={[-0.25, 0, 0]}
+              >
+                <boxGeometry args={[0.14, 0.06, 0.008]} />
+                <meshStandardMaterial color="#1e3932" roughness={0.5} />
+              </mesh>
+            ))}
+            {/* Full 4 vertical brass pillars + 4 top perimeter brass frame rails */}
+            {[
+              [-0.6, -0.34],
+              [0.6, -0.34],
+              [-0.6, 0.34],
+              [0.6, 0.34],
+            ].map(([x, z], i) => (
+              <mesh key={i} position={[x, 0.22, z]}>
+                <boxGeometry args={[0.024, 0.42, 0.024]} />
+                <meshStandardMaterial
+                  color="#d8aa60"
+                  metalness={0.84}
+                  roughness={0.22}
+                />
+              </mesh>
+            ))}
+            {[-0.34, 0.34].map((z) => (
+              <mesh key={z} position={[0, 0.43, z]}>
+                <boxGeometry args={[1.224, 0.022, 0.022]} />
+                <meshStandardMaterial
+                  color="#d8aa60"
+                  metalness={0.84}
+                  roughness={0.22}
+                />
+              </mesh>
+            ))}
+            {[-0.6, 0.6].map((x) => (
+              <mesh key={x} position={[x, 0.43, 0]}>
+                <boxGeometry args={[0.022, 0.022, 0.7]} />
+                <meshStandardMaterial
+                  color="#d8aa60"
+                  metalness={0.84}
+                  roughness={0.22}
+                />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.415, 0]}>
+              <boxGeometry args={[1.16, 0.016, 0.03]} />
+              <meshStandardMaterial
+                color="#fff0cc"
+                emissive="#ffca75"
+                emissiveIntensity={1.6}
+              />
+            </mesh>
+            {/* Rear sliding door finger pulls on barista side (-Z) */}
+            {[-0.18, 0.18].map((hx) => (
+              <mesh key={hx} position={[hx, 0.22, -0.35]}>
+                <boxGeometry args={[0.016, 0.09, 0.018]} />
+                <meshStandardMaterial
+                  color="#d8aa60"
+                  metalness={0.85}
+                  roughness={0.22}
+                />
+              </mesh>
+            ))}
+            {/* Front, Back, Top & Side glass panes */}
+            {[0.345, -0.345].map((z) => (
+              <mesh
+                key={z}
+                position={[0, 0.22, z]}
+                rotation={[0, z < 0 ? Math.PI : 0, 0]}
+              >
+                <planeGeometry args={[1.18, 0.39]} />
+                <meshStandardMaterial
+                  color="#eef7ff"
+                  transparent
+                  opacity={0.14}
+                  depthWrite={false}
+                  roughness={0.08}
+                  metalness={0.2}
+                />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.432, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[1.2, 0.68]} />
+              <meshStandardMaterial
+                color="#eef7ff"
+                transparent
+                opacity={0.16}
+                depthWrite={false}
+                roughness={0.08}
+                metalness={0.2}
+              />
+            </mesh>
+            {[-0.605, 0.605].map((x) => (
+              <mesh
+                key={x}
+                position={[x, 0.22, 0]}
+                rotation={[0, x < 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
+              >
+                <planeGeometry args={[0.68, 0.39]} />
+                <meshStandardMaterial
+                  color="#eef7ff"
+                  transparent
+                  opacity={0.14}
+                  depthWrite={false}
+                  roughness={0.08}
+                  metalness={0.2}
+                />
+              </mesh>
+            ))}
+          </group>
+        </ProceduralFeature>
+        <ProceduralFeature layout={layout} code="CAFE-POS">
+          {/* Dual-Screen Modern Starbucks POS Station: Barista Screen (-Z) + Customer Card Tap (+Z) */}
+          <group position={[1.72, 1.045, -7.98]}>
+            {/* Compact brushed-aluminum POS base & angled neck */}
+            <mesh position={[0, 0.015, 0]}>
+              <boxGeometry args={[0.26, 0.025, 0.22]} />
+              <meshStandardMaterial
+                color="#c8cfd4"
+                metalness={0.78}
+                roughness={0.26}
+              />
+            </mesh>
+            <mesh position={[0, 0.14, 0.02]} rotation={[0.18, 0, 0]}>
+              <boxGeometry args={[0.075, 0.26, 0.04]} />
+              <meshStandardMaterial
+                color="#bfc7cd"
+                metalness={0.78}
+                roughness={0.26}
+              />
+            </mesh>
+            {/* Tilted sleek tablet POS display facing BARISTA (-Z) */}
+            <group position={[0, 0.3, -0.02]} rotation={[0.26, Math.PI, 0]}>
+              <mesh>
+                <boxGeometry args={[0.48, 0.32, 0.028]} />
+                <meshStandardMaterial
+                  color="#1c2224"
+                  metalness={0.55}
+                  roughness={0.3}
+                />
+              </mesh>
+              <mesh position={[0, 0, 0.016]}>
+                <planeGeometry args={[0.44, 0.28]} />
+                <meshBasicMaterial map={signs.pos} />
+              </mesh>
+              {/* Polished brushed-aluminum back emblem facing customer */}
+              <mesh position={[0, 0, -0.016]} rotation={[0, Math.PI, 0]}>
+                <planeGeometry args={[0.44, 0.28]} />
+                <meshStandardMaterial
+                  map={signs.steelMap}
+                  color="#d4dade"
+                  metalness={0.75}
+                  roughness={0.28}
+                />
+              </mesh>
+            </group>
+            {/* Customer-facing (+Z) compact contactless Tap-to-Pay card reader */}
+            <group position={[-0.08, 0.06, 0.24]} rotation={[-0.55, 0, 0]}>
+              <mesh>
+                <boxGeometry args={[0.15, 0.03, 0.19]} />
+                <meshStandardMaterial color="#f6f3ed" roughness={0.28} />
+              </mesh>
+              <mesh
+                position={[0, 0.017, -0.01]}
+                rotation={[-Math.PI / 2, 0, 0]}
+              >
+                <planeGeometry args={[0.11, 0.11]} />
+                <meshStandardMaterial
+                  color="#173830"
+                  emissive="#256b54"
+                  emissiveIntensity={0.65}
+                />
+              </mesh>
+            </group>
+            {/* Thermal receipt printer with paper slip + clear Tip Jar */}
+            <group position={[0.28, 0, 0.06]}>
+              <mesh position={[0, 0.065, 0]}>
+                <boxGeometry args={[0.14, 0.13, 0.16]} />
+                <meshStandardMaterial color="#23282a" roughness={0.45} />
+              </mesh>
+              <mesh position={[0, 0.15, 0.02]} rotation={[0.22, 0, 0]}>
+                <planeGeometry args={[0.075, 0.08]} />
+                <meshStandardMaterial color="#faf7f0" roughness={0.8} />
+              </mesh>
+            </group>
+            <group position={[0.22, 0, 0.28]}>
+              <mesh position={[0, 0.075, 0]}>
+                <cylinderGeometry args={[0.062, 0.056, 0.15, 14]} />
+                <meshStandardMaterial
+                  color="#eef6f8"
+                  transparent
+                  opacity={0.34}
+                  depthWrite={false}
+                  roughness={0.12}
+                />
+              </mesh>
+              <mesh position={[0, 0.04, 0]}>
+                <cylinderGeometry args={[0.048, 0.045, 0.06, 10]} />
+                <meshStandardMaterial color="#588a5d" roughness={0.85} />
+              </mesh>
+            </group>
+          </group>
+        </ProceduralFeature>
       </group>
 
       {/* BACK BAR WALL: Sign, Oak Slats, Recessed Shelves, Specialty Menu */}
@@ -1654,9 +1747,62 @@ function RealCafeContent({
       </group>
 
       {/* STARBUCKS SEATING MIX: Lounge Corner + Wingback Armchairs + Dining/Work Tables */}
-      {TABLE_COORDS.map(([tx, tz], idx) => {
-        // Front-left corner (idx === 0): Iconic Starbucks Mid-Century Leather Lounge Group
-        if (idx === 0) {
+      {layout && (layout.zones.length > 0 || layout.instances.length > 0) ? (
+        <CafeFurniture
+          layout={layout}
+          models={models}
+          shadowMap={signs.shadowMap}
+        />
+      ) : (
+        TABLE_COORDS.map(([tx, tz], idx) => {
+          // Front-left corner (idx === 0): Iconic Starbucks Mid-Century Leather Lounge Group
+          if (idx === 0) {
+            return (
+              <group key={`${tx},${tz}`}>
+                <ContactShadow
+                  map={signs.shadowMap}
+                  x={tx}
+                  y={0.008}
+                  z={tz}
+                  w={1.4}
+                  d={1.4}
+                />
+                <ModelClone
+                  source={models.roundTable}
+                  position={[tx, 0, tz]}
+                  scale={[0.68, 0.96, 0.68]}
+                  castShadow
+                />
+                <ModelClone
+                  source={models.loungeChair}
+                  position={[tx - 0.55, 0, tz - 0.84]}
+                  rotation={[0, 0.32, 0]}
+                  scale={0.72}
+                  castShadow
+                />
+                <ModelClone
+                  source={models.loungeChair}
+                  position={[tx + 0.55, 0, tz - 0.84]}
+                  rotation={[0, -0.32, 0]}
+                  scale={0.72}
+                  castShadow
+                />
+                <ModelClone
+                  source={models.plant}
+                  position={[tx - 0.08, 0.472, tz - 0.06]}
+                  scale={0.78}
+                />
+                <ModelClone
+                  source={models.cupOnSaucer}
+                  position={[tx + 0.18, 0.472, tz + 0.12]}
+                  scale={1.1}
+                />
+              </group>
+            );
+          }
+
+          // Rear-right corner (idx === 5): Classic Starbucks Wingback Armchairs
+          const isWingbackZone = idx === 5;
           return (
             <group key={`${tx},${tz}`}>
               <ContactShadow
@@ -1664,98 +1810,53 @@ function RealCafeContent({
                 x={tx}
                 y={0.008}
                 z={tz}
-                w={1.4}
-                d={1.4}
+                w={1.75}
+                d={1.15}
               />
               <ModelClone
-                source={models.roundTable}
+                source={models.table}
                 position={[tx, 0, tz]}
-                scale={[0.68, 0.96, 0.68]}
+                scale={[1.35, 1.0, 1.24]}
                 castShadow
               />
+              {[-0.48, 0.48].map((dx) =>
+                isWingbackZone ? (
+                  <ModelClone
+                    key={dx}
+                    source={models.armChair}
+                    position={[tx + dx, 0, tz - 0.84]}
+                    scale={0.84}
+                  />
+                ) : (
+                  <ModelClone
+                    key={dx}
+                    source={models.chair}
+                    position={[tx + dx, 0, tz - 0.8]}
+                    scale={0.86}
+                  />
+                ),
+              )}
               <ModelClone
-                source={models.loungeChair}
-                position={[tx - 0.55, 0, tz - 0.84]}
-                rotation={[0, 0.32, 0]}
-                scale={0.72}
-                castShadow
+                source={idx % 2 === 0 ? models.plant : models.vase}
+                position={[tx, 0.801, tz]}
+                scale={idx % 2 === 0 ? 0.82 : 0.48}
               />
-              <ModelClone
-                source={models.loungeChair}
-                position={[tx + 0.55, 0, tz - 0.84]}
-                rotation={[0, -0.32, 0]}
-                scale={0.72}
-                castShadow
-              />
-              <ModelClone
-                source={models.plant}
-                position={[tx - 0.08, 0.472, tz - 0.06]}
-                scale={0.78}
-              />
-              <ModelClone
-                source={models.cupOnSaucer}
-                position={[tx + 0.18, 0.472, tz + 0.12]}
-                scale={1.1}
-              />
+              {(idx === 2 || idx === 3 || idx === 4) && (
+                <ModelClone
+                  source={models.cupOnSaucer}
+                  position={[
+                    tx + (idx % 2 === 0 ? 0.36 : -0.36),
+                    0.801,
+                    tz + 0.14,
+                  ]}
+                  rotation={[0, idx * 0.9, 0]}
+                  scale={1.12}
+                />
+              )}
             </group>
           );
-        }
-
-        // Rear-right corner (idx === 5): Classic Starbucks Wingback Armchairs
-        const isWingbackZone = idx === 5;
-        return (
-          <group key={`${tx},${tz}`}>
-            <ContactShadow
-              map={signs.shadowMap}
-              x={tx}
-              y={0.008}
-              z={tz}
-              w={1.75}
-              d={1.15}
-            />
-            <ModelClone
-              source={models.table}
-              position={[tx, 0, tz]}
-              scale={[1.35, 1.0, 1.24]}
-              castShadow
-            />
-            {[-0.48, 0.48].map((dx) =>
-              isWingbackZone ? (
-                <ModelClone
-                  key={dx}
-                  source={models.armChair}
-                  position={[tx + dx, 0, tz - 0.84]}
-                  scale={0.84}
-                />
-              ) : (
-                <ModelClone
-                  key={dx}
-                  source={models.chair}
-                  position={[tx + dx, 0, tz - 0.8]}
-                  scale={0.86}
-                />
-              ),
-            )}
-            <ModelClone
-              source={idx % 2 === 0 ? models.plant : models.vase}
-              position={[tx, 0.801, tz]}
-              scale={idx % 2 === 0 ? 0.82 : 0.48}
-            />
-            {(idx === 2 || idx === 3 || idx === 4) && (
-              <ModelClone
-                source={models.cupOnSaucer}
-                position={[
-                  tx + (idx % 2 === 0 ? 0.36 : -0.36),
-                  0.801,
-                  tz + 0.14,
-                ]}
-                rotation={[0, idx * 0.9, 0]}
-                scale={1.12}
-              />
-            )}
-          </group>
-        );
-      })}
+        })
+      )}
 
       {/* Autonomous live customer + Maya server + barista brew/serve + player held cup */}
       <CafeActors croissant={models.croissant} cake={models.cake} npcs={npcs} />
@@ -2112,15 +2213,22 @@ function RealCafeContent({
 export function CafeInterior({
   time,
   npcs,
+  layout,
   onReady,
 }: {
   time: string;
   npcs: NpcDto[];
+  layout: InteriorLayout | null;
   onReady?: () => void;
 }) {
   return (
     <Suspense fallback={null}>
-      <RealCafeContent time={time} npcs={npcs} onReady={onReady} />
+      <RealCafeContent
+        time={time}
+        npcs={npcs}
+        layout={layout}
+        onReady={onReady}
+      />
     </Suspense>
   );
 }

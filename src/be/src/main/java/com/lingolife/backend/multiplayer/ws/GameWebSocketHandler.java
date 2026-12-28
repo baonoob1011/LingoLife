@@ -24,8 +24,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
   private static final Logger LOG = LoggerFactory.getLogger(GameWebSocketHandler.class);
 
   private final JsonMapper objectMapper;
+
   private final MultiplayerProperties properties;
+
   private final PlayerSessionManager sessionManager;
+
   private final GameLoop gameLoop;
 
   @Override

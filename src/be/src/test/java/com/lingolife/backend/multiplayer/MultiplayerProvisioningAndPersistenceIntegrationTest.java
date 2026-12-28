@@ -66,20 +66,33 @@ import tools.jackson.databind.json.JsonMapper;
 class MultiplayerProvisioningAndPersistenceIntegrationTest {
 
   @MockitoBean private CognitoIdentityProviderClient cognitoClient;
+
   @MockitoBean private JwtDecoder jwtDecoder;
 
   @Autowired private PlayerProvisioningService provisioningService;
+
   @Autowired private PlayerSettingsService settingsService;
+
   @Autowired private WorldEntryService worldEntryService;
+
   @Autowired private AsyncCheckpointPersistenceService checkpointPersistence;
+
   @Autowired private GameLoop gameLoop;
+
   @Autowired private PlayerSessionManager sessionManager;
+
   @Autowired private UserRepository userRepository;
+
   @Autowired private PlayerProfileRepository profileRepository;
+
   @Autowired private PlayerSettingsRepository settingsRepository;
+
   @Autowired private PlayerCheckpointRepository checkpointRepository;
+
   @Autowired private WorldRepository worldRepository;
+
   @Autowired private SceneRepository sceneRepository;
+
   @Autowired private JsonMapper objectMapper;
 
   @Test

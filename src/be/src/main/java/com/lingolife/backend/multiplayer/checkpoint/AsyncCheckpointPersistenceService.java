@@ -31,17 +31,24 @@ public class AsyncCheckpointPersistenceService {
 
   private static final Logger LOG =
       LoggerFactory.getLogger(AsyncCheckpointPersistenceService.class);
+
   private static final int MAX_QUEUE_CAPACITY = 512;
 
   private final PlayerCheckpointRepository checkpointRepository;
+
   private final PlatformTransactionManager transactionManager;
 
   private final ArrayBlockingQueue<CheckpointWriteTask> queue =
       new ArrayBlockingQueue<>(MAX_QUEUE_CAPACITY);
+
   private final Map<Long, Long> lastPersistedSeqByPlayer = new ConcurrentHashMap<>();
+
   private final AtomicLong totalWrites = new AtomicLong(0L);
+
   private TransactionTemplate transactionTemplate;
+
   private ExecutorService worker;
+
   private volatile boolean running = true;
 
   @PostConstruct

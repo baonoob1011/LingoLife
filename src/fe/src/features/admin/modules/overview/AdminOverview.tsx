@@ -21,14 +21,23 @@ import { OverviewAnalyticsColumn } from "./OverviewAnalyticsColumn";
 
 export interface AdminOverviewProps {
   adminName: string;
+
   summary: AdminDashboardDto | null;
+
   users: AdminUserDto[];
+
   roles: AdminRoleDto[];
+
   permissions: AdminPermissionDto[];
+
   buildings: BuildingDto[];
+
   loading: boolean;
+
   lastSyncedAt: Date | null;
+
   onSelectSection: (section: AdminSectionId) => void;
+
   onInspectBuilding: (buildingCode: string) => void;
 }
 

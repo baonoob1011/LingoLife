@@ -31,18 +31,28 @@ import { formatDateTime, getInitials } from "../../utils/formatters";
 
 export interface AdminUsersTabProps {
   users: AdminUserDto[];
+
   roles: AdminRoleDto[];
+
   currentUserId: number | null;
+
   loading: boolean;
+
   error: string;
+
   busyUserId: number | null;
+
   bulkBusy: boolean;
+
   onRetry: () => void;
+
   onToggleStatus: (user: AdminUserDto) => Promise<void>;
+
   onBulkUpdateStatus: (
     selectedUsers: AdminUserDto[],
     nextStatus: UserStatus,
   ) => Promise<void>;
+
   onToggleRole: (user: AdminUserDto, roleCode: string) => Promise<void>;
 }
 

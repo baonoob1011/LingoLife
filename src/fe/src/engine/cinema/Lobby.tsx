@@ -43,11 +43,13 @@ function Beverage() {
     </group>
   );
 }
+
 function Prop({ name }: { name: string }) {
   const { scene } = useLoader(GLTFLoader, "/assets/3d/" + name + ".glb");
   const copy = useMemo(() => scene.clone(), [scene]);
   return <primitive object={copy} dispose={null} />;
 }
+
 function Fixture({
   kind,
   x,
@@ -139,6 +141,7 @@ function Fixture({
     </>
   );
 }
+
 export function Lobby() {
   const npcs = usePortal((s) => s.visit?.npcs ?? []);
   const shows = useCinema((s) => s.movies);

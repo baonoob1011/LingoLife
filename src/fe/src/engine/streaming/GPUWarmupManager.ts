@@ -11,9 +11,13 @@ import { streamingMetrics } from "./ChunkLifecycleManager";
 
 interface WarmupJob {
   id: string;
+
   meshes: Mesh[];
+
   cursor: number;
+
   priority: number;
+
   onComplete?: () => void;
 }
 
@@ -32,9 +36,13 @@ const HEAVY_FRAME_THRESHOLD_MS = 26;
  */
 export class GPUWarmupManager {
   private readonly pending = new Map<string, WarmupJob>();
+
   private readonly warmedIds = new Set<string>();
+
   private readonly warmedMaterialUuids = new Set<string>();
+
   private inFlight = false;
+
   private scratchTarget: WebGLRenderTarget | null = null;
 
   enqueue(

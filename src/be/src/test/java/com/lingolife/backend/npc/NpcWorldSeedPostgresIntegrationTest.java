@@ -37,9 +37,13 @@ import org.springframework.test.context.TestPropertySource;
 class NpcWorldSeedPostgresIntegrationTest {
 
   @Autowired private NpcBootstrapService npcBootstrapService;
+
   @Autowired private NpcCatalogService npcCatalogService;
+
   @Autowired private NpcRepository npcRepository;
+
   @Autowired private WorldRepository worldRepository;
+
   @Autowired private SceneRepository sceneRepository;
 
   @DynamicPropertySource

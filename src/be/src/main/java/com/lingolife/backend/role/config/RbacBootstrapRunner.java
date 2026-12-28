@@ -26,6 +26,7 @@ public class RbacBootstrapRunner implements ApplicationRunner {
   private static final Logger LOG = LoggerFactory.getLogger(RbacBootstrapRunner.class);
 
   public static final String ROLE_PLAYER = "PLAYER";
+
   public static final String ROLE_ADMIN = "ADMIN";
 
   private static final List<String> PLAYER_PERMISSION_CODES =
@@ -33,7 +34,9 @@ public class RbacBootstrapRunner implements ApplicationRunner {
           PermissionCodes.WORLD_ENTER,
           PermissionCodes.PROFILE_READ,
           PermissionCodes.PROFILE_UPDATE,
-          PermissionCodes.SETTINGS_UPDATE);
+          PermissionCodes.SETTINGS_UPDATE,
+          PermissionCodes.STORE_READ,
+          PermissionCodes.STORE_ORDER);
 
   private static final List<String> ADMIN_PERMISSION_CODES =
       List.of(
@@ -46,10 +49,15 @@ public class RbacBootstrapRunner implements ApplicationRunner {
           PermissionCodes.ADMIN_USER_MANAGE,
           PermissionCodes.ADMIN_ROLE_READ,
           PermissionCodes.ADMIN_ROLE_MANAGE,
-          PermissionCodes.ADMIN_CONTENT_MANAGE);
+          PermissionCodes.ADMIN_CONTENT_MANAGE,
+          PermissionCodes.STORE_READ,
+          PermissionCodes.STORE_ORDER,
+          PermissionCodes.ADMIN_STORE_MANAGE);
 
   private final RoleRepository roleRepository;
+
   private final RolePermissionService rolePermissionService;
+
   private final PermissionRepository permissionRepository;
 
   @Override

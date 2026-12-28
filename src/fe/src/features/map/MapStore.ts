@@ -5,27 +5,49 @@ export type MiniMapMode = "north-up" | "heading-up";
 
 interface MapState {
   open: boolean;
+
   mode: MiniMapMode;
+
   miniZoom: number;
+
   selectedId: string | null;
+
   destinationId: string | null;
+
   query: string;
+
   category: ServiceIconKind | "";
+
   district: string;
+
   visited: string[];
+
   showStats: boolean;
+
   showLegend: boolean;
+
   setOpen: (open: boolean) => void;
+
   toggleOpen: () => void;
+
   toggleMode: () => void;
+
   cycleMiniZoom: () => void;
+
   setSelectedId: (id: string | null) => void;
+
   setDestinationId: (id: string | null) => void;
+
   setQuery: (q: string) => void;
+
   setCategory: (category: ServiceIconKind | "") => void;
+
   setDistrict: (district: string) => void;
+
   setVisited: (ids: string[]) => void;
+
   toggleStats: () => void;
+
   toggleLegend: () => void;
 }
 

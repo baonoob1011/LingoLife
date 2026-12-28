@@ -9,6 +9,7 @@ export type DriverPhase =
   | "TALKING"
   | "WAITING_CLEAR"
   | "DRIVER_ENTERING";
+
 type Encounter = {
   phase: DriverPhase;
   elapsed: number;

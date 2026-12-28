@@ -14,6 +14,7 @@ function snapshot() {
     Math.round(taxi.travel - cab.origin),
   ].join("|");
 }
+
 export function TaxiPanel() {
   const { busy, notice, ticket, summary, voice, vi, level } = useRide();
   const [, refresh] = useState(snapshot);

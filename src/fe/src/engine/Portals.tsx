@@ -1,4 +1,7 @@
-import { action, store, seats } from "./store/layout";
+import type { InteriorLayout } from "../contracts/interior";
+import { setInteriorColliders } from "./interior/layoutRuntime";
+import { localInteriorModel } from "./interior/assetRegistry";
+import { action, store, seats, setStoreInteriorLayout } from "./store/layout";
 import { presence } from "./store/presence";
 import { pharmacyAction, pharmacySeats, usePharmacy } from "./pharmacy/layout";
 import { pharmacyPresence } from "./pharmacy/presence";
@@ -43,6 +46,7 @@ import {
 } from "./cafeSimulation";
 import {
   focusedCafeObject,
+  configureCafeSeats,
   nearestCafeSeat,
   playerRoomPos,
   type CafeObjectAnchor,
@@ -55,8 +59,10 @@ type Visit = {
   scene: Group;
   sceneId: number;
   npcs: NpcDto[];
+  interior: InteriorLayout | null;
   back: [number, number, number];
 };
+
 type State = {
   visit?: Visit;
   outdoorNpcs: NpcDto[];
@@ -93,6 +99,27 @@ export const usePortal = create<State>(() => ({
   pointMode: false,
 }));
 const update = usePortal.setState;
+
+function applyInteriorLayout(
+  building: Building,
+  layout: InteriorLayout | null,
+) {
+  if (!building.room) return;
+  setInteriorColliders(building.room.asset, layout);
+  if (building.id === "cafe") configureCafeSeats(layout);
+  if (building.id === "market") setStoreInteriorLayout(layout);
+}
+
+function loadSceneInterior(
+  building: Building,
+  sceneId: number,
+  load: (sceneId: number) => Promise<InteriorLayout>,
+): Promise<InteriorLayout | null> {
+  const request = load(sceneId);
+  if (building.id === "cafe" || building.id === "market") return request;
+  // Legacy shops can still open while their optional layout is unavailable.
+  return request.catch(() => null);
+}
 
 function waitForCafeReady(timeoutMs = 12000) {
   return new Promise<void>((resolve) => {
@@ -138,6 +165,26 @@ async function load(asset: string) {
     });
   }
   return scene;
+}
+
+function loadBuildingScene(
+  building: Building,
+  layout: InteriorLayout | null,
+): Promise<Group> {
+  if (
+    ["cafe", "market", "pharmacy", "gas-station", "cinema"].includes(
+      building.id,
+    )
+  ) {
+    return Promise.resolve(new Group());
+  }
+  const scene = layout?.scene;
+  const shell = localInteriorModel(
+    scene?.shellAssetUri,
+    scene?.shellAssetType,
+    scene?.shellAssetStatus,
+  );
+  return load(shell ?? building.fullInteriorAsset);
 }
 
 const close = (x: number, z: number, [a, b]: number[], r: number) =>
@@ -326,11 +373,13 @@ export function Portals({
   worldEnter,
   loadNpcs,
   loadNpcsByCode,
+  loadInterior,
 }: {
   worldReady?: boolean;
   worldEnter: WorldEnterDto;
   loadNpcs: (worldId: number, sceneId: number) => Promise<NpcDto[]>;
   loadNpcsByCode: (worldId: number, sceneCode: string) => Promise<NpcDto[]>;
+  loadInterior: (sceneId: number) => Promise<InteriorLayout>;
 }) {
   const camera = useThree((s) => s.camera);
   const cafePreload = useRef<"waiting" | "scheduled" | "started">("waiting");
@@ -365,14 +414,14 @@ export function Portals({
             `No building is registered for scene ${worldEnter.sceneCode}`,
           );
         }
-        const scene =
-          building.id === "market" ||
-          building.id === "pharmacy" ||
-          building.id === "gas-station" ||
-          building.id === "cafe" ||
-          building.id === "cinema"
-            ? new Group()
-            : await load(building.fullInteriorAsset);
+        const interior = await loadSceneInterior(
+          building,
+          worldEnter.sceneId,
+          loadInterior,
+        );
+        if (cancelled) return;
+        applyInteriorLayout(building, interior);
+        const scene = await loadBuildingScene(building, interior);
         if (cancelled) return;
         if (!outdoorNpcs || !syncOutdoorNpcSnapshot(outdoorNpcs)) {
           throw new Error("Outdoor NPC catalog could not be restored");
@@ -383,6 +432,7 @@ export function Portals({
             scene,
             sceneId: worldEnter.sceneId,
             npcs,
+            interior,
             back: [
               building.entrancePortal[0],
               building.entrancePortal[1],
@@ -404,7 +454,7 @@ export function Portals({
     return () => {
       cancelled = true;
     };
-  }, [loadNpcs, loadNpcsByCode, worldEnter]);
+  }, [loadNpcs, loadNpcsByCode, loadInterior, worldEnter]);
   useFrame(() => {
     const { visit, prompt, error, focusedObject } = usePortal.getState();
     if (
@@ -620,6 +670,7 @@ export function Portals({
       try {
         if (!enteringCafe) await new Promise((r) => setTimeout(r, 190));
         if (visit) {
+          applyInteriorLayout(visit.building, null);
           const [a, b, yaw] = visit.back;
           const leavingGas = visit.building.id === "gas-station";
           camera.position.set(a, 1.62, b);
@@ -633,16 +684,12 @@ export function Portals({
           if (building.worldId === null || building.interiorSceneId === null) {
             throw new Error("Building is missing its backend scene mapping");
           }
-          const [npcs, loadedScene] = await Promise.all([
+          const [npcs, interior] = await Promise.all([
             loadNpcs(building.worldId, building.interiorSceneId),
-            building.id === "cinema" ||
-            building.id === "market" ||
-            building.id === "pharmacy" ||
-            building.id === "gas-station" ||
-            enteringCafe
-              ? Promise.resolve(new Group())
-              : load(building.fullInteriorAsset),
+            loadSceneInterior(building, building.interiorSceneId, loadInterior),
           ]);
+          const loadedScene = await loadBuildingScene(building, interior);
+          applyInteriorLayout(building, interior);
           if (building.id === "cinema") {
             setCinema({ room: -1, panel: "", status: "", playing: false });
             update({
@@ -651,6 +698,7 @@ export function Portals({
                 scene: loadedScene,
                 sceneId: building.interiorSceneId,
                 npcs,
+                interior,
                 back: [x, z, backYaw],
               },
             });
@@ -671,6 +719,7 @@ export function Portals({
                 scene,
                 sceneId: building.interiorSceneId,
                 npcs,
+                interior,
                 back: [x, z, backYaw],
               },
             });
@@ -689,9 +738,10 @@ export function Portals({
     }
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [camera, loadNpcs]);
+  }, [camera, loadNpcs, loadInterior]);
   return null;
 }
+
 function shortestAngleDelta(from: number, to: number) {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
@@ -809,7 +859,12 @@ export function Interior({
     <>
       {isCafe ? (
         <Suspense fallback={null}>
-          <CafeInterior time={time} npcs={visit.npcs} onReady={markCafeReady} />
+          <CafeInterior
+            time={time}
+            npcs={visit.npcs}
+            layout={visit.interior}
+            onReady={markCafeReady}
+          />
         </Suspense>
       ) : (
         <>

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 public class AuthCookieManager {
 
   private static final Logger LOG = LoggerFactory.getLogger(AuthCookieManager.class);
+
   private static final String TOKEN_SEPARATOR = "\n";
 
   private final AuthCookieProperties cookieProperties;

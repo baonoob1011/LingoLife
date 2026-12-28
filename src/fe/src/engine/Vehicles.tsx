@@ -269,6 +269,7 @@ function passenger(camera: Camera, dt: number) {
   cab.x = camera.position.x;
   cab.z = camera.position.z;
 }
+
 export function Traffic({
   event,
   onMove,

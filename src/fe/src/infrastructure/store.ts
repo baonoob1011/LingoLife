@@ -3,6 +3,7 @@ export type Visitor = {
   key: string;
   pose: { x: number; z: number; yaw: number; seat: number };
 };
+
 async function post(path: string, body: object) {
   const r = await fetch("/api/taxi/store" + path, {
     method: "POST",
@@ -17,6 +18,7 @@ async function post(path: string, body: object) {
     );
   return r.json();
 }
+
 export async function purchase(items: number[], method: string) {
   const { revision } = await request();
   return (await post("", { items, method, revision })) as {
@@ -26,6 +28,7 @@ export async function purchase(items: number[], method: string) {
     items: number[];
   };
 }
+
 export async function visitMarket(
   pose: Visitor["pose"],
 ): Promise<{ accepted: boolean; others: Visitor[] }> {
