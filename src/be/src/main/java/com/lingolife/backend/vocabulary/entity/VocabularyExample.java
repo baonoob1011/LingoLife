@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,7 +19,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "vocabulary_examples")
+@Table(
+    name = "vocabulary_examples",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"sense_id", "language_code", "sentence"}))
 @Getter
 @Setter
 @Builder

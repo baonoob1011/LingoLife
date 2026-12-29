@@ -18,9 +18,10 @@
 }
 .gs section {
   top: 50%;
-  right: 3%;
+  right: 12px;
   transform: translateY(-50%);
   width: min(400px, 89vw);
+  box-sizing: border-box;
   padding: 25px;
   max-height: 78vh;
   overflow: auto;
@@ -55,6 +56,9 @@
 }
 .gs .gsClose {
   float: right;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 .gs h2,
 .gs h3,

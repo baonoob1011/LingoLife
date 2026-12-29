@@ -19,7 +19,7 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 
 | # | File SRS | Building ID | Tên gian hàng | Khu vực | Khuôn mẫu | CEFR | Nhân vật chính | Trạng thái triển khai |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- | :--- |
-| **00** | [`../COFFEE_SHOP_SRS.md`](../COFFEE_SHOP_SRS.md) | `cafe` | **Juniper Coffee** | Maple Street | `FNB_SHOP` | `A1–B2` | Leo (Barista) + Maya (Server) | **Đã làm (FE v2.11)** · SRS v2.11 · FR-01: proximity preload implemented, live verification pending · FR-12: JPA mapping repaired, PostgreSQL verification pending |
+| **00** | [../COFFEE_SHOP_SRS.md](../COFFEE_SHOP_SRS.md) | cafe | **Juniper Coffee** | Maple Street | FNB_SHOP | A1–B2 | Leo (Barista) + Maya (Server) | **Vocabulary v2.15; i18n slice in progress** · 14 anchors + backend seed/API + reusable FE card; additive object translations and locale-aware lookup added; migration and signed-in language switch pending · FR-01: V4 fixture P95 and LongTask sum improved against the late-HDRI V4 ablation; portal-to-control remains slower than the earlier V3 benchmark; live and real-GPU verification pending · FR-12: JPA mapping repaired, PostgreSQL verification pending |
 | **01** | [`01-bakery-srs.md`](./01-bakery-srs.md) | `bakery` | **Maple Hearth Bakery** | Food | `FNB_SHOP` | `A1–B2` | Avery Clark (Baker/Cashier) | **SRS v1.0 Ready** |
 | **02** | [`02-ice-cream-shop-srs.md`](./02-ice-cream-shop-srs.md) | `ice-cream-shop` | **Scoop & Cone Creamery** | Food | `FNB_SHOP` | `A1–B1` | Avery Miller (Server) | **SRS v1.0 Ready** |
 | **03** | [`03-fast-food-srs.md`](./03-fast-food-srs.md) | `fast-food` | **Maple Burger Co.** | Food | `FNB_SHOP` | `A1–B2` | Avery Davis (Cashier) | **Đã làm nền** · SRS v1.0 Ready |

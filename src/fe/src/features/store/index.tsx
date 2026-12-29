@@ -210,10 +210,11 @@ function Panel() {
   return (
     <section role="dialog" aria-label={panel}>
       <button disabled={busy} className="gsClose" onClick={() => change("")}>
-        Close ×
+        Close panel · Esc
       </button>
       <small>{brand}　/　MAPLE STREET</small>
       <h2>{receipt ? "Receipt" : panel}</h2>
+      <p>To leave the store, close this panel, walk to EXIT, then press E.</p>
       {panel === "Pick up basket" && (
         <button onClick={() => store.setState({ basket: true, panel: "" })}>
           Take a basket

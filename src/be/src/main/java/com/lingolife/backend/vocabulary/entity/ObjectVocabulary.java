@@ -2,6 +2,7 @@ package com.lingolife.backend.vocabulary.entity;
 
 import com.lingolife.backend.common.entity.BaseEntity;
 import com.lingolife.backend.interior.entity.ObjectDefinition;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -32,4 +33,12 @@ public class ObjectVocabulary extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "sense_id", nullable = false)
   private VocabularySense sense;
+
+  @Builder.Default
+  @Column(name = "is_primary", nullable = false)
+  private boolean primary = false;
+
+  @Builder.Default
+  @Column(name = "display_order", nullable = false)
+  private int displayOrder = 0;
 }

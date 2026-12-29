@@ -5,14 +5,10 @@ import {
   type Mesh,
   type Texture,
 } from "three";
-import {
-  GLTFLoader,
-  type GLTF,
-} from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
-import type { AssetKind } from "./AssetPriorityQueue";
-
-export type StreamedAsset = GLTF | Texture;
+import type { AssetKind, StreamedAsset } from "./AssetTypes";
+import { startPerformanceSpan } from "../performanceMarks";
 
 const cleanupByScene = new WeakMap<Group, () => void>();
 
@@ -29,10 +25,19 @@ export async function loadStreamedAsset(
   url: string,
   signal: AbortSignal,
 ): Promise<StreamedAsset> {
-  const response = await fetch(url, { signal });
-  if (!response.ok)
-    throw new Error(`Asset request failed (${response.status}): ${url}`);
-  const bytes = await response.arrayBuffer();
+  const assetName =
+    new URL(url, window.location.href).pathname.split("/").pop() ?? "asset";
+  const endTransferSpan = startPerformanceSpan(`asset-transfer:${assetName}`);
+  let response: Response;
+  let bytes: ArrayBuffer;
+  try {
+    response = await fetch(url, { signal });
+    if (!response.ok)
+      throw new Error(`Asset request failed (${response.status}): ${url}`);
+    bytes = await response.arrayBuffer();
+  } finally {
+    endTransferSpan();
+  }
   signal.throwIfAborted();
   const manager = new LoadingManager();
   const abortDependencies = () => manager.abort();
@@ -43,9 +48,19 @@ export async function loadStreamedAsset(
         ".",
         new URL(response.url || url, window.location.href),
       );
-      return await new GLTFLoader(manager).parseAsync(bytes, base.href);
+      const endParseSpan = startPerformanceSpan(
+        `asset-gltf-parse:${assetName}`,
+      );
+      try {
+        return await new GLTFLoader(manager).parseAsync(bytes, base.href);
+      } finally {
+        endParseSpan();
+      }
     }
     const objectUrl = URL.createObjectURL(new Blob([bytes]));
+    const endDecodeSpan = startPerformanceSpan(
+      `asset-texture-decode:${assetName}`,
+    );
     try {
       return await (
         kind === "texture"
@@ -53,6 +68,7 @@ export async function loadStreamedAsset(
           : new RGBELoader(manager)
       ).loadAsync(objectUrl);
     } finally {
+      endDecodeSpan();
       URL.revokeObjectURL(objectUrl);
     }
   } finally {

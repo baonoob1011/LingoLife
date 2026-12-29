@@ -7,7 +7,7 @@
   "openingHours": "Mon–Sat 07:30 – 18:00 · Lockers 24/7",
   "assets": {
     "logoPng": "/assets/brands/vnpost/logo/vnpost-wiki.png",
-    "exteriorGlb": "/assets/3d/previews/post-office-exterior.glb",
+    "exteriorGlb": "/assets/3d/previews/post-office-exterior-optimized.glb",
     "windowPreviewGlb": "/assets/3d/previews/post-office.glb"
   },
   "palette": {

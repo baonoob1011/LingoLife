@@ -42,7 +42,7 @@
     "triangles": 612
   },
   "medical-clinic": {
-    "exterior": "/assets/3d/previews/pnj-exterior-04bf5841849f.glb",
+    "exterior": "/assets/3d/previews/pnj-exterior-optimized.glb",
     "asset": "/assets/3d/previews/medical-clinic.glb",
     "staffDepth": 6.207374999999999,
     "triangles": 5281
@@ -66,7 +66,7 @@
     "triangles": 5656
   },
   "pharmacy": {
-    "exterior": "/assets/3d/previews/pharmacy-exterior.glb",
+    "exterior": "/assets/3d/previews/pharmacy-exterior-optimized.glb",
     "asset": "/assets/3d/previews/pharmacy.glb",
     "staffDepth": 6.498625,
     "triangles": 9991
@@ -150,7 +150,7 @@
     "triangles": 1428
   },
   "post-office": {
-    "exterior": "/assets/3d/previews/post-office-exterior.glb",
+    "exterior": "/assets/3d/previews/post-office-exterior-optimized.glb",
     "asset": "/assets/3d/previews/post-office.glb",
     "staffDepth": 6.789874999999999,
     "triangles": 1704
@@ -174,7 +174,7 @@
     "triangles": 4736
   },
   "cinema": {
-    "exterior": "/assets/3d/previews/cinema-exterior.glb",
+    "exterior": "/assets/3d/previews/cinema-exterior-optimized.glb",
     "asset": "/assets/3d/previews/cinema.glb",
     "staffDepth": 6.789874999999999,
     "triangles": 5784
@@ -186,7 +186,7 @@
     "triangles": 6693
   },
   "dental-clinic": {
-    "exterior": "/assets/3d/previews/vinmec-exterior-v1.glb",
+    "exterior": "/assets/3d/previews/vinmec-exterior-optimized.glb",
     "asset": "/assets/3d/previews/dental-clinic.glb",
     "staffDepth": 5.624874999999999,
     "triangles": 4344

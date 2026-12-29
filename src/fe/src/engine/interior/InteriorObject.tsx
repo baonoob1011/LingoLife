@@ -1,19 +1,22 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { InstancedMesh, Mesh, type Matrix4 } from "three";
 import type { InteriorLayout } from "../../contracts/interior";
 import { interiorModels } from "./assetRegistry";
 import { interiorPlacements, type InteriorPlacement } from "./layoutRuntime";
+import { ProgressiveMountGroup } from "../streaming/ProgressiveMountGroup";
 
 export function InteriorModels({ layout }: { layout: InteriorLayout }) {
   const placements = useMemo(() => interiorPlacements(layout), [layout]);
-  return <InteriorBatches placements={placements} />;
+  return <InteriorBatches owner="layout" placements={placements} />;
 }
 
 export function InteriorBatches({
+  owner,
   placements,
 }: {
+  owner: string;
   placements: InteriorPlacement[];
 }) {
   const batches = useMemo(() => {
@@ -37,13 +40,17 @@ export function InteriorBatches({
     }
     return [...groups.entries()];
   }, [placements]);
-  return batches.map(([url, { matrices, castShadow }]) => (
-    <ModelBatch
+  return batches.map(([url, { matrices, castShadow }], index) => (
+    <ProgressiveMountGroup
       key={url}
-      url={url}
-      matrices={matrices}
-      castShadow={castShadow}
-    />
+      id={`interior-batch:${owner}:${url}`}
+      enabled
+      priority={8_000 - index}
+    >
+      <Suspense fallback={null}>
+        <ModelBatch url={url} matrices={matrices} castShadow={castShadow} />
+      </Suspense>
+    </ProgressiveMountGroup>
   ));
 }
 

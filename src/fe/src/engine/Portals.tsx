@@ -22,6 +22,8 @@ import type { NpcDto } from "../contracts/npc";
 import type { WorldEnterDto } from "../contracts/world";
 import { npcToPerson } from "./npcPerson";
 import { OUTDOOR_SCENE_CODE } from "./sceneCodes";
+import { loadPortalResources, portalEntryError } from "./portalResources";
+import { markPerformance, startPerformanceSpan } from "./performanceMarks";
 const CafeInterior = lazy(() =>
   import("./CafeInterior").then((m) => ({ default: m.CafeInterior })),
 );
@@ -262,13 +264,14 @@ function resolveAction(camera: Camera): ActionTarget {
   }
   const room = visit.building.room!;
   if (visit.building.id === "market") {
+    if (close(x, z, room.exit, 1.5)) {
+      return { kind: "exit", label: "Exit Building" };
+    }
     const seat = seats.find((s) => close(x, z, s.trigger, 0.77));
     if (seat) return { kind: "sit", label: "Sit down", seat };
     const label = action(x, z);
     if (label) return { kind: "store", label };
-    return close(x, z, room.exit, 1.5)
-      ? { kind: "exit", label: "Exit Building" }
-      : { kind: "none", label: "" };
+    return { kind: "none", label: "" };
   }
   if (visit.building.id === "pharmacy") {
     if (usePharmacy.getState().panel) return { kind: "none", label: "" };
@@ -655,6 +658,10 @@ export function Portals({
         : camera.rotation.y;
       const building = entrance(x, z);
       const enteringCafe = !visit && building?.id === "cafe";
+      const endCafeEntrySpan = enteringCafe
+        ? startPerformanceSpan("cafe-entry")
+        : undefined;
+      if (enteringCafe) markPerformance("cafe-entry-request");
       enable();
       doorChime();
       motor(0, false);
@@ -662,6 +669,7 @@ export function Portals({
         loading: true,
         prompt: "",
         error: "",
+        npcError: "",
         seated: null,
         inspectingId: null,
         focusedObject: null,
@@ -676,7 +684,12 @@ export function Portals({
           camera.position.set(a, 1.62, b);
           camera.rotation.set(0, yaw, 0);
           usePharmacy.setState({ panel: "" });
-          update({ visit: undefined, greeting: false, cafeReady: false });
+          update({
+            visit: undefined,
+            greeting: false,
+            cafeReady: false,
+            npcError: "",
+          });
           if (leavingGas) {
             useGasSim.getState().triggerExitSummaryIfNeeded();
           }
@@ -684,10 +697,11 @@ export function Portals({
           if (building.worldId === null || building.interiorSceneId === null) {
             throw new Error("Building is missing its backend scene mapping");
           }
-          const [npcs, interior] = await Promise.all([
+          const { npcs, interior, warning } = await loadPortalResources(
             loadNpcs(building.worldId, building.interiorSceneId),
-            loadSceneInterior(building, building.interiorSceneId, loadInterior),
-          ]);
+            loadInterior(building.interiorSceneId),
+          );
+          update({ npcError: warning });
           const loadedScene = await loadBuildingScene(building, interior);
           applyInteriorLayout(building, interior);
           if (building.id === "cinema") {
@@ -723,15 +737,20 @@ export function Portals({
                 back: [x, z, backYaw],
               },
             });
+            if (enteringCafe) markPerformance("cafe-interior-visit-set");
             camera.position.set(a, 1.62, b);
             camera.rotation.set(0, 0, 0);
-            if (enteringCafe) await waitForCafeReady();
+            if (enteringCafe) {
+              await waitForCafeReady();
+              markPerformance("cafe-entry-ready");
+            }
           }
         }
         if (!enteringCafe) await new Promise((r) => setTimeout(r, 160));
-      } catch {
-        update({ error: "Unable to enter. Press E to retry." });
+      } catch (error) {
+        update({ error: portalEntryError(error) });
       } finally {
+        endCafeEntrySpan?.();
         next = performance.now() + 350;
         update({ loading: false });
       }

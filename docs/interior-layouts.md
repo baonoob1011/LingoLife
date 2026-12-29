@@ -150,6 +150,14 @@ guarantee 60 FPS on other hardware. Run `npm run build` in `src/fe`, then run
 `npm run browser` with `INTERIOR_BENCHMARK=1` and
 `INTERIOR_BENCHMARK_LEGACY=1` for the legacy mode or `0` for the layout mode.
 Set `INTERIOR_BROWSER_MARKET=1` for the separate market entry/exit smoke test.
+Add `INTERIOR_BROWSER_MARKET_WALK=1` to capture the scene after 90 frames of
+W+D movement without relying on the portal exit loop.
+
+The GS25 market renderer separates its floor tile tops from the base floor by
+8 mm to prevent depth-buffer flicker while moving. Shelf crossbars and shelves
+are inset 10 mm under each side panel so their outer faces do not overlap. These
+rendering fixes do not change collision, object placement, or shop gameplay
+acceptance criteria.
 
 Backend verification uses `mvn verify` in `src/be`. The opt-in PostgreSQL
 test accepts `-Dlingolife.interior.pg.url=jdbc:postgresql://127.0.0.1:<port>/lingolife_interior_test`

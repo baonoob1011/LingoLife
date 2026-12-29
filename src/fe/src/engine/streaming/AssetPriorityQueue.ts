@@ -1,12 +1,7 @@
 import { assetCacheManager } from "./AssetCacheManager";
 import { streamingMetrics } from "./ChunkLifecycleManager";
-import {
-  disposeStreamedAsset,
-  loadStreamedAsset,
-  type StreamedAsset,
-} from "./StreamedAssetLoader";
-
-export type AssetKind = "glb" | "texture" | "hdri";
+import type { AssetKind, StreamedAsset } from "./AssetTypes";
+import { disposeStreamedAsset, loadStreamedAsset } from "./StreamedAssetLoader";
 
 interface QueuedAsset {
   url: string;

@@ -139,7 +139,7 @@ function fitout(placements: InteriorPlacement[] | null) {
     for (let j = 0; j < 24; j++)
       p(
         i - 9.5,
-        0.002,
+        0.01,
         -j - 0.5,
         0.991,
         0.004,
@@ -176,14 +176,16 @@ function fitout(placements: InteriorPlacement[] | null) {
     placementTransform = matrix
       ? matrix.clone().multiply(new Matrix4().makeTranslation(-a.x, 0, -a.z))
       : null;
-    const { x, z, w, name } = a,
-      cold = i >= 8;
-    p(x, 1, z, w, 2, 0.12, cold ? ink : "#c7d8df");
-    p(x, 0.11, z, w, 0.22, 1.1, ink);
-    p(x, 2.04, z, w, 0.13, 1.12, white);
+    const { x, z, w, name } = a;
+    const sideReveal = 0.01;
+    const shelfSpan = w - sideReveal * 2;
+    const cold = i >= 8;
+    p(x, 1, z, shelfSpan, 2, 0.12, cold ? ink : "#c7d8df");
+    p(x, 0.11, z, shelfSpan, 0.22, 1.1, ink);
+    p(x, 2.04, z, shelfSpan, 0.13, 1.12, white);
     for (const side of [-1, 1])
       p(x + side * (w / 2 - 0.045), 1, z, 0.09, 2, 1.1, white);
-    p(x, 2.28, z, w, 0.36, 0.19, cold ? cyan : i % 2 ? blue : ink);
+    p(x, 2.28, z, shelfSpan, 0.36, 0.19, cold ? cyan : i % 2 ? blue : ink);
     for (const f of cold ? [1] : [1, -1]) {
       const yaw = f === 1 ? 0 : Math.PI,
         label = cold ? cyan : i % 2 ? blue : ink;
@@ -199,8 +201,8 @@ function fitout(placements: InteriorPlacement[] | null) {
       );
       for (let row = 0; row < 4; row++) {
         const y = 0.25 + row * 0.435;
-        p(x, y, z + f * 0.31, w, 0.055, 0.5, white);
-        p(x, y - 0.028, z + f * 0.565, w, 0.083, 0.024, label);
+        p(x, y, z + f * 0.31, shelfSpan, 0.055, 0.5, white);
+        p(x, y - 0.028, z + f * 0.565, shelfSpan, 0.083, 0.024, label);
         for (let col = 0; col < 4; col++) {
           const product = slot(a, row, col);
           const cx = x + ((col - 1.5) * (w - 0.23)) / 4;

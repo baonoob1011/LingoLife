@@ -39,7 +39,12 @@ import {
   sipTableDrink,
   useCafeSim,
 } from "./engine/cafeSimulation";
-import { Guide, ObjectVocabCard, Practice } from "./features/city";
+import {
+  CafeVocabularyHoverPreview,
+  Guide,
+  ObjectVocabCard,
+  Practice,
+} from "./features/city";
 import { current } from "./engine/city";
 import {
   inChurchPrecinct,
@@ -630,8 +635,11 @@ export default function WorldApp({
         (visit.building.id === "gas-station" ? (
           <GasObjectVocabCard objectId={inspectingId} />
         ) : (
-          <ObjectVocabCard objectId={inspectingId} />
+          <ObjectVocabCard objectId={inspectingId} sceneId={visit.sceneId} />
         ))}
+      {visit?.building.id === "cafe" && !talking && !inspectingId && (
+        <CafeVocabularyHoverPreview sceneId={visit.sceneId} />
+      )}
       <GasHud
         location={
           visit
@@ -698,17 +706,20 @@ export default function WorldApp({
             </button>
           </header>
           <output>
-            {npcError ||
-              error ||
-              (prompt ? "[E] " + prompt : "") ||
+            {error ||
+              [prompt ? "[E] " + prompt : "", npcError]
+                .filter(Boolean)
+                .join(" · ") ||
               (!visit && word) ||
               (seated
                 ? "[E] Order with Maya      Drag · Look      [Space / Esc] Stand Up"
                 : visit?.building.id === "cafe"
                   ? "W A S D · Walk    Drag · Look    [Q] Chỉ tay    [E] Inspect / Talk"
-                  : visit?.building.id === "gas-station"
-                    ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
-                    : "W A S D · Walk    Drag / Double-click · Look    [V] 3rd Person    [F3] Perf")}
+                  : visit?.building.id === "market"
+                    ? "Close panels with Esc · Walk to EXIT · Press E to leave"
+                    : visit?.building.id === "gas-station"
+                      ? "W A S D · Walk    Drag · Look    [E] Inspect / Talk"
+                      : "W A S D · Walk    Drag / Double-click · Look    [V] 3rd Person    [F3] Perf")}
           </output>
         </>
       )}

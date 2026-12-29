@@ -53,6 +53,7 @@ import {
 } from "./streaming/useStreamedGltf";
 import { registerStreamedSceneCleanup } from "./streaming/StreamedAssetLoader";
 import { getStreamingConfig } from "./streaming/StreamingConfig";
+import { startPerformanceSpan } from "./performanceMarks";
 import { assetPriorityQueue } from "./streaming/AssetPriorityQueue";
 import { getCapturedMap, requestMapRecapture } from "./map/mapRuntime";
 import {
@@ -234,6 +235,18 @@ function updateNightSignEmissive(root: Group, night: boolean): void {
  * original transforms, materials, and shadows intact.
  */
 function getOptimizedExteriorScene(
+  scene: Group,
+  receivesShadow: boolean,
+): Group {
+  const endSpan = startPerformanceSpan("city-exterior-prepare");
+  try {
+    return buildOptimizedExteriorScene(scene, receivesShadow);
+  } finally {
+    endSpan();
+  }
+}
+
+function buildOptimizedExteriorScene(
   scene: Group,
   receivesShadow: boolean,
 ): Group {

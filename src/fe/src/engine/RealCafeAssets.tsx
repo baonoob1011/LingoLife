@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useLoader, useThree } from "@react-three/fiber";
 import {
   Box3,
@@ -6,15 +6,18 @@ import {
   LinearSRGBColorSpace,
   PMREMGenerator,
   RepeatWrapping,
+  Scene,
   SRGBColorSpace,
   TextureLoader,
   Vector3,
+  type Camera,
   type Texture,
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
+import { markPerformance, startPerformanceSpan } from "./performanceMarks";
 
 export type PbrSet = {
   map: Texture;
@@ -124,6 +127,7 @@ export function preloadRealCafeAssets(options?: { urgent?: boolean }): void {
   const urgent = Boolean(options?.urgent);
 
   if (urgent) {
+    markPerformance("cafe-assets-urgent-preload");
     if (scheduledTimer !== undefined) {
       window.clearTimeout(scheduledTimer);
       scheduledTimer = undefined;
@@ -143,6 +147,7 @@ export function preloadRealCafeAssets(options?: { urgent?: boolean }): void {
 
   if (preloadStatus === "loading" || preloadStatus === "loaded") return;
 
+  markPerformance("cafe-assets-background-preload");
   preloadStatus = "loading";
   preloadFailedUrls = [];
 
@@ -320,32 +325,146 @@ export function useRealCafeModels() {
 }
 
 const pmremCache = new WeakMap<WebGLRenderer, WebGLRenderTarget>();
+const cafeShadersReady = new WeakSet<WebGLRenderer>();
+const cafeShaderWarmups = new WeakMap<WebGLRenderer, Promise<boolean>>();
 
-export function CafeHdriEnvironment({ intensity }: { intensity: number }) {
-  const { gl, scene } = useThree();
+function ensureCafePmrem(
+  gl: WebGLRenderer,
+  hdrTex: Texture,
+): WebGLRenderTarget {
+  const cached = pmremCache.get(gl);
+  if (cached) return cached;
+
+  const endSpan = startPerformanceSpan("cafe-pmrem-convert");
+  try {
+    const pmrem = new PMREMGenerator(gl);
+    const envTarget = pmrem.fromEquirectangular(hdrTex);
+    pmrem.dispose();
+    pmremCache.set(gl, envTarget);
+    return envTarget;
+  } finally {
+    endSpan();
+  }
+}
+
+function compileCafeShaders(
+  gl: WebGLRenderer,
+  camera: Camera,
+  cafeRoot: Group,
+  envTarget: WebGLRenderTarget,
+  intensity: number,
+): Promise<boolean> {
+  if (cafeShadersReady.has(gl)) return Promise.resolve(true);
+  const existingWarmup = cafeShaderWarmups.get(gl);
+  if (existingWarmup) return existingWarmup;
+
+  const compileScene = new Scene();
+  compileScene.environment = envTarget.texture;
+  compileScene.environmentIntensity = intensity;
+  compileScene.add(cafeRoot.clone(true));
+  let warmup: Promise<unknown>;
+  try {
+    warmup = gl.compileAsync(compileScene, camera);
+  } catch {
+    return Promise.resolve(false);
+  }
+
+  const result = warmup
+    .then(() => {
+      cafeShadersReady.add(gl);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => cafeShaderWarmups.delete(gl));
+  cafeShaderWarmups.set(gl, result);
+  return result;
+}
+
+export function CafeHdriEnvironment({
+  intensity,
+  rootRef,
+}: {
+  intensity: number;
+  rootRef: RefObject<Group | null>;
+}) {
+  const { camera, gl, scene } = useThree();
   const hdrTex = useLoader(RGBELoader, CAFE_HDRI_URL);
+  const intensityRef = useRef(intensity);
 
-  // Install the environment before the first draw to avoid compiling unlit variants.
-  useLayoutEffect(() => {
-    let envTarget = pmremCache.get(gl);
-    if (!envTarget) {
-      const pmrem = new PMREMGenerator(gl);
-      envTarget = pmrem.fromEquirectangular(hdrTex);
-      pmrem.dispose();
-      pmremCache.set(gl, envTarget);
-    }
+  useEffect(() => {
+    intensityRef.current = intensity;
+    const envTarget = pmremCache.get(gl);
+    if (envTarget && scene.environment === envTarget.texture)
+      scene.environmentIntensity = intensity;
+  }, [gl, intensity, scene]);
+
+  useEffect(() => {
+    let active = true;
+    const envTarget = ensureCafePmrem(gl, hdrTex);
+
     const prevEnv = scene.environment;
     const prevIntensity = scene.environmentIntensity;
-    scene.environment = envTarget.texture;
+    const installEnvironment = () => {
+      scene.environment = envTarget.texture;
+      scene.environmentIntensity = intensityRef.current;
+      markPerformance("cafe-hdri-installed");
+    };
+
+    if (cafeShadersReady.has(gl)) {
+      installEnvironment();
+      return () => {
+        active = false;
+        if (scene.environment !== envTarget.texture) return;
+        scene.environment = prevEnv;
+        scene.environmentIntensity = prevIntensity;
+      };
+    }
+
+    const cafeRoot = rootRef.current;
+    if (!cafeRoot) {
+      installEnvironment();
+      return () => {
+        active = false;
+        if (scene.environment !== envTarget.texture) return;
+        scene.environment = prevEnv;
+        scene.environmentIntensity = prevIntensity;
+      };
+    }
+
+    const endWarmup = startPerformanceSpan("cafe-hdri-shader-warmup");
+    void compileCafeShaders(
+      gl,
+      camera,
+      cafeRoot,
+      envTarget,
+      intensityRef.current,
+    )
+      .then((ready) => {
+        if (active && ready) installEnvironment();
+        if (!ready) markPerformance("cafe-hdri-warmup-failed");
+      })
+      .finally(endWarmup);
+
     return () => {
+      active = false;
+      if (scene.environment !== envTarget.texture) return;
       scene.environment = prevEnv;
       scene.environmentIntensity = prevIntensity;
     };
-  }, [gl, scene, hdrTex]);
+  }, [camera, gl, hdrTex, rootRef, scene]);
 
-  useLayoutEffect(() => {
-    scene.environmentIntensity = intensity;
-  }, [scene, intensity]);
+  return null;
+}
+
+/** Build the expensive PMREM while the interior loading transition is active. */
+export function CafeHdriPrewarm() {
+  const { gl } = useThree();
+  const hdrTex = useLoader(RGBELoader, CAFE_HDRI_URL);
+
+  useEffect(() => {
+    ensureCafePmrem(gl, hdrTex);
+    markPerformance("cafe-pmrem-prewarmed");
+  }, [gl, hdrTex]);
 
   return null;
 }

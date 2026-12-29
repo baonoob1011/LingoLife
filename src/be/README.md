@@ -52,6 +52,12 @@ Use the guest cookie from POST /api/taxi/session and the X-Maple header set to 1
 - POST /api/taxi/store/room takes x, z, yaw and seat (0–3 seated, -1 standing, -2 leaving). The response contains accepted and others. The single application process expires visitors after five seconds. Seat claims and poses are transient. No schema changes.
 
 Run node tests/store-api.js from src/fe against the local test server for guest isolation, seating and duplicate checkout checks. Run node tests/store.js for the browser walkthrough.
+
+## Juniper Coffee vocabulary seed
+
+The insert-only seed at `src/main/resources/db/seed/juniper-vocabulary-v2.sql` creates the Juniper Coffee catalog and its object/product vocabulary links. It runs only with the `dev`, `test`, or `local` Spring profile and `VOCABULARY_SEED_ENABLED=true`. It runs after the world bootstrap and does not create object instances or change interior transforms. Do not enable this property for production.
+
+For the local development database, set `SPRING_PROFILES_ACTIVE=local` and `VOCABULARY_SEED_ENABLED=true` before starting Spring Boot. The seed can run again safely; existing rows are not updated or deleted.
 ### Cấu trúc module auth
 
 - Controller inject interface từ auth.service; triển khai @Service và transaction ở auth.service.impl.
