@@ -1852,7 +1852,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
         bumpScale: 0.028,
         color: "#4db8c4",
         emissive: "#0d4452",
-        emissiveIntensity: night ? 0.28 : 0.06,
+        emissiveIntensity: 0.06,
         roughness: 0.06,
         metalness: 0.24,
         transparent: true,
@@ -1865,7 +1865,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
         map: animTex.lakeShimmer,
         color: "#d4f7fc",
         emissive: "#58b8c9",
-        emissiveIntensity: night ? 0.2 : 0.05,
+        emissiveIntensity: 0.05,
         roughness: 0.04,
         metalness: 0.28,
         transparent: true,
@@ -1877,8 +1877,8 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
       new MeshStandardMaterial({
         map: animTex.lakeStream,
         color: "#e6f6fa",
-        emissive: night ? "#6ec8e6" : "#a8dbe6",
-        emissiveIntensity: night ? 0.52 : 0.12,
+        emissive: "#a8dbe6",
+        emissiveIntensity: 0.12,
         roughness: 0.1,
         transparent: true,
         opacity: 0.64,
@@ -1888,8 +1888,8 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
     const dropletMat = regMat(
       new MeshStandardMaterial({
         color: "#edf9fc",
-        emissive: night ? "#88d4ed" : "#b8e4f0",
-        emissiveIntensity: night ? 0.55 : 0.12,
+        emissive: "#b8e4f0",
+        emissiveIntensity: 0.12,
         roughness: 0.12,
         transparent: true,
         opacity: 0.56,
@@ -1899,8 +1899,8 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
     const rippleMatA = regMat(
       new MeshStandardMaterial({
         color: "#e8f8fc",
-        emissive: night ? "#7cd2eb" : "#c4e8f0",
-        emissiveIntensity: night ? 0.38 : 0.06,
+        emissive: "#c4e8f0",
+        emissiveIntensity: 0.06,
         transparent: true,
         opacity: 0.26,
         depthWrite: false,
@@ -1925,7 +1925,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
           metalness,
         }),
       );
-      attachKoiSwimShader(m, koiTimeUniform, `koi-skin-${pattern}`);
+      attachKoiSwimShader(m, koiTimeUniform, "koi-swim-v1");
       return m;
     };
 
@@ -1952,7 +1952,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
           depthWrite: false,
         }),
       );
-      if (wave) attachKoiSwimShader(m, koiTimeUniform, `koi-fin-${key}`);
+      if (wave) attachKoiSwimShader(m, koiTimeUniform, "koi-swim-v1");
       return m;
     };
 
@@ -2046,7 +2046,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
       new MeshStandardMaterial({
         color: "#fff5d1",
         emissive: "#ffc252",
-        emissiveIntensity: night ? 3.2 : 0.9,
+        emissiveIntensity: 0.9,
         roughness: 0.18,
       }),
     );
@@ -2197,7 +2197,23 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
       irisVioletMat,
       irisGoldMat,
     };
-  }, [textures, animTex, night, koiTimeUniform]);
+  }, [textures, animTex, koiTimeUniform]);
+
+  useEffect(() => {
+    shared.waterBaseMat.emissiveIntensity = night ? 0.28 : 0.06;
+    shared.waterShimmerMat.emissiveIntensity = night ? 0.2 : 0.05;
+    shared.streamMat.emissive.set(night ? "#6ec8e6" : "#a8dbe6");
+    shared.streamMat.emissiveIntensity = night ? 0.52 : 0.12;
+    shared.dropletMat.emissive.set(night ? "#88d4ed" : "#b8e4f0");
+    shared.dropletMat.emissiveIntensity = night ? 0.55 : 0.12;
+    const rippleColor = night ? "#7cd2eb" : "#c4e8f0";
+    const rippleIntensity = night ? 0.38 : 0.06;
+    shared.rippleMatA.emissive.set(rippleColor);
+    shared.rippleMatA.emissiveIntensity = rippleIntensity;
+    shared.rippleMatB.emissive.set(rippleColor);
+    shared.rippleMatB.emissiveIntensity = rippleIntensity;
+    shared.lanternGlowMat.emissiveIntensity = night ? 3.2 : 0.9;
+  }, [night, shared]);
 
   useEffect(
     () => () => {
@@ -2272,6 +2288,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
     [],
   );
 
+  const koiSchoolGroupRef = useRef<Group>(null);
   const fountainLocalX = -4.5;
   const splashSpots = useMemo(
     () =>
@@ -2286,10 +2303,23 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
     [],
   );
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
+    const dxCam = camera.position.x - centerX;
+    const dzCam = camera.position.z - centerZ;
+    const lakeDistSq = dxCam * dxCam + dzCam * dzCam;
+    // Underwater 25cm Koi (24 fish x 14 meshes = 336 draw calls) are invisible past 26m.
+    const showKoi = lakeDistSq < 26 * 26;
+    if (koiSchoolGroupRef.current) {
+      koiSchoolGroupRef.current.visible = showKoi;
+    }
+    // Skip lake animation work completely when far away on Maple Street.
+    if (lakeDistSq > 72 * 72) return;
+
     const dt = Math.min(delta, 0.05);
     const t = clock.elapsedTime;
-    koiTimeUniform.value = t;
+    if (showKoi) {
+      koiTimeUniform.value = t;
+    }
 
     animTex.lakeBase.offset.x += dt * 0.024;
     animTex.lakeBase.offset.y += dt * 0.014;
@@ -2391,49 +2421,51 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
     });
 
     // 24 Continuous-Body GPU-Waved Nishikigoi Carp + Soft Lakebed Depth Shadows
-    for (let i = 0; i < koiSchool.length; i++) {
-      const k = koiSchool[i];
-      const root = koiRootRefs.current[i];
-      if (!root) continue;
-      const a = t * k.speed + k.phase;
-      let x: number;
-      let z: number;
-      let vx: number;
-      let vz: number;
-      if (k.figure8) {
-        x = k.cx + Math.cos(a) * k.rx;
-        z = k.cz + Math.sin(a * 2) * (k.rz * 0.62);
-        vx = -Math.sin(a) * k.rx * k.speed;
-        vz = Math.cos(a * 2) * (k.rz * 0.62) * k.speed * 2;
-      } else {
-        x = k.cx + Math.cos(a) * k.rx;
-        z = k.cz + Math.sin(a) * k.rz;
-        vx = -Math.sin(a) * k.rx * k.speed;
-        vz = Math.cos(a) * k.rz * k.speed;
-      }
-      const heading = Math.atan2(vx, vz);
-      const bobY = k.depth + Math.sin(t * 1.4 + i) * 0.005;
-      root.position.set(x, bobY, z);
-      root.rotation.y = heading;
-      root.rotation.x = Math.cos(t * 1.4 + i) * 0.025;
+    if (showKoi) {
+      for (let i = 0; i < koiSchool.length; i++) {
+        const k = koiSchool[i];
+        const root = koiRootRefs.current[i];
+        if (!root) continue;
+        const a = t * k.speed + k.phase;
+        let x: number;
+        let z: number;
+        let vx: number;
+        let vz: number;
+        if (k.figure8) {
+          x = k.cx + Math.cos(a) * k.rx;
+          z = k.cz + Math.sin(a * 2) * (k.rz * 0.62);
+          vx = -Math.sin(a) * k.rx * k.speed;
+          vz = Math.cos(a * 2) * (k.rz * 0.62) * k.speed * 2;
+        } else {
+          x = k.cx + Math.cos(a) * k.rx;
+          z = k.cz + Math.sin(a) * k.rz;
+          vx = -Math.sin(a) * k.rx * k.speed;
+          vz = Math.cos(a) * k.rz * k.speed;
+        }
+        const heading = Math.atan2(vx, vz);
+        const bobY = k.depth + Math.sin(t * 1.4 + i) * 0.005;
+        root.position.set(x, bobY, z);
+        root.rotation.y = heading;
+        root.rotation.x = Math.cos(t * 1.4 + i) * 0.025;
 
-      // Gentle rhythmic pectoral fin sculling
-      const finSweep = Math.sin(t * 4.8 + k.phase * 2.5) * 0.16;
-      const finL = koiFinLRefs.current[i];
-      const finR = koiFinRRefs.current[i];
-      if (finL) finL.rotation.y = finSweep;
-      if (finR) finR.rotation.y = -finSweep;
+        // Gentle rhythmic pectoral fin sculling
+        const finSweep = Math.sin(t * 4.8 + k.phase * 2.5) * 0.16;
+        const finL = koiFinLRefs.current[i];
+        const finR = koiFinRRefs.current[i];
+        if (finL) finL.rotation.y = finSweep;
+        if (finR) finR.rotation.y = -finSweep;
 
-      const shadow = koiShadowRefs.current[i];
-      if (shadow) {
-        shadow.position.set(x + 0.04, LAKE_BED_Y + 0.008, z + 0.04);
-        shadow.rotation.y = heading;
+        const shadow = koiShadowRefs.current[i];
+        if (shadow) {
+          shadow.position.set(x + 0.04, LAKE_BED_Y + 0.008, z + 0.04);
+          shadow.rotation.y = heading;
+        }
       }
     }
 
     // 148 Fine Gravity-Simulated Fountain Spray Mist Droplets
     const inst = dropletsRef.current;
-    if (inst) {
+    if (inst && lakeDistSq < 48 * 48) {
       const { mat, pos, vel, quat, scale, up } = scratch;
       for (let i = 0; i < seeds.length; i++) {
         const s = seeds[i];
@@ -2662,25 +2694,6 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
 
   return (
     <group name="EuropeanSwanLake" position={[centerX, 0, centerZ]}>
-      {night && (
-        <>
-          <pointLight
-            position={[fountainLocalX, 1.4, 0]}
-            color="#7ae8ff"
-            intensity={16}
-            distance={14}
-            decay={2}
-          />
-          <pointLight
-            position={[0, 2.8, 0]}
-            color="#ffd482"
-            intensity={16}
-            distance={16}
-            decay={2}
-          />
-        </>
-      )}
-
       {/* === 1. 360° CARVED LIMESTONE QUAY WALLS & CRYSTAL-CLEAR NATURAL POND === */}
       <mesh
         geometry={shared.westQuayGeo}
@@ -2805,201 +2818,212 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
       {renderSwan(1)}
       {renderSwan(2)}
 
-      {koiSchool.map((k, i) => {
-        const skinMat = shared.koiSkinMats[k.pattern];
-        const finMats = shared.koiFinMats[k.pattern];
-        const fishScale = k.scale * 1.02;
-        return (
-          <group key={`koi-wrap-${i}`}>
-            {/* Soft underwater drop shadow on pebbled lakebed */}
-            <mesh
-              ref={(el) => {
-                koiShadowRefs.current[i] = el;
-              }}
-              position={[k.cx + 0.04, LAKE_BED_Y + 0.008, k.cz + 0.04]}
-              scale={[0.38 * fishScale, 1, 1.32 * fishScale]}
-              geometry={shared.koiShadowGeo}
-              material={shared.koiShadowMat}
-              renderOrder={1}
-            />
-            <group
-              ref={(el) => {
-                koiRootRefs.current[i] = el;
-              }}
-              position={[k.cx, k.depth, k.cz]}
-              scale={fishScale}
-            >
-              {/* Single seamless continuous carp torso (GPU S-wave bends smoothly nose -> tail!) */}
-              <mesh geometry={shared.koiBodyGeo} material={skinMat} />
-              {/* Proper symmetrical 3D Koi eyes (left & right cheeks) + delicate mouth barbels */}
-              {[-1, 1].map((side) => (
-                <group key={`eye-${side}`}>
-                  <mesh
-                    position={[side * 0.036, 0.014, 0.19]}
-                    geometry={shared.koiEyeRingGeo}
-                    material={shared.koiIrisMat}
-                  />
-                  <mesh
-                    position={[side * 0.041, 0.016, 0.194]}
-                    geometry={shared.koiPupilGeo}
-                    material={shared.koiPupilMat}
-                  />
-                  <mesh
-                    position={[side * 0.019, -0.01, 0.24]}
-                    rotation={[0.35, 0, side * 0.95]}
-                    geometry={shared.koiBarbelGeo}
-                    material={shared.koiBarbelMat}
-                  />
-                </group>
-              ))}
-              {/* Low sleek carp dorsal ridge (100% underwater, bends smoothly with spine!) */}
-              <mesh
-                geometry={shared.koiDorsalGeo}
-                material={finMats.spine}
-                renderOrder={1}
-              />
-              {/* Graceful forked butterfly caudal tail fin pointing BACKWARD (-Z) & undulating smoothly */}
-              <mesh
-                geometry={shared.koiCaudalGeo}
-                material={finMats.spine}
-                renderOrder={1}
-              />
-              {/* Broad fan-shaped translucent Koi pectoral fins hinged cleanly at shoulder joints */}
+      <group ref={koiSchoolGroupRef} name="LakeKoiSchool">
+        {koiSchool.map((k, i) => {
+          const skinMat = shared.koiSkinMats[k.pattern];
+          const finMats = shared.koiFinMats[k.pattern];
+          const fishScale = k.scale * 1.02;
+          return (
+            <group key={`koi-wrap-${i}`}>
+              {/* Soft underwater drop shadow on pebbled lakebed */}
               <mesh
                 ref={(el) => {
-                  koiFinLRefs.current[i] = el;
+                  koiShadowRefs.current[i] = el;
                 }}
-                position={[0.048, -0.012, 0.105]}
-                geometry={shared.koiPecLGeo}
-                material={finMats.side}
+                position={[k.cx + 0.04, LAKE_BED_Y + 0.008, k.cz + 0.04]}
+                scale={[0.38 * fishScale, 1, 1.32 * fishScale]}
+                geometry={shared.koiShadowGeo}
+                material={shared.koiShadowMat}
                 renderOrder={1}
               />
-              <mesh
+              <group
                 ref={(el) => {
-                  koiFinRRefs.current[i] = el;
+                  koiRootRefs.current[i] = el;
                 }}
-                position={[-0.048, -0.012, 0.105]}
-                geometry={shared.koiPecRGeo}
-                material={finMats.side}
-                renderOrder={1}
-              />
-              {/* Paired smaller ventral/pelvic fins */}
-              <mesh
-                geometry={shared.koiPelvicLGeo}
-                material={finMats.side}
-                renderOrder={1}
-              />
-              <mesh
-                geometry={shared.koiPelvicRGeo}
-                material={finMats.side}
-                renderOrder={1}
-              />
+                position={[k.cx, k.depth, k.cz]}
+                scale={fishScale}
+              >
+                {/* Single seamless continuous carp torso (GPU S-wave bends smoothly nose -> tail!) */}
+                <mesh geometry={shared.koiBodyGeo} material={skinMat} />
+                {/* Proper symmetrical 3D Koi eyes (left & right cheeks) + delicate mouth barbels */}
+                {[-1, 1].map((side) => (
+                  <group key={`eye-${side}`}>
+                    <mesh
+                      position={[side * 0.036, 0.014, 0.19]}
+                      geometry={shared.koiEyeRingGeo}
+                      material={shared.koiIrisMat}
+                    />
+                    <mesh
+                      position={[side * 0.041, 0.016, 0.194]}
+                      geometry={shared.koiPupilGeo}
+                      material={shared.koiPupilMat}
+                    />
+                    <mesh
+                      position={[side * 0.019, -0.01, 0.24]}
+                      rotation={[0.35, 0, side * 0.95]}
+                      geometry={shared.koiBarbelGeo}
+                      material={shared.koiBarbelMat}
+                    />
+                  </group>
+                ))}
+                {/* Low sleek carp dorsal ridge (100% underwater, bends smoothly with spine!) */}
+                <mesh
+                  geometry={shared.koiDorsalGeo}
+                  material={finMats.spine}
+                  renderOrder={1}
+                />
+                {/* Graceful forked butterfly caudal tail fin pointing BACKWARD (-Z) & undulating smoothly */}
+                <mesh
+                  geometry={shared.koiCaudalGeo}
+                  material={finMats.spine}
+                  renderOrder={1}
+                />
+                {/* Broad fan-shaped translucent Koi pectoral fins hinged cleanly at shoulder joints */}
+                <mesh
+                  ref={(el) => {
+                    koiFinLRefs.current[i] = el;
+                  }}
+                  position={[0.048, -0.012, 0.105]}
+                  geometry={shared.koiPecLGeo}
+                  material={finMats.side}
+                  renderOrder={1}
+                />
+                <mesh
+                  ref={(el) => {
+                    koiFinRRefs.current[i] = el;
+                  }}
+                  position={[-0.048, -0.012, 0.105]}
+                  geometry={shared.koiPecRGeo}
+                  material={finMats.side}
+                  renderOrder={1}
+                />
+                {/* Paired smaller ventral/pelvic fins */}
+                <mesh
+                  geometry={shared.koiPelvicLGeo}
+                  material={finMats.side}
+                  renderOrder={1}
+                />
+                <mesh
+                  geometry={shared.koiPelvicRGeo}
+                  material={finMats.side}
+                  renderOrder={1}
+                />
+              </group>
             </group>
-          </group>
-        );
-      })}
+          );
+        })}
+      </group>
 
       {/* Botanical Sacred Lotus Clusters: Wavy Veined Pads, Elevated 24-Petal 3-Tier Blossoms, Buds & Cupped Leaves */}
-      {lilySpots.map(([lx, lz, rot, bloom], idx) => {
-        const isPink = idx % 2 === 0;
-        const petalMat = isPink ? shared.lotusPinkMat : shared.lotusWhiteMat;
-        const padScale = 0.86 + (idx % 3) * 0.12;
-        return (
-          <group
-            key={`lily-${idx}`}
-            position={[lx, WATER_SHIMMER_Y + 0.005, lz]}
-            rotation={[0, rot, 0]}
-          >
-            {/* Organic ruffled veined floating lily pad */}
-            <mesh
-              scale={padScale}
-              geometry={shared.lilyPadGeo}
-              material={shared.lilyPadMat}
-            />
-            {bloom && (
-              <>
-                {/* Proud 24-Petal 3-Tier Open Sacred Lotus Blossom rising gracefully on its own emerald stem! */}
-                <group position={[0.04, 0, 0.02]}>
-                  <mesh
-                    geometry={shared.lotusStemBloomGeo}
-                    material={shared.lotusStemMat}
-                  />
-                  <group position={[0.025, 0.168, 0.012]} scale={1.08}>
-                    {/* Sculpted green sepal calyx base connecting stem organically to petals */}
+      <StaticMeshBatcher
+        name="LakeLotuses"
+        batchKey="static"
+        enabled={parkLakeBatch}
+      >
+        {lilySpots.map(([lx, lz, rot, bloom], idx) => {
+          const isPink = idx % 2 === 0;
+          const petalMat = isPink ? shared.lotusPinkMat : shared.lotusWhiteMat;
+          const padScale = 0.86 + (idx % 3) * 0.12;
+          return (
+            <group
+              key={`lily-${idx}`}
+              position={[lx, WATER_SHIMMER_Y + 0.005, lz]}
+              rotation={[0, rot, 0]}
+            >
+              {/* Organic ruffled veined floating lily pad */}
+              <mesh
+                scale={padScale}
+                geometry={shared.lilyPadGeo}
+                material={shared.lilyPadMat}
+              />
+              {bloom && (
+                <>
+                  {/* Proud 24-Petal 3-Tier Open Sacred Lotus Blossom rising gracefully on its own emerald stem! */}
+                  <group position={[0.04, 0, 0.02]}>
                     <mesh
-                      position={[0, -0.014, 0]}
-                      rotation={[Math.PI, 0, 0]}
+                      geometry={shared.lotusStemBloomGeo}
                       material={shared.lotusStemMat}
-                    >
-                      <coneGeometry args={[0.046, 0.036, 8]} />
-                    </mesh>
-                    {/* Preserve all three petal tiers with one draw call per blossom. */}
-                    <LotusPetals
-                      geometry={shared.lilyPetalGeo}
+                    />
+                    <group position={[0.025, 0.168, 0.012]} scale={1.08}>
+                      {/* Sculpted green sepal calyx base connecting stem organically to petals */}
+                      <mesh
+                        position={[0, -0.014, 0]}
+                        rotation={[Math.PI, 0, 0]}
+                        material={shared.lotusStemMat}
+                      >
+                        <coneGeometry args={[0.046, 0.036, 8]} />
+                      </mesh>
+                      {/* Preserve all three petal tiers with one draw call per blossom. */}
+                      <LotusPetals
+                        geometry={shared.lilyPetalGeo}
+                        material={petalMat}
+                      />
+                      {/* Fresh Botanical Chartreuse-Yellow Lotus Seed Pod (*Gương Sen*) */}
+                      <mesh
+                        position={[0, 0.03, 0]}
+                        material={shared.lotusPodMat}
+                      >
+                        <cylinderGeometry args={[0.03, 0.015, 0.032, 12]} />
+                      </mesh>
+                      {/* Feathery Halo of 12 Glowing Golden Pollen Stamen Filaments */}
+                      {Array.from({ length: 12 }, (_, si) => {
+                        const sa = (si / 12) * Math.PI * 2;
+                        return (
+                          <mesh
+                            key={`st-${si}`}
+                            position={[
+                              Math.cos(sa) * 0.036,
+                              0.032,
+                              Math.sin(sa) * 0.036,
+                            ]}
+                            material={shared.lotusStamenMat}
+                          >
+                            <sphereGeometry args={[0.0075, 6, 5]} />
+                          </mesh>
+                        );
+                      })}
+                    </group>
+                  </group>
+
+                  {/* Graceful Rising Pink/Ivory Lotus Bud (*Nụ Sen*) cleanly offset to the left */}
+                  <group position={[-0.22, 0, -0.14]}>
+                    <mesh
+                      geometry={shared.lotusStemTallGeo}
+                      material={shared.lotusStemMat}
+                    />
+                    <mesh
+                      position={[0.05, 0.28, 0.025]}
+                      rotation={[0.14, 0, -0.16]}
+                      geometry={shared.lotusBudGeo}
                       material={petalMat}
                     />
-                    {/* Fresh Botanical Chartreuse-Yellow Lotus Seed Pod (*Gương Sen*) */}
-                    <mesh position={[0, 0.03, 0]} material={shared.lotusPodMat}>
-                      <cylinderGeometry args={[0.03, 0.015, 0.032, 12]} />
-                    </mesh>
-                    {/* Feathery Halo of 12 Glowing Golden Pollen Stamen Filaments */}
-                    {Array.from({ length: 12 }, (_, si) => {
-                      const sa = (si / 12) * Math.PI * 2;
-                      return (
-                        <mesh
-                          key={`st-${si}`}
-                          position={[
-                            Math.cos(sa) * 0.036,
-                            0.032,
-                            Math.sin(sa) * 0.036,
-                          ]}
-                          material={shared.lotusStamenMat}
-                        >
-                          <sphereGeometry args={[0.0075, 6, 5]} />
-                        </mesh>
-                      );
-                    })}
                   </group>
-                </group>
 
-                {/* Graceful Rising Pink/Ivory Lotus Bud (*Nụ Sen*) cleanly offset to the left */}
-                <group position={[-0.22, 0, -0.14]}>
-                  <mesh
-                    geometry={shared.lotusStemTallGeo}
-                    material={shared.lotusStemMat}
-                  />
-                  <mesh
-                    position={[0.05, 0.28, 0.025]}
-                    rotation={[0.14, 0, -0.16]}
-                    geometry={shared.lotusBudGeo}
-                    material={petalMat}
-                  />
-                </group>
-
-                {/* Elevated Cupped Umbrella Lotus Leaf (*Lá Sen vươn cao*) cleanly separated to the right */}
-                <group position={[0.25, 0, -0.16]}>
-                  <mesh
-                    geometry={shared.lotusStemLeafGeo}
-                    material={shared.lotusStemMat}
-                  />
-                  <mesh
-                    position={[-0.045, 0.155, -0.022]}
-                    rotation={[0.14, rot * 0.6, 0.16]}
-                    scale={0.88}
-                    geometry={shared.lotusLeafGeo}
-                    material={shared.lilyPadMat}
-                  />
-                </group>
-              </>
-            )}
-          </group>
-        );
-      })}
+                  {/* Elevated Cupped Umbrella Lotus Leaf (*Lá Sen vươn cao*) cleanly separated to the right */}
+                  <group position={[0.25, 0, -0.16]}>
+                    <mesh
+                      geometry={shared.lotusStemLeafGeo}
+                      material={shared.lotusStemMat}
+                    />
+                    <mesh
+                      position={[-0.045, 0.155, -0.022]}
+                      rotation={[0.14, rot * 0.6, 0.16]}
+                      scale={0.88}
+                      geometry={shared.lotusLeafGeo}
+                      material={shared.lilyPadMat}
+                    />
+                  </group>
+                </>
+              )}
+            </group>
+          );
+        })}
+      </StaticMeshBatcher>
 
       {/* Lush Arching Shoreline Rush Grass Fans & Grounded-Stalk European Water-Iris */}
       <StaticMeshBatcher
         name="LakeReeds"
-        batchKey={night}
+        batchKey="static"
         enabled={parkLakeBatch}
         spatialCellSize={16}
       >
@@ -3066,7 +3090,11 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
       </StaticMeshBatcher>
 
       {/* === 4. WALKABLE ARCHED VENETIAN MARBLE FOOTBRIDGE (ZERO WATER FLOODING!) === */}
-      <group name="VenetianMarbleBridge">
+      <StaticMeshBatcher
+        name="VenetianMarbleBridge"
+        batchKey="static"
+        enabled={parkLakeBatch}
+      >
         {bridgeSlabs.map((slab, si) => (
           <mesh
             key={`slab-${si}`}
@@ -3184,7 +3212,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
             </mesh>
           </group>
         ))}
-      </group>
+      </StaticMeshBatcher>
     </group>
   );
 });

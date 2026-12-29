@@ -1,5 +1,8 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
+export const CSRF_REQUESTED_WITH_HEADER = "X-Requested-With";
+export const CSRF_REQUESTED_WITH_VALUE = "XMLHttpRequest";
+
 export interface FieldErrorDetail {
   field: string;
 
@@ -39,6 +42,38 @@ export class ApiError extends Error {
   }
 }
 
+export interface ApiFetchOptions extends RequestInit {
+  /** Skip automatic 401 refresh-and-retry for this request. */
+  skipAuthRefresh?: boolean;
+
+  /** Do not attach the in-memory Authorization Bearer header. */
+  skipAuthorization?: boolean;
+}
+
+export function isAbortError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "AbortError" ||
+      (typeof DOMException !== "undefined" &&
+        error instanceof DOMException &&
+        error.name === "AbortError"))
+  );
+}
+
+export function isAuthFailureError(error: unknown): boolean {
+  return (
+    error instanceof ApiError && (error.status === 401 || error.status === 403)
+  );
+}
+
+export function isTransientNetworkError(error: unknown): boolean {
+  if (isAbortError(error)) return false;
+  if (error instanceof ApiError) {
+    return error.status === 0 || error.status >= 500;
+  }
+  return error instanceof TypeError;
+}
+
 let inMemoryAccessToken: string | null = null;
 let refreshHandler: (() => Promise<string | null>) | null = null;
 
@@ -51,7 +86,7 @@ export function getAccessToken(): string | null {
 }
 
 export function registerRefreshHandler(
-  handler: () => Promise<string | null>,
+  handler: (() => Promise<string | null>) | null,
 ): void {
   refreshHandler = handler;
 }
@@ -69,14 +104,26 @@ export function resolveWsUrl(wsPath: string, ticket: string): string {
 
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit & { skipAuthRefresh?: boolean } = {},
+  options: ApiFetchOptions = {},
 ): Promise<T> {
-  const { skipAuthRefresh, headers: rawHeaders, ...rest } = options;
+  const {
+    skipAuthRefresh,
+    skipAuthorization,
+    headers: rawHeaders,
+    ...rest
+  } = options;
   const headers = new Headers(rawHeaders);
   if (!headers.has("Content-Type") && rest.body) {
     headers.set("Content-Type", "application/json");
   }
-  if (inMemoryAccessToken && !headers.has("Authorization")) {
+  if (!headers.has(CSRF_REQUESTED_WITH_HEADER)) {
+    headers.set(CSRF_REQUESTED_WITH_HEADER, CSRF_REQUESTED_WITH_VALUE);
+  }
+  if (
+    !skipAuthorization &&
+    inMemoryAccessToken &&
+    !headers.has("Authorization")
+  ) {
     headers.set("Authorization", `Bearer ${inMemoryAccessToken}`);
   }
 
@@ -89,10 +136,11 @@ export async function apiFetch<T>(
   if (response.status === 401 && !skipAuthRefresh && refreshHandler) {
     const nextToken = await refreshHandler();
     if (nextToken) {
-      headers.set("Authorization", `Bearer ${nextToken}`);
+      const retryHeaders = new Headers(headers);
+      retryHeaders.set("Authorization", `Bearer ${nextToken}`);
       response = await fetch(resolveApiUrl(path), {
         ...rest,
-        headers,
+        headers: retryHeaders,
         credentials: "include",
       });
     }

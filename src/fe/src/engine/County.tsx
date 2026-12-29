@@ -29,7 +29,10 @@ import {
 } from "./southExtension";
 import type { CathedralTextureSet } from "./cathedralTextures";
 import type { ParkTextureSet } from "./parkTextures";
-import { StreetLampLighting, type StreetLampSpot } from "./StreetLampLighting";
+import {
+  SOUTH_BOULEVARD_STREETLAMPS,
+  StreetLampLighting,
+} from "./StreetLampLighting";
 import {
   registerStaticWorldObject,
   unregisterStaticWorldObject,
@@ -58,15 +61,6 @@ const GrandCathedral = lazy(() =>
 const EuropeanRoyalPark = lazy(() =>
   import("./EuropeanRoyalPark").then((m) => ({ default: m.EuropeanRoyalPark })),
 );
-
-const SOUTH_BOULEVARD_STREETLAMPS: readonly StreetLampSpot[] = [
-  { x: 20.99, z: 23.165, bulbY: 4.832, includeBulbMesh: false },
-  { x: 26.61, z: 23.165, bulbY: 4.832, includeBulbMesh: false },
-  { x: 20.99, z: 49.165, bulbY: 4.832, includeBulbMesh: false },
-  { x: 26.61, z: 49.165, bulbY: 4.832, includeBulbMesh: false },
-  { x: 20.99, z: 62.165, bulbY: 4.832, includeBulbMesh: false },
-  { x: 26.61, z: 62.165, bulbY: 4.832, includeBulbMesh: false },
-];
 
 export const daylight = [
   {
@@ -429,13 +423,34 @@ const CountyScene = memo(
       let active = true;
       let acquired = false;
       void import("./cathedralTextures").then(
-        ({ createCathedralTextureSet }) => {
+        async ({
+          createCathedralTextureSet,
+          createCathedralTextureSetAsync,
+        }) => {
           if (!active) return;
-          const set = assetCacheManager.acquire(
-            "textures:cathedral",
-            createCathedralTextureSet,
-            (t) => t.dispose(),
-          );
+          let set: CathedralTextureSet | null = null;
+          if (assetCacheManager.has("textures:cathedral")) {
+            set = assetCacheManager.acquire(
+              "textures:cathedral",
+              createCathedralTextureSet,
+              (t) => t.dispose(),
+            );
+          } else {
+            const built = await createCathedralTextureSetAsync(() => !active);
+            if (!built) return;
+            if (!active) {
+              built.dispose();
+              return;
+            }
+            set = assetCacheManager.acquire(
+              "textures:cathedral",
+              () => built,
+              (t) => t.dispose(),
+            );
+            if (set !== built) {
+              built.dispose();
+            }
+          }
           acquired = true;
           setCathedralTextures(set);
         },
@@ -453,29 +468,41 @@ const CountyScene = memo(
       }
       let active = true;
       let acquired = false;
-      void import("./parkTextures").then(({ createParkTextureSet }) => {
-        if (!active) return;
-        const set = assetCacheManager.acquire(
-          "textures:park",
-          createParkTextureSet,
-          (t) => t.dispose(),
-        );
-        acquired = true;
-        setParkTextures(set);
-      });
+      void import("./parkTextures").then(
+        async ({ createParkTextureSet, createParkTextureSetAsync }) => {
+          if (!active) return;
+          let set: ParkTextureSet | null = null;
+          if (assetCacheManager.has("textures:park")) {
+            set = assetCacheManager.acquire(
+              "textures:park",
+              createParkTextureSet,
+              (t) => t.dispose(),
+            );
+          } else {
+            const built = await createParkTextureSetAsync(() => !active);
+            if (!built) return;
+            if (!active) {
+              built.dispose();
+              return;
+            }
+            set = assetCacheManager.acquire(
+              "textures:park",
+              () => built,
+              (t) => t.dispose(),
+            );
+            if (set !== built) {
+              built.dispose();
+            }
+          }
+          acquired = true;
+          setParkTextures(set);
+        },
+      );
       return () => {
         active = false;
         if (acquired) assetCacheManager.release("textures:park");
       };
     }, [needParkTextures]);
-    useEffect(
-      () => () => {
-        openedExtensionsGeo?.dispose();
-        clearedLanternsGeo?.dispose();
-        clearedSouthBlocksGeo?.dispose();
-      },
-      [openedExtensionsGeo, clearedLanternsGeo, clearedSouthBlocksGeo],
-    );
 
     useLayoutEffect(() => {
       if (cathedralStage >= 2 && cathedralTextures && fenceGroupRef.current) {
@@ -674,6 +701,7 @@ const CountyScene = memo(
           night={night}
           playerX={x}
           playerZ={z}
+          maxLights={0}
         />
         {groups.map(([id, batch]) => (
           <ProgressiveGrove

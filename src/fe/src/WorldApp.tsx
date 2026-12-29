@@ -4,17 +4,18 @@ import {
   Suspense,
   useCallback,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useEffect,
 } from "react";
-import { Canvas, useLoader } from "@react-three/fiber";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { ACESFilmicToneMapping, type Group } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { create } from "zustand";
 import { Marquee } from "./engine/cinema/Decor";
-import { County, Sky, daylight as times } from "./engine/County";
+import { County } from "./engine/County";
+import { DayNightRig } from "./engine/DayNightRig";
+import { useDayCycleStore } from "./engine/dayCycle";
 import { Portals, Interior, usePortal } from "./engine/Portals";
 import {
   OptionalAssetBoundary,
@@ -31,6 +32,8 @@ import {
   useStreamedGltf,
 } from "./engine/streaming/useStreamedGltf";
 import { getStreamingConfig } from "./engine/streaming/StreamingConfig";
+import { assetPriorityQueue } from "./engine/streaming/AssetPriorityQueue";
+import { frameBudgetScheduler } from "./engine/streaming/FrameBudgetScheduler";
 import { distanceSqPointToAabbXZ } from "./engine/spatial/WorldSpatialIndex";
 import { isCafeLofiEnabled, setCafeLofiEnabled } from "./engine/lofi";
 import {
@@ -104,6 +107,33 @@ const GasScene = lazy(() =>
 const Theater = lazy(() => import("./engine/cinema/Theater"));
 const CinemaUI = lazy(() => import("./features/cinema"));
 
+const WorldClockControl = memo(function WorldClockControl() {
+  const time = useDayCycleStore((s) => s.phaseName);
+  const clockText = useDayCycleStore((s) => s.clockText);
+  const stepPhase = useDayCycleStore((s) => s.stepPhase);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          const nextPhase = stepPhase();
+          worldSocket.sendWorldTimeSet(nextPhase);
+        }}
+        title={`World time ${clockText} · 5-min day/night cycle (click to skip)`}
+      >
+        {time}
+      </button>
+      <span
+        className="world-clock"
+        aria-label="World time"
+        title="Automatic 5-minute day/night cycle"
+      >
+        {clockText}
+      </span>
+    </>
+  );
+});
+
 const useGame = create<{ word: string; setWord: (word: string) => void }>(
   (set) => ({ word: "", setWord: (word) => set({ word }) }),
 );
@@ -164,9 +194,11 @@ function LoadedModel({ path, scene }: { path: string; scene: Group }) {
   const groupRef = useRef<Group>(null);
   const asset = chunks.find((c) => c.assetPath === path)!;
   useLayoutEffect(() => {
+    scene.updateMatrixWorld(true);
     scene.traverse((child) => {
       child.castShadow = true;
       child.receiveShadow = true;
+      child.matrixAutoUpdate = false;
     });
     const id = `chunk:${path}`;
     if (groupRef.current) {
@@ -187,7 +219,108 @@ function LoadedModel({ path, scene }: { path: string; scene: Group }) {
 }
 
 const WORLD_LOAD_TIMEOUT_MS = 25_000;
+const WARMUP_ASSET_CAP_MS = 4_500;
+const WARMUP_HARD_CAP_MS = 6_500;
+const WARMUP_MIN_IDLE_FRAMES = 4;
 const WORLD_CELL_STEP = 8;
+
+/**
+ * Keeps the full-screen loading overlay up while nearby GLBs, Traffic, County,
+ * and initial WebGL shader programs finish loading and compiling behind the
+ * curtain so the player enters directly into a smooth world instead of hitting
+ * initial walking stutters.
+ */
+function WorldEntryWarmup({
+  active,
+  onStatus,
+  onComplete,
+}: {
+  active: boolean;
+  onStatus: (message: string) => void;
+  onComplete: () => void;
+}) {
+  const { gl, scene, camera } = useThree();
+  const stateRef = useRef({
+    startedAt: 0,
+    compiled: false,
+    idleFrames: 0,
+    done: false,
+    lastStatus: "",
+  });
+
+  useEffect(() => {
+    if (!active) {
+      stateRef.current = {
+        startedAt: 0,
+        compiled: false,
+        idleFrames: 0,
+        done: false,
+        lastStatus: "",
+      };
+    }
+  }, [active]);
+
+  useFrame((_, delta) => {
+    if (!active || stateRef.current.done) return;
+    const s = stateRef.current;
+    const now = performance.now();
+    if (s.startedAt === 0) {
+      s.startedAt = now;
+    }
+    const elapsed = now - s.startedAt;
+    const remainingAssets =
+      assetPriorityQueue.pendingCount + assetPriorityQueue.loadingCount;
+    const remainingMounts = frameBudgetScheduler.size;
+
+    const setStatus = (msg: string) => {
+      if (s.lastStatus !== msg) {
+        s.lastStatus = msg;
+        onStatus(msg);
+      }
+    };
+
+    // Wait for initial streamed assets and progressive mounts (capped at 4.5s).
+    if (
+      !s.compiled &&
+      (remainingAssets > 0 || remainingMounts > 0 || elapsed < 350) &&
+      elapsed < WARMUP_ASSET_CAP_MS
+    ) {
+      setStatus("Loading nearby buildings, vehicles, and environment…");
+      return;
+    }
+
+    // Compile all visible WebGL shader programs once behind the loading overlay.
+    if (!s.compiled) {
+      setStatus("Warming up graphics and shaders…");
+      s.compiled = true;
+      try {
+        gl.compile(scene, camera);
+      } catch {
+        // Ignore non-fatal warmup compile errors; regular render will handle them.
+      }
+      return;
+    }
+
+    // Let a few post-compile frames settle so first-draw pipeline compilation
+    // completes before revealing the live world (hard capped at 6.5s).
+    const dtMs = delta * 1000;
+    if (dtMs <= 45 || elapsed >= WARMUP_HARD_CAP_MS - 400) {
+      s.idleFrames += 1;
+    } else {
+      s.idleFrames = 0;
+    }
+
+    if (
+      s.idleFrames >= WARMUP_MIN_IDLE_FRAMES ||
+      elapsed >= WARMUP_HARD_CAP_MS
+    ) {
+      s.done = true;
+      onComplete();
+    }
+  });
+
+  return null;
+}
 const quantizeCell = (vx: number, vz: number) =>
   Math.round(vx / WORLD_CELL_STEP) * WORLD_CELL_STEP +
   "," +
@@ -226,11 +359,19 @@ export default function WorldApp({
   const bootstrapSettings = useAuthStore((s) => s.bootstrap?.settings);
   const leaveWorld = useAuthStore((s) => s.leaveWorld);
   const logout = useAuthStore((s) => s.logout);
+  const logoutStatus = useAuthStore((s) => s.logoutStatus);
+  const logoutError = useAuthStore((s) => s.logoutError);
 
   const [ready, setReady] = useState(false);
+  const [worldEntered, setWorldEntered] = useState(false);
+  const [loadingStatus, setLoadingStatus] = useState(
+    "Preparing streets, environment, and your character…",
+  );
   const [sceneError, setSceneError] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
-  const [hour, setHour] = useState(0);
+  const time = useDayCycleStore((s) => s.phaseName);
+  const lightsOn = useDayCycleStore((s) => s.lightsOn);
+  const syncServerWorldTime = useDayCycleStore((s) => s.syncServerWorldTime);
   const [lofiOn, setLofiOn] = useState(() => isCafeLofiEnabled());
   const [quality, setQuality] = useState(
     () => loadDeviceGraphicsSettings().quality,
@@ -242,7 +383,14 @@ export default function WorldApp({
     setReady(isReady);
     if (isReady) {
       setSceneError(null);
+    } else {
+      setWorldEntered(false);
+      setLoadingStatus("Preparing streets, environment, and your character…");
     }
+  }, []);
+
+  const handleWarmupComplete = useCallback(() => {
+    setWorldEntered(true);
   }, []);
 
   const handleSceneError = useCallback((message: string) => {
@@ -282,26 +430,25 @@ export default function WorldApp({
     }
   }, [bootstrapSettings]);
 
+  useEffect(() => {
+    if (
+      typeof worldEnter.dayCycleEpochMs === "number" &&
+      worldEnter.dayCycleEpochMs > 0
+    ) {
+      syncServerWorldTime({
+        dayCycleEpochMs: worldEnter.dayCycleEpochMs,
+        dayCycleDurationSeconds: worldEnter.dayCycleDurationSeconds ?? 300,
+        serverTimeMs: worldEnter.serverTimeMs ?? Date.now(),
+      });
+    }
+  }, [
+    worldEnter.dayCycleEpochMs,
+    worldEnter.dayCycleDurationSeconds,
+    worldEnter.serverTimeMs,
+    syncServerWorldTime,
+  ]);
+
   const range = [54, 80, 111, 149][quality];
-  const light = times[hour];
-  const { time, horizon: sky, power } = light;
-  const fogArgs = useMemo<[string, number, number]>(
-    () => [sky, 31, 228],
-    [sky],
-  );
-  const hemiArgs = useMemo<[string, string, number]>(
-    () => [sky, "#ffe3cb", power],
-    [sky, power],
-  );
-  const sunPosition = useMemo(
-    () =>
-      light.sun.map((v, i) => (i === 1 ? Math.max(0.69, v) * 36 : v * 36)) as [
-        number,
-        number,
-        number,
-      ],
-    [light],
-  );
   const initialX = Number.isFinite(worldEnter.positionX)
     ? worldEnter.positionX
     : spawn[0];
@@ -318,7 +465,7 @@ export default function WorldApp({
 
   if (!chunks.length) return <p>No map available.</p>;
 
-  const showHud = ready && !sceneError;
+  const showHud = worldEntered && !sceneError;
 
   return (
     <>
@@ -335,40 +482,23 @@ export default function WorldApp({
             }}
             gl={{
               antialias: true,
+              powerPreference: "high-performance",
               toneMapping: ACESFilmicToneMapping,
               toneMappingExposure: 1.0,
             }}
             onCreated={({ gl }) => {
-              // Skip synchronous gl.getProgramInfoLog() stalls in production builds
-              if (!import.meta.env.DEV) {
-                gl.debug.checkShaderErrors = false;
-              }
+              // Skip synchronous gl.getProgramInfoLog() / gl.getShaderInfoLog() pipeline stalls
+              // during shader compilation (opt back in via ?debugShaders=1 when debugging GLSL).
+              const debugShaders =
+                new URLSearchParams(window.location.search).get(
+                  "debugShaders",
+                ) === "1";
+              gl.debug.checkShaderErrors = debugShaders;
             }}
             dpr={qualityDpr[quality] * (visit ? 1 : renderScale)}
             fallback={<p>WebGL required.</p>}
           >
-            <color attach="background" args={[sky]} />
-            {!visit && (
-              <>
-                <group userData={{ mapExclude: true }}>
-                  <Sky light={light} />
-                </group>
-                <fog attach="fog" args={fogArgs} />
-                <hemisphereLight args={hemiArgs} />
-                <directionalLight
-                  castShadow
-                  shadow-mapSize={[1024, 1024]}
-                  shadow-camera-left={-22}
-                  shadow-camera-right={22}
-                  shadow-camera-top={22}
-                  shadow-camera-bottom={-22}
-                  shadow-normalBias={0.025}
-                  position={sunPosition}
-                  intensity={power}
-                  color={time === "Night" ? "#aabfff" : "#fff1d5"}
-                />
-              </>
-            )}
+            <DayNightRig indoor={Boolean(visit)} />
             <Portals
               worldReady={ready}
               worldEnter={worldEnter}
@@ -383,6 +513,11 @@ export default function WorldApp({
               worldReady={ready}
               spawnX={initialX}
               spawnZ={initialZ}
+            />
+            <WorldEntryWarmup
+              active={ready && !worldEntered && !visit}
+              onStatus={setLoadingStatus}
+              onComplete={handleWarmupComplete}
             />
 
             {/* Required Maple Street core: ready flips true only once all of these resolve */}
@@ -420,12 +555,14 @@ export default function WorldApp({
               </OptionalAssetBoundary>
             ) : (
               <>
-                <OptionalAssetBoundary label="county">
-                  <Suspense fallback={null}>
-                    <County x={x} z={z} night={time === "Night"} />
-                  </Suspense>
-                </OptionalAssetBoundary>
-                {Math.hypot(x - 34, z + 6) < 40 && (
+                {ready && (
+                  <OptionalAssetBoundary label="county">
+                    <Suspense fallback={null}>
+                      <County x={x} z={z} night={lightsOn} />
+                    </Suspense>
+                  </OptionalAssetBoundary>
+                )}
+                {ready && Math.hypot(x - 34, z + 6) < 40 && (
                   <OptionalAssetBoundary label="cinema-marquee">
                     <Suspense fallback={null}>
                       <Marquee />
@@ -438,53 +575,60 @@ export default function WorldApp({
                       onScale={setRenderScale}
                       worldReady={ready}
                       quality={quality}
-                      night={time === "Night"}
+                      night={lightsOn}
                       x={x}
                       z={z}
                       range={range}
                     />
                   </Suspense>
                 </OptionalAssetBoundary>
-                <OptionalAssetBoundary label="outdoor-gas-delivery">
-                  <Suspense fallback={null}>
-                    <OutdoorGasDelivery playerX={x} playerZ={z} />
-                  </Suspense>
-                </OptionalAssetBoundary>
-                {chunks.map(({ assetPath }) =>
-                  assetPath.includes("/interiors/") ? null : (
-                    <OptionalAssetBoundary
-                      key={assetPath}
-                      label={`chunk:${assetPath}`}
-                    >
-                      <Suspense fallback={null}>
-                        <Model
-                          path={assetPath}
-                          x={x}
-                          z={z}
-                          range={range}
-                          quality={quality}
-                          worldReady={ready}
-                        />
-                      </Suspense>
-                    </OptionalAssetBoundary>
-                  ),
+                {ready && (
+                  <OptionalAssetBoundary label="outdoor-gas-delivery">
+                    <Suspense fallback={null}>
+                      <OutdoorGasDelivery playerX={x} playerZ={z} />
+                    </Suspense>
+                  </OptionalAssetBoundary>
                 )}
+                {ready &&
+                  chunks.map(({ assetPath }) =>
+                    assetPath.includes("/interiors/") ? null : (
+                      <OptionalAssetBoundary
+                        key={assetPath}
+                        label={`chunk:${assetPath}`}
+                      >
+                        <Suspense fallback={null}>
+                          <Model
+                            path={assetPath}
+                            x={x}
+                            z={z}
+                            range={range}
+                            quality={quality}
+                            worldReady={ready}
+                          />
+                        </Suspense>
+                      </OptionalAssetBoundary>
+                    ),
+                  )}
                 <group userData={{ mapExclude: true }}>
                   {import.meta.env.DEV && (
                     <Suspense fallback={null}>
                       <DebugPaths />
                     </Suspense>
                   )}
-                  <OptionalAssetBoundary label="residents">
-                    <Suspense fallback={null}>
-                      <NpcResidents npcs={outdoorNpcs} />
-                    </Suspense>
-                  </OptionalAssetBoundary>
-                  <OptionalAssetBoundary label="traffic">
-                    <Suspense fallback={null}>
-                      <Traffic event={send} onMove={handlePlayerMove} />
-                    </Suspense>
-                  </OptionalAssetBoundary>
+                  {ready && (
+                    <OptionalAssetBoundary label="residents">
+                      <Suspense fallback={null}>
+                        <NpcResidents npcs={outdoorNpcs} />
+                      </Suspense>
+                    </OptionalAssetBoundary>
+                  )}
+                  {ready && (
+                    <OptionalAssetBoundary label="traffic">
+                      <Suspense fallback={null}>
+                        <Traffic event={send} onMove={handlePlayerMove} />
+                      </Suspense>
+                    </OptionalAssetBoundary>
+                  )}
                 </group>
                 <MapCaptureService active={!visit && ready} />
               </>
@@ -498,7 +642,7 @@ export default function WorldApp({
         </RequiredSceneBoundary>
       )}
 
-      {(!ready || sceneError) && (
+      {(!worldEntered || sceneError) && (
         <div
           className="world-loading-overlay"
           role={sceneError ? "alert" : "status"}
@@ -535,7 +679,7 @@ export default function WorldApp({
               <>
                 <div className="world-loading-spinner" aria-hidden="true" />
                 <h2>Loading Maple Street…</h2>
-                <p>Preparing streets, environment, and your character…</p>
+                <p>{loadingStatus}</p>
               </>
             )}
           </div>
@@ -667,9 +811,7 @@ export default function WorldApp({
                       ? "South Boulevard · Church District"
                       : "Main Street")}
             </strong>
-            <button onClick={() => setHour((hour + 1) % times.length)}>
-              {time}
-            </button>
+            <WorldClockControl />
             {visit?.building.id === "cafe" && (
               <button
                 type="button"
@@ -697,16 +839,24 @@ export default function WorldApp({
             </button>
             <button
               type="button"
-              onClick={() => {
-                worldSocket.disconnect(true);
-                void logout();
+              disabled={logoutStatus === "pending"}
+              onClick={async () => {
+                const ok = await logout();
+                if (ok) {
+                  worldSocket.disconnect(true);
+                }
               }}
             >
-              Sign out
+              {logoutStatus === "pending"
+                ? "Signing out…"
+                : logoutStatus === "error"
+                  ? "Retry sign out"
+                  : "Sign out"}
             </button>
           </header>
           <output>
-            {error ||
+            {logoutError ||
+              error ||
               [prompt ? "[E] " + prompt : "", npcError]
                 .filter(Boolean)
                 .join(" · ") ||

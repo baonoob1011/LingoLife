@@ -666,17 +666,6 @@ export const CathedralFountain = memo(function CathedralFountain({
 
   return (
     <group name="StMapleFlowingFountain" position={position}>
-      {/* Underwater aqua-gold fountain uplight illuminating the pouring water arcs at night */}
-      {night && (
-        <pointLight
-          position={[0, 1.55, 0]}
-          color="#8fe6ff"
-          intensity={14}
-          distance={10}
-          decay={2}
-        />
-      )}
-
       {/* === 1. TRUE RECESSED OCTAGONAL CARVED MARBLE BASIN === */}
       {/* Outer stepped octagonal base apron */}
       <mesh

@@ -297,13 +297,15 @@ export function WorldStreamingManager({
     prevFrameCamRef.current.z = camFz;
     const isRotating = frameCamDot < 0.9985;
 
-    // Always tick adaptive frame budget scheduler; defer GPU warm-up while
-    // actively rotating camera or during heavy frames so rotation stays smooth.
-    frameBudgetScheduler.tick(
-      cfg.frameBudgetMs,
-      dtMs,
-      cfg.maxMountStepsPerFrame,
-    );
+    // Always tick adaptive frame budget scheduler, yielding one frame after a heavy
+    // spike (>36ms) so building mounts don't pile up back-to-back during movement.
+    if (dtMs <= 36) {
+      frameBudgetScheduler.tick(
+        cfg.frameBudgetMs,
+        dtMs,
+        cfg.maxMountStepsPerFrame,
+      );
+    }
     if (!visit && worldReady) {
       gpuWarmupManager.processOne(gl, scene, camera, dtMs, isRotating);
     }

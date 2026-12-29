@@ -66,6 +66,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         case "PLAYER_INPUT" -> handlePlayerInput(playerId, root);
         case "SCENE_TRANSITION_REQUEST" ->
             gameLoop.enqueueSceneTransition(playerId, root.path("targetSceneCode").asText(""));
+        case "WORLD_TIME_SET" -> handleWorldTimeSet(playerId, root);
         case "PING" -> gameLoop.handlePing(playerId, root.path("clientTime").asLong(0L));
         case "WORLD_LEAVE" -> {
           gameLoop.enqueueLeave(playerId, true);
@@ -96,6 +97,14 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 gameLoop.enqueueLeave(playerId, true);
               }
             });
+  }
+
+  private void handleWorldTimeSet(Long playerId, JsonNode root) {
+    double phase = root.path("phase").asDouble(Double.NaN);
+    if (!Double.isFinite(phase)) {
+      return;
+    }
+    gameLoop.enqueueWorldTimeSet(playerId, phase);
   }
 
   private void handlePlayerInput(Long playerId, JsonNode root) {

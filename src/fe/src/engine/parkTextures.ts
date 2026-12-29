@@ -931,3 +931,85 @@ export function createParkTextureSet(): ParkTextureSet {
     dispose: () => all.forEach((t) => t.dispose()),
   };
 }
+
+function yieldNextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => resolve());
+    } else {
+      setTimeout(resolve, 0);
+    }
+  });
+}
+
+/**
+ * Time-sliced variant of {@link createParkTextureSet} that spreads the 13
+ * procedural 2D CanvasTexture builds across animation frames to prevent
+ * main-thread hitches when approaching Jardin Royal Park.
+ */
+export async function createParkTextureSetAsync(
+  isCancelled?: () => boolean,
+): Promise<ParkTextureSet | null> {
+  const created: CanvasTexture[] = [];
+  const track = <T extends CanvasTexture>(tex: T): T => {
+    created.push(tex);
+    return tex;
+  };
+  const abortIfCancelled = (): boolean => {
+    if (isCancelled?.()) {
+      created.forEach((t) => t.dispose());
+      return true;
+    }
+    return false;
+  };
+
+  const grass = buildParkGrassTextures();
+  track(grass.map);
+  track(grass.bump);
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const gravel = buildParisianGravelTextures();
+  track(gravel.map);
+  track(gravel.bump);
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const bark = buildTreeBarkTextures();
+  track(bark.map);
+  track(bark.bump);
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const oakLeafMap = track(buildOakLeafClusterTexture());
+  const blossomLeafMap = track(buildBlossomClusterTexture());
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const willowFrondMap = track(buildWillowFrondTexture());
+  const cypressFoliageMap = track(buildCypressFoliageTexture());
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const flowerTuftMap = track(buildFlowerTuftTexture());
+  const treeShadowMap = track(buildTreeGroundShadowTexture());
+  const orangerieSignMap = track(buildOrangerieSignTexture());
+  if (abortIfCancelled()) return null;
+
+  return {
+    grassMap: grass.map,
+    grassBump: grass.bump,
+    gravelMap: gravel.map,
+    gravelBump: gravel.bump,
+    barkMap: bark.map,
+    barkBump: bark.bump,
+    oakLeafMap,
+    blossomLeafMap,
+    willowFrondMap,
+    cypressFoliageMap,
+    flowerTuftMap,
+    treeShadowMap,
+    orangerieSignMap,
+    dispose: () => created.forEach((t) => t.dispose()),
+  };
+}

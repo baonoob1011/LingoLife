@@ -62,6 +62,9 @@ export function pose(node: number, offset = 0) {
 }
 
 const taxiStart = half + end - 6.5;
+const steeringAngle = (angle: number) =>
+  Math.max(-0.48, Math.min(0.48, angle * 2));
+
 export const taxi = {
   node: taxiStart,
   speed: 0,
@@ -186,6 +189,7 @@ function driveCity(
     Math.sin(yaw - taxi.yaw),
     Math.cos(yaw - taxi.yaw),
   );
+  taxi.turn = steeringAngle(turnAngle);
   const bodyYaw =
     route && points.length === 1 && gap - d < 0.00001
       ? Math.cos(yaw) > 0
@@ -330,6 +334,11 @@ export function step(
           )
         : 0;
     const p = pose(next, offset);
+    const turnAngle = Math.atan2(
+      Math.sin(p.yaw - car.yaw),
+      Math.cos(p.yaw - car.yaw),
+    );
+    car.turn = steeringAngle(turnAngle);
 
     if (
       bikeBlocked({ ...p, kind: car.kind }, bikes) ||

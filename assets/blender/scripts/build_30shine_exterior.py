@@ -28,6 +28,8 @@ UPPER_GLASS_PNG = os.path.join(BRAND_DIR, "textures", "upper-window-glass.png")
 OUT_DIR = os.path.abspath("assets/blender/buildings")
 BLEND_OUT = os.path.join(OUT_DIR, "30Shine_Exterior.blend")
 GLB_OUT = os.path.abspath("src/fe/public/assets/3d/previews/barber-shop-exterior.glb")
+SIDE_EDGE_CLEARANCE = 0.006
+FASCIA_SIDE_CLEARANCE = 0.012
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -100,6 +102,24 @@ def make_textured_mat(name, image_path, roughness=0.30, metallic=0.0, emissive_s
 def set_smooth(obj):
     for p in obj.data.polygons:
         p.use_smooth = True
+
+
+def remove_horizontal_cap(obj, z, normal_z):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    faces = [
+        face
+        for face in bm.faces
+        if abs(face.normal.z - normal_z) < 1e-5
+        and abs(face.calc_center_median().z - z) < 1e-5
+    ]
+    if not faces:
+        bm.free()
+        raise RuntimeError(f"Could not find cap face on {obj.name} at z={z}")
+    bmesh.ops.delete(bm, geom=faces, context="FACES_ONLY")
+    bm.to_mesh(obj.data)
+    bm.free()
 
 
 def add_box(name, cx, cy, cz, sx, sy, sz, mat, bevel=0.0, rot=(0, 0, 0), smooth=False):
@@ -223,9 +243,28 @@ def build_30shine_exterior():
     add_box("S30_RearWall", 0.0, 10.04, 4.08, 7.24, 0.39, 8.16, m_side)
     add_box("S30_LeftWall", -3.44, 5.12, 4.08, 0.36, 10.22, 8.16, m_side)
     add_box("S30_RightWall", 3.44, 5.12, 4.08, 0.36, 10.22, 8.16, m_side)
-    add_box("S30_RoofSlab", 0.0, 5.12, 8.06, 7.24, 10.22, 0.28, m_roof)
+    add_box(
+        "S30_RoofSlab",
+        0.0,
+        5.12,
+        8.06,
+        7.24 - 2 * SIDE_EDGE_CLEARANCE,
+        10.22,
+        0.28,
+        m_roof,
+    )
     # Premium matte-black architectural parapet & silver aluminum coping
-    add_box("S30_Parapet", 0.0, 0.14, 8.24, 7.24, 0.32, 0.36, m_black, bevel=0.02)
+    add_box(
+        "S30_Parapet",
+        0.0,
+        0.14,
+        8.24,
+        7.24 - 2 * FASCIA_SIDE_CLEARANCE,
+        0.32,
+        0.36,
+        m_black,
+        bevel=0.02,
+    )
     add_box("S30_ParapetCap", 0.0, 0.12, 8.42, 7.24, 0.36, 0.05, m_alum)
     add_box("S30_ParapetLED", 0.0, -0.04, 8.06, 6.84, 0.04, 0.03, m_led_blue)
     add_box("S30_HVAC", 1.2, 6.0, 8.32, 1.3, 1.1, 0.24, m_alum)
@@ -246,9 +285,13 @@ def build_30shine_exterior():
         add_box(f"S30_WinTopAlum_{side}", cx, -0.04, 2.64, 2.24, 0.12, 0.04, m_alum)
         add_box(f"S30_WinMullion_{side}", cx, -0.02, 1.48, 0.045, 0.08, 2.30, m_black)
 
-    # Full-height matte-black architectural corner piers with brushed aluminum vertical trim & LED strip
+    # Near-full-height matte-black architectural corner piers with brushed aluminum vertical trim & LED strip
     for side, px in (("Left", -3.40), ("Right", 3.40)):
-        add_box(f"S30_CornerPier_{side}", px, 0.02, 4.06, 0.44, 0.34, 8.12, m_black, bevel=0.02)
+        px += math.copysign(SIDE_EDGE_CLEARANCE, px)
+        pier = add_box(
+            f"S30_CornerPier_{side}", px, 0.02, 4.057, 0.44, 0.34, 8.114, m_black, bevel=0.02
+        )
+        remove_horizontal_cap(pier, 0.0, -1.0)
         inner_x = px + (0.20 if px < 0 else -0.20)
         add_box(f"S30_PierTrim_{side}", inner_x, -0.14, 4.06, 0.04, 0.05, 7.90, m_alum)
         add_box(f"S30_PierLED_{side}", px, -0.16, 1.65, 0.035, 0.025, 2.20, m_led_white)

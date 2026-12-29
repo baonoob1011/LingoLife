@@ -446,19 +446,6 @@ export const CathedralChristmasAlley = memo(function CathedralChristmasAlley({
 
   return (
     <group name="CathedralChristmasAlley">
-      {/* Warm night point-lights illuminating the entire North Christmas Market Tunnel */}
-      {night &&
-        [14.2, 5.2, -3.8, -12.8].map((lx, i) => (
-          <pointLight
-            key={`alley-light-${i}`}
-            position={[lx, 3.15, ALLEY_Z_CENTER + 0.25]}
-            color="#ffcf78"
-            intensity={18}
-            distance={15}
-            decay={2}
-          />
-        ))}
-
       {/* =====================================================================
           1. NORTH CATHEDRAL CHRISTMAS MARKET PROMENADE (z = 16.32..19.44)
          ===================================================================== */}

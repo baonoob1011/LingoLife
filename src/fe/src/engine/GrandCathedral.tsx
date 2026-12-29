@@ -363,7 +363,7 @@ export const GrandCathedral = memo(function GrandCathedral({
       map: textures.roseWindowMap,
       emissiveMap: textures.roseWindowMap,
       emissive: "#fff2cc",
-      emissiveIntensity: night ? 1.65 : 0.38,
+      emissiveIntensity: 0.38,
       roughness: 0.2,
       side: DoubleSide,
     });
@@ -371,18 +371,24 @@ export const GrandCathedral = memo(function GrandCathedral({
       map: textures.lancetWindowMap,
       emissiveMap: textures.lancetWindowMap,
       emissive: "#ffebb5",
-      emissiveIntensity: night ? 1.5 : 0.34,
+      emissiveIntensity: 0.34,
       roughness: 0.22,
       side: DoubleSide,
     });
     const lampGlowMat = new MeshStandardMaterial({
       color: "#fff6d1",
       emissive: "#ffc254",
-      emissiveIntensity: night ? 2.8 : 0.9,
+      emissiveIntensity: 0.9,
       roughness: 0.2,
     });
     return { roseGlassMat, lancetGlassMat, lampGlowMat };
-  }, [night, textures.roseWindowMap, textures.lancetWindowMap]);
+  }, [textures.roseWindowMap, textures.lancetWindowMap]);
+
+  useEffect(() => {
+    dynamicMats.roseGlassMat.emissiveIntensity = night ? 1.65 : 0.38;
+    dynamicMats.lancetGlassMat.emissiveIntensity = night ? 1.5 : 0.34;
+    dynamicMats.lampGlowMat.emissiveIntensity = night ? 2.8 : 0.9;
+  }, [night, dynamicMats]);
 
   useEffect(
     () => () => {
@@ -424,27 +430,7 @@ export const GrandCathedral = memo(function GrandCathedral({
   ];
 
   return (
-    <StaticMeshBatcher name="StMapleGrandCathedral" batchKey={night}>
-      {/* Warm architectural night-lighting wash illuminating the Cathedral facade & fountain */}
-      {night && (
-        <>
-          <pointLight
-            position={[10.5, 6.2, centerZ]}
-            color="#ffd382"
-            intensity={32}
-            distance={26}
-            decay={2}
-          />
-          <pointLight
-            position={[13.0, 3.8, centerZ]}
-            color="#ffe5a3"
-            intensity={16}
-            distance={14}
-            decay={2}
-          />
-        </>
-      )}
-
+    <StaticMeshBatcher name="StMapleGrandCathedral" batchKey="static">
       {/* =====================================================================
           1. MONUMENTAL EUROPEAN GOTHIC CATHEDRAL (facing +X toward East Gate)
          ===================================================================== */}

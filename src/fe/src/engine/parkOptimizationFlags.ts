@@ -2,11 +2,16 @@ const params = new URLSearchParams(
   typeof window === "undefined" ? "" : window.location.search,
 );
 
-const spatialSize = Number(params.get("parkSpatial"));
+const rawSpatial = params.get("parkSpatial");
+const parsedSpatial = rawSpatial === null ? 32 : Number(rawSpatial);
+
 export const parkSpatialCellSize =
-  spatialSize === 16 || spatialSize === 32 || spatialSize === 64
-    ? spatialSize
+  parsedSpatial === 16 || parsedSpatial === 32 || parsedSpatial === 64
+    ? parsedSpatial
     : 0;
-export const parkAnimationSchedule = params.get("parkAnimation") === "1";
-export const parkLod = params.get("parkLod") === "1";
+
+export const parkAnimationSchedule = params.get("parkAnimation") !== "0";
+
+export const parkLod = params.get("parkLod") !== "0";
+
 export const parkLakeBatch = params.get("parkLakeBatch") !== "0";

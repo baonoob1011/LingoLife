@@ -141,9 +141,9 @@ function fitout(placements: InteriorPlacement[] | null) {
         i - 9.5,
         0.01,
         -j - 0.5,
-        0.991,
+        1,
         0.004,
-        0.991,
+        1,
         (i + j) % 2 ? "#f1eee5" : "#f7f4ea",
       );
   p(0, 4.1, -12, 20, 0.2, 24, "#ecefe9");
@@ -179,12 +179,39 @@ function fitout(placements: InteriorPlacement[] | null) {
     const { x, z, w, name } = a;
     const sideReveal = 0.01;
     const shelfSpan = w - sideReveal * 2;
+    const endReveal = 0.01;
+    const baseDepth = 1.1 - endReveal * 2;
+    const floorClearance = 0.02;
     const cold = i >= 8;
-    p(x, 1, z, shelfSpan, 2, 0.12, cold ? ink : "#c7d8df");
-    p(x, 0.11, z, shelfSpan, 0.22, 1.1, ink);
+    p(
+      x,
+      1 + floorClearance / 2,
+      z,
+      shelfSpan,
+      2 - floorClearance,
+      0.12,
+      cold ? ink : "#c7d8df",
+    );
+    p(
+      x,
+      0.11 + floorClearance / 2,
+      z,
+      shelfSpan,
+      0.22 - floorClearance,
+      baseDepth,
+      ink,
+    );
     p(x, 2.04, z, shelfSpan, 0.13, 1.12, white);
     for (const side of [-1, 1])
-      p(x + side * (w / 2 - 0.045), 1, z, 0.09, 2, 1.1, white);
+      p(
+        x + side * (w / 2 - 0.045),
+        1 + floorClearance / 2,
+        z,
+        0.09,
+        2 - floorClearance,
+        1.1,
+        white,
+      );
     p(x, 2.28, z, shelfSpan, 0.36, 0.19, cold ? cyan : i % 2 ? blue : ink);
     for (const f of cold ? [1] : [1, -1]) {
       const yaw = f === 1 ? 0 : Math.PI,

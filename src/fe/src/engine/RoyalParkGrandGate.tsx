@@ -282,7 +282,7 @@ export const RoyalParkGrandGate = memo(function RoyalParkGrandGate({
       new MeshStandardMaterial({
         color: "#ecc45e",
         emissive: "#6b4b0d",
-        emissiveIntensity: night ? 0.46 : 0.14,
+        emissiveIntensity: 0.14,
         roughness: 0.24,
         metalness: 0.88,
       }),
@@ -298,25 +298,25 @@ export const RoyalParkGrandGate = memo(function RoyalParkGrandGate({
       new MeshStandardMaterial({
         color: "#fff8de",
         emissive: "#ffc452",
-        emissiveIntensity: night ? 4.2 : 1.0,
+        emissiveIntensity: 1.0,
         roughness: 0.14,
-        toneMapped: !night,
+        toneMapped: true,
       }),
     );
     const pearlGlowMat = regMat(
       new MeshStandardMaterial({
         color: "#fff6d4",
         emissive: "#ffbe48",
-        emissiveIntensity: night ? 3.8 : 0.3,
+        emissiveIntensity: 0.3,
         roughness: 0.2,
-        toneMapped: !night,
+        toneMapped: true,
       }),
     );
     const corniceLedMat = regMat(
       new MeshStandardMaterial({
         color: "#ffe8b4",
         emissive: "#ffba4a",
-        emissiveIntensity: night ? 2.8 : 0.0,
+        emissiveIntensity: 0.0,
         roughness: 0.3,
       }),
     );
@@ -325,7 +325,7 @@ export const RoyalParkGrandGate = memo(function RoyalParkGrandGate({
         map: signTex.map,
         emissive: "#ffffff",
         emissiveMap: signTex.emissiveMap,
-        emissiveIntensity: night ? 1.45 : 0.16,
+        emissiveIntensity: 0.16,
         roughness: 0.32,
         metalness: 0.25,
       }),
@@ -367,7 +367,17 @@ export const RoyalParkGrandGate = memo(function RoyalParkGrandGate({
       signMat,
       haloMat,
     };
-  }, [textures, night]);
+  }, [textures]);
+
+  useEffect(() => {
+    shared.goldMat.emissiveIntensity = night ? 0.46 : 0.14;
+    shared.lanternGlowMat.emissiveIntensity = night ? 4.2 : 1.0;
+    shared.lanternGlowMat.toneMapped = !night;
+    shared.pearlGlowMat.emissiveIntensity = night ? 3.8 : 0.3;
+    shared.pearlGlowMat.toneMapped = !night;
+    shared.corniceLedMat.emissiveIntensity = night ? 2.8 : 0.0;
+    shared.signMat.emissiveIntensity = night ? 1.45 : 0.16;
+  }, [night, shared]);
 
   useEffect(
     () => () => {
@@ -453,42 +463,6 @@ export const RoyalParkGrandGate = memo(function RoyalParkGrandGate({
 
   return (
     <group name="RoyalParkGrandGate" position={position}>
-      {/* Dramatic Nighttime Architectural Gate Illumination (zero overhead in daytime) */}
-      {night && (
-        <group userData={{ mapExclude: true }}>
-          {/* Street-side & Park-side warm spotlights washing the grand arch, signboard & sunburst crest */}
-          <pointLight
-            position={[-2.2, 5.8, 0]}
-            color="#ffd88c"
-            intensity={36}
-            distance={18}
-            decay={2}
-          />
-          <pointLight
-            position={[2.2, 5.8, 0]}
-            color="#ffd482"
-            intensity={28}
-            distance={16}
-            decay={2}
-          />
-          {/* Twin golden pylon base uplights washing fluted columns & medallions */}
-          <pointLight
-            position={[-1.4, 2.2, -halfSpan]}
-            color="#ffcf78"
-            intensity={18}
-            distance={12}
-            decay={2}
-          />
-          <pointLight
-            position={[-1.4, 2.2, halfSpan]}
-            color="#ffcf78"
-            intensity={18}
-            distance={12}
-            decay={2}
-          />
-        </group>
-      )}
-
       {/* =====================================================================
           1. TWIN MONUMENTAL BEAUX-ARTS LIMESTONE & MARBLE GATE PYLONS (z = ±3.0)
          ===================================================================== */}

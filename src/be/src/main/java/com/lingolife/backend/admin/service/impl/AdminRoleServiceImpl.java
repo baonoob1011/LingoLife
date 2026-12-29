@@ -14,6 +14,7 @@ import com.lingolife.backend.permission.repository.PermissionRepository;
 import com.lingolife.backend.role.entity.Role;
 import com.lingolife.backend.role.repository.RoleRepository;
 import com.lingolife.backend.user.repository.UserRepository;
+import com.lingolife.backend.user.service.UserPermissionService;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +34,8 @@ public class AdminRoleServiceImpl implements AdminRoleService {
   private final UserRepository userRepository;
 
   private final CognitoGroupService cognitoGroupService;
+
+  private final UserPermissionService userPermissionService;
 
   private final AdminRoleMapper adminRoleMapper;
 
@@ -72,6 +75,7 @@ public class AdminRoleServiceImpl implements AdminRoleService {
             .build();
 
     Role saved = roleRepository.saveAndFlush(role);
+    userPermissionService.evictUserPermissions(null);
     return adminRoleMapper.toResponse(saved);
   }
 
@@ -100,6 +104,7 @@ public class AdminRoleServiceImpl implements AdminRoleService {
     cognitoGroupService.updateGroup(role.getCode(), description);
 
     Role saved = roleRepository.saveAndFlush(role);
+    userPermissionService.evictUserPermissions(null);
     return adminRoleMapper.toResponse(saved);
   }
 

@@ -12,10 +12,12 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "worlds")
 @Getter
+@Setter
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
@@ -62,4 +64,12 @@ public class World extends BaseEntity {
 
   @Column(name = "spawn_z", nullable = false)
   private double spawnZ;
+
+  @Builder.Default
+  @Column(name = "day_cycle_duration_seconds")
+  private Integer dayCycleDurationSeconds = 300;
+
+  @Builder.Default
+  @Column(name = "day_cycle_epoch_ms")
+  private Long dayCycleEpochMs = 0L;
 }

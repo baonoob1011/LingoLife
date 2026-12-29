@@ -1,5 +1,8 @@
 import { create } from "zustand";
 import {
+  isAbortError,
+  isAuthFailureError,
+  isTransientNetworkError,
   registerRefreshHandler,
   setAccessToken,
 } from "../../infrastructure/apiClient";
@@ -22,18 +25,33 @@ export type AuthView =
   | "admin"
   | "world";
 
+export type AuthSessionStatus =
+  "initializing" | "authenticated" | "unauthenticated";
+
+export type LogoutStatus = "idle" | "pending" | "error";
+
 export const ADMIN_ROLE_CODE = "ADMIN";
 export const ADMIN_DASHBOARD_PERMISSION = "ADMIN_DASHBOARD_READ";
+
+const SESSION_RESTORE_NETWORK_ERROR =
+  "Unable to reach the server to restore your session. Please check your connection and retry.";
+
+const LOGOUT_FAILED_ERROR =
+  "Sign out could not be completed because the server could not revoke your session. Please retry.";
 
 export function isAdminUser(bootstrap: PlayerBootstrapDto | null): boolean {
   if (!bootstrap) return false;
   return (
-    bootstrap.permissions.includes(ADMIN_DASHBOARD_PERMISSION) ||
-    bootstrap.roles.includes(ADMIN_ROLE_CODE)
+    (Array.isArray(bootstrap.permissions) &&
+      bootstrap.permissions.includes(ADMIN_DASHBOARD_PERMISSION)) ||
+    (Array.isArray(bootstrap.roles) &&
+      bootstrap.roles.includes(ADMIN_ROLE_CODE))
   );
 }
 
 interface AuthState {
+  status: AuthSessionStatus;
+
   initialized: boolean;
 
   authenticated: boolean;
@@ -48,9 +66,17 @@ interface AuthState {
 
   worldEnter: WorldEnterDto | null;
 
+  sessionError: string | null;
+
+  logoutStatus: LogoutStatus;
+
+  logoutError: string | null;
+
   setView: (view: AuthView, email?: string) => void;
 
   initialize: () => Promise<void>;
+
+  retryInitialize: () => Promise<void>;
 
   completeLogin: (accessToken: string) => Promise<void>;
 
@@ -69,33 +95,160 @@ interface AuthState {
 
   openCharacterSetup: () => void;
 
-  logout: () => Promise<void>;
+  clearLogoutError: () => void;
+
+  logout: () => Promise<boolean>;
 }
 
-let inflightRefresh: Promise<string | null> | null = null;
+type RefreshOutcome =
+  | { status: "ok"; accessToken: string }
+  | { status: "unauthorized" }
+  | { status: "network_error"; error: unknown }
+  | { status: "aborted" };
 
-async function silentRefresh(): Promise<string | null> {
-  if (!inflightRefresh) {
-    inflightRefresh = authService
-      .refresh()
-      .then((res) => {
-        setAccessToken(res.accessToken);
-        return res.accessToken;
-      })
-      .catch(() => {
-        setAccessToken(null);
-        return null;
-      })
-      .finally(() => {
-        inflightRefresh = null;
-      });
+interface InflightRefresh {
+  generation: number;
+  controller: AbortController;
+  promise: Promise<RefreshOutcome>;
+}
+
+let authGeneration = 0;
+let inflightRefresh: InflightRefresh | null = null;
+let inflightInitialize: Promise<void> | null = null;
+
+function resetToUnauthenticated(): void {
+  setAccessToken(null);
+  useAuthStore.setState({
+    status: "unauthenticated",
+    initialized: true,
+    authenticated: false,
+    bootstrap: null,
+    avatars: [],
+    worldEnter: null,
+    pendingEmail: "",
+    view: "login",
+    sessionError: null,
+    logoutStatus: "idle",
+    logoutError: null,
+  });
+}
+
+function abortInflightRefresh(): Promise<void> {
+  const current = inflightRefresh;
+  if (!current) return Promise.resolve();
+  current.controller.abort();
+  return current.promise.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+function runSilentRefresh(): Promise<RefreshOutcome> {
+  if (inflightRefresh && inflightRefresh.generation === authGeneration) {
+    return inflightRefresh.promise;
   }
-  return inflightRefresh;
+
+  const generation = authGeneration;
+  const controller = new AbortController();
+
+  const promise: Promise<RefreshOutcome> = authService
+    .refresh(controller.signal)
+    .then((res): RefreshOutcome => {
+      if (generation !== authGeneration || controller.signal.aborted) {
+        return { status: "aborted" };
+      }
+      setAccessToken(res.accessToken);
+      return { status: "ok", accessToken: res.accessToken };
+    })
+    .catch((error: unknown): RefreshOutcome => {
+      if (
+        generation !== authGeneration ||
+        controller.signal.aborted ||
+        isAbortError(error)
+      ) {
+        return { status: "aborted" };
+      }
+      if (isAuthFailureError(error)) {
+        resetToUnauthenticated();
+        return { status: "unauthorized" };
+      }
+      if (isTransientNetworkError(error)) {
+        return { status: "network_error", error };
+      }
+      return { status: "network_error", error };
+    })
+    .finally(() => {
+      if (inflightRefresh?.promise === promise) {
+        inflightRefresh = null;
+      }
+    });
+
+  inflightRefresh = { generation, controller, promise };
+  return promise;
 }
 
-registerRefreshHandler(silentRefresh);
+registerRefreshHandler(() =>
+  runSilentRefresh().then((outcome) =>
+    outcome.status === "ok" ? outcome.accessToken : null,
+  ),
+);
+
+async function restoreSessionInternal(): Promise<void> {
+  const generation = authGeneration;
+  useAuthStore.setState({
+    status: "initializing",
+    initialized: false,
+    sessionError: null,
+  });
+
+  const refreshOutcome = await runSilentRefresh();
+  if (generation !== authGeneration || refreshOutcome.status === "aborted") {
+    return;
+  }
+  if (refreshOutcome.status === "unauthorized") {
+    return;
+  }
+  if (refreshOutcome.status === "network_error") {
+    useAuthStore.setState({
+      status: "initializing",
+      initialized: false,
+      sessionError: SESSION_RESTORE_NETWORK_ERROR,
+    });
+    return;
+  }
+
+  try {
+    const bootstrap = await authService.getMe();
+    if (generation !== authGeneration) return;
+    const avatars = await authService.getAvatars();
+    if (generation !== authGeneration) return;
+    useAuthStore.setState({
+      status: "authenticated",
+      initialized: true,
+      authenticated: true,
+      bootstrap,
+      avatars,
+      sessionError: null,
+      logoutStatus: "idle",
+      logoutError: null,
+      view: isAdminUser(bootstrap) ? "admin" : "character",
+    });
+  } catch (error: unknown) {
+    if (generation !== authGeneration) return;
+    if (isAuthFailureError(error)) {
+      resetToUnauthenticated();
+      return;
+    }
+    useAuthStore.setState({
+      status: "initializing",
+      initialized: false,
+      sessionError: SESSION_RESTORE_NETWORK_ERROR,
+    });
+  }
+}
 
 export const useAuthStore = create<AuthState>((set, get) => ({
+  status: "initializing",
   initialized: false,
   authenticated: false,
   view: "login",
@@ -103,6 +256,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   bootstrap: null,
   avatars: [],
   worldEnter: null,
+  sessionError: null,
+  logoutStatus: "idle",
+  logoutError: null,
 
   setView: (view, email) =>
     set((state) => ({
@@ -112,36 +268,42 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initialize: async () => {
     if (get().initialized) return;
-    const token = await silentRefresh();
-    if (!token) {
-      set({ initialized: true, authenticated: false, view: "login" });
-      return;
-    }
-    try {
-      const bootstrap = await authService.getMe();
-      const avatars = await authService.getAvatars();
-      set({
-        initialized: true,
-        authenticated: true,
-        bootstrap,
-        avatars,
-        view: isAdminUser(bootstrap) ? "admin" : "character",
+    if (!inflightInitialize) {
+      inflightInitialize = restoreSessionInternal().finally(() => {
+        inflightInitialize = null;
       });
-    } catch {
-      setAccessToken(null);
-      set({ initialized: true, authenticated: false, view: "login" });
     }
+    return inflightInitialize;
+  },
+
+  retryInitialize: async () => {
+    if (inflightInitialize) return inflightInitialize;
+    inflightInitialize = restoreSessionInternal().finally(() => {
+      inflightInitialize = null;
+    });
+    return inflightInitialize;
   },
 
   completeLogin: async (accessToken: string) => {
+    authGeneration += 1;
+    const generation = authGeneration;
+    await abortInflightRefresh();
+
     setAccessToken(accessToken);
     const bootstrap = await authService.getMe();
+    if (generation !== authGeneration) return;
     const avatars = await authService.getAvatars();
+    if (generation !== authGeneration) return;
+
     set({
+      status: "authenticated",
       initialized: true,
       authenticated: true,
       bootstrap,
       avatars,
+      sessionError: null,
+      logoutStatus: "idle",
+      logoutError: null,
       view: isAdminUser(bootstrap) ? "admin" : "character",
     });
   },
@@ -189,18 +351,52 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ view: "character" });
   },
 
+  clearLogoutError: () => {
+    set({ logoutStatus: "idle", logoutError: null });
+  },
+
   logout: async () => {
+    authGeneration += 1;
+    set({ logoutStatus: "pending", logoutError: null });
+
+    // Abort and wait for any in-flight refresh so a late refresh response with
+    // Set-Cookie cannot arrive after logout and overwrite the cleared cookie.
+    await abortInflightRefresh();
+
     try {
       await authService.logout();
+      resetToUnauthenticated();
+      return true;
     } catch {
-      // Clear local session even if backend logout fails.
+      set({
+        logoutStatus: "error",
+        logoutError: LOGOUT_FAILED_ERROR,
+      });
+      return false;
     }
-    setAccessToken(null);
-    set({
-      authenticated: false,
-      bootstrap: null,
-      worldEnter: null,
-      view: "login",
-    });
   },
 }));
+
+/** Reset internal singleton state — intended for automated tests only. */
+export function resetAuthStoreForTest(): void {
+  authGeneration += 1;
+  if (inflightRefresh) {
+    inflightRefresh.controller.abort();
+    inflightRefresh = null;
+  }
+  inflightInitialize = null;
+  setAccessToken(null);
+  useAuthStore.setState({
+    status: "initializing",
+    initialized: false,
+    authenticated: false,
+    view: "login",
+    pendingEmail: "",
+    bootstrap: null,
+    avatars: [],
+    worldEnter: null,
+    sessionError: null,
+    logoutStatus: "idle",
+    logoutError: null,
+  });
+}

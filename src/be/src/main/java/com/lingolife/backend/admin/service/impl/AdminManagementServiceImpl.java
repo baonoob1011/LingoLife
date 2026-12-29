@@ -95,6 +95,7 @@ public class AdminManagementServiceImpl implements AdminManagementService {
 
     target.setStatus(nextStatus);
     User saved = userRepository.save(target);
+    userPermissionService.evictUserPermissions(saved.getId());
     return adminUserMapper.toResponse(saved);
   }
 

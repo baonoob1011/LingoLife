@@ -4,6 +4,10 @@ import {
   resetNpcMotions,
   type NpcMotionSample,
 } from "../../engine/npcMotionRuntime";
+import {
+  useDayCycleStore,
+  type ServerWorldTimeSync,
+} from "../../engine/dayCycle";
 import { authService, type WorldEnterDto } from "../auth";
 import {
   clearRemotePlayers,
@@ -30,6 +34,8 @@ interface ServerMessage {
   npcs?: NpcMotionSample[];
 
   clientTime?: number;
+
+  worldTime?: ServerWorldTimeSync;
 
   self?: AuthoritativeSelf;
 
@@ -179,6 +185,15 @@ class WorldSocketClient {
     });
   }
 
+  sendWorldTimeSet(phase: number): void {
+    if (!Number.isFinite(phase)) return;
+    this.send({
+      v: 1,
+      type: "WORLD_TIME_SET",
+      phase,
+    });
+  }
+
   getEstimatedServerTimeMs(): number {
     return Date.now() + this.serverTimeOffsetMs;
   }
@@ -204,6 +219,9 @@ class WorldSocketClient {
       case "SCENE_CHANGED": {
         clearRemotePlayers();
         resetNpcMotions(msg.self?.sceneId ?? null);
+        if (msg.worldTime) {
+          useDayCycleStore.getState().syncServerWorldTime(msg.worldTime);
+        }
         if (msg.self) {
           reconcileLocalSelf(msg.self);
         }
@@ -223,6 +241,12 @@ class WorldSocketClient {
               serverTime,
             });
           }
+        }
+        break;
+      }
+      case "WORLD_TIME_SYNC": {
+        if (msg.worldTime) {
+          useDayCycleStore.getState().syncServerWorldTime(msg.worldTime);
         }
         break;
       }

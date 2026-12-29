@@ -22,6 +22,16 @@ header {
   top: 20px;
   left: 20px;
 }
+.world-clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+  color: #ffe8bd;
+  background: #ffffff14;
+  border: 1px solid #ffffff26;
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
 button {
   font: inherit;
   background: #ffe1a4;

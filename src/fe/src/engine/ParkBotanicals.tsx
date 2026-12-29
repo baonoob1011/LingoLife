@@ -149,11 +149,11 @@ function attachFoliageWindShader(
       float wHeight = 0.55 + smoothstep(0.45, 4.6, wY) * 0.65;
       float wFlex = wEdge * wHeight;`;
 
-  mat.customProgramCacheKey = () =>
-    `park-foliage-wind-${mode}-${amplitude}-${translucentStrength}`;
+  mat.customProgramCacheKey = () => `park-foliage-wind-${mode}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = timeUniform;
     shader.uniforms.uWindAmp = { value: amplitude };
+    shader.uniforms.uTranslucentStrength = { value: translucentStrength };
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
       `#include <common>
@@ -196,13 +196,16 @@ function attachFoliageWindShader(
 
     // Subtle sunlit subsurface scattering so cherry blossoms & garden petals glow
     // softly instead of turning dark grey when backlit against the blue sky!
-    if (translucentStrength > 0) {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * ${translucentStrength.toFixed(3)};`,
-      );
-    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      `#include <common>
+      uniform float uTranslucentStrength;`,
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+      totalEmissiveRadiance += diffuseColor.rgb * uTranslucentStrength;`,
+    );
   };
 }
 

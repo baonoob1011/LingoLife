@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
-/** Handles the refresh cookie format and its security attributes. */
+/** Handles the persistent HttpOnly refresh cookie format and its security attributes. */
 @Component
 @RequiredArgsConstructor
 public class AuthCookieManager {
@@ -78,13 +78,17 @@ public class AuthCookieManager {
   }
 
   private ResponseCookie buildCookie(String value, Duration maxAge) {
-    return ResponseCookie.from(cookieProperties.name(), value)
-        .httpOnly(true)
-        .secure(cookieProperties.secure())
-        .sameSite(cookieProperties.sameSite())
-        .path(cookieProperties.path())
-        .maxAge(maxAge)
-        .build();
+    ResponseCookie.ResponseCookieBuilder builder =
+        ResponseCookie.from(cookieProperties.name(), value)
+            .httpOnly(true)
+            .secure(cookieProperties.secure())
+            .sameSite(cookieProperties.sameSite())
+            .path(cookieProperties.path())
+            .maxAge(maxAge);
+    if (cookieProperties.domain() != null && !cookieProperties.domain().isBlank()) {
+      builder.domain(cookieProperties.domain().trim());
+    }
+    return builder.build();
   }
 
   public record RefreshCredentials(String username, String refreshToken) {}

@@ -29,6 +29,8 @@ export function CharacterSetupView() {
   const enterWorld = useAuthStore((s) => s.enterWorld);
   const openAdminDashboard = useAuthStore((s) => s.openAdminDashboard);
   const logout = useAuthStore((s) => s.logout);
+  const logoutStatus = useAuthStore((s) => s.logoutStatus);
+  const logoutError = useAuthStore((s) => s.logoutError);
 
   const [characterName, setCharacterName] = useState(
     bootstrap?.profile.characterName ?? "",
@@ -114,6 +116,23 @@ export function CharacterSetupView() {
         <Alert variant="destructive" className="rounded-xl">
           <AlertCircle />
           <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {logoutError && (
+        <Alert variant="destructive" className="rounded-xl">
+          <AlertCircle />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{logoutError}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={logoutStatus === "pending"}
+              onClick={() => void logout()}
+            >
+              Retry sign out
+            </Button>
+          </AlertDescription>
         </Alert>
       )}
       {notice && (
@@ -239,7 +258,7 @@ export function CharacterSetupView() {
           <Button
             variant="ghost"
             size="icon"
-            disabled={entering}
+            disabled={entering || logoutStatus === "pending"}
             aria-label="Sign out"
             title="Sign out"
             onClick={() => void logout()}

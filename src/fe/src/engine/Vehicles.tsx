@@ -1,5 +1,9 @@
 import { FleetDriver } from "./FleetDriver";
-import { encounters } from "./driverEncounter";
+import {
+  encounters,
+  ENTER_DURATION,
+  EXIT_DURATION,
+} from "./driverEncounter";
 import { grid } from "./city";
 import { useEffect, useMemo, useRef } from "react";
 import { useLoader, useFrame } from "@react-three/fiber";
@@ -15,6 +19,7 @@ import { VF3_BRAND, getVf3ColorVariant, isVf3PassengerCar } from "./vf3Brand";
 import { grabBikes } from "./grabBike";
 import { GrabBikes } from "./GrabBikes";
 import { localPlayerRuntime } from "./multiplayerRuntime";
+import { dayCycleRuntime } from "./dayCycle";
 import { isDynamicObjectVisible } from "./spatial/VisibilityRegistry";
 function Vehicle({ index }: { index: number }) {
   const car = fleet[index];
@@ -116,6 +121,7 @@ function Vehicle({ index }: { index: number }) {
       wheels,
       lamps,
       door: get("Door_RR"),
+      driverDoor: get("Door_FL") ?? get("Door_RR"),
       steer: get("Steering_Wheel"),
       details: ["Steering_Wheel", "Cabin"].map(get).filter(Boolean),
       lod0Parts: [
@@ -136,7 +142,7 @@ function Vehicle({ index }: { index: number }) {
   }, [model, index, isTaxi, isVf3, car.kind]);
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
-    const { scene, door, lamps, wheels, steer } = rig;
+    const { scene, door, driverDoor, lamps, wheels, steer } = rig;
     scene.position.set(car.x, isBus || isTaxi ? 0 : -0.02, car.z);
     const distance = camera.position.distanceTo(scene.position);
     const maxDist = isVf3 ? VF3_BRAND.lodDistances.cullMax : 41;
@@ -169,45 +175,47 @@ function Vehicle({ index }: { index: number }) {
         piece.visible = distance < (isBus ? 18 : 12);
     }
     scene.rotation.y = car.yaw;
-    const turn = index
-      ? car.turn
-      : Math.abs(Math.sin(car.yaw)) > 0.03
-        ? 0.49
-        : index === 0 &&
-            cab.remaining < 6 &&
-            cab.target !== null &&
-            car.speed > 0.3
-          ? -0.13
-          : 0;
+    const turn = isTaxi && car.speed <= 0.3 ? 0 : car.turn;
     const wheelRadius = isBus ? 0.4 : isVf3 ? VF3_BRAND.wheelRadius : 0.34;
     wheels.forEach((wheel, i) =>
       wheel.rotation.set(0, i < 2 ? turn : 0, -car.travel / wheelRadius, "YXZ"),
     );
     steer.rotation.x = turn * 2;
     const encounter = encounters[index];
-    door.rotation.y =
-      encounter &&
+    const encounterActive =
+      !!encounter &&
       [
         "DRIVER_EXITING",
         "TALKING",
         "WAITING_CLEAR",
+        "THANKING",
         "DRIVER_ENTERING",
-      ].includes(encounter.phase)
-        ? -1.12 *
-          MathUtils.smoothstep(
-            encounter.phase === "DRIVER_ENTERING"
-              ? 2 - encounter.elapsed
-              : encounter.phase === "DRIVER_EXITING"
-                ? encounter.elapsed
-                : 2,
-            0,
-            0.55,
-          )
-        : index === 0
-          ? cab.door * 1.14
-          : isBus && car.dwell > 0
-            ? Math.min(1, car.dwell * 3, (4 - car.dwell) * 3)
-            : 0;
+      ].includes(encounter.phase);
+    const doorOpenAngle = encounterActive
+      ? -1.12 *
+        MathUtils.smoothstep(
+          encounter.phase === "DRIVER_ENTERING"
+            ? ENTER_DURATION - encounter.elapsed
+            : encounter.phase === "DRIVER_EXITING"
+              ? encounter.elapsed
+              : EXIT_DURATION,
+          0,
+          0.75,
+        )
+      : 0;
+    if (driverDoor && driverDoor !== door) {
+      driverDoor.rotation.y = doorOpenAngle;
+    }
+    if (door) {
+      door.rotation.y =
+        encounterActive && driverDoor === door
+          ? doorOpenAngle
+          : index === 0
+            ? cab.door * 1.14
+            : isBus && car.dwell > 0
+              ? Math.min(1, car.dwell * 3, (4 - car.dwell) * 3)
+              : 0;
+    }
     lamps[0].emissiveIntensity = car.brake ? 3 : 0.12;
     lamps[1].emissiveIntensity =
       (Math.abs(car.turn) > 0.05 ||
@@ -215,7 +223,7 @@ function Vehicle({ index }: { index: number }) {
       Math.sin(clock.elapsedTime * 9) > 0
         ? 4
         : 0;
-    lamps[2].emissiveIntensity = 0.55;
+    lamps[2].emissiveIntensity = dayCycleRuntime.lightsOn ? 3.2 : 0.45;
   });
   return (
     <>
@@ -223,6 +231,7 @@ function Vehicle({ index }: { index: number }) {
       <FleetDriver
         index={index}
         seated={rig.scene.getObjectByName("Driver_Maya") ?? undefined}
+        shirtColor={isTaxi ? "#009e99" : isBus ? "#1f4e79" : undefined}
       />
     </>
   );

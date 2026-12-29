@@ -634,7 +634,7 @@ export const RoyalParkMonument = memo(function RoyalParkMonument({
       new MeshStandardMaterial({
         color: "#c8a45c",
         emissive: "#4a330a",
-        emissiveIntensity: night ? 0.3 : 0.08,
+        emissiveIntensity: 0.08,
         roughness: 0.34,
         metalness: 0.84,
       }),
@@ -650,7 +650,7 @@ export const RoyalParkMonument = memo(function RoyalParkMonument({
       new MeshStandardMaterial({
         color: "#fff5d4",
         emissive: "#ffc04d",
-        emissiveIntensity: night ? 3.8 : 1.0,
+        emissiveIntensity: 1.0,
         roughness: 0.16,
       }),
     );
@@ -696,7 +696,18 @@ export const RoyalParkMonument = memo(function RoyalParkMonument({
       lanternGlowMat,
       plaqueMat,
     };
-  }, [textures, night]);
+  }, [textures]);
+
+  useEffect(() => {
+    // Subtle plaza-bounce emissive lift keeps the statue front cleanly readable
+    // day & night without adding dynamic pointLights that trigger full-world shader recompiles.
+    shared.marbleWhiteMat.emissive.set(night ? "#ffe09a" : "#fff1d4");
+    shared.marbleWhiteMat.emissiveIntensity = night ? 0.14 : 0.06;
+    shared.antiqueBronzeMat.emissive.set(night ? "#ffd482" : "#e2f0ff");
+    shared.antiqueBronzeMat.emissiveIntensity = night ? 0.18 : 0.08;
+    shared.goldAccentMat.emissiveIntensity = night ? 0.34 : 0.1;
+    shared.lanternGlowMat.emissiveIntensity = night ? 3.8 : 1.0;
+  }, [night, shared]);
 
   useEffect(
     () => () => {
@@ -749,40 +760,6 @@ export const RoyalParkMonument = memo(function RoyalParkMonument({
 
   return (
     <group name="RoyalParkMonument" position={position}>
-      {/* Front Plaza-Bounce & Sculptural Key Lighting (eliminates backlit dark-silhouette face in daytime + warm drama at night!) */}
-      <pointLight
-        position={[1.7, 7.4, -4.3]}
-        color={night ? "#ffe09a" : "#fff1d4"}
-        intensity={night ? 48 : 30}
-        distance={18}
-        decay={2}
-      />
-      <pointLight
-        position={[-2.1, 8.8, -3.5]}
-        color={night ? "#ffd482" : "#e2f0ff"}
-        intensity={night ? 32 : 16}
-        distance={16}
-        decay={2}
-      />
-      {night && (
-        <>
-          <pointLight
-            position={[0, 5.2, -3.1]}
-            color="#ffe4a8"
-            intensity={36}
-            distance={20}
-            decay={2}
-          />
-          <pointLight
-            position={[0, 4.0, 2.4]}
-            color="#ffcf82"
-            intensity={22}
-            distance={16}
-            decay={2}
-          />
-        </>
-      )}
-
       {/* =====================================================================
           1. PALACE-GRADE SEMICIRCULAR CORINTHIAN EXEDRA COLONNADE & BALUSTRADE
          ===================================================================== */}

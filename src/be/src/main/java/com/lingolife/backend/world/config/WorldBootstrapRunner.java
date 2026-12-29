@@ -70,7 +70,23 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                             .spawnX(-4.356)
                             .spawnY(0.0)
                             .spawnZ(-3.65)
+                            .dayCycleDurationSeconds(300)
+                            .dayCycleEpochMs(System.currentTimeMillis())
                             .build()));
+
+    if (mapleCity.getDayCycleDurationSeconds() == null
+        || mapleCity.getDayCycleDurationSeconds() <= 0
+        || mapleCity.getDayCycleEpochMs() == null
+        || mapleCity.getDayCycleEpochMs() <= 0L) {
+      if (mapleCity.getDayCycleDurationSeconds() == null
+          || mapleCity.getDayCycleDurationSeconds() <= 0) {
+        mapleCity.setDayCycleDurationSeconds(300);
+      }
+      if (mapleCity.getDayCycleEpochMs() == null || mapleCity.getDayCycleEpochMs() <= 0L) {
+        mapleCity.setDayCycleEpochMs(System.currentTimeMillis());
+      }
+      worldRepository.save(mapleCity);
+    }
 
     buildingImportService.importCatalog(mapleCity);
 

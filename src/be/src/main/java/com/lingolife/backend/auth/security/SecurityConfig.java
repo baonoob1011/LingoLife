@@ -2,7 +2,6 @@ package com.lingolife.backend.auth.security;
 
 import com.lingolife.backend.auth.config.CognitoProperties;
 import com.lingolife.backend.auth.config.CorsProperties;
-import com.lingolife.backend.user.repository.UserRepository;
 import com.lingolife.backend.user.service.UserPermissionService;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -25,6 +24,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -34,11 +36,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+  private static final Set<String> BEARER_IGNORED_AUTH_PATHS =
+      Set.of("/auth/refresh", "/auth/logout");
+
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       CorsConfigurationSource corsConfigurationSource,
-      Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter)
+      Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter,
+      CookieEndpointCsrfFilter cookieEndpointCsrfFilter,
+      BearerTokenResolver bearerTokenResolver)
       throws Exception {
     return http.csrf(csrf -> csrf.disable())
         .cors(cors -> cors.configurationSource(corsConfigurationSource))
@@ -63,8 +70,24 @@ public class SecurityConfig {
                     .anyRequest()
                     .authenticated())
         .oauth2ResourceServer(
-            oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
+            oauth2 ->
+                oauth2
+                    .bearerTokenResolver(bearerTokenResolver)
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
+        .addFilterBefore(cookieEndpointCsrfFilter, BearerTokenAuthenticationFilter.class)
         .build();
+  }
+
+  @Bean
+  BearerTokenResolver bearerTokenResolver() {
+    DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
+    return request -> {
+      if (BEARER_IGNORED_AUTH_PATHS.contains(
+          CookieEndpointCsrfFilter.resolveApplicationPath(request))) {
+        return null;
+      }
+      return delegate.resolve(request);
+    };
   }
 
   @Bean
@@ -83,15 +106,14 @@ public class SecurityConfig {
 
   @Bean
   Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter(
-      UserRepository userRepository, UserPermissionService permissionService) {
+      UserPermissionService permissionService) {
     JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-    converter.setJwtGrantedAuthoritiesConverter(
-        jwt -> loadAuthorities(jwt, userRepository, permissionService));
+    converter.setJwtGrantedAuthoritiesConverter(jwt -> loadAuthorities(jwt, permissionService));
     return converter;
   }
 
   private static Collection<GrantedAuthority> loadAuthorities(
-      Jwt jwt, UserRepository userRepository, UserPermissionService permissionService) {
+      Jwt jwt, UserPermissionService permissionService) {
     Set<GrantedAuthority> authorities = new LinkedHashSet<>();
     List<String> cognitoGroups = jwt.getClaimAsStringList("cognito:groups");
     if (cognitoGroups != null) {
@@ -106,14 +128,14 @@ public class SecurityConfig {
     if (sub == null || sub.isBlank()) {
       return authorities;
     }
-    userRepository
-        .findByCognitoSub(sub)
+    permissionService
+        .findUserIdByCognitoSub(sub)
         .ifPresent(
-            user -> {
-              for (String role : permissionService.getActiveRoleCodes(user.getId())) {
+            userId -> {
+              for (String role : permissionService.getActiveRoleCodes(userId)) {
                 authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
               }
-              for (String perm : permissionService.getEffectivePermissionCodes(user.getId())) {
+              for (String perm : permissionService.getEffectivePermissionCodes(userId)) {
                 authorities.add(new SimpleGrantedAuthority(perm));
               }
             });

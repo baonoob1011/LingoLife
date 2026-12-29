@@ -266,9 +266,10 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
     } catch (NotAuthorizedException | UnauthorizedException ex) {
       LOG.debug("Refresh token already expired or revoked during logout: {}", ex.getMessage());
     } catch (CognitoIdentityProviderException | SdkClientException ex) {
-      LOG.warn(
-          "Failed to revoke refresh token with Cognito during logout; clearing cookie anyway: {}",
-          ex.getMessage());
+      LOG.warn("Failed to revoke refresh token with Cognito during logout: {}", ex.getMessage());
+      throw new AppException(
+          ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE,
+          "Unable to revoke session with identity provider; please retry sign out");
     }
   }
 

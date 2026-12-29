@@ -1,9 +1,11 @@
 package com.lingolife.backend.user.service.impl;
 
 import com.lingolife.backend.common.config.CacheConfig;
+import com.lingolife.backend.user.entity.User;
 import com.lingolife.backend.user.repository.UserRepository;
 import com.lingolife.backend.user.service.UserPermissionService;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -15,6 +17,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserPermissionServiceImpl implements UserPermissionService {
 
   private final UserRepository userRepository;
+
+  @Override
+  @Transactional(readOnly = true)
+  @Cacheable(
+      cacheNames = CacheConfig.CACHE_USER_PERMISSIONS,
+      key = "'sub-' + #cognitoSub",
+      unless = "#result == null")
+  public Optional<Long> findUserIdByCognitoSub(String cognitoSub) {
+    if (cognitoSub == null || cognitoSub.isBlank()) {
+      return Optional.empty();
+    }
+    return userRepository.findByCognitoSub(cognitoSub).map(User::getId);
+  }
 
   @Override
   @Transactional(readOnly = true)

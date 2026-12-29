@@ -15,7 +15,9 @@ import com.lingolife.backend.user.service.CurrentUserService;
 import com.lingolife.backend.world.domain.SceneBounds;
 import com.lingolife.backend.world.dto.response.SceneResponse;
 import com.lingolife.backend.world.dto.response.SpawnPointResponse;
+import com.lingolife.backend.world.dto.response.WorldTimeResponse;
 import com.lingolife.backend.world.service.WorldCatalogService;
+import com.lingolife.backend.world.service.WorldTimeService;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
@@ -31,6 +33,8 @@ public class WorldEntryServiceImpl implements WorldEntryService {
   private final PlayerProvisioningService provisioningService;
 
   private final WorldCatalogService worldCatalogService;
+
+  private final WorldTimeService worldTimeService;
 
   private final WsTicketService wsTicketService;
 
@@ -107,6 +111,8 @@ public class WorldEntryServiceImpl implements WorldEntryService {
             z,
             rotY);
 
+    WorldTimeResponse worldTime = worldTimeService.getWorldTime(worldId);
+
     return new WorldEnterResponse(
         ticket,
         resolveWsWorldPath(),
@@ -122,7 +128,10 @@ public class WorldEntryServiceImpl implements WorldEntryService {
         avatarCode,
         avatarModelUrl,
         properties.simulationTps(),
-        properties.snapshotHz());
+        properties.snapshotHz(),
+        worldTime.dayCycleEpochMs(),
+        worldTime.dayCycleDurationSeconds(),
+        worldTime.serverTimeMs());
   }
 
   private String resolveWsWorldPath() {

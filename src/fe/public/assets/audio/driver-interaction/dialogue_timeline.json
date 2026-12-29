@@ -1,0 +1,226 @@
+{
+  "fps": 30,
+  "durationSeconds": 28.0,
+  "totalFrames": 840,
+  "phases": [
+    {
+      "id": "phase_1_idle",
+      "name": "Driver Idle",
+      "startSec": 0.0,
+      "endSec": 2.0,
+      "startFrame": 1,
+      "endFrame": 60,
+      "driverAction": "Driver_Idle_Seated",
+      "pedestrianAction": "Pedestrian_Idle",
+      "camera": "Cam_Establishing"
+    },
+    {
+      "id": "phase_2_open_door",
+      "name": "Open Car Door",
+      "startSec": 2.0,
+      "endSec": 4.0,
+      "startFrame": 60,
+      "endFrame": 120,
+      "driverAction": "Driver_Open_Door",
+      "vehicleDoorAction": "Vehicle_Door_Open",
+      "camera": "Cam_Medium_Door"
+    },
+    {
+      "id": "phase_3_exit",
+      "name": "Exit Vehicle",
+      "startSec": 4.0,
+      "endSec": 6.0,
+      "startFrame": 120,
+      "endFrame": 180,
+      "driverAction": "Driver_Exit_Vehicle",
+      "camera": "Cam_Medium_Door"
+    },
+    {
+      "id": "phase_4_walk",
+      "name": "Walk Toward Pedestrian",
+      "startSec": 6.0,
+      "endSec": 9.0,
+      "startFrame": 180,
+      "endFrame": 270,
+      "driverAction": "Driver_Walk",
+      "camera": "Cam_Follow_Walk"
+    },
+    {
+      "id": "phase_5_driver_talk",
+      "name": "English Conversation",
+      "startSec": 9.0,
+      "endSec": 14.0,
+      "startFrame": 270,
+      "endFrame": 420,
+      "driverAction": "Driver_Talk",
+      "pedestrianAction": "Pedestrian_Idle",
+      "camera": "Cam_TwoShot"
+    },
+    {
+      "id": "phase_6_ped_reply",
+      "name": "Pedestrian Response",
+      "startSec": 14.0,
+      "endSec": 17.0,
+      "startFrame": 420,
+      "endFrame": 510,
+      "driverAction": "Driver_Listen",
+      "pedestrianAction": "Pedestrian_Talk",
+      "camera": "Cam_TwoShot"
+    },
+    {
+      "id": "phase_7_thank",
+      "name": "Driver Response",
+      "startSec": 17.0,
+      "endSec": 18.0,
+      "startFrame": 510,
+      "endFrame": 540,
+      "driverAction": "Driver_Thank",
+      "pedestrianAction": "Pedestrian_Move_Aside",
+      "camera": "Cam_TwoShot"
+    },
+    {
+      "id": "phase_8_return",
+      "name": "Return to Vehicle",
+      "startSec": 18.0,
+      "endSec": 22.0,
+      "startFrame": 540,
+      "endFrame": 660,
+      "driverAction": "Driver_Enter_Vehicle",
+      "camera": "Cam_Medium_Return"
+    },
+    {
+      "id": "phase_9_close_door",
+      "name": "Close Car Door",
+      "startSec": 22.0,
+      "endSec": 24.0,
+      "startFrame": 660,
+      "endFrame": 720,
+      "driverAction": "Driver_Close_Door",
+      "vehicleDoorAction": "Vehicle_Door_Close",
+      "camera": "Cam_Medium_Return"
+    },
+    {
+      "id": "phase_10_drive_away",
+      "name": "Drive Away",
+      "startSec": 24.0,
+      "endSec": 28.0,
+      "startFrame": 720,
+      "endFrame": 840,
+      "driverAction": "Driver_Idle_Seated",
+      "vehicleAction": "Vehicle_Drive",
+      "camera": "Cam_Wide_DriveAway"
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg_driver_1",
+      "speaker": "Driver",
+      "voice": "en-US-AndrewNeural",
+      "text": "Excuse me, could you please move? I need to get through.",
+      "startSec": 9.2,
+      "durationSec": 3.768,
+      "endSec": 12.968,
+      "audioFile": "/assets/audio/driver-interaction/driver_excuse_me.mp3",
+      "ambientDuckDb": -12
+    },
+    {
+      "id": "dlg_pedestrian_1",
+      "speaker": "Pedestrian",
+      "voice": "en-US-JennyNeural",
+      "text": "Oh, sorry! I'll move out of the way.",
+      "startSec": 14.1,
+      "durationSec": 4.224,
+      "endSec": 18.324,
+      "audioFile": "/assets/audio/driver-interaction/pedestrian_sorry.mp3",
+      "ambientDuckDb": -12
+    },
+    {
+      "id": "dlg_driver_2",
+      "speaker": "Driver",
+      "voice": "en-US-AndrewNeural",
+      "text": "Thank you!",
+      "startSec": 17.05,
+      "durationSec": 1.872,
+      "endSec": 18.922,
+      "audioFile": "/assets/audio/driver-interaction/driver_thank_you.mp3",
+      "ambientDuckDb": -12
+    }
+  ],
+  "sfxEvents": [
+    {
+      "event": "door_open",
+      "timeSec": 2.3,
+      "audioFile": "/assets/audio/driver-interaction/sfx_door_open.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 6.3,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 6.8,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 7.3,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 7.8,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 8.3,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 18.8,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 19.3,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 19.8,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "footstep",
+      "timeSec": 20.3,
+      "audioFile": "/assets/audio/driver-interaction/sfx_footsteps.wav"
+    },
+    {
+      "event": "door_close",
+      "timeSec": 23.2,
+      "audioFile": "/assets/audio/driver-interaction/sfx_door_close.wav"
+    },
+    {
+      "event": "engine_idle",
+      "timeSec": 0.0,
+      "endSec": 24.0,
+      "loop": true,
+      "audioFile": "/assets/audio/driver-interaction/sfx_engine_idle.wav"
+    },
+    {
+      "event": "engine_accel",
+      "timeSec": 24.0,
+      "endSec": 28.0,
+      "audioFile": "/assets/audio/driver-interaction/sfx_engine_accel.wav"
+    },
+    {
+      "event": "ambient_city",
+      "timeSec": 0.0,
+      "endSec": 28.0,
+      "loop": true,
+      "audioFile": "/assets/audio/driver-interaction/sfx_ambient_traffic.wav"
+    }
+  ]
+}

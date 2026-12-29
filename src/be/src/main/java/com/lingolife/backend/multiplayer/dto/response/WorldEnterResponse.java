@@ -15,4 +15,7 @@ public record WorldEnterResponse(
     String avatarCode,
     String avatarModelUrl,
     int simulationTps,
-    int snapshotHz) {}
+    int snapshotHz,
+    long dayCycleEpochMs,
+    int dayCycleDurationSeconds,
+    long serverTimeMs) {}

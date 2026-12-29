@@ -1,4 +1,11 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   BoxGeometry,
@@ -974,7 +981,7 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       new MeshStandardMaterial({
         color: "#fff5d1",
         emissive: "#ffc152",
-        emissiveIntensity: night ? 3.2 : 0.9,
+        emissiveIntensity: 0.9,
         roughness: 0.18,
       }),
     );
@@ -982,15 +989,15 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       new MeshStandardMaterial({
         color: "#ffe7a8",
         emissive: "#ffba42",
-        emissiveIntensity: night ? 2.4 : 0.3,
+        emissiveIntensity: 0.3,
         roughness: 0.25,
       }),
     );
     const spriteMat = regMat(
       new MeshStandardMaterial({
-        color: night ? "#ffe985" : "#ffe6ef",
-        emissive: night ? "#ffcc44" : "#ffd1e0",
-        emissiveIntensity: night ? 3.6 : 0.55,
+        color: "#ffe6ef",
+        emissive: "#ffd1e0",
+        emissiveIntensity: 0.55,
         roughness: 0.25,
       }),
     );
@@ -1047,7 +1054,28 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       spriteMat,
       mapBoardMat,
     };
-  }, [night, textures, parkTextures]);
+  }, [textures, parkTextures]);
+
+  const [subStage, setSubStage] = useState<0 | 1 | 2 | 3>(0);
+
+  useEffect(() => {
+    const t1 = window.setTimeout(() => setSubStage(1), 80);
+    const t2 = window.setTimeout(() => setSubStage(2), 180);
+    const t3 = window.setTimeout(() => setSubStage(3), 280);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, []);
+
+  useEffect(() => {
+    shared.lampGlowMat.emissiveIntensity = night ? 3.2 : 0.9;
+    shared.ledWashMat.emissiveIntensity = night ? 2.4 : 0.3;
+    shared.spriteMat.color.set(night ? "#ffe985" : "#ffe6ef");
+    shared.spriteMat.emissive.set(night ? "#ffcc44" : "#ffd1e0");
+    shared.spriteMat.emissiveIntensity = night ? 3.6 : 0.55;
+  }, [night, shared]);
 
   useEffect(
     () => () => {
@@ -1231,62 +1259,7 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
   const westGateWidth = westGateMaxZ - westGateMinZ;
 
   return (
-    <StaticMeshBatcher name="EuropeanRoyalPark" batchKey={night}>
-      {/* Warm evening illumination across West Gate, Rotunda, Reflection Fountain, Colonnade & Orangerie */}
-      {night && (
-        <>
-          <pointLight
-            position={[33.0, 3.8, centerZ]}
-            color="#ffd382"
-            intensity={20}
-            distance={18}
-            decay={2}
-          />
-          <pointLight
-            position={[60.4, 3.4, centerZ]}
-            color="#ffda8c"
-            intensity={24}
-            distance={18}
-            decay={2}
-          />
-          <pointLight
-            position={[centerX, 3.2, southGardenZ]}
-            color="#98e6ff"
-            intensity={20}
-            distance={16}
-            decay={2}
-          />
-          <pointLight
-            position={[35.5, 3.2, southGardenZ]}
-            color="#ffd17a"
-            intensity={18}
-            distance={15}
-            decay={2}
-          />
-          <pointLight
-            position={[60.0, 3.2, southGardenZ]}
-            color="#ffd68a"
-            intensity={16}
-            distance={15}
-            decay={2}
-          />
-          <pointLight
-            position={[35.2, 3.4, 59.5]}
-            color="#ffd482"
-            intensity={18}
-            distance={17}
-            decay={2}
-          />
-          <pointLight
-            position={[60.0, 3.4, 59.5]}
-            color="#ffd482"
-            intensity={18}
-            distance={17}
-            decay={2}
-          />
-        </>
-      )}
-
+    <StaticMeshBatcher name="EuropeanRoyalPark" batchKey="static">
       {/* =====================================================================
           1. TEXTURED EUROPEAN PALACE TURF, PARISIAN GRAVEL, COBBLES & CURBS
          ===================================================================== */}
@@ -1476,22 +1449,28 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
           2. CENTERPIECE SWAN LAKE, FOUNTAIN, 3 SWANS, KOI & VENETIAN BRIDGE
          ===================================================================== */}
       <group userData={{ dynamic: true }}>
-        <EuropeanParkLake night={night} textures={textures} />
-        <ParkWildlife night={night} />
+        {subStage >= 2 && (
+          <>
+            <EuropeanParkLake night={night} textures={textures} />
+            <ParkWildlife night={night} />
+          </>
+        )}
 
         {/* =====================================================================
             3. REALISTIC BRANCHING TREES, WILLOWS, SHRUBS, SHADOWS & FLOWERS
            ===================================================================== */}
-        <ParkBotanicals
-          textures={parkTextures}
-          oaks={botanicalLayout.oaks}
-          willows={botanicalLayout.willows}
-          blossoms={botanicalLayout.blossoms}
-          cypresses={botanicalLayout.cypresses}
-          flowers={botanicalLayout.flowers}
-          vines={botanicalLayout.vines}
-          shrubs={botanicalLayout.shrubs}
-        />
+        {subStage >= 1 && (
+          <ParkBotanicals
+            textures={parkTextures}
+            oaks={botanicalLayout.oaks}
+            willows={botanicalLayout.willows}
+            blossoms={botanicalLayout.blossoms}
+            cypresses={botanicalLayout.cypresses}
+            flowers={botanicalLayout.flowers}
+            vines={botanicalLayout.vines}
+            shrubs={botanicalLayout.shrubs}
+          />
+        )}
       </group>
 
       {/* =====================================================================
@@ -1599,11 +1578,13 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
           5. MIDDLE ZONE: FLOWING VERSAILLES FOUNTAIN, ARCHED COLONNADE & CAFÉ
          ===================================================================== */}
       <group userData={{ dynamic: true }}>
-        <VersaillesReflectionFountain
-          position={[centerX, 0, southGardenZ]}
-          night={night}
-          textures={textures}
-        />
+        {subStage >= 3 && (
+          <VersaillesReflectionFountain
+            position={[centerX, 0, southGardenZ]}
+            night={night}
+            textures={textures}
+          />
+        )}
       </group>
 
       {/* West Classical Marble & Parisian Wrought-Iron Rose Colonnade Gallery */}

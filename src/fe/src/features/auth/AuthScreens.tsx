@@ -18,9 +18,14 @@ import "./auth.css";
 
 export function AuthScreens() {
   const view = useAuthStore((s) => s.view);
-  const initialized = useAuthStore((s) => s.initialized);
+  const status = useAuthStore((s) => s.status);
+  const sessionError = useAuthStore((s) => s.sessionError);
   const initialize = useAuthStore((s) => s.initialize);
+  const retryInitialize = useAuthStore((s) => s.retryInitialize);
+  const setView = useAuthStore((s) => s.setView);
   const { theme, toggleTheme } = usePortalTheme();
+
+  const initialized = status !== "initializing";
 
   useEffect(() => {
     void initialize();
@@ -71,20 +76,61 @@ export function AuthScreens() {
           {!initialized ? (
             <div
               className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center"
-              aria-busy="true"
+              aria-busy={!sessionError}
+              role={sessionError ? "alert" : "status"}
             >
-              <Loader2
-                className="size-5 animate-spin text-primary"
-                aria-hidden="true"
-              />
-              <div className="flex flex-col gap-1">
-                <h1 className="text-base font-semibold text-foreground">
-                  Connecting to Maple Street
-                </h1>
-                <p className="text-xs text-muted-foreground">
-                  Checking your active session...
-                </p>
-              </div>
+              {sessionError ? (
+                <>
+                  <div className="flex flex-col gap-1">
+                    <h1 className="text-base font-semibold text-foreground">
+                      Session check unavailable
+                    </h1>
+                    <p className="text-xs text-muted-foreground">
+                      {sessionError}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void retryInitialize()}
+                    >
+                      Retry
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        useAuthStore.setState({
+                          status: "unauthenticated",
+                          initialized: true,
+                          authenticated: false,
+                          sessionError: null,
+                        });
+                        setView("login");
+                      }}
+                    >
+                      Sign in manually
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Loader2
+                    className="size-5 animate-spin text-primary"
+                    aria-hidden="true"
+                  />
+                  <div className="flex flex-col gap-1">
+                    <h1 className="text-base font-semibold text-foreground">
+                      Connecting to Maple Street
+                    </h1>
+                    <p className="text-xs text-muted-foreground">
+                      Restoring your active session...
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <>

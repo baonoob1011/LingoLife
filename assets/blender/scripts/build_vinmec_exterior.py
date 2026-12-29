@@ -28,8 +28,8 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", 
 BRAND_DIR = os.path.join(REPO_ROOT, "assets", "brands", "vinmec")
 TEX_DIR = os.path.join(BRAND_DIR, "textures")
 PREVIEWS_DIR = os.path.join(REPO_ROOT, "src", "fe", "public", "assets", "3d", "previews")
-OUT_GLB = os.path.join(PREVIEWS_DIR, "vinmec-exterior-v1.glb")
-OUT_GLB_LEGACY = os.path.join(PREVIEWS_DIR, "dental-clinic-exterior.glb")
+OUT_GLB = os.path.join(PREVIEWS_DIR, "vinmec-exterior-v2.glb")
+OUT_GLB_LEGACY = os.path.join(PREVIEWS_DIR, "dental-clinic-exterior-v2.glb")
 OUT_BLEND = os.path.join(
     REPO_ROOT, "assets", "blender", "buildings", "Vinmec_International_Clinic_Exterior.blend"
 )
@@ -39,6 +39,15 @@ X_MAX = 3.62
 Y_FRONT_WALL = -0.38
 Y_BACK = 10.239
 Z_MAX = 8.445
+WALL_TOP = 8.12
+PARAPET_TOP = 8.36
+SIDE_WALL_FRONT = 0.12
+SIDE_WALL_BACK = Y_BACK - 0.28
+PARAPET_SIDE_FRONT = 0.22
+PARAPET_SIDE_BACK = Y_BACK - 0.24
+ROOF_SIDE_INSET = 0.22
+ROOF_BACK = Y_BACK - 0.26
+ROOF_TOP = 8.10
 
 
 def clear_scene():
@@ -368,13 +377,53 @@ def build_vinmec_clinic():
     # =========================================================================
     # 1. BUILDING ENVELOPE & CLEAN WHITE/BLUE/GOLD HEALTHCARE FACADE
     # =========================================================================
-    add_box("Wall_SideL", col_arch, mat_white_clad, X_MIN, X_MIN + 0.24, Y_FRONT_WALL, Y_BACK, 0.0, 8.20)
-    add_box("Wall_SideR", col_arch, mat_white_clad, X_MAX - 0.24, X_MAX, Y_FRONT_WALL, Y_BACK, 0.0, 8.20)
-    add_box("Wall_Rear", col_arch, mat_white_clad, X_MIN, X_MAX, Y_BACK - 0.28, Y_BACK, 0.0, 8.20)
-    add_box("Roof_Slab", col_arch, mat_roof, X_MIN + 0.12, X_MAX - 0.12, Y_FRONT_WALL + 0.12, Y_BACK - 0.12, 7.90, 8.14)
-    add_box("Parapet_L", col_arch, mat_white_clad, X_MIN, X_MIN + 0.24, Y_FRONT_WALL, Y_BACK, 8.14, 8.36)
-    add_box("Parapet_R", col_arch, mat_white_clad, X_MAX - 0.24, X_MAX, Y_FRONT_WALL, Y_BACK, 8.14, 8.36)
-    add_box("Parapet_Rear", col_arch, mat_white_clad, X_MIN, X_MAX, Y_BACK - 0.24, Y_BACK, 8.14, 8.36)
+    add_box("Wall_SideL", col_arch, mat_white_clad, X_MIN, X_MIN + 0.24, SIDE_WALL_FRONT, SIDE_WALL_BACK, 0.0, WALL_TOP)
+    add_box("Wall_SideR", col_arch, mat_white_clad, X_MAX - 0.24, X_MAX, SIDE_WALL_FRONT, SIDE_WALL_BACK, 0.0, WALL_TOP)
+    add_box("Wall_Rear", col_arch, mat_white_clad, X_MIN, X_MAX, SIDE_WALL_BACK, Y_BACK, 0.0, WALL_TOP)
+    add_box(
+        "Roof_Slab",
+        col_arch,
+        mat_roof,
+        X_MIN + ROOF_SIDE_INSET,
+        X_MAX - ROOF_SIDE_INSET,
+        PARAPET_SIDE_FRONT,
+        ROOF_BACK,
+        7.90,
+        ROOF_TOP,
+    )
+    add_box(
+        "Parapet_L",
+        col_arch,
+        mat_white_clad,
+        X_MIN,
+        X_MIN + 0.24,
+        PARAPET_SIDE_FRONT,
+        PARAPET_SIDE_BACK,
+        WALL_TOP,
+        PARAPET_TOP,
+    )
+    add_box(
+        "Parapet_R",
+        col_arch,
+        mat_white_clad,
+        X_MAX - 0.24,
+        X_MAX,
+        PARAPET_SIDE_FRONT,
+        PARAPET_SIDE_BACK,
+        WALL_TOP,
+        PARAPET_TOP,
+    )
+    add_box(
+        "Parapet_Rear",
+        col_arch,
+        mat_white_clad,
+        X_MIN,
+        X_MAX,
+        PARAPET_SIDE_BACK,
+        Y_BACK,
+        WALL_TOP,
+        PARAPET_TOP,
+    )
 
     # Clean stone entrance threshold flush with doorway (zero sidewalk obstruction!)
     add_box("Entrance_StoneMat", col_arch, mat_stone_tile, -1.32, 1.32, -0.62, 0.10, 0.00, 0.032, bevel=0.006)
@@ -425,8 +474,6 @@ def build_vinmec_clinic():
     # 3. UPPER-FLOOR INTERNATIONAL HEALTHCARE ARCHITECTURE (Z = 4.34..8.445)
     # =========================================================================
     # Clean white architectural cladding with 4 crisp vertical window bays (matching original rhythm)
-    add_box("Upper_Wall_Lower", col_arch, mat_white_clad, X_MIN, X_MAX, Y_FRONT_WALL, 0.12, 4.34, 4.98)
-    add_box("Upper_Wall_Upper", col_arch, mat_white_clad, X_MIN, X_MAX, Y_FRONT_WALL, 0.12, 7.20, 8.16)
     # 5 vertical architectural piers defining 4 clean upper windows
     pier_spans = [
         ("UpPier_0", X_MIN, -3.14),
@@ -436,7 +483,16 @@ def build_vinmec_clinic():
         ("UpPier_4", 3.14, X_MAX),
     ]
     for pname, x0, x1 in pier_spans:
-        add_box(pname, col_arch, mat_white_clad, x0, x1, Y_FRONT_WALL - 0.05, 0.12, 4.34, 8.16, bevel=0.012)
+        add_box(pname, col_arch, mat_white_clad, x0, x1, Y_FRONT_WALL - 0.05, 0.12, 4.34, WALL_TOP, bevel=0.012)
+
+    upper_wall_spans = [
+        ("Upper_Wall_Bay_0", -3.14, -1.84),
+        ("Upper_Wall_Bay_1", -1.56, -0.26),
+        ("Upper_Wall_Bay_2", 0.26, 1.56),
+        ("Upper_Wall_Bay_3", 1.84, 3.14),
+    ]
+    for wall_name, x0, x1 in upper_wall_spans:
+        add_box(wall_name, col_arch, mat_white_clad, x0, x1, Y_FRONT_WALL, 0.12, 4.34, WALL_TOP)
     # Subtle Vinmec blue & gold architectural vertical accents on outer upper piers
     add_box("UpAccent_BlueL", col_arch, mat_vinmec_blue, X_MIN + 0.06, X_MIN + 0.18, Y_FRONT_WALL - 0.07, Y_FRONT_WALL - 0.03, 4.46, 8.08)
     add_box("UpAccent_BlueR", col_arch, mat_vinmec_blue, X_MAX - 0.18, X_MAX - 0.06, Y_FRONT_WALL - 0.07, Y_FRONT_WALL - 0.03, 4.46, 8.08)
@@ -466,7 +522,7 @@ def build_vinmec_clinic():
         add_box(f"{wname}_Glass", col_arch, mat_glass_upper, wx0 + 0.05, wx1 - 0.05, Y_FRONT_WALL + 0.01, Y_FRONT_WALL + 0.03, wz0 + 0.05, wz1 - 0.05)
 
     # Clean Healthcare Roofline Crown (White cornice + Vinmec Blue & Gold top band, height = 8.445m)
-    add_box("Roof_CrownWhite", col_arch, mat_white_clad, X_MIN, X_MAX, Y_FRONT_WALL - 0.12, 0.22, 8.14, Z_MAX, bevel=0.014)
+    add_box("Roof_CrownWhite", col_arch, mat_white_clad, X_MIN, X_MAX, Y_FRONT_WALL - 0.12, PARAPET_SIDE_FRONT, WALL_TOP, Z_MAX, bevel=0.014)
     add_box("Roof_BlueBand", col_arch, mat_vinmec_blue, X_MIN + 0.04, X_MAX - 0.04, Y_FRONT_WALL - 0.135, Y_FRONT_WALL - 0.08, 8.20, 8.34)
     add_box("Roof_GoldLine", col_arch, mat_gold, X_MIN + 0.04, X_MAX - 0.04, Y_FRONT_WALL - 0.14, Y_FRONT_WALL - 0.08, 8.16, 8.20)
 

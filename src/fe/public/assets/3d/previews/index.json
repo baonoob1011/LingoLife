@@ -186,7 +186,7 @@
     "triangles": 6693
   },
   "dental-clinic": {
-    "exterior": "/assets/3d/previews/vinmec-exterior-optimized.glb",
+    "exterior": "/assets/3d/previews/vinmec-exterior-optimized-v2.glb",
     "asset": "/assets/3d/previews/dental-clinic.glb",
     "staffDepth": 5.624874999999999,
     "triangles": 4344

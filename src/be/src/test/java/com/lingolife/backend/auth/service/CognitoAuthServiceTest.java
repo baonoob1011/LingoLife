@@ -14,6 +14,7 @@ import com.lingolife.backend.auth.config.CognitoProperties;
 import com.lingolife.backend.auth.dto.request.LoginRequest;
 import com.lingolife.backend.auth.security.AuthCookieManager;
 import com.lingolife.backend.auth.service.impl.CognitoAuthServiceImpl;
+import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.provisioning.service.PlayerProvisioningService;
 import com.lingolife.backend.user.service.CurrentUserService;
@@ -45,7 +46,9 @@ class CognitoAuthServiceTest {
       new CognitoProperties("ap-southeast-1", "pool", "client", "secret", "issuer", "jwk");
 
   private final AuthCookieManager cookieManager =
-      new AuthCookieManager(new AuthCookieProperties(COOKIE_NAME, "/api/auth", "Strict", true, 30));
+      new AuthCookieManager(
+          new AuthCookieProperties(
+              COOKIE_NAME, "/api/auth", ".lingolife.test", "Strict", true, 30));
 
   private final PlayerProvisioningService provisioningService =
       mock(PlayerProvisioningService.class);
@@ -67,6 +70,9 @@ class CognitoAuthServiceTest {
     String cookie = result.headers().getFirst(HttpHeaders.SET_COOKIE);
     assertNotNull(cookie);
     assertTrue(cookie.contains("HttpOnly"));
+    assertTrue(cookie.contains("Max-Age=2592000"));
+    assertTrue(cookie.contains("Path=/api/auth"));
+    assertTrue(cookie.contains("Domain=.lingolife.test"));
     assertTrue(result.headers().getCacheControl().contains("no-store"));
     var captor = ArgumentCaptor.forClass(AdminInitiateAuthRequest.class);
     verify(cognito).adminInitiateAuth(captor.capture());
@@ -125,21 +131,41 @@ class CognitoAuthServiceTest {
     verify(cognito).globalSignOut(signOutCaptor.capture());
     assertEquals("access", signOutCaptor.getValue().accessToken());
     assertTrue(headers.getFirst(HttpHeaders.SET_COOKIE).contains("Max-Age=0"));
+    assertTrue(headers.getFirst(HttpHeaders.SET_COOKIE).contains("Path=/api/auth"));
+    assertTrue(headers.getFirst(HttpHeaders.SET_COOKIE).contains("Domain=.lingolife.test"));
   }
 
   @Test
-  void logoutStillClearsCookieWhenCognitoRevokeOrSignOutFails() {
+  void logoutSucceedsWhenRefreshTokenAlreadyRevokedAndAccessTokenExpired() {
     when(cognito.revokeToken(any(RevokeTokenRequest.class)))
         .thenThrow(UnauthorizedException.builder().message("revoked").build());
     when(cognito.globalSignOut(any(GlobalSignOutRequest.class)))
-        .thenThrow(SdkClientException.create("network timeout"));
+        .thenThrow(NotAuthorizedException.builder().message("Access Token has expired").build());
     var request = new MockHttpServletRequest();
-    request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer access");
+    request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer expired-access");
     request.setCookies(new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "refresh")));
 
     HttpHeaders headers = service.logout(request);
 
     assertTrue(headers.getFirst(HttpHeaders.SET_COOKIE).contains("Max-Age=0"));
+  }
+
+  @Test
+  void logoutFailsWithServiceUnavailableWhenCognitoCannotRevokeRefreshToken() {
+    when(cognito.revokeToken(any(RevokeTokenRequest.class)))
+        .thenThrow(SdkClientException.create("network timeout"));
+    var request = new MockHttpServletRequest();
+    request.setCookies(new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "refresh")));
+
+    AppException ex = assertThrows(AppException.class, () -> service.logout(request));
+    assertEquals(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE, ex.getErrorCode());
+  }
+
+  @Test
+  void cookiePropertiesRejectSameSiteNoneWithoutSecure() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new AuthCookieProperties(COOKIE_NAME, "/api/auth", "", "None", false, 30));
   }
 
   private String encodeCookie(String username, String refreshToken) {

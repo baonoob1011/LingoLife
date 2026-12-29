@@ -121,6 +121,7 @@ export function batchStaticMeshesInGroup(
   const createdGeos: BufferGeometry[] = [];
   const createdMeshes: Mesh[] = [];
   const hiddenMeshes: Mesh[] = [];
+  const frozenGroups: Object3D[] = [];
 
   for (const bucket of buckets.values()) {
     if (bucket.meshes.length < 2) continue;
@@ -156,13 +157,52 @@ export function batchStaticMeshesInGroup(
     batchedMesh.matrixAutoUpdate = false;
     batchedMesh.updateMatrix();
     targetLayer.add(batchedMesh);
+    targetLayer.updateMatrixWorld(true);
+    batchedMesh.matrixWorldAutoUpdate = false;
     createdMeshes.push(batchedMesh);
 
     for (let i = 0; i < bucket.meshes.length; i++) {
-      bucket.meshes[i].visible = false;
-      hiddenMeshes.push(bucket.meshes[i]);
+      const src = bucket.meshes[i];
+      src.visible = false;
+      src.matrixAutoUpdate = false;
+      src.matrixWorldAutoUpdate = false;
+      hiddenMeshes.push(src);
     }
   }
+
+  // Freeze intermediate static wrapper groups whose entire subtree is now hidden
+  // so scene.updateMatrixWorld() skips traversing hundreds of empty groups per frame.
+  const freezeEmptyStaticSubtrees = (node: Object3D): boolean => {
+    if (node === targetLayer) return false;
+    if (node.userData?.dynamic) return false;
+    if (
+      node instanceof InstancedMesh ||
+      (node as { isLight?: boolean }).isLight ||
+      (node as { isSkinnedMesh?: boolean }).isSkinnedMesh ||
+      (node as { isSprite?: boolean }).isSprite
+    ) {
+      return false;
+    }
+    if (node instanceof Mesh) {
+      return !node.visible;
+    }
+    if (node.children.length === 0) {
+      return false;
+    }
+    let allHidden = true;
+    for (let i = 0; i < node.children.length; i++) {
+      if (!freezeEmptyStaticSubtrees(node.children[i])) {
+        allHidden = false;
+      }
+    }
+    if (allHidden && node !== sourceRoot) {
+      node.matrixAutoUpdate = false;
+      node.matrixWorldAutoUpdate = false;
+      frozenGroups.push(node);
+    }
+    return allHidden;
+  };
+  freezeEmptyStaticSubtrees(sourceRoot);
 
   return {
     sourceMeshCount: hiddenMeshes.length,
@@ -176,6 +216,12 @@ export function batchStaticMeshesInGroup(
       }
       for (let i = 0; i < hiddenMeshes.length; i++) {
         hiddenMeshes[i].visible = true;
+        hiddenMeshes[i].matrixAutoUpdate = true;
+        hiddenMeshes[i].matrixWorldAutoUpdate = true;
+      }
+      for (let i = 0; i < frozenGroups.length; i++) {
+        frozenGroups[i].matrixAutoUpdate = true;
+        frozenGroups[i].matrixWorldAutoUpdate = true;
       }
     },
   };

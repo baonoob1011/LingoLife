@@ -28,6 +28,8 @@ PARTS_PNG = os.path.join(BRAND_DIR, "textures", "honda-parts-atlas.png")
 OUT_DIR = os.path.abspath("assets/blender/buildings")
 BLEND_OUT = os.path.join(OUT_DIR, "Honda_HEAD_Exterior.blend")
 GLB_OUT = os.path.abspath("src/fe/public/assets/3d/previews/auto-repair-exterior.glb")
+SIDE_EDGE_CLEARANCE = 0.006
+FASCIA_SIDE_CLEARANCE = 0.012
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -98,6 +100,24 @@ def make_textured_mat(name, image_path, roughness=0.30, emissive_strength=0.55):
 def set_smooth(obj):
     for p in obj.data.polygons:
         p.use_smooth = True
+
+
+def remove_horizontal_cap(obj, z, normal_z):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    faces = [
+        face
+        for face in bm.faces
+        if abs(face.normal.z - normal_z) < 1e-5
+        and abs(face.calc_center_median().z - z) < 1e-5
+    ]
+    if not faces:
+        bm.free()
+        raise RuntimeError(f"Could not find cap face on {obj.name} at z={z}")
+    bmesh.ops.delete(bm, geom=faces, context="FACES_ONLY")
+    bm.to_mesh(obj.data)
+    bm.free()
 
 
 def add_box(name, cx, cy, cz, sx, sy, sz, mat, bevel=0.0, rot=(0, 0, 0), smooth=False):
@@ -296,9 +316,28 @@ def build_honda_head_exterior():
     add_box("HD_RearWall", 0.0, 10.04, 2.65, 7.24, 0.39, 5.30, m_side)
     add_box("HD_LeftWall", -3.44, 5.12, 2.65, 0.36, 10.22, 5.30, m_side)
     add_box("HD_RightWall", 3.44, 5.12, 2.65, 0.36, 10.22, 5.30, m_side)
-    add_box("HD_RoofSlab", 0.0, 5.12, 5.18, 7.24, 10.22, 0.28, m_roof)
+    add_box(
+        "HD_RoofSlab",
+        0.0,
+        5.12,
+        5.18,
+        7.24 - 2 * SIDE_EDGE_CLEARANCE,
+        10.22,
+        0.28,
+        m_roof,
+    )
     # Modern red & silver architectural parapet cornice
-    add_box("HD_Parapet", 0.0, 0.14, 5.36, 7.24, 0.32, 0.30, m_red, bevel=0.02)
+    add_box(
+        "HD_Parapet",
+        0.0,
+        0.14,
+        5.36,
+        7.24 - 2 * FASCIA_SIDE_CLEARANCE,
+        0.32,
+        0.30,
+        m_red,
+        bevel=0.02,
+    )
     add_box("HD_ParapetCap", 0.0, 0.12, 5.51, 7.24, 0.36, 0.05, m_silver)
     add_box("HD_ParapetLED", 0.0, -0.04, 5.20, 6.84, 0.04, 0.025, m_led_white)
 
@@ -318,9 +357,13 @@ def build_honda_head_exterior():
         add_box(f"HD_WinTopAlum_{side}", cx, -0.04, 2.64, 2.24, 0.12, 0.04, m_silver)
         add_box(f"HD_WinMullion_{side}", cx, -0.02, 1.45, 0.045, 0.08, 2.36, m_silver)
 
-    # Signature Honda Red Corner Architectural Cladding Piers (full height Z = 0..5.32)
+    # Signature Honda Red Corner Architectural Cladding Piers (near-full height, Z = 0..5.314)
     for side, px in (("Left", -3.40), ("Right", 3.40)):
-        add_box(f"HD_CornerPier_{side}", px, 0.02, 2.66, 0.44, 0.34, 5.32, m_red, bevel=0.02)
+        px += math.copysign(SIDE_EDGE_CLEARANCE, px)
+        pier = add_box(
+            f"HD_CornerPier_{side}", px, 0.02, 2.657, 0.44, 0.34, 5.314, m_red, bevel=0.02
+        )
+        remove_horizontal_cap(pier, 0.0, -1.0)
         inner_x = px + (0.20 if px < 0 else -0.20)
         add_box(f"HD_PierSilver_{side}", inner_x, -0.14, 2.66, 0.04, 0.05, 5.10, m_silver)
         add_box(f"HD_PierLED_{side}", px, -0.16, 1.55, 0.035, 0.025, 2.10, m_led_white)

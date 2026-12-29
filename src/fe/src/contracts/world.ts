@@ -28,4 +28,10 @@ export interface WorldEnterDto {
   simulationTps: number;
 
   snapshotHz: number;
+
+  dayCycleEpochMs?: number;
+
+  dayCycleDurationSeconds?: number;
+
+  serverTimeMs?: number;
 }

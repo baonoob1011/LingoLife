@@ -20,6 +20,7 @@ import com.lingolife.backend.permission.repository.PermissionRepository;
 import com.lingolife.backend.role.entity.Role;
 import com.lingolife.backend.role.repository.RoleRepository;
 import com.lingolife.backend.user.repository.UserRepository;
+import com.lingolife.backend.user.service.UserPermissionService;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -36,11 +37,18 @@ class AdminRoleServiceTest {
 
   private final CognitoGroupService cognitoGroupService = mock(CognitoGroupService.class);
 
+  private final UserPermissionService userPermissionService = mock(UserPermissionService.class);
+
   private final AdminRoleMapper mapper = Mappers.getMapper(AdminRoleMapper.class);
 
   private final AdminRoleServiceImpl service =
       new AdminRoleServiceImpl(
-          roleRepository, permissionRepository, userRepository, cognitoGroupService, mapper);
+          roleRepository,
+          permissionRepository,
+          userRepository,
+          cognitoGroupService,
+          userPermissionService,
+          mapper);
 
   @Test
   void createRoleCreatesCognitoGroupAndSavesDbRole() {

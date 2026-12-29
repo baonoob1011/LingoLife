@@ -43,7 +43,11 @@ import { VINMEC_BRAND } from "./vinmecBrand";
 import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
 import { PNJ_BRAND } from "./pnjBrand";
-import { StreetLampLighting, type StreetLampSpot } from "./StreetLampLighting";
+import {
+  SOUTH_BOULEVARD_STREETLAMPS,
+  StreetLampLighting,
+  type StreetLampSpot,
+} from "./StreetLampLighting";
 import { OptionalAssetBoundary } from "./SceneErrorBoundary";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 import { streamingMetrics } from "./streaming/ChunkLifecycleManager";
@@ -398,14 +402,27 @@ const Batch = memo(
         multiMesh ? getOptimizedExteriorScene(scene, receivesShadow) : scene,
       [multiMesh, scene, receivesShadow],
     );
+    const clonedScenes = useMemo(
+      () => (multiMesh ? items.map(() => displayScene.clone(true)) : []),
+      [multiMesh, displayScene, items],
+    );
     const ref = useRef<InstancedMesh>(null);
     const multiRef = useRef<Group>(null);
+    useEffect(() => {
+      if (!multiMesh) return;
+      updateNightSignEmissive(displayScene, night);
+    }, [displayScene, multiMesh, night]);
     useLayoutEffect(() => {
       if (multiMesh) {
-        updateNightSignEmissive(displayScene, night);
         const registeredIds: string[] = [];
         if (multiRef.current) {
+          multiRef.current.updateMatrixWorld(true);
+          multiRef.current.matrixAutoUpdate = false;
           const children = multiRef.current.children;
+          for (let i = 0; i < children.length; i++) {
+            children[i].matrixAutoUpdate = false;
+            children[i].updateMatrix();
+          }
           if (children.length > 1) {
             for (let i = 0; i < children.length; i++) {
               const id = `batch:${asset}:${i}`;
@@ -447,7 +464,7 @@ const Batch = memo(
           : "building",
       );
       return () => unregisterStaticWorldObject(spatialKey);
-    }, [asset, items, multiMesh, night, scene, displayScene, receivesShadow]);
+    }, [asset, items, multiMesh, scene, displayScene, receivesShadow]);
     if (multiMesh) {
       return (
         <group ref={multiRef}>
@@ -457,7 +474,7 @@ const Batch = memo(
               position={[x, 0, z]}
               scale={[-side * scale, 1, -side]}
             >
-              <primitive object={displayScene.clone(true)} dispose={null} />
+              <primitive object={clonedScenes[i]} dispose={null} />
             </group>
           ))}
         </group>
@@ -727,6 +744,74 @@ function StreamedBatch({
   );
 }
 
+const HostBatches = memo(function HostBatches({
+  windows,
+  gx,
+  gz,
+  night,
+  worldReady,
+  range,
+  quality,
+}: {
+  windows: typeof registry;
+  gx: number;
+  gz: number;
+  night: boolean;
+  worldReady: boolean;
+  range: number;
+  quality: number;
+}) {
+  const loadedPreviews = useSyncExternalStore(
+    assetPriorityQueue.subscribe,
+    loadedPreviewIds,
+    () => "",
+  );
+  const hostBatches = useMemo(() => {
+    const batches = new Map<string, Instance[]>();
+    const loadedWindowIds = new Set(loadedPreviews.split(","));
+    for (const b of windows) {
+      if (
+        !loadedWindowIds.has(b.id) ||
+        Math.hypot(gx - b.x, gz - b.z) > b.previewVisibilityDistance
+      )
+        continue;
+      const npc = b.npcDefinitions[0];
+      const asset = "Host" + npc.variant;
+      const items = batches.get(asset) ?? [];
+      items.push([
+        b.x + b.side * 0.51,
+        b.z + b.side * npc.previewDepth,
+        b.side,
+      ]);
+      batches.set(asset, items);
+    }
+    return batches;
+  }, [windows, gx, gz, loadedPreviews]);
+  const loadDistance = worldReady
+    ? range
+    : getStreamingConfig(quality).hysteresis * 2;
+  const hysteresis = getStreamingConfig(quality).hysteresis;
+  return (
+    <>
+      {[...hostBatches].map(([key, items]) => (
+        <OptionalAssetBoundary key={key} label={`city-batch:${key}`}>
+          <Suspense fallback={null}>
+            <StreamedBatch
+              asset={key}
+              items={items}
+              night={night}
+              x={gx}
+              z={gz}
+              loadDistance={loadDistance}
+              hysteresis={hysteresis}
+            />
+          </Suspense>
+        </OptionalAssetBoundary>
+      ))}
+    </>
+  );
+});
+
 export const CityScene = memo(
   function CityScene({
     onScale,
@@ -745,11 +830,6 @@ export const CityScene = memo(
     night: boolean;
     worldReady: boolean;
   }) {
-    const loadedPreviews = useSyncExternalStore(
-      assetPriorityQueue.subscribe,
-      loadedPreviewIds,
-      () => "",
-    );
     const gx = Math.round(x / 8) * 8,
       gz = Math.round(z / 8) * 8;
     const content = useMemo(() => {
@@ -787,27 +867,6 @@ export const CityScene = memo(
       );
       return { visible, batches, windows, lamps };
     }, [gx, gz, range]);
-    const hostBatches = useMemo(() => {
-      const batches = new Map<string, Instance[]>();
-      const loadedWindowIds = new Set(loadedPreviews.split(","));
-      for (const b of content.windows) {
-        if (
-          !loadedWindowIds.has(b.id) ||
-          Math.hypot(gx - b.x, gz - b.z) > b.previewVisibilityDistance
-        )
-          continue;
-        const npc = b.npcDefinitions[0];
-        const asset = "Host" + npc.variant;
-        const items = batches.get(asset) ?? [];
-        items.push([
-          b.x + b.side * 0.51,
-          b.z + b.side * npc.previewDepth,
-          b.side,
-        ]);
-        batches.set(asset, items);
-      }
-      return batches;
-    }, [content.windows, gx, gz, loadedPreviews]);
     useEffect(() => {
       stats.active = content.windows.length;
       stats.neighbors = content.visible.length;
@@ -839,7 +898,7 @@ export const CityScene = memo(
               </Suspense>
             </OptionalAssetBoundary>
           ))}
-        {[...content.batches, ...hostBatches].map(([key, items]) => (
+        {[...content.batches].map(([key, items]) => (
           <OptionalAssetBoundary key={key} label={`city-batch:${key}`}>
             <Suspense fallback={null}>
               <StreamedBatch
@@ -858,8 +917,18 @@ export const CityScene = memo(
             </Suspense>
           </OptionalAssetBoundary>
         ))}
+        <HostBatches
+          windows={content.windows}
+          gx={gx}
+          gz={gz}
+          night={night}
+          worldReady={worldReady}
+          range={range}
+          quality={quality}
+        />
         <StreetLampLighting
           lamps={content.lamps}
+          extraLightLamps={SOUTH_BOULEVARD_STREETLAMPS}
           night={night}
           playerX={x}
           playerZ={z}

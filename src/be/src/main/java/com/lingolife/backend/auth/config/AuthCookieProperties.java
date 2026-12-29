@@ -10,6 +10,15 @@ import org.springframework.validation.annotation.Validated;
 public record AuthCookieProperties(
     @NotBlank String name,
     @NotBlank String path,
+    String domain,
     @NotBlank String sameSite,
     boolean secure,
-    @Positive long refreshLifetimeDays) {}
+    @Positive long refreshLifetimeDays) {
+
+  public AuthCookieProperties {
+    if ("None".equalsIgnoreCase(sameSite) && !secure) {
+      throw new IllegalArgumentException(
+          "auth.cookie.same-site=None requires auth.cookie.secure=true");
+    }
+  }
+}

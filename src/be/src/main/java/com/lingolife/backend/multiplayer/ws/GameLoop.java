@@ -16,10 +16,12 @@ import com.lingolife.backend.npc.domain.NpcMotion;
 import com.lingolife.backend.npc.service.NpcSimulationService;
 import com.lingolife.backend.world.dto.response.SceneResponse;
 import com.lingolife.backend.world.dto.response.SpawnPointResponse;
+import com.lingolife.backend.world.dto.response.WorldTimeResponse;
 import com.lingolife.backend.world.entity.SceneTransition;
 import com.lingolife.backend.world.enums.SceneType;
 import com.lingolife.backend.world.repository.SceneTransitionRepository;
 import com.lingolife.backend.world.service.WorldCatalogService;
+import com.lingolife.backend.world.service.WorldTimeService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
@@ -62,6 +64,8 @@ public class GameLoop {
   private final PlayerSessionManager sessionManager;
 
   private final WorldCatalogService worldCatalogService;
+
+  private final WorldTimeService worldTimeService;
 
   private final SceneTransitionRepository sceneTransitionRepository;
 
@@ -137,6 +141,10 @@ public class GameLoop {
 
   public void enqueueSceneTransition(Long playerId, String targetSceneCode) {
     controlQueue.add(() -> handleSceneTransition(playerId, targetSceneCode));
+  }
+
+  public void enqueueWorldTimeSet(Long playerId, double phase) {
+    controlQueue.add(() -> handleWorldTimeSet(playerId, phase));
   }
 
   public void enqueueLeave(Long playerId, boolean saveCheckpoint) {
@@ -315,6 +323,7 @@ public class GameLoop {
     joinedMsg.put("serverTime", nowMs);
     joinedMsg.put("self", toSelfPlayerDto(state));
     joinedMsg.put("players", nearbyInitial);
+    joinedMsg.put("worldTime", toWorldTimeDto(worldTimeService.getWorldTime(state.getWorldId())));
     sessionManager.sendJson(playerId, joinedMsg);
     sendNpcSnapshot(playerId, state.getSceneId(), serverTick.get(), nowMs);
 
@@ -327,6 +336,34 @@ public class GameLoop {
         }
       }
     }
+  }
+
+  private void handleWorldTimeSet(Long playerId, double phase) {
+    PlayerRuntimeState state = players.get(playerId);
+    if (state == null || !Double.isFinite(phase)) {
+      return;
+    }
+    WorldTimeResponse updated = worldTimeService.setWorldPhase(state.getWorldId(), phase);
+    Map<String, Object> syncMsg = new LinkedHashMap<>();
+    syncMsg.put("v", PROTOCOL_VERSION);
+    syncMsg.put("type", "WORLD_TIME_SYNC");
+    syncMsg.put("serverTick", serverTick.get());
+    syncMsg.put("serverTime", updated.serverTimeMs());
+    syncMsg.put("worldTime", toWorldTimeDto(updated));
+    for (PlayerRuntimeState target : players.values()) {
+      if (state.getWorldId().equals(target.getWorldId())) {
+        sessionManager.sendJson(target.getPlayerId(), syncMsg);
+      }
+    }
+  }
+
+  private Map<String, Object> toWorldTimeDto(WorldTimeResponse worldTime) {
+    Map<String, Object> dto = new LinkedHashMap<>();
+    dto.put("worldId", worldTime.worldId());
+    dto.put("dayCycleEpochMs", worldTime.dayCycleEpochMs());
+    dto.put("dayCycleDurationSeconds", worldTime.dayCycleDurationSeconds());
+    dto.put("serverTimeMs", worldTime.serverTimeMs());
+    return dto;
   }
 
   private void handleSceneTransition(Long playerId, String targetSceneCode) {

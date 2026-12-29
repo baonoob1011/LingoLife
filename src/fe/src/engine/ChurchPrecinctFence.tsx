@@ -338,10 +338,10 @@ export const ChurchPrecinctFence = memo(function ChurchPrecinctFence({
       new MeshStandardMaterial({
         color: "#fff4cc",
         emissive: "#ffbe4f",
-        emissiveIntensity: night ? 3.2 : 0.9,
+        emissiveIntensity: 0.9,
         roughness: 0.2,
       }),
-    [night],
+    [],
   );
 
   const ledStripMat = useMemo(
@@ -349,19 +349,26 @@ export const ChurchPrecinctFence = memo(function ChurchPrecinctFence({
       new MeshStandardMaterial({
         color: "#ffe6a6",
         emissive: "#ffba42",
-        emissiveIntensity: night ? 2.6 : 0.35,
+        emissiveIntensity: 0.35,
         roughness: 0.25,
       }),
-    [night],
+    [],
   );
+
+  useEffect(() => {
+    lampMat.emissiveIntensity = night ? 3.2 : 0.9;
+    ledStripMat.emissiveIntensity = night ? 2.6 : 0.35;
+  }, [night, lampMat, ledStripMat]);
 
   useEffect(
     () => () => {
       shared.geos.forEach((g) => g.dispose());
       shared.mats.forEach((m) => m.dispose());
       shared.plaqueTex.dispose();
+      lampMat.dispose();
+      ledStripMat.dispose();
     },
-    [shared],
+    [shared, lampMat, ledStripMat],
   );
 
   useEffect(
@@ -475,7 +482,7 @@ export const ChurchPrecinctFence = memo(function ChurchPrecinctFence({
   const lotD = maxZ - minZ;
 
   return (
-    <StaticMeshBatcher name="ChurchPrecinctFence" batchKey={night}>
+    <StaticMeshBatcher name="ChurchPrecinctFence" batchKey="static">
       {/* === 1. Manicured Cathedral Lawn, Forecourt Plaza & Limestone Paths === */}
       <mesh
         position={[centerX, 0.015, centerZ]}
@@ -832,26 +839,6 @@ export const ChurchPrecinctFence = memo(function ChurchPrecinctFence({
             )}
           </group>
         ),
-      )}
-
-      {/* Warm Night Architectural Point Lights illuminating the East Front Gate & South Gate */}
-      {night && (
-        <>
-          <pointLight
-            position={[maxX + 1.4, 3.8, centerZ]}
-            color="#ffd17a"
-            intensity={22}
-            distance={18}
-            decay={2}
-          />
-          <pointLight
-            position={[0, 3.5, maxZ + 1.0]}
-            color="#ffd17a"
-            intensity={15}
-            distance={14}
-            decay={2}
-          />
-        </>
       )}
 
       {/* === 5. Festive Arched South Pedestrian Christmas Gate (x = 0, z = maxZ) === */}

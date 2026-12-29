@@ -27,6 +27,16 @@ export interface StreetLampSpot {
 
 const DEFAULT_BULB_Y = 3.63;
 const MAX_DYNAMIC_POINT_LIGHTS = 4;
+const MAX_LAMP_INSTANCES = 128;
+
+export const SOUTH_BOULEVARD_STREETLAMPS: readonly StreetLampSpot[] = [
+  { x: 20.99, z: 23.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 26.61, z: 23.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 20.99, z: 49.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 26.61, z: 49.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 20.99, z: 62.165, bulbY: 4.832, includeBulbMesh: false },
+  { x: 26.61, z: 62.165, bulbY: 4.832, includeBulbMesh: false },
+];
 
 function createRadialGlowTexture(
   stops: ReadonlyArray<readonly [number, string]>,
@@ -74,14 +84,18 @@ function createLightConeTexture(): CanvasTexture {
  */
 export const StreetLampLighting = memo(function StreetLampLighting({
   lamps,
+  extraLightLamps,
   night,
   playerX,
   playerZ,
+  maxLights = MAX_DYNAMIC_POINT_LIGHTS,
 }: {
   lamps: readonly StreetLampSpot[];
+  extraLightLamps?: readonly StreetLampSpot[];
   night: boolean;
   playerX: number;
   playerZ: number;
+  maxLights?: number;
 }) {
   const bulbRef = useRef<InstancedMesh>(null);
   const coneRef = useRef<InstancedMesh>(null);
@@ -92,17 +106,27 @@ export const StreetLampLighting = memo(function StreetLampLighting({
     [lamps],
   );
 
-  // Pick up to 4 nearest streetlamps to drive real 3D dynamic pointLights at 60 FPS
+  // Pick up to `maxLights` nearest streetlamps to drive a strictly fixed-size pool of pointLights.
+  // Keeping the mounted pointLight count constant prevents full-scene WebGL shader recompilation
+  // when moving across cells or mounting districts.
   const nearestLamps = useMemo(() => {
-    if (!night || lamps.length === 0) return [];
-    return [...lamps]
+    if (maxLights <= 0) return [];
+    const candidates =
+      extraLightLamps && extraLightLamps.length > 0
+        ? [...lamps, ...extraLightLamps]
+        : lamps;
+    if (candidates.length === 0) return [];
+    if (!night) return candidates.slice(0, maxLights);
+    return [...candidates]
       .sort(
         (a, b) =>
-          Math.hypot(a.x - playerX, a.z - playerZ) -
-          Math.hypot(b.x - playerX, b.z - playerZ),
+          (a.x - playerX) * (a.x - playerX) +
+          (a.z - playerZ) * (a.z - playerZ) -
+          ((b.x - playerX) * (b.x - playerX) +
+            (b.z - playerZ) * (b.z - playerZ)),
       )
-      .slice(0, MAX_DYNAMIC_POINT_LIGHTS);
-  }, [lamps, night, playerX, playerZ]);
+      .slice(0, maxLights);
+  }, [lamps, extraLightLamps, maxLights, night, playerX, playerZ]);
 
   const shared = useMemo(() => {
     const geos: BufferGeometry[] = [];
@@ -210,20 +234,26 @@ export const StreetLampLighting = memo(function StreetLampLighting({
   );
 
   useLayoutEffect(() => {
-    if (!night) return;
     const m = new Matrix4();
+    const bulbCount = Math.min(bulbLamps.length, MAX_LAMP_INSTANCES);
+    const lampCount = Math.min(lamps.length, MAX_LAMP_INSTANCES);
 
     if (bulbRef.current) {
-      bulbLamps.forEach((l, i) => {
+      bulbRef.current.count = bulbCount;
+      for (let i = 0; i < bulbCount; i++) {
+        const l = bulbLamps[i];
         m.makeTranslation(l.x, l.bulbY ?? DEFAULT_BULB_Y, l.z);
-        bulbRef.current!.setMatrixAt(i, m);
-      });
+        bulbRef.current.setMatrixAt(i, m);
+      }
       bulbRef.current.instanceMatrix.needsUpdate = true;
-      bulbRef.current.computeBoundingSphere();
+      bulbRef.current.matrixAutoUpdate = false;
+      bulbRef.current.updateMatrix();
     }
 
     if (coneRef.current) {
-      lamps.forEach((l, i) => {
+      coneRef.current.count = lampCount;
+      for (let i = 0; i < lampCount; i++) {
+        const l = lamps[i];
         const bulbY = l.bulbY ?? DEFAULT_BULB_Y;
         const coneH = Math.max(1.8, bulbY - 0.35);
         m.makeScale(1, coneH / 3.25, 1).setPosition(
@@ -231,73 +261,78 @@ export const StreetLampLighting = memo(function StreetLampLighting({
           0.12 + coneH * 0.5,
           l.z,
         );
-        coneRef.current!.setMatrixAt(i, m);
-      });
+        coneRef.current.setMatrixAt(i, m);
+      }
       coneRef.current.instanceMatrix.needsUpdate = true;
-      coneRef.current.computeBoundingSphere();
+      coneRef.current.matrixAutoUpdate = false;
+      coneRef.current.updateMatrix();
     }
 
     if (poolRef.current) {
-      lamps.forEach((l, i) => {
+      poolRef.current.count = lampCount;
+      for (let i = 0; i < lampCount; i++) {
+        const l = lamps[i];
         m.makeTranslation(l.x, 0.048, l.z);
-        poolRef.current!.setMatrixAt(i, m);
-      });
+        poolRef.current.setMatrixAt(i, m);
+      }
       poolRef.current.instanceMatrix.needsUpdate = true;
-      poolRef.current.computeBoundingSphere();
+      poolRef.current.matrixAutoUpdate = false;
+      poolRef.current.updateMatrix();
     }
-  }, [night, lamps, bulbLamps]);
-
-  if (!night || lamps.length === 0) return null;
+  }, [lamps, bulbLamps]);
 
   return (
     <group name="StreetLampNightGlow" userData={{ mapExclude: true }}>
-      {/* Glowing 12-sided warm tungsten diffusers matching Light.glb */}
-      {bulbLamps.length > 0 && (
+      <group visible={night && lamps.length > 0}>
+        {/* Glowing 12-sided warm tungsten diffusers matching Light.glb */}
         <instancedMesh
           ref={bulbRef}
-          key={`bulbs-${bulbLamps.length}`}
-          args={[shared.bulbGeo, shared.bulbMat, bulbLamps.length]}
+          args={[shared.bulbGeo, shared.bulbMat, MAX_LAMP_INSTANCES]}
           frustumCulled={false}
         />
-      )}
 
-      {/* Soft downward volumetric light cones */}
-      <instancedMesh
-        ref={coneRef}
-        key={`cones-${lamps.length}`}
-        args={[shared.coneGeo, shared.coneMat, lamps.length]}
-        frustumCulled={false}
-      />
-
-      {/* Warm golden ground light pools on sidewalks & street asphalt */}
-      <instancedMesh
-        ref={poolRef}
-        key={`pools-${lamps.length}`}
-        args={[shared.poolGeo, shared.poolMat, lamps.length]}
-        frustumCulled={false}
-      />
-
-      {/* Soft atmospheric bloom halos around every active streetlamp head */}
-      {lamps.map((l, i) => (
-        <sprite
-          key={`halo-${i}-${l.x}-${l.z}`}
-          position={[l.x, l.bulbY ?? DEFAULT_BULB_Y, l.z]}
-          scale={[2.65, 2.65, 1]}
-          material={shared.haloMat}
+        {/* Soft downward volumetric light cones */}
+        <instancedMesh
+          ref={coneRef}
+          args={[shared.coneGeo, shared.coneMat, MAX_LAMP_INSTANCES]}
+          frustumCulled={false}
         />
-      ))}
 
-      {/* Real dynamic 3D warm streetlights on the nearest 4 lamps to the player */}
-      {nearestLamps.map((l, i) => (
-        <pointLight
-          key={`pl-${i}`}
-          position={[l.x, (l.bulbY ?? DEFAULT_BULB_Y) - 0.14, l.z]}
-          color="#ffd280"
-          intensity={20}
-          distance={16}
-          decay={2}
+        {/* Warm golden ground light pools on sidewalks & street asphalt */}
+        <instancedMesh
+          ref={poolRef}
+          args={[shared.poolGeo, shared.poolMat, MAX_LAMP_INSTANCES]}
+          frustumCulled={false}
         />
-      ))}
+
+        {/* Soft atmospheric bloom halos around active streetlamp heads (mounted only at night) */}
+        {night &&
+          lamps.map((l, i) => (
+            <sprite
+              key={`halo-${i}-${l.x}-${l.z}`}
+              position={[l.x, l.bulbY ?? DEFAULT_BULB_Y, l.z]}
+              scale={[2.65, 2.65, 1]}
+              material={shared.haloMat}
+            />
+          ))}
+      </group>
+
+      {/* Strictly fixed-size pool of pointLights kept always mounted (intensity 0 in daytime or unused slots) */}
+      {Array.from({ length: maxLights }, (_, i) => {
+        const l = nearestLamps[i];
+        return (
+          <pointLight
+            key={`pl-${i}`}
+            position={
+              l ? [l.x, (l.bulbY ?? DEFAULT_BULB_Y) - 0.14, l.z] : [0, -100, 0]
+            }
+            color="#ffd280"
+            intensity={night && l ? 20 : 0}
+            distance={16}
+            decay={2}
+          />
+        );
+      })}
     </group>
   );
 });

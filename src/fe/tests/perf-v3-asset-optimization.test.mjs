@@ -26,7 +26,7 @@ const optimizedAssets = [
     },
   },
   {
-    source: "pnj-exterior-04bf5841849f.glb",
+    source: "pnj-exterior-848d6b0c41ec.glb",
     optimized: "pnj-exterior-optimized.glb",
     images: {
       "storefront-sign": { mimeType: "image/png", width: 1024, height: 256 },
@@ -35,8 +35,8 @@ const optimizedAssets = [
     },
   },
   {
-    source: "vinmec-exterior-v1.glb",
-    optimized: "vinmec-exterior-optimized.glb",
+    source: "vinmec-exterior-v2.glb",
+    optimized: "vinmec-exterior-optimized-v2.glb",
     images: {
       "main-fascia-sign": { mimeType: "image/png", width: 1024, height: 192 },
     },

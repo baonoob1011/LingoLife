@@ -26,6 +26,10 @@ os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 CREATED_OBJS = []
+SIDE_SEAM_CLEARANCE = 0.006
+REAR_WALL_FRONT = 9.95
+SIDE_WALL_FRONT = 0.24
+ROOF_REAR_BACK = 10.234
 
 
 def reg(obj):
@@ -274,10 +278,37 @@ def add_info_card(prefix, x, y, z):
 # 1. BUILDING SHELL & LUXURY PNJ FACADE
 # ==============================================================================
 # Rear & Side enclosure walls (solid dark navy exterior, showroom cream inside)
-add_box("Shell_Rear_Wall", -3.62, 3.62, 9.95, 10.24, 0.0, 5.50, M_NAVY_DARK)
-add_box("Shell_Left_Wall", -3.62, -3.36, 0.0, 10.24, 0.0, 5.50, M_NAVY_DARK)
-add_box("Shell_Right_Wall", 3.36, 3.62, 0.0, 10.24, 0.0, 5.50, M_NAVY)
-add_box("Shell_Roof_Slab", -3.62, 3.62, 0.0, 10.24, 5.15, 5.44, M_NAVY_DARK)
+add_box(
+    "Shell_Rear_Wall",
+    -3.62 + SIDE_SEAM_CLEARANCE,
+    3.62 - SIDE_SEAM_CLEARANCE,
+    REAR_WALL_FRONT,
+    10.24,
+    0.0,
+    5.50,
+    M_NAVY_DARK,
+)
+add_box(
+    "Shell_Left_Wall",
+    -3.62 + SIDE_SEAM_CLEARANCE,
+    -3.36,
+    SIDE_WALL_FRONT,
+    REAR_WALL_FRONT,
+    0.0,
+    5.50,
+    M_NAVY_DARK,
+)
+add_box(
+    "Shell_Right_Wall",
+    3.36,
+    3.62 - SIDE_SEAM_CLEARANCE,
+    SIDE_WALL_FRONT,
+    REAR_WALL_FRONT,
+    0.0,
+    5.50,
+    M_NAVY,
+)
+add_box("Shell_Roof_Slab", -3.60, 3.60, 0.0, ROOF_REAR_BACK, 5.15, 5.44, M_NAVY_DARK)
 
 # Corner street-facing right wall decorative gold vertical ribs (X = +3.62)
 for ry in (1.2, 3.2, 5.2, 7.2, 9.2):
@@ -286,7 +317,7 @@ add_box("RightWall_Base_Marble", 3.58, 3.65, 0.0, 10.24, 0.0, 0.52, M_MARBLE)
 add_box("RightWall_Gold_Band", 3.59, 3.65, 0.0, 10.24, 3.34, 3.44, M_GOLD_BRUSH)
 
 # Stepped luxury crown parapet at top of facade (Z = 5.15..5.54)
-add_box("Parapet_Navy", -3.62, 3.62, -0.14, 0.28, 5.14, 5.50, M_NAVY, bevel=0.012)
+add_box("Parapet_Navy", -3.62, 3.62, -0.14, 0.28, 5.10, 5.50, M_NAVY, bevel=0.012)
 add_box("Parapet_Gold_Top", -3.64, 3.64, -0.18, 0.30, 5.46, 5.54, M_GOLD_BRUSH, bevel=0.008)
 add_box("Parapet_Gold_Lower", -3.64, 3.64, -0.16, 0.25, 5.10, 5.16, M_GOLD_BRUSH)
 

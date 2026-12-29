@@ -823,3 +823,93 @@ export function createCathedralTextureSet(): CathedralTextureSet {
     dispose: () => all.forEach((t) => t.dispose()),
   };
 }
+
+function yieldNextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => resolve());
+    } else {
+      setTimeout(resolve, 0);
+    }
+  });
+}
+
+/**
+ * Time-sliced variant of {@link createCathedralTextureSet} that spreads the 15
+ * procedural 2D CanvasTexture builds across animation frames so walking toward
+ * St. Maple Cathedral never stalls the main thread for 250-500ms in one frame.
+ */
+export async function createCathedralTextureSetAsync(
+  isCancelled?: () => boolean,
+): Promise<CathedralTextureSet | null> {
+  const created: CanvasTexture[] = [];
+  const track = <T extends CanvasTexture>(tex: T): T => {
+    created.push(tex);
+    return tex;
+  };
+  const abortIfCancelled = (): boolean => {
+    if (isCancelled?.()) {
+      created.forEach((t) => t.dispose());
+      return true;
+    }
+    return false;
+  };
+
+  const stone = buildLimestoneTextures();
+  track(stone.map);
+  track(stone.bump);
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const slate = buildSlateRoofTextures();
+  track(slate.map);
+  track(slate.bump);
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const cobble = buildCobblestoneTextures();
+  track(cobble.map);
+  track(cobble.bump);
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const plazaStarMap = track(buildPlazaStarTexture());
+  const oakDoorMap = track(buildOakDoorTexture());
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const clockFaceMap = track(buildClockFaceTexture());
+  const roseWindowMap = track(buildRoseWindowTexture());
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const lancetWindowMap = track(buildLancetWindowTexture());
+  const noticeBoardMap = track(buildNoticeBoardTexture());
+  await yieldNextFrame();
+  if (abortIfCancelled()) return null;
+
+  const waterStreamMap = track(buildWaterStreamTexture());
+  const waterSurface = buildWaterSurfaceTextures();
+  track(waterSurface.map);
+  track(waterSurface.bump);
+  if (abortIfCancelled()) return null;
+
+  return {
+    limestoneMap: stone.map,
+    limestoneBump: stone.bump,
+    slateRoofMap: slate.map,
+    slateRoofBump: slate.bump,
+    cobbleMap: cobble.map,
+    cobbleBump: cobble.bump,
+    plazaStarMap,
+    oakDoorMap,
+    clockFaceMap,
+    roseWindowMap,
+    lancetWindowMap,
+    noticeBoardMap,
+    waterStreamMap,
+    waterSurfaceMap: waterSurface.map,
+    waterSurfaceBump: waterSurface.bump,
+    dispose: () => created.forEach((t) => t.dispose()),
+  };
+}

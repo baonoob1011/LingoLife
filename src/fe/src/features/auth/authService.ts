@@ -15,6 +15,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(payload),
       skipAuthRefresh: true,
+      skipAuthorization: true,
     });
   },
 
@@ -23,6 +24,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(payload),
       skipAuthRefresh: true,
+      skipAuthorization: true,
     });
   },
 
@@ -31,6 +33,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify({ email }),
       skipAuthRefresh: true,
+      skipAuthorization: true,
     });
   },
 
@@ -39,13 +42,16 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(payload),
       skipAuthRefresh: true,
+      skipAuthorization: true,
     });
   },
 
-  refresh() {
+  refresh(signal?: AbortSignal) {
     return apiFetch<TokenResponse>("/api/auth/refresh", {
       method: "POST",
       skipAuthRefresh: true,
+      skipAuthorization: true,
+      signal,
     });
   },
 
@@ -53,6 +59,7 @@ export const authService = {
     return apiFetch<void>("/api/auth/logout", {
       method: "POST",
       skipAuthRefresh: true,
+      skipAuthorization: true,
     });
   },
 
@@ -61,6 +68,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify({ email }),
       skipAuthRefresh: true,
+      skipAuthorization: true,
     });
   },
 
@@ -69,6 +77,7 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(payload),
       skipAuthRefresh: true,
+      skipAuthorization: true,
     });
   },
 

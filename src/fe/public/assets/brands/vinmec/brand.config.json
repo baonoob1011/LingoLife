@@ -20,7 +20,7 @@
   "assets": {
     "logoPng": "/assets/brands/vinmec/logo/vinmec-logo.png",
     "logoSvg": "/assets/brands/vinmec/logo/vinmec-logo.svg",
-    "exteriorGlb": "/assets/3d/previews/dental-clinic-exterior.glb",
+    "exteriorGlb": "/assets/3d/previews/dental-clinic-exterior-v2.glb",
     "windowPreviewGlb": "/assets/3d/previews/dental-clinic.glb"
   },
   "palette": {

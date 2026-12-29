@@ -770,19 +770,6 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
 
   return (
     <group name="StMapleChristmasDecor">
-      {/* Warm golden night lights softly bathing the Twin Royal Christmas Trees */}
-      {night &&
-        royalTreeSpots.map(([tx, ty, tz], ti) => (
-          <pointLight
-            key={`tree-light-${ti}`}
-            position={[tx + 0.6, ty + 3.4, tz]}
-            color="#ffd175"
-            intensity={18}
-            distance={14}
-            decay={2}
-          />
-        ))}
-
       {/* =====================================================================
           1. TWIN TOWERING 6.4M ROYAL EUROPEAN CHRISTMAS TREES & LUXURY GIFTS
          ===================================================================== */}

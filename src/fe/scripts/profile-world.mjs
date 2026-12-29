@@ -11,7 +11,7 @@ const buildingCatalog = JSON.parse(
     new URL("../../be/src/main/resources/db/buildings.json", import.meta.url),
   ),
 );
-const buildingResponses = buildingCatalog.buildings.map((building) => ({
+const buildingResponses = buildingCatalog.buildings.map((building, index) => ({
   ...building,
   worldId: 1,
   worldCode: buildingCatalog.worldCode,
@@ -19,7 +19,8 @@ const buildingResponses = buildingCatalog.buildings.map((building) => ({
     {
       ...building.entrance,
       primary: true,
-      targetSceneCode: null,
+      targetSceneId: index + 2,
+      targetSceneCode: building.code,
       targetSpawnPointCode: null,
     },
   ],

@@ -26,7 +26,7 @@ test("streamed exterior collider templates match the source GLB bounds", async (
     "/assets/3d/previews/cinema-exterior-optimized.glb",
     "/assets/3d/previews/pharmacy-exterior-optimized.glb",
     "/assets/3d/previews/pnj-exterior-optimized.glb",
-    "/assets/3d/previews/vinmec-exterior-optimized.glb",
+    "/assets/3d/previews/vinmec-exterior-optimized-v2.glb",
   ]) {
     const bytes = readFileSync(new URL("../public" + url, import.meta.url));
     const data = bytes.buffer.slice(

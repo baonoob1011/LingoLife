@@ -1,6 +1,8 @@
 export const driverLine =
   "Excuse me, could you please move? I need to get through.";
 
+export const driverThankLine = "Thank you!";
+
 export type DriverPhase =
   | "DRIVING"
   | "BRAKING"
@@ -8,13 +10,21 @@ export type DriverPhase =
   | "DRIVER_EXITING"
   | "TALKING"
   | "WAITING_CLEAR"
+  | "THANKING"
   | "DRIVER_ENTERING";
 
-type Encounter = {
+export const EXIT_DURATION = 2.6;
+export const TALK_DURATION = 4.2;
+export const THANK_DURATION = 1.6;
+export const ENTER_DURATION = 2.6;
+
+export type Encounter = {
   phase: DriverPhase;
   elapsed: number;
   cooldown: number;
   served: boolean;
+  playerX: number;
+  playerZ: number;
 };
 export const encounters: Encounter[] = [];
 
@@ -33,9 +43,13 @@ export function updateDriverEncounter(
       elapsed: 0,
       cooldown: 0,
       served: false,
+      playerX,
+      playerZ,
     });
   encounter.elapsed += dt;
   encounter.cooldown = Math.max(0, encounter.cooldown - dt);
+  encounter.playerX = playerX;
+  encounter.playerZ = playerZ;
   const dx = playerX - car.x;
   const dz = playerZ - car.z;
   const forward = dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw);
@@ -60,20 +74,26 @@ export function updateDriverEncounter(
       break;
     case "STOPPED":
       if (!blocked) enter("DRIVING");
-      else if (encounter.elapsed > 0.45 && !encounter.served)
+      else if (encounter.elapsed > 0.55 && !encounter.served)
         enter("DRIVER_EXITING");
       break;
     case "DRIVER_EXITING":
-      if (encounter.elapsed >= 2) enter("TALKING");
+      if (encounter.elapsed >= EXIT_DURATION) enter("TALKING");
       break;
     case "TALKING":
-      if (encounter.elapsed >= 4) enter("WAITING_CLEAR");
+      if (encounter.elapsed >= TALK_DURATION) {
+        enter(blocked ? "WAITING_CLEAR" : "THANKING");
+      }
       break;
     case "WAITING_CLEAR":
-      if (!blocked || encounter.elapsed >= 12) enter("DRIVER_ENTERING");
+      if (!blocked) enter("THANKING");
+      else if (encounter.elapsed >= 12) enter("DRIVER_ENTERING");
+      break;
+    case "THANKING":
+      if (encounter.elapsed >= THANK_DURATION) enter("DRIVER_ENTERING");
       break;
     case "DRIVER_ENTERING":
-      if (encounter.elapsed >= 2) {
+      if (encounter.elapsed >= ENTER_DURATION) {
         encounter.served = blocked;
         encounter.cooldown = 6;
         enter(blocked ? "STOPPED" : "DRIVING");

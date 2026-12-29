@@ -136,10 +136,20 @@ function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
 }
 
 function App() {
+  const status = useAuthStore((s) => s.status);
   const authenticated = useAuthStore((s) => s.authenticated);
   const view = useAuthStore((s) => s.view);
   const bootstrap = useAuthStore((s) => s.bootstrap);
   const worldEnter = useAuthStore((s) => s.worldEnter);
+  const initialize = useAuthStore((s) => s.initialize);
+
+  useEffect(() => {
+    void initialize();
+  }, [initialize]);
+
+  if (status === "initializing") {
+    return <AuthScreens />;
+  }
 
   if (authenticated && view === "admin" && isAdminUser(bootstrap)) {
     return (
