@@ -1,4 +1,4 @@
-import { grid, nodes, type Point } from "./city";
+import { bounds, grid, nodes, type Point } from "./city";
 import { onMap } from "./world";
 
 // Edge junctions straddle the barrier. Only place masts on playable corners.
@@ -56,6 +56,7 @@ export function canStep(from: Point, x: number, z: number, time: number) {
   const vertical = from.z !== z;
   if (signalAt(time, vertical).walk) return true;
   for (const n of nodes) {
+    if (n.links.length <= 2 && n.z > bounds[3]) continue;
     const along = vertical ? n.z : n.x;
     const across = Math.abs(vertical ? x - n.x : z - n.z);
     if (Math.abs(across - grid.crossing) > 1.25) continue;

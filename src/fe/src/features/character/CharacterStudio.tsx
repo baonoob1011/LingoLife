@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  ArrowLeft,
   Check,
   CheckCircle2,
   Compass,
@@ -244,7 +245,8 @@ function defaultCodeForSlot(
   return candidates[0].code;
 }
 
-export function CharacterStudio() {
+export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
+  const isModal = typeof onClose === "function";
   const bootstrap = useAuthStore((s) => s.bootstrap);
   const character = useAuthStore((s) => s.character);
   const storeCosmetics = useAuthStore((s) => s.cosmetics);
@@ -350,6 +352,17 @@ export function CharacterStudio() {
     cosmeticByCode,
   ]);
 
+  useEffect(() => {
+    if (!isModal || !onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving && !entering) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isModal, onClose, saving, entering]);
+
   if (!bootstrap) return null;
 
   function handleSelectGender(next: "MALE" | "FEMALE") {
@@ -399,6 +412,11 @@ export function CharacterStudio() {
     setEntering(true);
     try {
       await saveCharacter(buildPayload());
+      if (isModal && onClose) {
+        setEntering(false);
+        onClose();
+        return;
+      }
       await enterWorld();
     } catch (err) {
       setError(
@@ -411,7 +429,13 @@ export function CharacterStudio() {
   }
 
   return (
-    <main className="dark flex min-h-screen w-full items-center justify-center bg-background text-foreground">
+    <main
+      className={cn(
+        "dark flex min-h-screen w-full items-center justify-center bg-background text-foreground",
+        isModal &&
+          "fixed inset-0 z-50 overflow-y-auto bg-background/95 backdrop-blur-md",
+      )}
+    >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-stretch gap-6 px-4 py-8 lg:grid-cols-12 lg:px-8">
         {/* Left: Live 3D Character Preview */}
         <section className="flex lg:col-span-5">
@@ -638,6 +662,18 @@ export function CharacterStudio() {
           <Separator />
 
           <div className="flex flex-wrap items-center gap-2">
+            {isModal && onClose && (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={entering || saving}
+                onClick={onClose}
+                className="h-11 cursor-pointer rounded-xl"
+              >
+                <ArrowLeft data-icon="inline-start" />
+                Quay lại Map
+              </Button>
+            )}
             <Button
               size="lg"
               disabled={entering || saving}
@@ -647,12 +683,12 @@ export function CharacterStudio() {
               {entering ? (
                 <>
                   <Loader2 data-icon="inline-start" className="animate-spin" />
-                  Đang vào Maple Street...
+                  {isModal ? "Đang lưu..." : "Đang vào Maple Street..."}
                 </>
               ) : (
                 <>
                   <Compass data-icon="inline-start" />
-                  Lưu &amp; Vào Map
+                  {isModal ? "Lưu & Quay lại Map" : "Lưu & Vào Map"}
                 </>
               )}
             </Button>
@@ -665,7 +701,7 @@ export function CharacterStudio() {
             >
               {saving ? "Đang lưu..." : "Lưu"}
             </Button>
-            {isAdminUser(bootstrap) && (
+            {!isModal && isAdminUser(bootstrap) && (
               <Button
                 variant="secondary"
                 size="lg"
@@ -677,17 +713,19 @@ export function CharacterStudio() {
                 Admin
               </Button>
             )}
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={entering || logoutStatus === "pending"}
-              aria-label="Sign out"
-              title="Sign out"
-              onClick={() => void logout()}
-              className="size-11 cursor-pointer rounded-xl"
-            >
-              <LogOut />
-            </Button>
+            {!isModal && (
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={entering || logoutStatus === "pending"}
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={() => void logout()}
+                className="size-11 cursor-pointer rounded-xl"
+              >
+                <LogOut />
+              </Button>
+            )}
           </div>
         </section>
       </div>

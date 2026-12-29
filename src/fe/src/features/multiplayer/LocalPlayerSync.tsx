@@ -10,7 +10,6 @@ import { isRidingGrabBike } from "../../engine/grabBike";
 import { outside } from "../../engine/buildings";
 import { clear, spawn } from "../../engine/world";
 import { southExtensionClear } from "../../engine/southExtension";
-import { free } from "../../engine/traffic";
 import { pointClearOfStreetObjects } from "../../engine/worldColliders";
 import {
   localPlayerRuntime,
@@ -29,9 +28,24 @@ function isWalkableOutdoor(x: number, z: number): boolean {
   return (
     (clear(x, z) || southExtensionClear(x, z)) &&
     outside(x, z) &&
-    free(x, z) &&
     pointClearOfStreetObjects(x, z)
   );
+}
+
+function resolveRestoredOutdoorPos(
+  x: number,
+  z: number,
+): readonly [number, number] | null {
+  if (isWalkableOutdoor(x, z)) return [x, z];
+  for (const radius of [0.5, 1.0, 1.5]) {
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI) / 4;
+      const cx = x + Math.cos(ang) * radius;
+      const cz = z + Math.sin(ang) * radius;
+      if (isWalkableOutdoor(cx, cz)) return [cx, cz];
+    }
+  }
+  return null;
 }
 
 /**
@@ -115,13 +129,24 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
       Number.isFinite(worldEnter.positionX) &&
       Number.isFinite(worldEnter.positionY) &&
       Number.isFinite(worldEnter.positionZ);
+    const restoredOutdoor =
+      hasCoordinates && worldEnter.sceneCode === OUTDOOR_SCENE_CODE
+        ? resolveRestoredOutdoorPos(worldEnter.positionX, worldEnter.positionZ)
+        : null;
     const validCheckpoint =
       hasCoordinates &&
-      (worldEnter.sceneCode !== OUTDOOR_SCENE_CODE ||
-        isWalkableOutdoor(worldEnter.positionX, worldEnter.positionZ));
-    const startX = validCheckpoint ? worldEnter.positionX : spawn[0];
+      (worldEnter.sceneCode !== OUTDOOR_SCENE_CODE || restoredOutdoor !== null);
+    const startX = restoredOutdoor
+      ? restoredOutdoor[0]
+      : validCheckpoint
+        ? worldEnter.positionX
+        : spawn[0];
     const startY = validCheckpoint ? Math.max(0, worldEnter.positionY) : 0;
-    const startZ = validCheckpoint ? worldEnter.positionZ : spawn[2];
+    const startZ = restoredOutdoor
+      ? restoredOutdoor[1]
+      : validCheckpoint
+        ? worldEnter.positionZ
+        : spawn[2];
     camera.position.set(startX, startY + 1.62, startZ);
     camera.rotation.y = Number.isFinite(worldEnter.rotationY)
       ? worldEnter.rotationY
@@ -202,9 +227,36 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
         sprint,
         keysRef.current.has("Space"),
         localPlayerRuntime.lookYaw,
+        localPlayerRuntime.avatarX,
+        localPlayerRuntime.avatarY,
+        localPlayerRuntime.avatarZ,
       );
     }, INPUT_SEND_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+
+    const flushCheckpointOnExit = () => {
+      if (!multiplayerMetrics.connected) return;
+      const seq = ++localPlayerRuntime.inputSeq;
+      worldSocket.sendInput(
+        seq,
+        0,
+        0,
+        false,
+        false,
+        localPlayerRuntime.lookYaw,
+        localPlayerRuntime.avatarX,
+        localPlayerRuntime.avatarY,
+        localPlayerRuntime.avatarZ,
+      );
+      worldSocket.disconnect(true);
+    };
+    window.addEventListener("pagehide", flushCheckpointOnExit);
+    window.addEventListener("beforeunload", flushCheckpointOnExit);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("pagehide", flushCheckpointOnExit);
+      window.removeEventListener("beforeunload", flushCheckpointOnExit);
+    };
   }, []);
 
   useFrame((_, delta) => {

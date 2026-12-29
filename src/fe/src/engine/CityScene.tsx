@@ -46,7 +46,7 @@ import { FPT_SHOP_BRAND } from "./fptShopBrand";
 import { HONDA_HEAD_BRAND } from "./hondaBrand";
 import { PNJ_BRAND } from "./pnjBrand";
 import {
-  SOUTH_BOULEVARD_STREETLAMPS,
+  SOUTH_AND_UNLIT_STREETLAMPS,
   StreetLampLighting,
   type StreetLampSpot,
 } from "./StreetLampLighting";
@@ -87,6 +87,19 @@ const exteriors = new Map(
     ),
   ),
 );
+
+function receivesCityAssetShadows(asset: string): boolean {
+  // Shop GLBs have thin roof/fascia seams that produce crawling shadow acne
+  // while the camera moves. Keep them as casters so they still shade the street.
+  if (asset.startsWith("Shop")) return false;
+
+  const station = registry.find(
+    (building) => building.id === TAXI_BRAND.stationId,
+  );
+  return exteriors.get(asset) === station?.exteriorAsset
+    ? TAXI_BRAND.stationRendering.receiveShadow
+    : true;
+}
 type Instance = [number, number, number, number?];
 
 function serializeInstances(items: Instance[]): string {
@@ -392,11 +405,7 @@ const Batch = memo(
     night: boolean;
     scene: Group;
   }) {
-    const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
-    const receivesShadow =
-      exteriors.get(asset) === station?.exteriorAsset
-        ? TAXI_BRAND.stationRendering.receiveShadow
-        : true;
+    const receivesShadow = receivesCityAssetShadows(asset);
     const multiMesh =
       scene.children.length > 1 || !(scene.children[0] instanceof Mesh);
     const displayScene = useMemo(
@@ -730,11 +739,7 @@ function StreamedBatch({
       (scene.children.length <= 1 && scene.children[0] instanceof Mesh)
     )
       return;
-    const station = registry.find((b) => b.id === TAXI_BRAND.stationId);
-    const receivesShadow =
-      exteriors.get(asset) === station?.exteriorAsset
-        ? TAXI_BRAND.stationRendering.receiveShadow
-        : true;
+    const receivesShadow = receivesCityAssetShadows(asset);
     getOptimizedExteriorScene(scene, receivesShadow);
   }, [asset, scene]);
   const mounted = useProgressiveMount(
@@ -968,9 +973,10 @@ export const CityScene = memo(
         />
         <NightStreetLampLighting
           lamps={content.lamps}
-          extraLightLamps={SOUTH_BOULEVARD_STREETLAMPS}
+          extraLightLamps={SOUTH_AND_UNLIT_STREETLAMPS}
           playerX={x}
           playerZ={z}
+          maxLights={3}
         />
         {sites
           .filter(
@@ -1014,6 +1020,7 @@ export const CityScene = memo(
     a.onScale === b.onScale &&
     a.quality === b.quality &&
     a.range === b.range &&
+    a.worldReady === b.worldReady &&
     Math.round(a.x / 8) === Math.round(b.x / 8) &&
     Math.round(a.z / 8) === Math.round(b.z / 8),
 );

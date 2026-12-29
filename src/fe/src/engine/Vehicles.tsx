@@ -11,6 +11,7 @@ import { cab } from "./ride";
 import { motor, sound } from "./sound";
 import { TAXI_BRAND } from "./taxiBrand";
 import { BUS_BRAND } from "./busBrand";
+import { busStopRuntime } from "./busTransit";
 import { VF3_BRAND, getVf3ColorVariant, isVf3PassengerCar } from "./vf3Brand";
 import { grabBikes } from "./grabBike";
 import { GrabBikes } from "./GrabBikes";
@@ -201,8 +202,8 @@ function Vehicle({ index }: { index: number }) {
           ? outwardSign(door) * maxEncounterAngle
           : index === 0
             ? cab.door * 1.14
-            : isBus && car.dwell > 0
-              ? Math.min(1, car.dwell * 3, (4 - car.dwell) * 3)
+            : isBus
+              ? busStopRuntime.doorOpenProgress * 1.14
               : 0;
     }
     lamps[0].emissiveIntensity = car.brake ? 3 : 0.12;

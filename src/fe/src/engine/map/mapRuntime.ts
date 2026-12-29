@@ -21,18 +21,18 @@ export const playerPose = {
 };
 
 const worldBounds = getWorldBounds();
-const bakedBounds = cityOverviewMeta.bounds;
-const bakedMatches =
-  Math.abs(bakedBounds.minX - worldBounds.minX) <= 0.01 &&
-  Math.abs(bakedBounds.maxX - worldBounds.maxX) <= 0.01 &&
-  Math.abs(bakedBounds.minZ - worldBounds.minZ) <= 0.01 &&
-  Math.abs(bakedBounds.maxZ - worldBounds.maxZ) <= 0.01;
+const bakedBounds = cityOverviewMeta.bounds as WorldBounds;
+const bakedCovers =
+  bakedBounds.orthoMinX <= worldBounds.minX + 0.01 &&
+  bakedBounds.orthoMaxX >= worldBounds.maxX - 0.01 &&
+  bakedBounds.orthoMinZ <= worldBounds.minZ + 0.01 &&
+  bakedBounds.orthoMaxZ >= worldBounds.maxZ - 0.01;
 
-let cachedCapture: CapturedMapTexture | null = bakedMatches
+let cachedCapture: CapturedMapTexture | null = bakedCovers
   ? {
       dataUrl: cityOverviewUrl,
       size: cityOverviewMeta.size,
-      bounds: worldBounds,
+      bounds: bakedBounds,
       capturedAt: Date.now(),
     }
   : null;

@@ -2,7 +2,50 @@ import { signalAt, canStep } from "./signals";
 import { spawn } from "./world";
 import { grid, footprints, cells, sites, distance, type Point } from "./city";
 import { clear } from "./world";
-import { drivers } from "./lanes";
+import { BUS_BRAND } from "./busBrand";
+import { isVf3PassengerCar } from "./vf3Brand";
+
+type CarObstacle = Point & { yaw?: number; kind?: string };
+
+function vehicleFootprint(kind?: string): readonly [number, number] {
+  if (kind === "bus") return [2.89, 1.2];
+  if (kind && isVf3PassengerCar(kind)) return [1.65, 0.97];
+  return [2.19, 1.02];
+}
+
+function pointInsideVehicle(
+  car: CarObstacle,
+  x: number,
+  z: number,
+  margin = 0.45,
+): boolean {
+  const [halfLen, halfWid] = vehicleFootprint(car.kind);
+  const yaw = car.yaw ?? 0;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const dx = x - car.x;
+  const dz = z - car.z;
+  return (
+    Math.abs(dx * c - dz * s) < halfLen + margin &&
+    Math.abs(dx * s + dz * c) < halfWid + margin
+  );
+}
+
+function blockedByVehicle(
+  car: CarObstacle,
+  from: Point,
+  x: number,
+  z: number,
+  margin = 0.45,
+): boolean {
+  if (!pointInsideVehicle(car, x, z, margin)) return false;
+  // If already inside margin (e.g. a vehicle stopped next to the pedestrian),
+  // only allow steps that move strictly away from the vehicle center.
+  if (pointInsideVehicle(car, from.x, from.z, margin)) {
+    return distance(car, { x, z }) <= distance(car, from);
+  }
+  return true;
+}
 type Vertex = Point & { links: Vertex[] };
 export const walks: Vertex[] = [];
 function vertex(x: number, z: number) {
@@ -109,7 +152,7 @@ export const people = Array.from({ length: 12 }, (_, i) => {
   usedInitialHomes.add(home);
   const work = sites[(i * 7) % sites.length];
   const shop = sites[(i * 5 + 3) % sites.length];
-  const schedule = i === 6 ? [stop, park] : [work, shop, park];
+  const schedule = [work, shop, park];
   const start =
     i === 0
       ? nearest({ x: spawn[0], z: spawn[2] })
@@ -133,6 +176,14 @@ export const people = Array.from({ length: 12 }, (_, i) => {
     state: "Idle" as State,
     route: [] as Point[],
     riding: false,
+    busPassenger: false,
+    busAction: "None" as
+      "None" | "Waiting" | "Boarding" | "Seated" | "Alighting",
+    seatIndex: -1,
+    busMotion: 0,
+    busQueueIndex: -1,
+    busStartX: 0,
+    busStartZ: 0,
     seating: false,
     moving: false,
     crossing: false,
@@ -143,6 +194,28 @@ export const people = Array.from({ length: 12 }, (_, i) => {
     bypass: null as Point | null,
   };
 });
+
+for (const [index, person] of people
+  .filter(
+    (candidate) =>
+      candidate.id !== 0 &&
+      BUS_BRAND.passengers.roles.includes(
+        candidate.role as (typeof BUS_BRAND.passengers.roles)[number],
+      ),
+  )
+  .slice(0, BUS_BRAND.passengers.count)
+  .entries()) {
+  person.busPassenger = true;
+  person.busQueueIndex = index;
+  person.stationary = false;
+  person.schedule = [
+    stop,
+    park,
+    ...person.schedule.filter(
+      (destination) => destination !== stop && destination !== park,
+    ),
+  ];
+}
 
 const PEDESTRIAN_SPAWN_CLEARANCE = 0.72;
 for (const person of [...people].reverse()) {
@@ -204,7 +277,6 @@ export function syncOutdoorNpcSnapshot(
   return true;
 }
 
-const bus = drivers.find((d) => d.kind === "bus")!;
 function itinerary(p: Person) {
   const current = p.schedule[p.stage];
   if (
@@ -235,7 +307,14 @@ function itinerary(p: Person) {
     p.wait = 7;
     return;
   }
-  const goal = gate(current);
+  const entrance = gate(current);
+  const goal =
+    current === stop && p.busPassenger
+      ? {
+          x: entrance.x - p.busQueueIndex * BUS_BRAND.passengers.queueSpacing,
+          z: entrance.z,
+        }
+      : entrance;
   if (p.seating) {
     p.seating = false;
     p.yaw = Math.PI;
@@ -244,17 +323,16 @@ function itinerary(p: Person) {
     return;
   }
   if (distance(p, goal) > 0.85) {
-    p.route = nearest(p) === goal ? [goal] : path(nearest(p), goal);
+    const start = nearest(p);
+    const destination = nearest(goal);
+    p.route =
+      start === destination ? [goal] : [...path(start, destination), goal];
     p.state = "Walking";
     return;
   }
-  if (current === stop && p.id === 6) {
+  if (current === stop && p.busPassenger) {
     p.state = "Waiting";
-    if (bus.dwell > 1 && distance(bus, p) < 5) {
-      p.riding = true;
-      p.state = "BoardingBus";
-      p.stage = 1;
-    }
+    p.busAction = "Waiting";
     return;
   }
   if (current === park) {
@@ -286,7 +364,12 @@ function openSegment(a: Point, b: Point) {
 }
 
 // Keep the scheduled waypoint, even when a corner requires backing up first.
-function aroundCorner(p: Person, goal: Point, player: Point, cars: Point[]) {
+function aroundCorner(
+  p: Person,
+  goal: Point,
+  player: Point,
+  cars: readonly CarObstacle[],
+) {
   const options = [
     { x: p.x, z: goal.z },
     { x: goal.x, z: p.z },
@@ -301,28 +384,30 @@ function aroundCorner(p: Person, goal: Point, player: Point, cars: Point[]) {
       });
     }
   }
-  const obstacles = [
-    player,
-    ...people.filter((q) => q !== p && !q.riding),
-    ...cars,
-  ];
+  const obstacles = [player, ...people.filter((q) => q !== p && !q.riding)];
   function freePath(v: Point) {
-    return obstacles.every((q) => {
-      const r = q === player ? 0.78 : cars.includes(q) ? 2.39 : 0.54;
-      const dx = v.x - p.x,
-        dz = v.z - p.z;
+    const dx = v.x - p.x;
+    const dz = v.z - p.z;
+    const denom = dx * dx + dz * dz || 1;
+    const clearOfPeople = obstacles.every((q) => {
+      const r = q === player ? 0.78 : 0.54;
       const t = Math.max(
         0,
-        Math.min(
-          1,
-          ((q.x - p.x) * dx + (q.z - p.z) * dz) / (dx * dx + dz * dz),
-        ),
+        Math.min(1, ((q.x - p.x) * dx + (q.z - p.z) * dz) / denom),
       );
       return (
         Math.hypot(q.x - p.x - t * dx, q.z - p.z - t * dz) >=
         Math.min(r, distance(q, p))
       );
     });
+    if (!clearOfPeople) return false;
+    for (let step = 1; step <= 4; step++) {
+      const f = step / 4;
+      const sx = p.x + dx * f;
+      const sz = p.z + dz * f;
+      if (cars.some((c) => blockedByVehicle(c, p, sx, sz, 0.45))) return false;
+    }
+    return true;
   }
   const cost = (v: Point) => distance(p, v) + distance(v, goal);
   return (
@@ -339,7 +424,12 @@ function aroundCorner(p: Person, goal: Point, player: Point, cars: Point[]) {
   );
 }
 
-export function walk(dt: number, time: number, player: Point, cars: Point[]) {
+export function walk(
+  dt: number,
+  time: number,
+  player: Point,
+  cars: readonly CarObstacle[],
+) {
   for (const p of people) {
     p.moving = false;
     if (p === conversation.person) {
@@ -348,13 +438,9 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
       continue;
     }
     if (p.stationary) continue;
+    if (p.busAction === "Waiting" || p.busAction === "Boarding" || p.busAction === "Alighting") continue;
     if (p.riding) {
       p.stuck = 0;
-      if (bus.dwell > 1 && distance(bus, gate(park)) < 6) {
-        p.riding = false;
-        p.x = gate(park).x;
-        p.z = gate(park).z;
-      }
       continue;
     }
     if (p.wait > 0) {
@@ -423,9 +509,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
             !people.some(
               (q) => q !== p && !q.riding && distance(q, { x, z }) < 0.53,
             ) &&
-            cars.every(
-              (c) => distance(c, { x, z }) >= Math.min(2.39, distance(c, p)),
-            )
+            cars.every((c) => !blockedByVehicle(c, p, x, z, 0.45))
           ) {
             p.x = x;
             p.z = z;
@@ -478,7 +562,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
         !clear(x, z) ||
         blocked(player, 0.78) ||
         people.some((q) => q !== p && !q.riding && blocked(q, 0.54)) ||
-        cars.some((c) => blocked(c, 2.39))
+        cars.some((c) => blockedByVehicle(c, p, x, z, 0.45))
       )
         continue;
       p.x = x;
@@ -520,10 +604,7 @@ export function walk(dt: number, time: number, player: Point, cars: Point[]) {
             (canStep(p, nx, p.z, time) &&
               canStep({ x: nx, z: p.z }, nx, nz, time))) &&
           distance({ x: nx, z: nz }, player) > 0.72 &&
-          cars.every(
-            (c) =>
-              distance(c, { x: nx, z: nz }) >= Math.min(2.39, distance(c, p)),
-          )
+          cars.every((c) => !blockedByVehicle(c, p, nx, nz, 0.45))
         ) {
           p.x = nx;
           p.z = nz;

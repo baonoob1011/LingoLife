@@ -22,6 +22,7 @@ import {
   CHURCH_PRECINCT_BOUNDS,
   EUROPEAN_PARK_BOUNDS,
   EUROPEAN_PARK_OFFSET,
+  SOUTH_CATHEDRAL_ROAD_Z,
   createClearedEastBlocksGeometry,
   createClearedLanternsGeometry,
   createClearedSouthBlocksGeometry,
@@ -33,8 +34,10 @@ import type { CathedralTextureSet } from "./cathedralTextures";
 import type { ParkTextureSet } from "./parkTextures";
 import {
   SOUTH_BOULEVARD_STREETLAMPS,
+  UNLIT_ZONE_STREETLAMPS,
   StreetLampLighting,
 } from "./StreetLampLighting";
+import { SaigonSkyline } from "./SaigonSkyline";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 import {
   registerStaticWorldObject,
@@ -262,85 +265,244 @@ function EastAvenueTwoWayMarkings() {
   );
 }
 
-function OpenedSouthGate() {
+function WestAvenueTwoWayMarkings() {
+  const centerX = -23.8;
+  const lineOffsets = [-0.105, 0.105];
+  const yellowSegments: readonly (readonly [number, number])[] = [
+    [-48.2, -38.23],
+    [-26.43, -5.9],
+    [5.9, 15.95],
+  ];
+  const crosswalkCentersZ = [-37.09, -27.57, -4.76, 4.76];
+  const crosswalkStripeXs = [-26.67, -25.95, -25.23, -24.52, -23.8];
+
   return (
     <group>
-      {[
-        { x: 20.12, armDir: 1 },
-        { x: 27.48, armDir: -1 },
-      ].map(({ x, armDir }) => (
-        <group key={x} position={[x, 0, 16.32]}>
-          {/* Dark steel motorized barrier housing */}
-          <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.42, 1.12, 0.38]} />
-            <meshStandardMaterial
-              color="#263238"
-              roughness={0.5}
-              metalness={0.35}
-            />
-          </mesh>
-          {/* Golden warning cap trim */}
-          <mesh position={[0, 1.14, 0]}>
-            <boxGeometry args={[0.46, 0.08, 0.42]} />
-            <meshStandardMaterial color="#e6b43c" roughness={0.4} />
-          </mesh>
-          {/* Green OPEN beacon lamp */}
-          <mesh position={[0, 1.24, 0]}>
-            <cylinderGeometry args={[0.07, 0.07, 0.12, 12]} />
-            <meshStandardMaterial
-              color="#34d399"
-              emissive="#10b981"
-              emissiveIntensity={1.6}
-              roughness={0.25}
-            />
-          </mesh>
-          {/* Raised red-and-white barrier arm pointing upright (OPEN!) */}
-          <group
-            position={[armDir * 0.18, 0.96, 0]}
-            rotation={[0, 0, armDir * -0.14]}
+      {yellowSegments.map(([minZ, maxZ]) => {
+        const length = maxZ - minZ;
+        const centerZ = (minZ + maxZ) / 2;
+        return lineOffsets.map((dx) => (
+          <mesh
+            key={`west-yellow-${minZ}-${dx}`}
+            position={[centerX + dx, -0.006, centerZ]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
           >
-            <mesh position={[0, 1.45, 0]} castShadow>
-              <boxGeometry args={[0.085, 2.9, 0.065]} />
-              <meshStandardMaterial color="#f5f5f5" roughness={0.45} />
-            </mesh>
-            {[0.45, 1.15, 1.85, 2.55].map((sy) => (
-              <mesh key={sy} position={[0, sy, 0]}>
-                <boxGeometry args={[0.092, 0.34, 0.072]} />
-                <meshStandardMaterial color="#d93829" roughness={0.45} />
+            <planeGeometry args={[0.085, length]} />
+            <meshStandardMaterial color="#ffbf31" roughness={0.95} />
+          </mesh>
+        ));
+      })}
+      {crosswalkCentersZ.map((cz) =>
+        crosswalkStripeXs.map((sx) => (
+          <mesh
+            key={`west-xwalk-${cz}-${sx}`}
+            position={[sx, -0.006, cz]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <planeGeometry args={[0.36, 1.55]} />
+            <meshStandardMaterial color="#e5e7eb" roughness={0.95} />
+          </mesh>
+        )),
+      )}
+    </group>
+  );
+}
+
+function SouthCathedralLoopRoad() {
+  const roadZ = SOUTH_CATHEDRAL_ROAD_Z;
+  const roadHalfW = 3.4;
+  const asphaltY = -0.025;
+  const paintY = -0.007;
+  const lineOffsets = [-0.105, 0.105];
+  const ewCrosswalkXs = [-19.04, 19.04];
+  const ewStripeOffsetsZ = [-2.7, -1.98, -1.26, -0.54, 0.18, 0.9, 1.62, 2.34];
+  const nsCrosswalkZ = roadZ - 4.76;
+  const nsJunctionXs = [-23.8, 23.8];
+  const nsStripeOffsetsX = [-2.7, -1.98, -1.26, -0.54, 0.18, 0.9, 1.62, 2.34];
+  const avenueYellowSegments: readonly (readonly [number, number])[] = [
+    [16.17, 37.65],
+    [48.0, 70.17],
+  ];
+  const innerSidewalkSegments: readonly (readonly [number, number])[] = [
+    [16.17, 40.0],
+    [46.8, 70.17],
+  ];
+
+  return (
+    <group>
+      {/* Main E-W 2-way asphalt roadway between West & Middle South Avenues (x = -20.4..20.4, z = 40.0..46.8) */}
+      <mesh
+        position={[0, asphaltY, roadZ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[40.8, roadHalfW * 2]} />
+        <meshStandardMaterial color="#475462" roughness={0.95} />
+      </mesh>
+
+      {/* Split inner sidewalks & kerbs on West & Middle South Avenues with clean T-junction openings (z = 40.0..46.8) */}
+      {[-1, 1].map((side) =>
+        innerSidewalkSegments.map(([minZ, maxZ]) => {
+          const len = maxZ - minZ;
+          const cz = (minZ + maxZ) / 2;
+          return (
+            <group key={`inner-sw-${side}-${minZ}`}>
+              <mesh
+                position={[side * 19.4, 0.0, cz]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                receiveShadow
+              >
+                <planeGeometry args={[2.0, len]} />
+                <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
               </mesh>
-            ))}
-          </group>
-        </group>
+              <mesh
+                position={[side * 20.33, 0.012, cz]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                receiveShadow
+              >
+                <planeGeometry args={[0.14, len]} />
+                <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+              </mesh>
+            </group>
+          );
+        }),
+      )}
+
+      {/* North sidewalk strip along Cathedral South Promenade (x = -20.4..20.4, z = 37.6..40.0) */}
+      <mesh
+        position={[0, 0.0, 38.8]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[40.8, 2.4]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[0, 0.012, 39.93]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[40.8, 0.14]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* South sidewalk strip along south edge of South Cathedral Road (x = -20.4..20.4, z = 46.8..49.2) */}
+      <mesh
+        position={[0, 0.0, 48.0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[40.8, 2.4]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[0, 0.012, 46.87]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[40.8, 0.14]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* Double yellow center line along South Cathedral Road (stops cleanly before east & west crosswalks) */}
+      {lineOffsets.map((dz) => (
+        <mesh
+          key={`south-cathedral-yellow-${dz}`}
+          position={[0, paintY, roadZ + dz]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[35.7, 0.085]} />
+          <meshStandardMaterial color="#ffbf31" roughness={0.95} />
+        </mesh>
       ))}
+
+      {/* Double yellow center lines along West & Middle South Avenues with clean breaks at both T-junctions */}
+      {nsJunctionXs.map((ax) =>
+        avenueYellowSegments.map(([minZ, maxZ]) => {
+          const len = maxZ - minZ;
+          const cz = (minZ + maxZ) / 2;
+          return lineOffsets.map((dx) => (
+            <mesh
+              key={`south-ave-yellow-${ax}-${minZ}-${dx}`}
+              position={[ax + dx, paintY, cz]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              receiveShadow
+            >
+              <planeGeometry args={[0.085, len]} />
+              <meshStandardMaterial color="#ffbf31" roughness={0.95} />
+            </mesh>
+          ));
+        }),
+      )}
+
+      {/* Crosswalks across South Cathedral Road at West & East T-junctions */}
+      {ewCrosswalkXs.map((cx) =>
+        ewStripeOffsetsZ.map((dz) => (
+          <mesh
+            key={`south-ew-xwalk-${cx}-${dz}`}
+            position={[cx, paintY, roadZ + dz]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <planeGeometry args={[1.55, 0.36]} />
+            <meshStandardMaterial color="#e5e7eb" roughness={0.95} />
+          </mesh>
+        )),
+      )}
+
+      {/* Crosswalks across West & Middle South Avenues entering both T-junctions */}
+      {nsJunctionXs.map((jx) =>
+        nsStripeOffsetsX.map((dx) => (
+          <mesh
+            key={`south-ns-xwalk-${jx}-${dx}`}
+            position={[jx + dx, paintY, nsCrosswalkZ]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <planeGeometry args={[0.36, 1.55]} />
+            <meshStandardMaterial color="#e5e7eb" roughness={0.95} />
+          </mesh>
+        )),
+      )}
     </group>
   );
 }
 
 function SouthResidentialFences() {
   const eastPosts = [
-    17.0, 19.4, 21.8, 24.2, 26.6, 29.0, 31.4, 33.8, 36.2, 38.2,
+    17.0, 19.4, 21.8, 24.2, 26.6, 29.0, 31.4, 33.8, 36.2, 38.6, 41.0, 43.4,
+    45.8, 48.2,
   ];
+  const westPosts = Array.from({ length: 41 }, (_, i) => -47.8 + i * 2.4);
+  const westStripes = Array.from({ length: 40 }, (_, i) => -46.8 + i * 2.4);
   const southPosts = [
-    -17.4, -14.4, -11.4, -8.4, -5.4, -2.4, 0.6, 3.6, 6.6, 9.6, 12.6, 15.6, 18.2,
+    -29.2, -26.2, -23.2, -20.2, -17.4, -14.4, -11.4, -8.4, -5.4, -2.4, 0.6, 3.6,
+    6.6, 9.6, 12.6, 15.6, 18.6, 21.6, 24.6, 27.6, 29.2,
   ];
   const roadStripes = [-4.2, -3.0, -1.8, -0.6, 0.6, 1.8, 3.0, 4.2];
   return (
     <group>
-      {/* East curb barrier fence blocking unused residential houses opposite St. Maple Cathedral */}
-      <group position={[29.2, 0, 27.6]}>
+      {/* East outer curb barrier fence bounding Middle South Avenue (x = 29.2, z = 16.5..48.2) */}
+      <group position={[29.2, 0, 32.6]}>
         <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.09, 0.14, 21.4]} />
+          <boxGeometry args={[0.09, 0.14, 31.4]} />
           <meshStandardMaterial color="#f5f5f5" roughness={0.45} />
         </mesh>
         <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.07, 0.08, 21.4]} />
+          <boxGeometry args={[0.07, 0.08, 31.4]} />
           <meshStandardMaterial
             color="#263238"
             roughness={0.5}
             metalness={0.35}
           />
         </mesh>
-        {[-9.6, -7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2, 9.6].map((sz) => (
+        {[
+          -14.4, -12.0, -9.6, -7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2, 9.6, 12.0,
+          14.4,
+        ].map((sz) => (
           <mesh key={sz} position={[0, 1.05, sz]}>
             <boxGeometry args={[0.1, 0.145, 0.9]} />
             <meshStandardMaterial color="#d93829" roughness={0.45} />
@@ -348,7 +510,7 @@ function SouthResidentialFences() {
         ))}
       </group>
       {eastPosts.map((pz) => (
-        <group key={pz} position={[29.2, 0, pz]}>
+        <group key={`post-east-${pz}`} position={[29.2, 0, pz]}>
           <mesh position={[0, 0.64, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.14, 1.28, 0.14]} />
             <meshStandardMaterial
@@ -364,57 +526,97 @@ function SouthResidentialFences() {
         </group>
       ))}
 
-      {/* Closed motorized road barrier across Middle South Avenue past St. Maple Cathedral */}
-      <group position={[23.7, 0, 38.2]}>
-        {[-5.3, 5.3].map((hx) => (
-          <group key={hx} position={[hx, 0, 0]}>
-            <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
-              <boxGeometry args={[0.42, 1.12, 0.38]} />
-              <meshStandardMaterial
-                color="#263238"
-                roughness={0.5}
-                metalness={0.35}
-              />
-            </mesh>
-            <mesh position={[0, 1.14, 0]}>
-              <boxGeometry args={[0.46, 0.08, 0.42]} />
-              <meshStandardMaterial color="#e6b43c" roughness={0.4} />
-            </mesh>
-            <mesh position={[0, 1.24, 0]}>
-              <cylinderGeometry args={[0.07, 0.07, 0.12, 12]} />
-              <meshStandardMaterial
-                color="#f87171"
-                emissive="#ef4444"
-                emissiveIntensity={1.6}
-                roughness={0.25}
-              />
-            </mesh>
-          </group>
-        ))}
-        <mesh position={[0, 0.96, 0]} castShadow>
-          <boxGeometry args={[10.6, 0.14, 0.08]} />
+      {/* Continuous straight West outer barrier fence sealing the entire West Avenue perimeter (x = -29.2, z = -48.2..48.2) */}
+      <group position={[-29.2, 0, 0]}>
+        <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.09, 0.14, 96.4]} />
           <meshStandardMaterial color="#f5f5f5" roughness={0.45} />
         </mesh>
-        <mesh position={[0, 0.54, 0]} castShadow>
-          <boxGeometry args={[10.6, 0.08, 0.07]} />
+        <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.07, 0.08, 96.4]} />
           <meshStandardMaterial
             color="#263238"
             roughness={0.5}
             metalness={0.35}
           />
         </mesh>
-        {roadStripes.map((sx) => (
-          <mesh key={sx} position={[sx, 0.96, 0]}>
-            <boxGeometry args={[0.55, 0.148, 0.09]} />
+        {westStripes.map((sz) => (
+          <mesh key={sz} position={[0, 1.05, sz]}>
+            <boxGeometry args={[0.1, 0.145, 0.9]} />
             <meshStandardMaterial color="#d93829" roughness={0.45} />
           </mesh>
         ))}
       </group>
+      {westPosts.map((pz) => (
+        <group key={`post-west-${pz}`} position={[-29.2, 0, pz]}>
+          <mesh position={[0, 0.64, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.14, 1.28, 0.14]} />
+            <meshStandardMaterial
+              color="#263238"
+              roughness={0.5}
+              metalness={0.35}
+            />
+          </mesh>
+          <mesh position={[0, 1.3, 0]}>
+            <boxGeometry args={[0.18, 0.06, 0.18]} />
+            <meshStandardMaterial color="#e6b43c" roughness={0.4} />
+          </mesh>
+        </group>
+      ))}
 
-      {/* Low steel perimeter fence behind Cathedral South Promenade blocking Row 2/3 West houses */}
-      <group position={[0.4, 0, 39.2]}>
+      {/* Closed motorized road barriers across Middle South & West Avenues south of the Cathedral loop (z = 48.2) */}
+      {[23.7, -23.7].map((bx) => (
+        <group key={`south-end-barrier-${bx}`} position={[bx, 0, 48.2]}>
+          {[-5.3, 5.3].map((hx) => (
+            <group key={hx} position={[hx, 0, 0]}>
+              <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.42, 1.12, 0.38]} />
+                <meshStandardMaterial
+                  color="#263238"
+                  roughness={0.5}
+                  metalness={0.35}
+                />
+              </mesh>
+              <mesh position={[0, 1.14, 0]}>
+                <boxGeometry args={[0.46, 0.08, 0.42]} />
+                <meshStandardMaterial color="#e6b43c" roughness={0.4} />
+              </mesh>
+              <mesh position={[0, 1.24, 0]}>
+                <cylinderGeometry args={[0.07, 0.07, 0.12, 12]} />
+                <meshStandardMaterial
+                  color="#f87171"
+                  emissive="#ef4444"
+                  emissiveIntensity={1.6}
+                  roughness={0.25}
+                />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 0.96, 0]} castShadow>
+            <boxGeometry args={[10.6, 0.14, 0.08]} />
+            <meshStandardMaterial color="#f5f5f5" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.54, 0]} castShadow>
+            <boxGeometry args={[10.6, 0.08, 0.07]} />
+            <meshStandardMaterial
+              color="#263238"
+              roughness={0.5}
+              metalness={0.35}
+            />
+          </mesh>
+          {roadStripes.map((sx) => (
+            <mesh key={sx} position={[sx, 0.96, 0]}>
+              <boxGeometry args={[0.55, 0.148, 0.09]} />
+              <meshStandardMaterial color="#d93829" roughness={0.45} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Low steel perimeter fence along south sidewalk of South Cathedral Road (z = 49.2) */}
+      <group position={[0, 0, 49.2]}>
         <mesh position={[0, 0.98, 0]} castShadow receiveShadow>
-          <boxGeometry args={[35.8, 0.08, 0.08]} />
+          <boxGeometry args={[58.4, 0.08, 0.08]} />
           <meshStandardMaterial
             color="#263238"
             roughness={0.5}
@@ -422,7 +624,7 @@ function SouthResidentialFences() {
           />
         </mesh>
         <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
-          <boxGeometry args={[35.8, 0.07, 0.07]} />
+          <boxGeometry args={[58.4, 0.07, 0.07]} />
           <meshStandardMaterial
             color="#263238"
             roughness={0.5}
@@ -431,7 +633,7 @@ function SouthResidentialFences() {
         </mesh>
       </group>
       {southPosts.map((px) => (
-        <mesh key={px} position={[px, 0.56, 39.2]} castShadow receiveShadow>
+        <mesh key={px} position={[px, 0.56, 49.2]} castShadow receiveShadow>
           <boxGeometry args={[0.12, 1.12, 0.12]} />
           <meshStandardMaterial
             color="#263238"
@@ -448,10 +650,10 @@ function SouthResidentialFences() {
 // The early stages build shared procedural textures over yielded frames, while
 // later geometry stages remain budget-scheduled and the original landmark stays
 // visible once loaded. The spawn remains outside the park trigger.
-const CATHEDRAL_MOUNT_ENTER_DIST = 28;
-const CATHEDRAL_MOUNT_EXIT_DIST = 40;
-const PARK_MOUNT_ENTER_DIST = 40;
-const PARK_MOUNT_EXIT_DIST = 52;
+const CATHEDRAL_MOUNT_ENTER_DIST = 34;
+const CATHEDRAL_MOUNT_EXIT_DIST = 55;
+const PARK_MOUNT_ENTER_DIST = 48;
+const PARK_MOUNT_EXIT_DIST = 72;
 
 function distanceToAabbXZ(
   px: number,
@@ -490,12 +692,17 @@ const CountyScene = memo(
     z,
     night,
     scene,
+    onMounted,
   }: {
     x: number;
     z: number;
     night: boolean;
     scene: Group;
+    onMounted?: () => void;
   }) {
+    useEffect(() => {
+      onMounted?.();
+    }, [onMounted]);
     const [cathedralStage, setCathedralStage] = useState(0);
     const [parkStage, setParkStage] = useState(0);
     const [cathedralTextures, setCathedralTextures] =
@@ -531,7 +738,7 @@ const CountyScene = memo(
     const showCathedral = cathedralMountedRef.current
       ? cathedralDist <= CATHEDRAL_MOUNT_EXIT_DIST
       : cathedralDist <= CATHEDRAL_MOUNT_ENTER_DIST &&
-        (cathedralDist <= 18 ||
+        (cathedralDist <= 24 ||
           isMovingTowardAabb(
             CHURCH_PRECINCT_BOUNDS.minX,
             CHURCH_PRECINCT_BOUNDS.minZ,
@@ -541,7 +748,7 @@ const CountyScene = memo(
     const showPark = parkMountedRef.current
       ? parkDist <= PARK_MOUNT_EXIT_DIST
       : parkDist <= PARK_MOUNT_ENTER_DIST &&
-        (parkDist <= 22 ||
+        (parkDist <= 28 ||
           isMovingTowardAabb(
             EUROPEAN_PARK_BOUNDS.minX,
             EUROPEAN_PARK_BOUNDS.minZ,
@@ -549,16 +756,18 @@ const CountyScene = memo(
             EUROPEAN_PARK_BOUNDS.maxZ,
           ));
 
+    // Once mounted, keep park & cathedral mounted and toggle visibility via
+    // `visible={showPark}` / `visible={showCathedral}` so walking away and back
+    // never disposes & synchronously rebuilds thousands of procedural meshes.
     useEffect(() => {
-      cathedralMountedRef.current = showCathedral;
-      parkMountedRef.current = showPark;
+      if (showCathedral) cathedralMountedRef.current = true;
+      if (showPark) parkMountedRef.current = true;
     }, [showCathedral, showPark]);
 
     // Time-sliced progressive mounting for Cathedral (4 stages across budgeted frames)
     useEffect(() => {
-      if (!showCathedral) {
+      if (!showCathedral && !cathedralMountedRef.current) {
         frameBudgetScheduler.cancel("mount:cathedral");
-        setCathedralStage(0);
         return;
       }
       if (cathedralStage < 4) {
@@ -571,9 +780,8 @@ const CountyScene = memo(
 
     // Time-sliced progressive mounting for European Royal Park (2 stages across budgeted frames)
     useEffect(() => {
-      if (!showPark) {
+      if (!showPark && !parkMountedRef.current) {
         frameBudgetScheduler.cancel("mount:park");
-        setParkStage(0);
         return;
       }
       if (parkStage < 2) {
@@ -858,30 +1066,22 @@ const CountyScene = memo(
     return (
       <>
         {scene.children.map((o) =>
-          o instanceof Mesh &&
-          (o.name === "Office_lights" || o.name === "Lanterns") ? (
+          o instanceof Mesh && o.name === "Lanterns" ? (
             <mesh
               key={o.name}
-              visible={night || o.name === "Lanterns"}
-              geometry={
-                o.name === "Lanterns" && clearedLanternsGeo
-                  ? clearedLanternsGeo
-                  : o.geometry
-              }
+              geometry={clearedLanternsGeo ? clearedLanternsGeo : o.geometry}
             >
               <meshBasicMaterial
                 vertexColors
-                color={
-                  o.name === "Lanterns"
-                    ? night
-                      ? "#fff4cc"
-                      : "#dfd6c4"
-                    : "#ffffff"
-                }
-                toneMapped={!(o.name === "Lanterns" && night)}
+                color={night ? "#fff4cc" : "#dfd6c4"}
+                toneMapped={!night}
               />
             </mesh>
-          ) : o instanceof Mesh && !o.name.startsWith("Maple_") ? (
+          ) : o instanceof Mesh &&
+            !o.name.startsWith("Maple_") &&
+            !o.name.startsWith("Skyline") &&
+            o.name !== "Office_lights" &&
+            o.name !== "Office lights" ? (
             <mesh
               key={o.name}
               geometry={
@@ -900,33 +1100,41 @@ const CountyScene = memo(
             />
           ) : null,
         )}
+        <SaigonSkyline night={night} />
         <EastAvenueTwoWayMarkings />
-        <OpenedSouthGate />
+        <WestAvenueTwoWayMarkings />
+        <SouthCathedralLoopRoad />
         <SouthResidentialFences />
         {cathedralStage >= 2 && cathedralTextures && (
-          <Suspense fallback={null}>
-            <group ref={fenceGroupRef}>
-              <ChurchPrecinctFence night={night} textures={cathedralTextures} />
-            </group>
-            {cathedralStage >= 3 && (
-              <group ref={alleyGroupRef}>
-                <CathedralChristmasAlley
+          <group visible={showCathedral}>
+            <Suspense fallback={null}>
+              <group ref={fenceGroupRef}>
+                <ChurchPrecinctFence
                   night={night}
                   textures={cathedralTextures}
                 />
               </group>
-            )}
-            {cathedralStage >= 4 && (
-              <group ref={cathedralMainGroupRef}>
-                <GrandCathedral night={night} textures={cathedralTextures} />
-              </group>
-            )}
-          </Suspense>
+              {cathedralStage >= 3 && (
+                <group ref={alleyGroupRef}>
+                  <CathedralChristmasAlley
+                    night={night}
+                    textures={cathedralTextures}
+                  />
+                </group>
+              )}
+              {cathedralStage >= 4 && (
+                <group ref={cathedralMainGroupRef}>
+                  <GrandCathedral night={night} textures={cathedralTextures} />
+                </group>
+              )}
+            </Suspense>
+          </group>
         )}
         {parkStage >= 2 && cathedralTextures && parkTextures && (
           <Suspense fallback={null}>
             <group
               ref={parkGroupRef}
+              visible={showPark}
               position={[EUROPEAN_PARK_OFFSET.x, 0, EUROPEAN_PARK_OFFSET.z]}
             >
               <EuropeanRoyalPark
@@ -937,6 +1145,13 @@ const CountyScene = memo(
             </group>
           </Suspense>
         )}
+        <StreetLampLighting
+          lamps={UNLIT_ZONE_STREETLAMPS}
+          night={night}
+          playerX={x}
+          playerZ={z}
+          maxLights={0}
+        />
         <StreetLampLighting
           lamps={SOUTH_BOULEVARD_STREETLAMPS}
           night={night}
@@ -967,10 +1182,12 @@ export const County = memo(function County({
   x,
   z,
   night,
+  onMounted,
 }: {
   x: number;
   z: number;
   night: boolean;
+  onMounted?: () => void;
 }) {
   const gltf = useStreamedGltf(
     "/assets/3d/environment/County.glb",
@@ -985,5 +1202,13 @@ export const County = memo(function County({
     gltf?.scene,
   );
   if (!gltf || !mounted) return null;
-  return <CountyScene x={x} z={z} night={night} scene={gltf.scene} />;
+  return (
+    <CountyScene
+      x={x}
+      z={z}
+      night={night}
+      scene={gltf.scene}
+      onMounted={onMounted}
+    />
+  );
 });

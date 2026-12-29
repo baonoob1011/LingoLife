@@ -173,12 +173,14 @@ export function clampDriverToBounds(
   let worldZ = car.z - px * sin + pz * cos;
 
   if (worldBounds && worldBounds.length >= 4) {
+    const minX = Math.min(worldBounds[0], -28.0);
+    const maxZ = Math.max(worldBounds[3], 47.5);
     const clampedX = Math.min(
       worldBounds[2] - GUARDRAIL_EDGE_CLEARANCE,
-      Math.max(worldBounds[0] + GUARDRAIL_EDGE_CLEARANCE, worldX),
+      Math.max(minX + GUARDRAIL_EDGE_CLEARANCE, worldX),
     );
     const clampedZ = Math.min(
-      worldBounds[3] - GUARDRAIL_EDGE_CLEARANCE,
+      maxZ - GUARDRAIL_EDGE_CLEARANCE,
       Math.max(worldBounds[1] + GUARDRAIL_EDGE_CLEARANCE, worldZ),
     );
     if (clampedX !== worldX || clampedZ !== worldZ) {
@@ -262,11 +264,17 @@ export function updateDriverEncounter(
   const dz = playerZ - car.z;
   const forward = dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw);
   const side = Math.abs(dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw));
+  const maxForward =
+    car.kind === "bus"
+      ? encounter.phase === "DRIVING"
+        ? 4.8
+        : 5.2
+      : encounter.phase === "DRIVING"
+        ? 3.4
+        : 3.8;
+  const maxSide = car.kind === "bus" ? 1.75 : 1.3;
   const blocked =
-    enabled &&
-    forward > 0 &&
-    forward < (encounter.phase === "DRIVING" ? 6 : 6.5) &&
-    side < (car.kind === "bus" ? 1.9 : 1.5);
+    enabled && forward > 0 && forward < maxForward && side < maxSide;
   if (!blocked) encounter.served = false;
   const enter = (phase: DriverPhase) => {
     encounter.phase = phase;

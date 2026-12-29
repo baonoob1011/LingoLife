@@ -477,6 +477,15 @@ public class GameLoop {
     if (removed == null) {
       return;
     }
+    SceneResponse scene =
+        worldCatalogService.findActiveSceneById(removed.getSceneId()).orElse(null);
+    movementProcessor.step(
+        removed,
+        scene,
+        fixedDtSeconds,
+        scene != null && scene.sceneType() != SceneType.OUTDOOR
+            ? interiorCollisions.forScene(removed.getSceneId())
+            : List.of());
     if (saveCheckpoint && removed.isDirty()) {
       checkpointPersistence.saveSyncBestEffort(removed);
     }

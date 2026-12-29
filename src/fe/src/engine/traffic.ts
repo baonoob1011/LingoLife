@@ -6,14 +6,21 @@ import { isVf3PassengerCar } from "./vf3Brand";
 import {
   drivers,
   advance,
+  dynamicLaneEdgeCost,
+  type Lane,
+  type RouteContext,
+  type RouteVehicleState,
   junctionGap,
+  rerouteBlockedVehicle,
   signalDistance,
+  vehicleHalfLength,
   lanes,
   patrolStreets,
 } from "./lanes";
 import { people, walk } from "./people";
+import { syncBusPassengerPositions, updateBusTransit } from "./busTransit";
 import { markers } from "./world";
-import { grid, distance, meters, road, sites, type Point } from "./city";
+import { grid, nodes, distance, meters, road, sites, type Point } from "./city";
 const radius = grid.radius / 2,
   end = grid.width / 2 - grid.crossing,
   straight = 2 * end,
@@ -77,9 +84,61 @@ export const taxi = {
   turn: 0,
   dwell: 0,
   plan: [] as Point[],
+  blockedFor: 0,
+  rerouteCooldown: 0,
+  junctionWaitSince: Infinity,
+  goal: null as Lane | null,
+  laneRoute: [] as Lane[],
 };
 export const fleet = [taxi, ...drivers];
+const routeVehicles: RouteVehicleState[] = fleet.map((vehicle) => ({
+  vehicle,
+  x: vehicle.x,
+  z: vehicle.z,
+  yaw: vehicle.yaw,
+  kind: vehicle.kind,
+  speed: vehicle.speed,
+  blockedFor: "blockedFor" in vehicle ? vehicle.blockedFor : 0,
+  outside: false,
+}));
+const routeContext: RouteContext = { time: 0, vehicles: routeVehicles };
+const waitForVehicle = new Int16Array(fleet.length);
+const waitCyclePath = new Int16Array(fleet.length);
+const waitCyclePosition = new Int16Array(fleet.length);
+const deadlockPriorityUntil = new Float64Array(fleet.length);
+const _taxiProbe: RoadBody = { x: 0, z: 0, yaw: 0, kind: "taxi" };
+waitForVehicle.fill(-1);
+
+function syncRouteContext(time: number) {
+  routeContext.time = time;
+  for (let index = 0; index < fleet.length; index++) {
+    const vehicle = fleet[index];
+    const state = routeVehicles[index];
+    state.x = vehicle.x;
+    state.z = vehicle.z;
+    state.yaw = vehicle.yaw;
+    state.speed = vehicle.speed;
+    state.blockedFor = "blockedFor" in vehicle ? vehicle.blockedFor : 0;
+    state.outside = isDriverOutside(index);
+  }
+}
+
+function vehicleYieldGap(
+  vehicle: Point & { yaw: number },
+  obstacle: Point,
+  width: number,
+  space: number,
+) {
+  const dx = obstacle.x - vehicle.x;
+  const dz = obstacle.z - vehicle.z;
+  const forward = dx * Math.cos(vehicle.yaw) - dz * Math.sin(vehicle.yaw);
+  const side = Math.abs(
+    dx * Math.sin(vehicle.yaw) + dz * Math.cos(vehicle.yaw),
+  );
+  return forward > 0 && side < width ? Math.max(0, forward - space) : Infinity;
+}
 let route: Point[] | null = null;
+let routeDestination: string | null = null;
 let trip = 0;
 function cruise() {
   const east = Math.cos(taxi.yaw) > 0;
@@ -91,48 +150,207 @@ function cruise() {
       (taxi.x - a.x) * (taxi.x - b.x) < 0,
   );
   if (!goal) return;
-  patrolStreets(goal, trip++, taxi.plan);
+  const next = patrolStreets(goal, trip++, taxi.plan, routeContext, taxi);
+  taxi.goal = next.goal;
+  taxi.laneRoute = next.route;
 }
 
 // The curb router starts on a horizontal street. Finish a turn or a
 // north/south connector before switching from patrol to a passenger route.
-function pickupRoute(destination: ReturnType<typeof stop>) {
+function pickupRoute(
+  destination: ReturnType<typeof stop>,
+  context: RouteContext,
+) {
   const prefix: Point[] = [taxi];
   for (const next of taxi.plan) {
     const from = prefix.at(-1)!;
     if (Math.abs(next.z - from.z) < 0.001 && Math.abs(next.x - from.x) > 1) {
       const yaw = next.x > from.x ? 0 : Math.PI;
-      return [...prefix, ...road({ ...from, yaw }, destination).slice(1)];
+      return [
+        ...prefix,
+        ...road({ ...from, yaw }, destination, (a, b) =>
+          dynamicLaneEdgeCost(a, b, context, taxi),
+        ).slice(1),
+      ];
     }
     prefix.push(next);
   }
-  return road(taxi, destination);
+  return road(taxi, destination, (a, b) =>
+    dynamicLaneEdgeCost(a, b, context, taxi),
+  );
 }
 
 export function dispatchCity(id: string) {
   const destination = stop(id);
-  const points = pickupRoute(destination);
+  const points = pickupRoute(destination, routeContext);
   route = taxi.plan = points.slice(1);
+  routeDestination = id;
+  taxi.goal = null;
+  taxi.laneRoute.length = 0;
+  taxi.blockedFor = 0;
   return taxi.travel + meters(points);
 }
 
 export function releaseCity() {
   route = null;
+  routeDestination = null;
   taxi.plan.length = 0;
+  taxi.goal = null;
+  taxi.blockedFor = 0;
 }
 
-function clearance(heading = taxi.yaw) {
+function clearance(heading = taxi.yaw, time = routeContext.time) {
   let free = Infinity;
-  for (const other of drivers) {
-    const dx = other.x - taxi.x,
-      dz = other.z - taxi.z,
-      c = Math.cos(heading),
-      s = Math.sin(heading);
+  let blockerIndex = -1;
+  const c = Math.cos(heading);
+  const s = Math.sin(heading);
+  const taxiHalf = vehicleHalfLength(taxi.kind);
+  const hasDeadlockPriority = time < deadlockPriorityUntil[0];
+  for (let i = 0; i < drivers.length; i++) {
+    const other = drivers[i];
+    if (
+      hasDeadlockPriority &&
+      Math.cos(heading - other.yaw) < 0.75 &&
+      !isDriverOutside(i + 1)
+    ) {
+      continue;
+    }
+    const dx = other.x - taxi.x;
+    const dz = other.z - taxi.z;
     const ahead = dx * c - dz * s;
-    if (ahead > 0 && Math.abs(dx * s + dz * c) < 1.95)
-      free = Math.min(free, Math.max(0, ahead - 4.7));
+    if (ahead > 0 && Math.abs(dx * s + dz * c) < 1.98) {
+      const space = taxiHalf + vehicleHalfLength(other.kind) + 0.85;
+      const g = Math.max(0, ahead - space);
+      if (g < free) {
+        free = g;
+        blockerIndex = i + 1;
+      }
+    }
   }
+  waitForVehicle[0] = free < 0.5 ? blockerIndex : -1;
   return free;
+}
+
+const REROUTE_BLOCKED_SECONDS = 4;
+const REROUTE_COOLDOWN_SECONDS = 3.5;
+const REROUTE_HYSTERESIS = 0.8;
+
+function routeDistance(points: readonly Point[]) {
+  let total = 0;
+  for (let index = 1; index < points.length; index++)
+    total += distance(points[index - 1], points[index]);
+  return total;
+}
+
+function routeIsDifferent(
+  current: readonly Point[],
+  candidate: readonly Point[],
+) {
+  if (current.length !== candidate.length) return true;
+  for (let index = 0; index < current.length; index++) {
+    if (distance(current[index], candidate[index]) > 0.5) return true;
+  }
+  return false;
+}
+
+function taxiIntersectionGap(heading: number, time: number): number {
+  let gap = Infinity;
+  let blockerIndex = -1;
+
+  // When cruising with a lane-graph plan, reuse full junctionGap (exit + conflict check)
+  if (!route && taxi.goal) {
+    const jGap = junctionGap(
+      taxi as unknown as (typeof drivers)[number],
+      0,
+      fleet,
+      routeContext,
+    );
+    if (jGap < gap) {
+      gap = jGap;
+      blockerIndex =
+        (taxi as unknown as (typeof drivers)[number]).waitForIndex ?? -1;
+    }
+  }
+
+  // Also guard any upcoming intersection box (works for both dispatchCity and patrol)
+  const dirX = Math.cos(heading);
+  const dirZ = -Math.sin(heading);
+  const hasDeadlockPriority = time < deadlockPriorityUntil[0];
+  if (!hasDeadlockPriority) {
+    for (const node of nodes) {
+      const dx = node.x - taxi.x;
+      const dz = node.z - taxi.z;
+      const along = dx * dirX + dz * dirZ;
+      const lateral = Math.abs(dz * dirX - dx * dirZ);
+      if (
+        lateral >= grid.radius ||
+        along < stopLine - 0.001 ||
+        along > stopLine + 12
+      ) {
+        continue;
+      }
+      for (let i = 0; i < drivers.length; i++) {
+        const other = drivers[i];
+        const distToNode = Math.hypot(other.x - node.x, other.z - node.z);
+        if (distToNode > grid.crossing + 1.2) continue;
+        const otherDirX = Math.cos(other.yaw);
+        const otherDirZ = -Math.sin(other.yaw);
+        const headingDot = dirX * otherDirX + dirZ * otherDirZ;
+        if (Math.abs(headingDot) < 0.85) {
+          const stopDist = Math.max(0, along - stopLine);
+          if (stopDist < gap) {
+            gap = stopDist;
+            blockerIndex = i + 1;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  if (Number.isFinite(gap) && gap < 0.5 && blockerIndex >= 0) {
+    waitForVehicle[0] = blockerIndex;
+  }
+  return gap;
+}
+
+function rerouteTaxi(time: number, points: Point[], forceDetour = false) {
+  if (
+    !forceDetour &&
+    (taxi.blockedFor < REROUTE_BLOCKED_SECONDS || taxi.rerouteCooldown > 0)
+  )
+    return false;
+
+  if (routeDestination) {
+    const candidate = pickupRoute(stop(routeDestination), routeContext);
+    const candidatePoints = candidate.slice(1);
+    const currentPoints = [taxi, ...points];
+    const currentCost = routeDistance(currentPoints) + 35 + taxi.blockedFor * 5;
+    const candidateCost = routeDistance(candidate);
+    if (
+      routeIsDifferent(points, candidatePoints) &&
+      (forceDetour || candidateCost < currentCost * REROUTE_HYSTERESIS)
+    ) {
+      route = taxi.plan = candidatePoints;
+      taxi.blockedFor = 0;
+      taxi.rerouteCooldown = REROUTE_COOLDOWN_SECONDS;
+      return true;
+    }
+  } else if (taxi.goal) {
+    if (
+      rerouteBlockedVehicle(
+        taxi as typeof taxi & { goal: Lane },
+        routeContext,
+        { forceDetour, traffic: fleet },
+      )
+    ) {
+      return true;
+    }
+  }
+
+  taxi.rerouteCooldown = REROUTE_COOLDOWN_SECONDS;
+  void time;
+  return false;
 }
 
 function driveCity(
@@ -151,6 +369,7 @@ function driveCity(
     taxi.speed = 0;
     return;
   }
+  taxi.rerouteCooldown = Math.max(0, taxi.rerouteCooldown - dt);
   const left = target === null ? Infinity : target - taxi.travel;
   const gap = distance(taxi, point);
   // Use the actual route leg even while the body is rotating.
@@ -163,12 +382,27 @@ function driveCity(
     !passenger && playerForward > 0 && Math.abs(playerSide) < 1.5
       ? Math.max(0, playerForward - 2.65)
       : Infinity;
+  const lightGap = signalDistance({ x: taxi.x, z: taxi.z, yaw }, time);
+  const clearGap = clearance(yaw, time);
+  const juncGap = taxiIntersectionGap(yaw, time);
   const available = Math.min(
     playerGap,
-    signalDistance({ x: taxi.x, z: taxi.z, yaw }, time),
-    clearance(yaw),
+    lightGap,
+    clearGap,
+    juncGap,
     Math.max(0, left),
   );
+  if (
+    taxi.speed < 0.2 &&
+    available < 0.25 &&
+    left > 0.25 &&
+    !(Number.isFinite(lightGap) && lightGap < 0.25)
+  ) {
+    taxi.blockedFor += dt;
+    rerouteTaxi(time, points);
+  } else if (taxi.speed > 0.25 || available > 0.5) {
+    taxi.blockedFor = 0;
+  }
   const desired = Math.min(gap < 4 ? 4 : 10, Math.sqrt(8 * available));
   taxi.brake = desired < taxi.speed || available < 0.1;
   taxi.speed += Math.max(-dt * 5, Math.min(dt * 3, desired - taxi.speed));
@@ -196,9 +430,15 @@ function driveCity(
         ? 0
         : Math.PI
       : taxi.yaw + turnAngle * Math.min(1, dt * 11);
-  if (bikeBlocked({ ...p, yaw: bodyYaw }, bikes)) {
+  _taxiProbe.kind = taxi.kind;
+  _taxiProbe.x = p.x;
+  _taxiProbe.z = p.z;
+  _taxiProbe.yaw = bodyYaw;
+  if (bikeBlocked(_taxiProbe, bikes) || bikeBlocked(_taxiProbe, fleet, taxi)) {
     taxi.speed = 0;
     taxi.brake = true;
+    if (!Number.isFinite(lightGap)) taxi.blockedFor += dt;
+    rerouteTaxi(time, points);
     return;
   }
   if (
@@ -206,12 +446,15 @@ function driveCity(
     people.some((q) => !q.riding && overlaps(p, q.x, q.z))
   ) {
     taxi.speed = 0;
+    if (!Number.isFinite(lightGap)) taxi.blockedFor += dt;
+    rerouteTaxi(time, points);
     return;
   }
   taxi.travel += d;
   taxi.x = p.x;
   taxi.z = p.z;
   taxi.yaw = bodyYaw;
+  if (d > 0.05) taxi.blockedFor = 0;
   if (gap - d < 0.00001) {
     points.shift();
     if (route && !points.length) {
@@ -251,124 +494,351 @@ export function step(
 ) {
   const red = redAt(time);
   const player = passenger ? { x: Infinity, z: Infinity } : { x, z };
+  syncRouteContext(time);
+  waitForVehicle.fill(-1);
   walk(dt, time, player, fleet);
-  for (const [driverIndex, driver] of drivers.entries()) {
-    let gap = Math.min(
-      signalDistance(driver, time),
-      junctionGap(driver, dt, taxi),
-    );
-    const c = Math.cos(driver.yaw),
-      s = Math.sin(driver.yaw);
-    function yieldTo(o: Point, width: number, space: number) {
-      const dx = o.x - driver.x,
-        dz = o.z - driver.z,
-        f = dx * c - dz * s;
-      if (f > 0 && Math.abs(dx * s + dz * c) < width)
-        gap = Math.min(gap, Math.max(0, f - space));
-    }
-    yieldTo(player, 1.5, 2.9);
-    if (updateDriverEncounter(driverIndex + 1, driver, dt, x, z, !passenger)) {
-      if (isDriverOutside(driverIndex + 1)) {
-        driver.speed = 0;
-        driver.brake = true;
-        continue;
-      }
-      gap = 0;
-    }
-    for (const p of people)
-      if (!p.riding) yieldTo(p, p.crossing ? 2.25 : 1.5, 2.9);
-    for (const other of fleet) if (other !== driver) yieldTo(other, 1.98, 5.1);
-    advance(driver, dt, gap, bikes);
-  }
+  updateBusTransit(dt, x, z);
 
-  for (const car of [taxi]) {
-    const serviceActive = passenger || cab.phase !== "CRUISING";
+  for (let driverIndex = 0; driverIndex < drivers.length; driverIndex++) {
+    const driver = drivers[driverIndex];
+    driver.rerouteCooldown = Math.max(0, driver.rerouteCooldown - dt);
+    const signalGap = signalDistance(driver, time);
+    const junctionStop = junctionGap(driver, dt, fleet, routeContext);
+    let gap = Math.min(signalGap, junctionStop);
+    let blockerIndex = Number.isFinite(junctionStop) ? driver.waitForIndex : -1;
+    gap = Math.min(gap, vehicleYieldGap(driver, player, 1.5, 2.9));
+
     const encountering = updateDriverEncounter(
-      0,
-      car,
+      driverIndex + 1,
+      driver,
       dt,
       x,
       z,
-      !serviceActive,
+      !passenger,
     );
-    if (isDriverOutside(0)) {
-      car.speed = 0;
-      car.brake = true;
+    if (isDriverOutside(driverIndex + 1)) {
+      driver.speed = 0;
+      driver.brake = true;
+      driver.blockedFor = 0;
+      driver.junctionWaitSince = Infinity;
+      routeVehicles[driverIndex + 1].speed = 0;
+      routeVehicles[driverIndex + 1].outside = true;
+      waitForVehicle[driverIndex + 1] = -1;
       continue;
     }
+    if (encountering) gap = 0;
+
+    for (const pedestrian of people) {
+      if (!pedestrian.riding) {
+        gap = Math.min(
+          gap,
+          vehicleYieldGap(
+            driver,
+            pedestrian,
+            pedestrian.crossing ? 2.25 : 1.5,
+            2.9,
+          ),
+        );
+      }
+    }
+
+    const driverHalf = vehicleHalfLength(driver.kind);
+    const hasDeadlockPriority = time < deadlockPriorityUntil[driverIndex + 1];
+    for (let otherIndex = 0; otherIndex < fleet.length; otherIndex++) {
+      const other = fleet[otherIndex];
+      if (other === driver) continue;
+      // When granted deadlock right-of-way to clear a mutual intersection lock,
+      // skip the conservative yield cone against non-aligned blockers while
+      // still strictly enforcing exact OBB SAT collision in advance().
+      if (
+        hasDeadlockPriority &&
+        Math.cos(driver.yaw - other.yaw) < 0.75 &&
+        !isDriverOutside(otherIndex)
+      ) {
+        continue;
+      }
+      const spacing = driverHalf + vehicleHalfLength(other.kind) + 0.9;
+      const otherGap = vehicleYieldGap(driver, other, 1.98, spacing);
+      if (otherGap < gap) {
+        gap = otherGap;
+        blockerIndex = otherIndex;
+      }
+    }
+    waitForVehicle[driverIndex + 1] = blockerIndex;
+
+    const signalBlocked = Number.isFinite(signalGap) && signalGap < 0.35;
+    const blocked = driver.speed < 0.2 && gap < 0.25;
+    if (blocked && !signalBlocked && !encountering) {
+      if (!Number.isFinite(driver.junctionWaitSince))
+        driver.junctionWaitSince = time;
+      driver.blockedFor += dt;
+      if (
+        driver.blockedFor >= REROUTE_BLOCKED_SECONDS &&
+        driver.rerouteCooldown <= 0
+      ) {
+        const forceDetour = driver.blockedFor >= REROUTE_BLOCKED_SECONDS * 1.5;
+        if (
+          !rerouteBlockedVehicle(driver, routeContext, {
+            forceDetour,
+            traffic: fleet,
+          })
+        )
+          driver.rerouteCooldown = REROUTE_COOLDOWN_SECONDS;
+      }
+    } else if (driver.speed > 0.25 || signalBlocked || encountering) {
+      driver.blockedFor = 0;
+      driver.junctionWaitSince = Infinity;
+    }
+
+    const collisionBlocker = advance(
+      driver,
+      dt,
+      gap,
+      bikes,
+      routeContext,
+      fleet,
+    );
+    if (collisionBlocker >= 0 && waitForVehicle[driverIndex + 1] < 0) {
+      waitForVehicle[driverIndex + 1] = collisionBlocker;
+    }
+    if (collisionBlocker !== -1 && !signalBlocked && !encountering) {
+      if (!Number.isFinite(driver.junctionWaitSince))
+        driver.junctionWaitSince = time;
+      driver.blockedFor += dt;
+    }
+
+    const state = routeVehicles[driverIndex + 1];
+    state.x = driver.x;
+    state.z = driver.z;
+    state.yaw = driver.yaw;
+    state.speed = driver.speed;
+    state.blockedFor = driver.blockedFor;
+    state.outside = isDriverOutside(driverIndex + 1);
+  }
+
+  taxi.rerouteCooldown = Math.max(0, taxi.rerouteCooldown - dt);
+  const serviceActive = passenger || cab.phase !== "CRUISING";
+  const encountering = updateDriverEncounter(0, taxi, dt, x, z, !serviceActive);
+  if (isDriverOutside(0)) {
+    taxi.speed = 0;
+    taxi.brake = true;
+    taxi.blockedFor = 0;
+    taxi.junctionWaitSince = Infinity;
+    routeVehicles[0].speed = 0;
+    routeVehicles[0].outside = true;
+  } else {
     if (target === null && !route && !taxi.plan.length) cruise();
     if (route || (target === null && taxi.plan.length)) {
       if (encountering) {
-        car.speed = Math.max(0, car.speed - dt * 5);
-        car.brake = true;
-        continue;
+        taxi.speed = Math.max(0, taxi.speed - dt * 5);
+        taxi.brake = true;
+      } else {
+        driveCity(time, dt, x, z, passenger, target, bikes);
       }
-      driveCity(time, dt, x, z, passenger, target, bikes);
-      continue;
-    }
-    const left =
-      car === taxi && target !== null
-        ? Math.max(0, target - car.travel)
-        : Infinity;
-    let gap = Math.min(left, clearance());
-    if (encountering) gap = 0;
-    if (red)
-      for (const signal of signals) {
-        const distance = ahead(car.node, signal);
-        if (distance >= stopLine - grid.crossing - 1e-5)
-          gap = Math.min(
-            gap,
-            Math.max(0, distance - (stopLine - grid.crossing)),
-          );
+    } else {
+      const left =
+        target !== null ? Math.max(0, target - taxi.travel) : Infinity;
+      const approachingTurn = taxi.node % half > straight - 2.5;
+      let gap = Math.min(left, clearance(taxi.yaw, time));
+      if (approachingTurn && taxi.node % half <= straight + 0.5) {
+        // Yield before entering a Maple Street U-turn arc if an oncoming driver
+        // is already crossing the turn zone in the destination lane.
+        const turnCenterX = taxi.node < half ? end : -end;
+        const turnSign = taxi.node < half ? 1 : -1;
+        const destLaneSign = -turnSign;
+        for (let i = 0; i < drivers.length; i++) {
+          const other = drivers[i];
+          const relX = (other.x - turnCenterX) * turnSign;
+          if (
+            relX > -5 &&
+            relX < 10.5 &&
+            other.z * destLaneSign > 0 &&
+            Math.abs(other.z) < grid.radius
+          ) {
+            gap = Math.min(gap, Math.max(0, straight - (taxi.node % half)));
+            waitForVehicle[0] = i + 1;
+            break;
+          }
+        }
       }
-    if (!passenger) {
-      const dx = x - car.x,
-        dz = z - car.z,
-        c = Math.cos(car.yaw),
-        s = Math.sin(car.yaw);
-      const forward = dx * c - dz * s;
-      const crossing =
-        Math.abs(z) < grid.radius &&
-        [-end, end].some((v) => Math.abs(v - x) < 1.3);
-      if (forward > 0 && Math.abs(dx * s + dz * c) < (crossing ? 2.3 : 1.5))
-        gap = Math.min(gap, Math.max(0, forward - 2.65));
-    }
-    const speed = Math.min(
-      car.node % half > straight - 2 ? 2.7 : 5.4,
-      Math.sqrt(5 * gap),
-    );
-    car.brake = speed < car.speed || gap < 0.3;
-    car.speed += Math.max(-dt * 4, Math.min(dt * 2.8, speed - car.speed));
-    const move = Math.min(gap, car.speed * dt);
-    const next = (car.node + move) % length;
-    const offset =
-      car === taxi
-        ? Math.min(
-            grid.berth - radius,
-            Math.max(0, car.offset - dt * 0.65, (6 - left) * 0.16),
-          )
-        : 0;
-    const p = pose(next, offset);
-    const turnAngle = Math.atan2(
-      Math.sin(p.yaw - car.yaw),
-      Math.cos(p.yaw - car.yaw),
-    );
-    car.turn = steeringAngle(turnAngle);
+      if (encountering) gap = 0;
 
-    if (
-      bikeBlocked({ ...p, kind: car.kind }, bikes) ||
-      (!passenger && overlaps({ ...car, ...p }, x, z, 0.26)) ||
-      people.some((q) => !q.riding && overlaps({ ...car, ...p }, q.x, q.z))
-    ) {
-      car.speed = 0;
-      continue;
+      let signalBlocked = false;
+      if (red) {
+        for (const signal of signals) {
+          const signalGap = ahead(taxi.node, signal);
+          if (signalGap >= stopLine - grid.crossing - 1e-5) {
+            const remaining = Math.max(
+              0,
+              signalGap - (stopLine - grid.crossing),
+            );
+            gap = Math.min(gap, remaining);
+            if (remaining < 0.35) signalBlocked = true;
+          }
+        }
+      }
+
+      if (!passenger) {
+        const dx = x - taxi.x;
+        const dz = z - taxi.z;
+        const c = Math.cos(taxi.yaw);
+        const s = Math.sin(taxi.yaw);
+        const forward = dx * c - dz * s;
+        const crossing =
+          Math.abs(z) < grid.radius &&
+          [-end, end].some((value) => Math.abs(value - x) < 1.3);
+        if (forward > 0 && Math.abs(dx * s + dz * c) < (crossing ? 2.3 : 1.5))
+          gap = Math.min(gap, Math.max(0, forward - 2.65));
+      }
+
+      if (
+        !signalBlocked &&
+        !encountering &&
+        left > 0.25 &&
+        taxi.speed < 0.2 &&
+        gap < 0.25
+      ) {
+        if (!Number.isFinite(taxi.junctionWaitSince))
+          taxi.junctionWaitSince = time;
+        taxi.blockedFor += dt;
+      } else if (taxi.speed > 0.25 || signalBlocked || encountering) {
+        taxi.blockedFor = 0;
+        taxi.junctionWaitSince = Infinity;
+      }
+
+      const speed = Math.min(
+        taxi.node % half > straight - 2 ? 2.7 : 5.4,
+        Math.sqrt(5 * gap),
+      );
+      taxi.brake = speed < taxi.speed || gap < 0.3;
+      taxi.speed += Math.max(-dt * 4, Math.min(dt * 2.8, speed - taxi.speed));
+      const move = Math.min(gap, taxi.speed * dt);
+      const next = (taxi.node + move) % length;
+      const offset = Math.min(
+        grid.berth - radius,
+        Math.max(0, taxi.offset - dt * 0.65, (6 - left) * 0.16),
+      );
+      const nextPose = pose(next, offset);
+      taxi.turn = steeringAngle(
+        Math.atan2(
+          Math.sin(nextPose.yaw - taxi.yaw),
+          Math.cos(nextPose.yaw - taxi.yaw),
+        ),
+      );
+
+      _taxiProbe.kind = taxi.kind;
+      _taxiProbe.x = nextPose.x;
+      _taxiProbe.z = nextPose.z;
+      _taxiProbe.yaw = nextPose.yaw;
+      if (
+        bikeBlocked(_taxiProbe, bikes) ||
+        bikeBlocked(_taxiProbe, fleet, taxi) ||
+        (!passenger && overlaps({ ...taxi, ...nextPose }, x, z, 0.26)) ||
+        people.some(
+          (person) =>
+            !person.riding &&
+            overlaps({ ...taxi, ...nextPose }, person.x, person.z),
+        )
+      ) {
+        taxi.speed = 0;
+        taxi.brake = true;
+        if (!signalBlocked) taxi.blockedFor += dt;
+        rerouteTaxi(time, taxi.plan);
+      } else {
+        taxi.node = next;
+        taxi.travel += move;
+        taxi.offset = offset;
+        Object.assign(taxi, nextPose);
+        if (gap <= move) taxi.speed = 0;
+        if (move > 0.05) taxi.blockedFor = 0;
+      }
     }
-    car.node = next;
-    car.travel += move;
-    car.offset = offset;
-    Object.assign(car, p);
-    if (gap <= move) car.speed = 0;
   }
+
+  const taxiState = routeVehicles[0];
+  taxiState.x = taxi.x;
+  taxiState.z = taxi.z;
+  taxiState.yaw = taxi.yaw;
+  taxiState.speed = taxi.speed;
+  taxiState.blockedFor = taxi.blockedFor;
+  taxiState.outside = isDriverOutside(0);
+
+  for (let start = 0; start < fleet.length; start++) {
+    waitCyclePosition.fill(-1);
+    let pathLength = 0;
+    let current = start;
+    while (
+      current >= 0 &&
+      current < fleet.length &&
+      pathLength < fleet.length
+    ) {
+      const cycleStart = waitCyclePosition[current];
+      if (cycleStart >= 0) {
+        if (pathLength - cycleStart < 2) break;
+        let priority = waitCyclePath[cycleStart];
+        for (let index = cycleStart + 1; index < pathLength; index++) {
+          const candidate = waitCyclePath[index];
+          const priorityWait =
+            priority === 0
+              ? taxi.junctionWaitSince
+              : drivers[priority - 1].junctionWaitSince;
+          const candidateWait =
+            candidate === 0
+              ? taxi.junctionWaitSince
+              : drivers[candidate - 1].junctionWaitSince;
+          if (
+            candidateWait < priorityWait ||
+            (candidateWait === priorityWait && candidate < priority)
+          )
+            priority = candidate;
+        }
+
+        const requestReroute = (vehicleIndex: number) => {
+          if (vehicleIndex === 0) {
+            taxi.blockedFor = Math.max(
+              taxi.blockedFor,
+              REROUTE_BLOCKED_SECONDS,
+            );
+            taxi.rerouteCooldown = 0;
+            if (routeDestination)
+              rerouteTaxi(routeContext.time, route ?? taxi.plan, true);
+            else if (taxi.goal)
+              rerouteBlockedVehicle(
+                taxi as typeof taxi & { goal: Lane },
+                routeContext,
+                { forceDetour: true, traffic: fleet },
+              );
+            return;
+          }
+          if (isDriverOutside(vehicleIndex)) return;
+          const driver = drivers[vehicleIndex - 1];
+          driver.blockedFor = Math.max(
+            driver.blockedFor,
+            REROUTE_BLOCKED_SECONDS,
+          );
+          driver.rerouteCooldown = 0;
+          rerouteBlockedVehicle(driver, routeContext, {
+            forceDetour: true,
+            traffic: fleet,
+          });
+        };
+
+        deadlockPriorityUntil[priority] = time + 2.5;
+        requestReroute(priority);
+        for (let index = cycleStart; index < pathLength; index++) {
+          const vehicleIndex = waitCyclePath[index];
+          if (vehicleIndex !== priority) requestReroute(vehicleIndex);
+        }
+        break;
+      }
+      waitCyclePosition[current] = pathLength;
+      waitCyclePath[pathLength] = current;
+      pathLength += 1;
+      current = waitForVehicle[current];
+    }
+  }
+
+  syncBusPassengerPositions();
   return red;
 }
 

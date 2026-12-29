@@ -1,6 +1,5 @@
 import {
   Mesh,
-  WebGLRenderTarget,
   type Camera,
   type Material,
   type Object3D,
@@ -22,7 +21,7 @@ interface WarmupJob {
 }
 
 const MAX_MATERIALS_PER_FRAME = 2;
-const HEAVY_FRAME_THRESHOLD_MS = 26;
+const HEAVY_FRAME_THRESHOLD_MS = 22;
 
 /**
  * Controlled, material-deduplicated GPU shader warm-up manager.
@@ -42,8 +41,6 @@ export class GPUWarmupManager {
   private readonly warmedMaterialUuids = new Set<string>();
 
   private inFlight = false;
-
-  private scratchTarget: WebGLRenderTarget | null = null;
 
   enqueue(
     id: string,
@@ -208,15 +205,12 @@ export class GPUWarmupManager {
       return true;
     }
 
-    // Fallback: compile synchronously into a tiny 1x1 offscreen render target
+    // Fallback: compile synchronously targeting the main backbuffer (`null`)
+    // so Three.js caches programs with the canvas's exact ACESFilmicToneMapping
+    // and SRGBColorSpace (gl.compile does not draw any pixels to screen).
     const prevTarget = gl.getRenderTarget();
-    const prevAutoClear = gl.autoClear;
     try {
-      if (!this.scratchTarget) {
-        this.scratchTarget = new WebGLRenderTarget(1, 1);
-      }
-      gl.autoClear = false;
-      gl.setRenderTarget(this.scratchTarget);
+      gl.setRenderTarget(null);
       for (let i = 0; i < batch.length; i++) {
         gl.compile(batch[i], camera, scene);
       }
@@ -224,7 +218,6 @@ export class GPUWarmupManager {
       // Ignore WebGL context loss or unsupported warm-up errors
     } finally {
       gl.setRenderTarget(prevTarget);
-      gl.autoClear = prevAutoClear;
       finish();
     }
     return true;
@@ -234,8 +227,6 @@ export class GPUWarmupManager {
     this.pending.clear();
     this.warmedIds.clear();
     this.warmedMaterialUuids.clear();
-    this.scratchTarget?.dispose();
-    this.scratchTarget = null;
     this.inFlight = false;
   }
 }

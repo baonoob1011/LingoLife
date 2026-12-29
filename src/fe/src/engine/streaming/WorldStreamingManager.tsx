@@ -239,11 +239,13 @@ function StreamingDebugVisuals({ quality }: { quality: number }) {
 export function WorldStreamingManager({
   quality,
   worldReady = true,
+  worldEntered = true,
   spawnX,
   spawnZ,
 }: {
   quality: number;
   worldReady?: boolean;
+  worldEntered?: boolean;
   spawnX: number;
   spawnZ: number;
 }) {
@@ -297,17 +299,28 @@ export function WorldStreamingManager({
     prevFrameCamRef.current.z = camFz;
     const isRotating = frameCamDot < 0.9985;
 
-    // Tick adaptive frame budget scheduler, yielding during active camera rotation
-    // or right after a heavy spike (>36ms) so building mounts never hitch mouse turns.
-    if (dtMs <= 36 && !isRotating) {
-      frameBudgetScheduler.tick(
-        cfg.frameBudgetMs,
-        dtMs,
-        cfg.maxMountStepsPerFrame,
-      );
-    }
-    if (!visit && worldReady) {
-      gpuWarmupManager.processOne(gl, scene, camera, dtMs, isRotating);
+    // Behind the opaque loading curtain (`!worldEntered`), drain queued mounts
+    // and GPU shader warmups aggressively so every nearby building, grove, and
+    // shader finishes BEFORE the player takes control. Once live, throttle to
+    // smooth per-frame gameplay budgets and yield during camera turns/walking.
+    if (!worldEntered) {
+      frameBudgetScheduler.tick(20, 0, 6);
+      if (!visit && worldReady) {
+        gpuWarmupManager.processOne(gl, scene, camera, 0, false);
+      }
+    } else {
+      if (dtMs <= 36 && !isRotating) {
+        frameBudgetScheduler.tick(
+          cfg.frameBudgetMs,
+          dtMs,
+          cfg.maxMountStepsPerFrame,
+        );
+      }
+      if (!visit && worldReady) {
+        const deferWarmup =
+          isRotating || (localPlayerRuntime.moving && dtMs > 14);
+        gpuWarmupManager.processOne(gl, scene, camera, dtMs, deferWarmup);
+      }
     }
 
     if (visit) return;

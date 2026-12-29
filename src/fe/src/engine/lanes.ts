@@ -1,46 +1,183 @@
-import { bikeBlocked, type RoadBody } from "./bikeCollision";
+import { bikeBlocked, intersectsBike, type RoadBody } from "./bikeCollision";
 import { redAt, stopLine } from "./signals";
 import { grid, nodes, sites, distance, bounds, type Point } from "./city";
+import { isVf3PassengerCar } from "./vf3Brand";
 
-export const lanes = nodes
-  .flatMap((a) =>
-    a.links.map((id) => ({ a, b: nodes.find((n) => n.id === id)! })),
-  )
-  .filter(({ a, b }) => !(a.x === b.x && a.x === bounds[0] && b.z > a.z));
-type Lane = (typeof lanes)[number];
+export function vehicleHalfLength(kind?: string): number {
+  if (!kind || kind === "bicycle") return 0.96;
+  if (kind === "bus") return 2.89;
+  return isVf3PassengerCar(kind) ? 1.65 : 2.19;
+}
+
+const _probeBody: RoadBody = { x: 0, z: 0, yaw: 0, kind: undefined };
+
+export const lanes = nodes.flatMap((a) =>
+  a.links.map((id) => ({ a, b: nodes.find((n) => n.id === id)! })),
+);
+export type Lane = (typeof lanes)[number];
+
+export type RouteVehicleState = Point & {
+  yaw: number;
+  kind?: string;
+  speed: number;
+  blockedFor: number;
+  outside: boolean;
+  vehicle: object;
+};
+
+export type RouteContext = {
+  time: number;
+  vehicles: readonly RouteVehicleState[];
+};
 
 export function lanePoint({ a, b }: Lane, d: number, offset = grid.radius / 2) {
   const dx = Math.sign(b.x - a.x),
     dz = Math.sign(b.z - a.z);
   return { x: a.x + dx * d - dz * offset, z: a.z + dz * d + dx * offset };
 }
-// Dijkstra with unit costs, directed edges as states to forbid reversing.
-function shortest(start: Lane, end: Lane) {
-  const queue = [[start]],
-    seen = new Set([start]);
-  for (const route of queue) {
-    const last = route.at(-1)!;
-    if (last === end) return route;
-    for (const next of lanes)
-      if (next.a === last.b && next.b !== last.a && !seen.has(next)) {
-        seen.add(next);
-        queue.push([...route, next]);
+function vehicleOccupiesLane(lane: Lane, vehicle: RouteVehicleState): boolean {
+  const dx = Math.sign(lane.b.x - lane.a.x);
+  const dz = Math.sign(lane.b.z - lane.a.z);
+  const laneLength = distance(lane.a, lane.b);
+  const relativeX = vehicle.x - lane.a.x;
+  const relativeZ = vehicle.z - lane.a.z;
+  const along = relativeX * dx + relativeZ * dz;
+  const lateral = relativeZ * dx - relativeX * dz;
+  const laneOffset = grid.radius / 2;
+  const facing = vehicle.yaw;
+  const facingDot = Math.cos(facing) * dx - Math.sin(facing) * dz;
+  return (
+    along >= -2.2 &&
+    along <= laneLength + 2.2 &&
+    Math.abs(lateral - laneOffset) < grid.radius * 0.28 &&
+    (vehicle.outside || facingDot > 0.15)
+  );
+}
+
+function laneCost(lane: Lane, context?: RouteContext, owner?: object): number {
+  const base = distance(lane.a, lane.b);
+  if (!context) return base;
+  const capacity = Math.max(1, Math.floor(base / 6.2));
+  let occupancy = 0;
+  let stalled = 0;
+  let outside = 0;
+  for (const vehicle of context.vehicles) {
+    if (vehicle.vehicle === owner || !vehicleOccupiesLane(lane, vehicle))
+      continue;
+    occupancy += 1;
+    if (vehicle.speed < 0.2 && vehicle.blockedFor > 2) stalled += 1;
+    if (vehicle.outside) outside += 1;
+  }
+  const congestionRatio = occupancy / capacity;
+  const vertical = Math.abs(lane.a.x - lane.b.x) < 0.001;
+  const redPenalty = redAt(context.time, vertical) ? base * 0.28 : 0;
+  return (
+    base +
+    base * congestionRatio * congestionRatio * 0.85 +
+    stalled * 65 +
+    outside * 240 +
+    redPenalty
+  );
+}
+
+function turnCost(previous: Lane, next: Lane): number {
+  const ax = Math.sign(previous.b.x - previous.a.x);
+  const az = Math.sign(previous.b.z - previous.a.z);
+  const bx = Math.sign(next.b.x - next.a.x);
+  const bz = Math.sign(next.b.z - next.a.z);
+  const dot = ax * bx + az * bz;
+  if (dot > 0.5) return 0;
+  if (dot < -0.5) return 2.5;
+  // Right-hand traffic in XZ plane (positive cross = right turn, negative = left turn)
+  const cross = ax * bz - az * bx;
+  return cross > 0 ? 0.4 : 1.0;
+}
+
+export function findLaneRoute(
+  start: Lane,
+  end: Lane,
+  context?: RouteContext,
+  owner?: object,
+): Lane[] {
+  const costs = new Map<Lane, number>([
+    [start, laneCost(start, context, owner)],
+  ]);
+  const previous = new Map<Lane, Lane>();
+  const pending = new Set(lanes);
+
+  while (pending.size) {
+    let current: Lane | undefined;
+    let currentCost = Infinity;
+    for (const lane of pending) {
+      const cost = costs.get(lane) ?? Infinity;
+      if (cost < currentCost) {
+        current = lane;
+        currentCost = cost;
       }
+    }
+    if (!current || !Number.isFinite(currentCost)) break;
+    pending.delete(current);
+    if (current === end) {
+      const result = [current];
+      while (previous.has(result[0])) result.unshift(previous.get(result[0])!);
+      return result;
+    }
+
+    for (const next of lanes) {
+      if (!pending.has(next) || next.a !== current.b || next.b === current.a)
+        continue;
+      const candidate =
+        currentCost + laneCost(next, context, owner) + turnCost(current, next);
+      if (candidate < (costs.get(next) ?? Infinity)) {
+        costs.set(next, candidate);
+        previous.set(next, current);
+      }
+    }
   }
   throw Error("No onward lane");
 }
-const streets = lanes.filter(
-  (l) =>
-    l.a.z === l.b.z &&
-    (l.a.z === 0 ? l.a.x !== bounds[0] : l.b.x !== bounds[0]),
+
+export function laneRouteCost(
+  route: readonly Lane[],
+  context?: RouteContext,
+  owner?: object,
+): number {
+  let cost = 0;
+  for (let index = 0; index < route.length; index++) {
+    cost += laneCost(route[index], context, owner);
+    if (index > 0) cost += turnCost(route[index - 1], route[index]);
+  }
+  return cost;
+}
+
+export function dynamicLaneEdgeCost(
+  from: Point,
+  to: Point,
+  context: RouteContext,
+  owner?: object,
+): number {
+  const lane = lanes.find(
+    (candidate) => candidate.a === from && candidate.b === to,
+  );
+  return lane ? laneCost(lane, context, owner) : distance(from, to);
+}
+const streets = lanes.filter((l) => l.a.z === l.b.z);
+const busStopLanes = streets.filter(
+  (lane) =>
+    (Math.abs(lane.a.z) < 0.001 &&
+      Math.abs(lane.a.x - bounds[2]) < 0.001 &&
+      lane.b.x < lane.a.x) ||
+    (Math.abs(lane.a.z + grid.depth) < 0.001 &&
+      Math.abs(lane.a.x - (bounds[2] - grid.width)) < 0.001 &&
+      lane.b.x > lane.a.x),
 );
 const kinds = ["sedan", "suv", "bus", "hatchback", "estate", "taxi", "taxi"];
 export const drivers = kinds.map((kind, i) => {
-  const lane = streets[(i * 5 + 3) % streets.length];
+  const lane = streets[i % streets.length];
   const spawnDistance = kind === "taxi" ? 8 : 12;
   const start = lanePoint(
     lane,
-    spawnDistance + Math.floor(i / streets.length) * 11,
+    spawnDistance + Math.floor(i / streets.length) * 24,
   );
   return {
     kind,
@@ -48,6 +185,10 @@ export const drivers = kinds.map((kind, i) => {
     yaw: lane.b.x > lane.a.x ? 0 : Math.PI,
     goal: lane,
     blockedFor: 0,
+    rerouteCooldown: 0,
+    junctionWaitSince: Infinity,
+    waitForIndex: -1,
+    laneRoute: [] as Lane[],
     plan: [] as Point[],
     trip: kind === "taxi" ? i + 3 : i,
     turn: 0,
@@ -62,33 +203,40 @@ export const drivers = kinds.map((kind, i) => {
   };
 });
 export type Driver = (typeof drivers)[number];
+export type RoutableVehicle = Pick<
+  Driver,
+  "goal" | "kind" | "plan" | "laneRoute"
+> & {
+  blockedFor?: number;
+  rerouteCooldown?: number;
+  junctionWaitSince?: number;
+};
 
-export function plan(car: Driver) {
+export function plan(car: Driver, context?: RouteContext) {
   const start = car.goal;
-  const service = car.kind === "bus" || car.kind === "van";
   let goal: Lane;
+  if (car.kind === "bus" && busStopLanes.length === 2) {
+    goal = busStopLanes.find((lane) => lane !== start) ?? busStopLanes[0];
+    car.trip++;
+    car.goal = goal;
+    trace(car, findLaneRoute(start, goal, context, car));
+    return;
+  }
   do {
     car.trip++;
     goal = streets[(car.trip * 7) % streets.length];
-    if (service) {
-      const east = car.trip % 2 === 0;
-      const row = east
-        ? Math.min(...nodes.map((n) => n.z))
-        : Math.max(...nodes.map((n) => n.z));
-      const column = east ? bounds[2] - grid.width : bounds[2];
-      goal = streets.find(
-        (l) =>
-          l.a.z === row &&
-          Math.abs(l.a.x - column) < 0.001 &&
-          l.b.x > l.a.x === east,
-      )!;
-    }
   } while (goal === start);
   car.goal = goal;
-  trace(car, shortest(start, goal));
+  trace(car, findLaneRoute(start, goal, context, car));
 }
 const approaches = new WeakMap<Point, { incoming: Lane; outgoing: Lane }>();
-export function patrolStreets(start: Lane, trip: number, points: Point[]) {
+export function patrolStreets(
+  start: Lane,
+  trip: number,
+  points: Point[],
+  context?: RouteContext,
+  owner?: object,
+): { goal: Lane; route: Lane[] } {
   // Alternate a local circuit with a trip across both blocks.
   const goals = streets.filter((l) => l.a.z !== start.a.z);
   const center = (l: Lane) => (l.a.x + l.b.x) / 2;
@@ -97,10 +245,16 @@ export function patrolStreets(start: Lane, trip: number, points: Point[]) {
       Math.abs(center(a) - center(start)) - Math.abs(center(b) - center(start)),
   );
   const goal = goals[trip % goals.length];
-  trace({ goal, kind: "taxi", plan: points }, shortest(start, goal));
+  const route = findLaneRoute(start, goal, context, owner);
+  trace({ goal, kind: "taxi", plan: points, laneRoute: [] }, route);
+  return { goal, route };
 }
 
-function trace(car: Pick<Driver, "goal" | "kind" | "plan">, route: Lane[]) {
+function trace(
+  car: Pick<Driver, "goal" | "kind" | "plan" | "laneRoute">,
+  route: Lane[],
+) {
+  car.laneRoute = route;
   const goal = car.goal,
     service = car.kind === "bus" || car.kind === "van";
   for (let i = 1; i < route.length; i++) {
@@ -139,22 +293,32 @@ function trace(car: Pick<Driver, "goal" | "kind" | "plan">, route: Lane[]) {
     }
     car.plan.push(b);
   }
-  car.plan.push(lanePoint(goal, service ? 6 : grid.width / 2));
-  if (service)
-    car.plan.push(
-      lanePoint(
-        goal,
-        car.kind === "bus"
-          ? Math.abs(
-              goal.a.x -
-                sites.find(
-                  (s) => s.id === (goal.a.z === 0 ? "bus-stop" : "public-park"),
-                )!.curb[0],
-            )
-          : grid.width / 2,
-        grid.berth,
-      ),
-    );
+  const goalLength = distance(goal.a, goal.b);
+  car.plan.push(lanePoint(goal, service ? 6 : goalLength / 2));
+  if (service) {
+    let stopOffset = goalLength / 2;
+    if (car.kind === "bus") {
+      const isBusStopLane =
+        Math.abs(goal.a.z) < 0.001 &&
+        Math.abs(goal.a.x - bounds[2]) < 0.001 &&
+        goal.b.x < goal.a.x;
+      const isParkLane =
+        Math.abs(goal.a.z + grid.depth) < 0.001 &&
+        Math.abs(goal.a.x - (bounds[2] - grid.width)) < 0.001 &&
+        goal.b.x > goal.a.x;
+      if (isBusStopLane) {
+        stopOffset = Math.abs(
+          goal.a.x - sites.find((s) => s.id === "bus-stop")!.curb[0],
+        );
+      } else if (isParkLane) {
+        stopOffset = Math.abs(
+          goal.a.x - sites.find((s) => s.id === "public-park")!.curb[0],
+        );
+      }
+    }
+    const clampedStop = Math.max(8, Math.min(goalLength - 8, stopOffset));
+    car.plan.push(lanePoint(goal, clampedStop, grid.berth));
+  }
 }
 
 export function signalDistance(car: Point & { yaw: number }, time: number) {
@@ -166,6 +330,7 @@ export function signalDistance(car: Point & { yaw: number }, time: number) {
     return Infinity;
   let gap = Infinity;
   for (const n of nodes) {
+    if (n.links.length <= 2 && n.z > bounds[3]) continue;
     const dx = n.x - car.x,
       dz = n.z - car.z;
     const d = vertical
@@ -182,12 +347,14 @@ export function advance(
   dt: number,
   gap: number,
   bikes: readonly RoadBody[] = [],
-) {
+  context?: RouteContext,
+  traffic: readonly RoadBody[] = [],
+): number {
   if (car.dwell > 0) {
     car.dwell -= dt;
-    return;
+    return -1;
   }
-  if (!car.plan.length) plan(car);
+  if (!car.plan.length) plan(car, context);
   const point = car.plan[0],
     d = distance(point, car);
   const yaw = Math.atan2(car.z - point.z, point.x - car.x);
@@ -203,21 +370,31 @@ export function advance(
   car.speed += Math.max(-dt * 5, Math.min(dt * 2.6, speed - car.speed));
   const move = Math.min(gap, d, car.speed * dt);
   const nextYaw = car.yaw + angle * Math.min(1, dt * 10);
-  if (
-    bikes.length &&
-    bikeBlocked(
-      {
-        kind: car.kind,
-        x: car.x + move * Math.cos(yaw),
-        z: car.z - move * Math.sin(yaw),
-        yaw: nextYaw,
-      },
-      bikes,
-    )
-  ) {
+  _probeBody.kind = car.kind;
+  _probeBody.x = car.x + move * Math.cos(yaw);
+  _probeBody.z = car.z - move * Math.sin(yaw);
+  _probeBody.yaw = nextYaw;
+  if (bikes.length && bikeBlocked(_probeBody, bikes)) {
     car.speed = 0;
     car.brake = true;
-    return;
+    return -2;
+  }
+  const trafficBlocker = traffic.findIndex((other) => {
+    if (other === car || !intersectsBike(_probeBody, other)) return false;
+    // If already touching/overlapping (e.g. rear-end after a turn), allow the
+    // lead car to pull away instead of permanently locking both vehicles.
+    if (intersectsBike(car, other)) {
+      const currDistSq = (car.x - other.x) ** 2 + (car.z - other.z) ** 2;
+      const nextDistSq =
+        (_probeBody.x - other.x) ** 2 + (_probeBody.z - other.z) ** 2;
+      if (nextDistSq > currDistSq + 1e-6) return false;
+    }
+    return true;
+  });
+  if (trafficBlocker >= 0) {
+    car.speed = 0;
+    car.brake = true;
+    return trafficBlocker;
   }
   car.x += move * Math.cos(yaw);
   car.z -= move * Math.sin(yaw);
@@ -232,47 +409,195 @@ export function advance(
       car.brake = true;
     }
   } else car.station = false;
+  return -1;
 }
 
-type Vehicle = Point;
+type Vehicle = Point & {
+  yaw: number;
+  kind?: string;
+  speed?: number;
+  blockedFor?: number;
+};
 
-function exitBlocked(lane: Lane, fleet: Vehicle[], car: Vehicle) {
+export function exitBlockerIndex(
+  lane: Lane,
+  fleet: readonly Vehicle[],
+  car: Vehicle,
+): number {
   const dx = Math.sign(lane.b.x - lane.a.x),
     dz = Math.sign(lane.b.z - lane.a.z);
-  return fleet.some((other) => {
+  const requiredClearance = stopLine + vehicleHalfLength(car.kind) * 2 + 1.2;
+  return fleet.findIndex((other) => {
     if (car === other) return false;
     const x = other.x - lane.a.x,
       z = other.z - lane.a.z;
     const along = x * dx + z * dz;
     return (
-      along > 0 &&
-      along < stopLine + 5.2 &&
-      Math.abs(z * dx - x * dz - grid.radius / 2) < 2
+      along > -0.5 &&
+      along < requiredClearance &&
+      Math.abs(z * dx - x * dz - grid.radius / 2) < 2.1
     );
   });
 }
 
-function detour(car: Driver, incoming: Lane, outgoing: Lane, fleet: Vehicle[]) {
-  const alternative = lanes.find(
-    (l) =>
-      l.a === incoming.b &&
-      l !== outgoing &&
-      (streets.includes(l) || l.a.x === l.b.x) &&
-      !exitBlocked(l, fleet, car),
-  );
-  if (!alternative) return;
+export function rerouteAtJunction(
+  car: RoutableVehicle,
+  incoming: Lane,
+  outgoing: Lane,
+  context: RouteContext,
+  options?: {
+    forceDetour?: boolean;
+    prefix?: Point[];
+    traffic?: readonly Vehicle[];
+  },
+): boolean {
+  const forceDetour = options?.forceDetour ?? false;
+  const prefix = options?.prefix ?? [];
+  const traffic = options?.traffic;
+
+  let candidate: Lane[] | null = null;
+  let nextGoal = car.goal;
+
+  try {
+    const direct = findLaneRoute(incoming, car.goal, context, car);
+    if (direct.length >= 2 && direct[1] !== outgoing) {
+      const currentRoute = [
+        incoming,
+        ...findLaneRoute(outgoing, car.goal, context, car),
+      ];
+      const currentCost = laneRouteCost(currentRoute, context, car);
+      const candidateCost = laneRouteCost(direct, context, car);
+      if (forceDetour || candidateCost <= currentCost * 0.8) {
+        candidate = direct;
+      }
+    }
+  } catch {
+    // Fall through to open-branch / alternate-goal search below
+  }
+
+  // Deadlock / complete-block fallback: pick the clearest valid branch at this
+  // junction (and update goal to a clear street when patrolling).
+  if (!candidate && forceDetour) {
+    const alternatives = lanes
+      .filter(
+        (l) =>
+          l.a === incoming.b &&
+          l.b !== incoming.a &&
+          l !== outgoing &&
+          (!traffic ||
+            exitBlockerIndex(l, traffic, car as unknown as Vehicle) < 0),
+      )
+      .sort((a, b) => laneCost(a, context, car) - laneCost(b, context, car));
+
+    const branch = alternatives[0];
+    if (branch) {
+      const alternateGoals = streets
+        .filter((s) => s !== incoming && s !== outgoing)
+        .sort((a, b) => laneCost(a, context, car) - laneCost(b, context, car));
+      for (const altGoal of [car.goal, ...alternateGoals]) {
+        try {
+          const rest = findLaneRoute(branch, altGoal, context, car);
+          candidate = [incoming, ...rest];
+          nextGoal = altGoal;
+          break;
+        } catch {
+          // Try next reachable street
+        }
+      }
+    }
+  }
+
+  if (!candidate || candidate.length < 2) return false;
+  car.goal = nextGoal;
   car.plan.length = 0;
-  trace(car, [incoming, ...shortest(alternative, car.goal)]);
-  car.blockedFor = 0;
+  for (let i = 0; i < prefix.length; i++) car.plan.push(prefix[i]);
+  trace(car, candidate);
+  if (car.blockedFor !== undefined) car.blockedFor = 0;
+  if (car.rerouteCooldown !== undefined) car.rerouteCooldown = 3.5;
+  if (car.junctionWaitSince !== undefined) car.junctionWaitSince = Infinity;
+  return true;
+}
+
+export function rerouteBlockedVehicle(
+  car: RoutableVehicle,
+  context: RouteContext,
+  options?: { forceDetour?: boolean; traffic?: readonly Vehicle[] },
+): boolean {
+  if (!car.plan.length) return false;
+  for (let index = 0; index < car.plan.length; index++) {
+    const approach = approaches.get(car.plan[index]);
+    if (!approach) continue;
+    return rerouteAtJunction(
+      car,
+      approach.incoming,
+      approach.outgoing,
+      context,
+      {
+        forceDetour: options?.forceDetour,
+        prefix: index > 0 ? car.plan.slice(0, index) : undefined,
+        traffic: options?.traffic,
+      },
+    );
+  }
+  return false;
+}
+
+function intersectionConflictIndex(
+  incoming: Lane,
+  outgoing: Lane,
+  fleet: readonly Vehicle[],
+  car: Vehicle,
+): number {
+  const ax = Math.sign(incoming.b.x - incoming.a.x);
+  const az = Math.sign(incoming.b.z - incoming.a.z);
+  const bx = Math.sign(outgoing.b.x - outgoing.a.x);
+  const bz = Math.sign(outgoing.b.z - outgoing.a.z);
+  const dot = ax * bx + az * bz;
+  const cross = ax * bz - az * bx;
+  const isLeftOrUTurn = dot < -0.5 || (Math.abs(dot) < 0.5 && cross < 0);
+  const node = incoming.b;
+
+  for (let i = 0; i < fleet.length; i++) {
+    const other = fleet[i];
+    if (other === car) continue;
+    const ox = other.x - node.x;
+    const oz = other.z - node.z;
+    const distToNode = Math.hypot(ox, oz);
+    if (distToNode > grid.crossing + 5.5) continue;
+
+    const otherDirX = Math.cos(other.yaw);
+    const otherDirZ = -Math.sin(other.yaw);
+    const headingDot = ax * otherDirX + az * otherDirZ;
+
+    // Yield to any vehicle already turning or crossing inside the intersection core
+    if (distToNode < grid.crossing + 1.2 && Math.abs(headingDot) < 0.85) {
+      return i;
+    }
+
+    // Left-turning / U-turning vehicle yields to oncoming traffic entering or inside the box
+    if (isLeftOrUTurn && headingDot < -0.7) {
+      const oncomingAlong = ox * ax + oz * az;
+      if (
+        oncomingAlong > -grid.crossing &&
+        oncomingAlong < grid.crossing + 5.5
+      ) {
+        return i;
+      }
+    }
+  }
+  return -1;
 }
 
 export function junctionGap(
   car: Driver,
   dt: number,
-  taxi: Point & { speed: number },
+  traffic: readonly Vehicle[],
+  context?: RouteContext,
 ) {
+  void dt;
+  car.waitForIndex = -1;
   if (car.dwell > 0) return 0;
-  if (!car.plan.length) plan(car);
+  if (!car.plan.length) plan(car, context);
   const approach = approaches.get(car.plan[0]);
   if (!approach) return Infinity;
   const { incoming, outgoing } = approach;
@@ -281,18 +606,17 @@ export function junctionGap(
     lanePoint(incoming, distance(incoming.a, incoming.b) - stopLine),
   );
   const forward = distance(car, incoming.b);
-  if (
-    forward < stopLine - 0.001 ||
-    left > 12 ||
-    taxi.speed > 0.05 ||
-    !exitBlocked(outgoing, [taxi], car)
-  ) {
-    car.blockedFor = 0;
+  if (forward < stopLine - 0.001 || left > 12) {
     return Infinity;
   }
-  if (left < 0.1) {
-    car.blockedFor += dt;
-    if (car.blockedFor > 6) detour(car, incoming, outgoing, [taxi]);
+  const exitBlocker = exitBlockerIndex(outgoing, traffic, car);
+  const blockerIndex =
+    exitBlocker >= 0
+      ? exitBlocker
+      : intersectionConflictIndex(incoming, outgoing, traffic, car);
+  if (blockerIndex < 0) {
+    return Infinity;
   }
+  car.waitForIndex = blockerIndex;
   return Math.max(0, left - 0.001);
 }

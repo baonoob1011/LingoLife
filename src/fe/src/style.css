@@ -1,14 +1,14 @@
-body {
+body:where(.world-app-active) {
   margin: 0;
   background: #234842;
   color: white;
   font: 16px system-ui;
 }
-#root {
+:where(body.world-app-active) #root {
   height: 100dvh;
 }
-header,
-output {
+:where(body.world-app-active) header,
+:where(body.world-app-active) output {
   position: fixed;
   display: flex;
   align-items: center;
@@ -18,7 +18,7 @@ output {
   padding: 12px 18px;
   border-radius: 22px;
 }
-header {
+:where(body.world-app-active) header {
   top: 20px;
   left: 20px;
 }
@@ -32,7 +32,7 @@ header {
   border-radius: 999px;
   letter-spacing: 0.03em;
 }
-button {
+:where(body.world-app-active) button {
   font: inherit;
   background: #ffe1a4;
   border: 0;
@@ -41,7 +41,7 @@ button {
   color: #203631;
   cursor: pointer;
 }
-output {
+:where(body.world-app-active) output {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
@@ -49,7 +49,7 @@ output {
   font-weight: 600;
   font-size: clamp(12px, 3vw, 18px);
 }
-aside {
+:where(body.world-app-active) aside {
   position: fixed;
   z-index: 3;
   right: 18px;
@@ -68,7 +68,7 @@ aside {
 .hail {
   text-align: right;
 }
-aside small {
+:where(body.world-app-active) aside small {
   display: block;
   margin-top: 8px;
   color: #d0e8de;
@@ -81,14 +81,14 @@ aside small {
   overflow: auto;
 }
 .line,
-form {
+:where(body.world-app-active) form {
   display: flex;
   align-items: center;
   gap: 6px;
   justify-content: space-between;
 }
 .taxi button,
-select {
+:where(body.world-app-active) select {
   border-radius: 14px;
   border: 0;
   padding: 7px 12px;
@@ -102,7 +102,7 @@ select {
   font: inherit;
   border: none;
 }
-form {
+:where(body.world-app-active) form {
   margin-bottom: 10px;
 }
 .taxi span {
@@ -113,17 +113,17 @@ form {
   margin: 12px 0;
   overflow-wrap: anywhere;
 }
-button:disabled {
+:where(body.world-app-active) button:disabled {
   opacity: 0.65;
 }
-button[aria-pressed="true"] {
+:where(body.world-app-active) button[aria-pressed="true"] {
   background: white;
 }
-body:has(.taxi) output {
+body.world-app-active:has(.taxi) output {
   display: none;
 }
 @media (max-width: 540px) {
-  header {
+  :where(body.world-app-active) header {
     top: 12px;
     left: 10px;
     gap: 5px;

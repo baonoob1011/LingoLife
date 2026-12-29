@@ -10,12 +10,13 @@ import {
   type ComponentProps,
 } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { ACESFilmicToneMapping, WebGLRenderTarget, type Group } from "three";
+import { ACESFilmicToneMapping, type Group } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { create } from "zustand";
 import { Marquee } from "./engine/cinema/Decor";
 import { County } from "./engine/County";
 import { DayNightRig } from "./engine/DayNightRig";
+import { WorldSnowfall } from "./engine/WorldSnowfall";
 import { useDayCycleStore } from "./engine/dayCycle";
 import { Portals, Interior, usePortal } from "./engine/Portals";
 import {
@@ -37,6 +38,7 @@ import {
 import { getStreamingConfig } from "./engine/streaming/StreamingConfig";
 import { assetPriorityQueue } from "./engine/streaming/AssetPriorityQueue";
 import { frameBudgetScheduler } from "./engine/streaming/FrameBudgetScheduler";
+import { gpuWarmupManager } from "./engine/streaming/GPUWarmupManager";
 import { distanceSqPointToAabbXZ } from "./engine/spatial/WorldSpatialIndex";
 import { isCafeLofiEnabled, setCafeLofiEnabled } from "./engine/lofi";
 import {
@@ -57,6 +59,11 @@ import {
   inEuropeanPark,
   inSouthExtension,
 } from "./engine/southExtension";
+const CharacterStudio = lazy(() =>
+  import("./features/character").then((m) => ({
+    default: m.CharacterStudio,
+  })),
+);
 const DebugPaths = lazy(() =>
   import("./engine/DebugPaths").then((m) => ({ default: m.DebugPaths })),
 );
@@ -114,27 +121,14 @@ const CinemaUI = lazy(() => import("./features/cinema"));
 const WorldClockControl = memo(function WorldClockControl() {
   const time = useDayCycleStore((s) => s.phaseName);
   const clockText = useDayCycleStore((s) => s.clockText);
-  const stepPhase = useDayCycleStore((s) => s.stepPhase);
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          const nextPhase = stepPhase();
-          worldSocket.sendWorldTimeSet(nextPhase);
-        }}
-        title={`World time ${clockText} · 5-min day/night cycle (click to skip)`}
-      >
-        {time}
-      </button>
-      <span
-        className="world-clock"
-        aria-label="World time"
-        title="Automatic 5-minute day/night cycle"
-      >
-        {clockText}
-      </span>
-    </>
+    <span
+      className="world-clock"
+      aria-label="World time"
+      title={`World time ${clockText} · Automatic 5-minute day/night cycle`}
+    >
+      {time} · {clockText}
+    </span>
   );
 });
 
@@ -257,6 +251,7 @@ function WorldEntryWarmup({
   const { gl, scene, camera } = useThree();
   const stateRef = useRef({
     startedAt: 0,
+    quietFrames: 0,
     warmupSweepStep: 0,
     idleFrames: 0,
     done: false,
@@ -267,6 +262,7 @@ function WorldEntryWarmup({
     if (!active) {
       stateRef.current = {
         startedAt: 0,
+        quietFrames: 0,
         warmupSweepStep: 0,
         idleFrames: 0,
         done: false,
@@ -286,6 +282,7 @@ function WorldEntryWarmup({
     const remainingAssets =
       assetPriorityQueue.pendingCount + assetPriorityQueue.loadingCount;
     const remainingMounts = frameBudgetScheduler.size;
+    const remainingWarmups = gpuWarmupManager.pendingJobCount;
     const coreLayersReady =
       countyMountedRef.current && trafficMountedRef.current;
 
@@ -296,33 +293,36 @@ function WorldEntryWarmup({
       }
     };
 
-    // Wait for County/Traffic Suspense layers, streamed GLBs, and progressive mounts.
-    if (
-      s.warmupSweepStep === 0 &&
-      (!coreLayersReady ||
-        remainingAssets > 0 ||
-        remainingMounts > 0 ||
-        elapsed < 450) &&
-      elapsed < WARMUP_ASSET_CAP_MS
-    ) {
-      setStatus("Loading nearby buildings, vehicles, and environment…");
-      return;
+    const queuesIdle =
+      coreLayersReady &&
+      remainingAssets === 0 &&
+      remainingMounts === 0 &&
+      remainingWarmups === 0 &&
+      elapsed >= 450;
+    if (s.warmupSweepStep === 0 && elapsed < WARMUP_ASSET_CAP_MS) {
+      if (queuesIdle) {
+        s.quietFrames += 1;
+      } else {
+        s.quietFrames = 0;
+      }
+      if (s.quietFrames < 6) {
+        setStatus("Loading nearby buildings, vehicles, and environment…");
+        return;
+      }
     }
 
-    // Perform a 4-direction (360-degree) tiny offscreen render sweep behind the
-    // loading overlay (1 direction per frame) with visibility override active so
-    // ALL nearby buildings/props in every direction compile shaders, upload VBOs,
-    // and upload textures BEFORE the player rotates the mouse.
-    if (s.warmupSweepStep < 4) {
+    if (s.warmupSweepStep < 6) {
       setStatus("Warming up 360° graphics and shaders…");
       const savedYaw = camera.rotation.y;
       const savedTarget = gl.getRenderTarget();
-      const rt = new WebGLRenderTarget(64, 64);
       beginCaptureVisibilityOverride();
       try {
-        camera.rotation.y = savedYaw + (s.warmupSweepStep * Math.PI) / 2;
+        gl.setRenderTarget(null);
+        if (s.warmupSweepStep === 0) {
+          gl.compile(scene, camera);
+        }
+        camera.rotation.y = savedYaw + (s.warmupSweepStep * Math.PI) / 3;
         camera.updateMatrixWorld();
-        gl.setRenderTarget(rt);
         gl.render(scene, camera);
       } catch {
         // Ignore non-fatal warmup errors; regular render will handle them.
@@ -330,17 +330,14 @@ function WorldEntryWarmup({
         camera.rotation.y = savedYaw;
         camera.updateMatrixWorld();
         gl.setRenderTarget(savedTarget);
-        rt.dispose();
         endCaptureVisibilityOverride();
       }
       s.warmupSweepStep += 1;
       return;
     }
 
-    // Let a few post-sweep frames settle so GPU command queue drains cleanly
-    // before revealing the live world (hard capped at 8.5s).
     const dtMs = delta * 1000;
-    if (dtMs <= 40 || elapsed >= WARMUP_HARD_CAP_MS - 400) {
+    if (dtMs <= 40 || elapsed >= WARMUP_HARD_CAP_MS - 200) {
       s.idleFrames += 1;
     } else {
       s.idleFrames = 0;
@@ -432,6 +429,18 @@ export default function WorldApp({
   const [renderScale, setRenderScale] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [characterStudioOpen, setCharacterStudioOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    if (characterStudioOpen) {
+      document.body.classList.remove("world-app-active");
+    } else {
+      document.body.classList.add("world-app-active");
+    }
+    return () => {
+      document.body.classList.remove("world-app-active");
+    };
+  }, [characterStudioOpen]);
 
   // Sync indoor flag immediately so kept-mounted outdoor useFrame loops pause while inside a shop.
   localPlayerRuntime.indoor = Boolean(visit);
@@ -578,6 +587,7 @@ export default function WorldApp({
             <WorldStreamingManager
               quality={quality}
               worldReady={ready}
+              worldEntered={worldEntered}
               spawnX={initialX}
               spawnZ={initialZ}
             />
@@ -628,11 +638,11 @@ export default function WorldApp({
                 any shop is instant without re-cloning GLBs, rebuilding procedural
                 park/cathedral meshes, or re-running StaticMeshBatcher. */}
             <group name="OutdoorWorld" visible={!visit}>
+              {ready && <WorldSnowfall />}
               {ready && (
                 <OptionalAssetBoundary label="county">
                   <Suspense fallback={null}>
-                    <TimedCounty x={x} z={z} />
-                    <SuspenseMountSignal onMounted={handleCountyMounted} />
+                    <TimedCounty x={x} z={z} onMounted={handleCountyMounted} />
                   </Suspense>
                 </OptionalAssetBoundary>
               )}
@@ -944,10 +954,15 @@ export default function WorldApp({
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
         onCustomizeCharacter={() => {
-          worldSocket.disconnect(true);
-          useAuthStore.getState().openCharacterSetup();
+          setProfileOpen(false);
+          setCharacterStudioOpen(true);
         }}
       />
+      {characterStudioOpen && (
+        <Suspense fallback={null}>
+          <CharacterStudio onClose={() => setCharacterStudioOpen(false)} />
+        </Suspense>
+      )}
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}

@@ -163,8 +163,11 @@ class WorldSocketClient {
     sprint: boolean,
     jump: boolean,
     rotY: number,
+    posX?: number,
+    posY?: number,
+    posZ?: number,
   ): void {
-    this.send({
+    const payload: Record<string, unknown> = {
       v: 1,
       type: "PLAYER_INPUT",
       seq,
@@ -174,7 +177,20 @@ class WorldSocketClient {
       jump,
       rotY: Number(rotY.toFixed(3)),
       clientTime: Date.now(),
-    });
+    };
+    if (
+      typeof posX === "number" &&
+      typeof posY === "number" &&
+      typeof posZ === "number" &&
+      Number.isFinite(posX) &&
+      Number.isFinite(posY) &&
+      Number.isFinite(posZ)
+    ) {
+      payload.posX = Number(posX.toFixed(3));
+      payload.posY = Number(posY.toFixed(3));
+      payload.posZ = Number(posZ.toFixed(3));
+    }
+    this.send(payload);
   }
 
   sendSceneTransition(targetSceneCode: string): void {

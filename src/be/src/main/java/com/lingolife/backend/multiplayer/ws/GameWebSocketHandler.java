@@ -115,12 +115,26 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     boolean jump = root.path("jump").asBoolean(false);
     double rotY = root.path("rotY").asDouble(Double.NaN);
     long clientTime = root.path("clientTime").asLong(0L);
+    Double posX = parseOptionalFinite(root, "posX");
+    Double posY = parseOptionalFinite(root, "posY");
+    Double posZ = parseOptionalFinite(root, "posZ");
 
     if (seq < 0 || !Double.isFinite(moveX) || !Double.isFinite(moveZ) || !Double.isFinite(rotY)) {
       return;
     }
     gameLoop.enqueueInput(
-        playerId, new PlayerInputCommand(seq, moveX, moveZ, sprint, jump, rotY, clientTime));
+        playerId,
+        new PlayerInputCommand(
+            seq, moveX, moveZ, sprint, jump, rotY, clientTime, posX, posY, posZ));
+  }
+
+  private static Double parseOptionalFinite(JsonNode root, String field) {
+    JsonNode node = root.get(field);
+    if (node == null || !node.isNumber()) {
+      return null;
+    }
+    double val = node.asDouble(Double.NaN);
+    return Double.isFinite(val) ? val : null;
   }
 
   private void sendError(WebSocketSession session, String code, String message) {

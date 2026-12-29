@@ -11,6 +11,14 @@ import {
 } from "./features/auth";
 import { loadWorldBuildings, WORLD_CODE } from "./features/world";
 import { ApiError } from "./infrastructure/apiClient";
+import { registerAssetCacheServiceWorker } from "./infrastructure/assetCacheSw";
+
+registerAssetCacheServiceWorker();
+
+const buildingCatalogCache = new Map<
+  number,
+  Awaited<ReturnType<typeof loadWorldBuildings>>
+>();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,8 +52,14 @@ function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
     setState("loading");
     setSessionExpired(false);
     setReloadRequired(false);
+    const cachedBuildings = buildingCatalogCache.get(worldEnter.worldId);
     Promise.allSettled([
-      loadWorldBuildings(),
+      cachedBuildings
+        ? Promise.resolve(cachedBuildings)
+        : loadWorldBuildings().then((list) => {
+            buildingCatalogCache.set(worldEnter.worldId, list);
+            return list;
+          }),
       import("./engine/buildingCatalog"),
     ]).then(([buildingsResult, catalogResult]) => {
       if (!active) return;
@@ -151,6 +165,48 @@ function App() {
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  // Tier 1: Warm core JS chunks + resident/streets once the user starts
+  // interacting with the login screen (avoids wasting bandwidth on bots/idle visits).
+  useEffect(() => {
+    if (authenticated || status === "initializing") return;
+    let triggered = false;
+    const triggerTier1 = () => {
+      if (triggered) return;
+      triggered = true;
+      const run = () => {
+        void import("./engine/streaming/worldPreloader")
+          .then((m) => m.preloadCoreShell())
+          .catch(() => {});
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(run, { timeout: 1500 });
+      } else {
+        window.setTimeout(run, 300);
+      }
+    };
+    window.addEventListener("focusin", triggerTier1, { once: true });
+    window.addEventListener("pointerdown", triggerTier1, { once: true });
+    return () => {
+      window.removeEventListener("focusin", triggerTier1);
+      window.removeEventListener("pointerdown", triggerTier1);
+    };
+  }, [authenticated, status]);
+
+  // Tier 2: Once a Player (non-Admin) authenticates, preload vehicles and
+  // spawn-area city blocks in the background (e.g. while in Character Studio).
+  useEffect(() => {
+    if (!authenticated || isAdminUser(bootstrap)) return;
+    if (view !== "character" && view !== "world") return;
+    void import("./engine/streaming/worldPreloader")
+      .then((m) => {
+        m.preloadSpawnWorldAssets();
+        if (view === "world") {
+          m.scheduleReleaseLoginPreload();
+        }
+      })
+      .catch(() => {});
+  }, [authenticated, bootstrap, view]);
 
   if (status === "initializing") {
     return <AuthScreens />;

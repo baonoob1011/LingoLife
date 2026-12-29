@@ -88,6 +88,17 @@ public class MovementProcessor {
     double nextY = posY + velY * dtSeconds;
     double nextZ = posZ + velZ * dtSeconds;
 
+    if (latest != null && latest.hasPosition()) {
+      double reportedX = latest.posX();
+      double reportedY = Math.max(0.0, latest.posY());
+      double reportedZ = latest.posZ();
+      if (Math.hypot(reportedX - posX, reportedZ - posZ) <= 25.0) {
+        nextX = reportedX;
+        nextY = reportedY;
+        nextZ = reportedZ;
+      }
+    }
+
     if (nextY <= 0.0) {
       nextY = 0.0;
       velY = 0.0;

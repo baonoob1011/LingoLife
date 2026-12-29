@@ -15,6 +15,21 @@ export const SOUTH_GATE_BARRIER_BOX = {
 } as const;
 
 /**
+ * Exact bounding volume of the West Avenue south road barrier in
+ * `County.glb` (`Extensions` mesh) at `x ≈ -23.8, z ≈ 16.165`.
+ */
+export const WEST_SOUTH_GATE_BARRIER_BOX = {
+  minX: -27.6,
+  maxX: -20.0,
+  minZ: 15.9,
+  maxZ: 16.65,
+  minPeakY: 0.08,
+} as const;
+
+/** Centerline Z coordinate of the new 2-way South Cathedral Road connecting West & Middle South Avenues. */
+export const SOUTH_CATHEDRAL_ROAD_Z = 43.4;
+
+/**
  * Perfectly symmetric Grand Cathedral Precinct lot (`34.8m × 18.0m`, centered
  * at `x = 0, z = 28.6`) between West Avenue (`x = -18.4`) and Middle South
  * Avenue (`x = +18.4`).
@@ -157,6 +172,22 @@ export const SOUTH_GATE_CORRIDOR = {
   maxZ: 19.6,
 } as const;
 
+/** West Avenue South gateway corridor bridging `z = 15.5..19.6` past the West Avenue gate. */
+export const WEST_SOUTH_GATE_CORRIDOR = {
+  minX: -29.3,
+  maxX: -17.85,
+  minZ: 15.5,
+  maxZ: 19.6,
+} as const;
+
+/** Opened West Avenue two-way carriageway (`x ∈ [-28.8, -19.5], z ∈ [-48.2, 19.6]`). */
+export const WEST_AVENUE_CORRIDOR = {
+  minX: -28.8,
+  maxX: -19.5,
+  minZ: -48.2,
+  maxZ: 19.6,
+} as const;
+
 /**
  * Walkable cobblestone promenade lane along the North Cathedral Christmas
  * Market Walk (`z = 17.85..19.6`) right in front of the market chalets and
@@ -164,18 +195,18 @@ export const SOUTH_GATE_CORRIDOR = {
  * (`z <= 17.6`) sealed and protected.
  */
 export const NORTH_CHRISTMAS_ALLEY_CORRIDOR = {
-  minX: -18.2,
-  maxX: 18.6,
-  minZ: 17.85,
+  minX: -19.2,
+  maxX: 19.2,
+  minZ: 17.65,
   maxZ: 19.6,
 } as const;
 
-/** Opened South Boulevard district tightly bounded to St. Maple Cathedral Precinct & its fronting avenue. */
+/** Opened South Boulevard district covering St. Maple Cathedral Precinct and its full 2-way perimeter road loop. */
 export const SOUTH_DISTRICT_BOUNDS = {
-  minX: -18.2,
+  minX: -29.1,
   maxX: 29.1,
   minZ: 19.6,
-  maxZ: 39.2,
+  maxZ: 49.2,
 } as const;
 
 function shiftParkAabb(
@@ -198,10 +229,6 @@ function shiftParkAabb(
  * courtyard fountain & gardens, remaining houses, poles, and trees.
  */
 export const SOUTH_EXTENSION_OBSTACLES: readonly Aabb2D[] = [
-  // Raised motorized gate housings on Middle South Avenue curbs (z = 16.32)
-  [19.8, 16.05, 20.45, 16.6],
-  [27.15, 16.05, 27.8, 16.6],
-
   // === Grand Cathedral Precinct Symmetric Perimeter Fence Walls & Gate Piers ===
   // North fence wall (continuous along z = 19.6)
   [-17.7, 19.3, 17.7, 19.92],
@@ -276,19 +303,22 @@ export const SOUTH_EXTENSION_OBSTACLES: readonly Aabb2D[] = [
   shiftParkAabb(34.4, 54.6, 36.0, 56.2),
   shiftParkAabb(59.2, 54.6, 60.8, 56.2),
 
-  // === Closed Perimeter Fences sealing off unused South & East residential houses ===
-  // East curb fence opposite St. Maple Cathedral (x = 29.2, z = 16.5..38.5)
-  [28.9, 16.5, 29.5, 38.5],
-  // Closed road barrier across Middle South Avenue past St. Maple Cathedral (z = 38.2)
-  [18.0, 38.0, 29.5, 38.5],
+  // === Closed Perimeter Fences sealing off unused South & East/West residential houses ===
+  // East curb fence opposite St. Maple Cathedral (x = 29.2, z = 16.5..48.5)
+  [28.9, 16.5, 29.5, 48.5],
+  // Continuous straight West outer barrier fence along entire West Avenue (x = -29.2, z = -48.5..48.5)
+  [-29.5, -48.5, -28.8, 48.5],
+  // Closed road barrier across Middle South Avenue south of the Cathedral loop (z = 48.2)
+  [18.0, 48.0, 29.5, 48.5],
+  // Closed road barrier across West Avenue south of the Cathedral loop (z = 48.2)
+  [-29.5, 48.0, -18.0, 48.5],
+  // Low south perimeter fence along south sidewalk of South Cathedral Road (z = 49.2)
+  [-29.5, 48.95, 29.5, 49.45],
 
   // === Remaining Roadside Hedges outside Cathedral & Expanded European Park ===
-  [15.45, 44.05, 18.15, 50.35],
   [15.45, 61.05, 18.15, 67.35],
 
-  // === Remaining South Blocks Buildings (Row 2 West + Row 3 West only) ===
-  [-15.75, 39.85, -4.25, 50.45],
-  [2.25, 39.85, 13.75, 50.45],
+  // === Remaining South Blocks Buildings (Row 3 West only; Row 2 cleared for South Cathedral Road) ===
   [-15.75, 55.85, -3.55, 66.1],
   [1.6, 55.85, 14.4, 66.1],
 
@@ -300,10 +330,8 @@ export const SOUTH_EXTENSION_OBSTACLES: readonly Aabb2D[] = [
   [19.55, 61.95, 19.95, 62.35],
   [27.65, 61.95, 28.05, 62.35],
 
-  // === Remaining Tree Trunks outside Cathedral Precinct & Expanded European Park ===
-  [16.75, 48.76, 17.55, 49.56],
+  // === Remaining Tree Trunks outside Cathedral Precinct, South Cathedral Road & Expanded European Park ===
   [16.75, 61.76, 17.55, 62.56],
-  [14.3, 44.76, 15.1, 45.56],
   [14.3, 59.76, 15.1, 60.56],
 ];
 
@@ -363,12 +391,12 @@ export function isBlockedBySwanLake(
 }
 
 /**
- * Excludes all `county.json` trees inside the cleared Cathedral Precinct AND
- * the overhanging northern border row at `z = 18.96` so the North Cathedral
- * Fence and twin spires sit completely crisp and unobstructed.
+ * Excludes all `county.json` trees inside the cleared Cathedral Precinct,
+ * the overhanging northern border row at `z = 18.96`, and the South Cathedral
+ * Loop Road corridor (`z ∈ [38.0, 51.0]`).
  */
 export function isTreeInsideChurchPrecinct(x: number, z: number): boolean {
-  return x >= -18.4 && x <= 18.4 && z >= 17.5 && z <= 38.2;
+  return x >= -28.5 && x <= 28.5 && z >= 17.5 && z <= 51.0;
 }
 
 /**
@@ -392,6 +420,20 @@ export function inSouthExtension(
     z >= SOUTH_GATE_CORRIDOR.minZ &&
     z <= SOUTH_GATE_CORRIDOR.maxZ;
   if (inCorridor) return true;
+
+  const inWestCorridor =
+    x >= WEST_SOUTH_GATE_CORRIDOR.minX + r &&
+    x <= WEST_SOUTH_GATE_CORRIDOR.maxX - r &&
+    z >= WEST_SOUTH_GATE_CORRIDOR.minZ &&
+    z <= WEST_SOUTH_GATE_CORRIDOR.maxZ;
+  if (inWestCorridor) return true;
+
+  const inWestAvenue =
+    x >= WEST_AVENUE_CORRIDOR.minX + r &&
+    x <= WEST_AVENUE_CORRIDOR.maxX - r &&
+    z >= WEST_AVENUE_CORRIDOR.minZ + r &&
+    z <= WEST_AVENUE_CORRIDOR.maxZ;
+  if (inWestAvenue) return true;
 
   const inNorthAlley =
     x >= NORTH_CHRISTMAS_ALLEY_CORRIDOR.minX + r &&
@@ -449,6 +491,111 @@ export function isSouthGateBarrierTriangle(
     cz >= SOUTH_GATE_BARRIER_BOX.minZ &&
     cz <= SOUTH_GATE_BARRIER_BOX.maxZ
   );
+}
+
+export function isWestSouthGateBarrierTriangle(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  x2: number,
+  y2: number,
+  z2: number,
+): boolean {
+  const peakY = Math.max(y0, y1, y2);
+  if (peakY <= WEST_SOUTH_GATE_BARRIER_BOX.minPeakY) return false;
+  const cx = (x0 + x1 + x2) / 3;
+  const cz = (z0 + z1 + z2) / 3;
+  return (
+    cx >= WEST_SOUTH_GATE_BARRIER_BOX.minX &&
+    cx <= WEST_SOUTH_GATE_BARRIER_BOX.maxX &&
+    cz >= WEST_SOUTH_GATE_BARRIER_BOX.minZ &&
+    cz <= WEST_SOUTH_GATE_BARRIER_BOX.maxZ
+  );
+}
+
+/**
+ * Strips the longitudinal center guardrail running down West Avenue
+ * (`x ≈ -23.8`, `z ∈ [-48.3, 16.0]`) so West Avenue operates as an unobstructed
+ * two-way road connecting Maple Street with the Cathedral South Loop.
+ */
+export function isWestAvenueBarrierTriangle(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  x2: number,
+  y2: number,
+  z2: number,
+): boolean {
+  const peakY = Math.max(y0, y1, y2);
+  if (peakY <= 0.08) return false;
+  const cx = (x0 + x1 + x2) / 3;
+  const cz = (z0 + z1 + z2) / 3;
+  return cx >= -24.3 && cx <= -23.3 && cz >= -48.3 && cz <= 16.0;
+}
+
+/**
+ * Strips the continuous inner sidewalks (`x ∈ [±18.4, ±20.4]`), inner kerbs,
+ * and continuous double yellow lines (`x ≈ ±23.8`) from `County.glb` along
+ * West & Middle South Avenues (`z ∈ [16.17, 70.17]`) so `SouthCathedralLoopRoad`
+ * can render clean 3-way T-junction breaks at `z ∈ [40.0, 46.8]`.
+ */
+export function isSouthLoopAvenueStripTriangle(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  x2: number,
+  y2: number,
+  z2: number,
+): boolean {
+  const maxY = Math.max(y0, y1, y2);
+  if (maxY > 0.05) return false;
+  const minZ = Math.min(z0, z1, z2);
+  const maxZ = Math.max(z0, z1, z2);
+  if (minZ < 16.0 || maxZ > 70.5) return false;
+  const minX = Math.min(x0, x1, x2);
+  const maxX = Math.max(x0, x1, x2);
+  const isWestInnerSidewalk = minX >= -20.45 && maxX <= -18.35;
+  const isEastInnerSidewalk = minX >= 18.35 && maxX <= 20.45;
+  const isWestYellowLine = minX >= -24.0 && maxX <= -23.6;
+  const isEastYellowLine = minX >= 23.6 && maxX <= 24.0;
+  return (
+    isWestInnerSidewalk ||
+    isEastInnerSidewalk ||
+    isWestYellowLine ||
+    isEastYellowLine
+  );
+}
+
+/**
+ * Strips roadside hedges and poles inside the South Cathedral Road corridor
+ * (`x ∈ [-19.2, 19.2], z ∈ [38.5, 50.5]`) while preserving the ground plane
+ * and keeping the West/Middle South Avenue streetlamp poles at `x ≈ ±20`.
+ */
+export function isSouthCathedralRoadPropTriangle(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  x2: number,
+  y2: number,
+  z2: number,
+): boolean {
+  const peakY = Math.max(y0, y1, y2);
+  if (peakY <= 0.08) return false;
+  const cx = (x0 + x1 + x2) / 3;
+  const cz = (z0 + z1 + z2) / 3;
+  return cx >= -19.2 && cx <= 19.2 && cz >= 38.5 && cz <= 50.5;
 }
 
 export function isChurchLotHedgeTriangle(
@@ -531,7 +678,7 @@ export function isChurchLotPlaceholderBuildingTriangle(
 ): boolean {
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  return cx >= -17.5 && cx <= 17.5 && cz >= 18.0 && cz <= 38.0;
+  return cx >= -17.5 && cx <= 17.5 && cz >= 18.0 && cz <= 51.5;
 }
 
 /**
@@ -657,18 +804,79 @@ function filterGeometryTriangles(
   return cloned;
 }
 
+/**
+ * Trims the long south-border hedge/planter walls (`z ∈ [16.15, 16.52]`) in
+ * `Extensions` so they stop flush with the building walls instead of blocking
+ * the sidewalks on both sides of Middle South Avenue, West Avenue, and East Avenue.
+ */
+function trimSouthBorderSidewalkHedges(geometry: BufferGeometry): void {
+  const pos = geometry.getAttribute("position");
+  const idx = geometry.getIndex();
+  if (!pos || !idx) return;
+
+  for (let i = 0; i < idx.count; i += 3) {
+    const ia = idx.getX(i);
+    const ib = idx.getX(i + 1);
+    const ic = idx.getX(i + 2);
+    const x0 = pos.getX(ia);
+    const y0 = pos.getY(ia);
+    const z0 = pos.getZ(ia);
+    const x1 = pos.getX(ib);
+    const y1 = pos.getY(ib);
+    const z1 = pos.getZ(ib);
+    const x2 = pos.getX(ic);
+    const y2 = pos.getY(ic);
+    const z2 = pos.getZ(ic);
+
+    const peakY = Math.max(y0, y1, y2);
+    if (peakY <= 0.08 || peakY > 1.1) continue;
+    const minZ = Math.min(z0, z1, z2);
+    const maxZ = Math.max(z0, z1, z2);
+    if (minZ < 16.15 || maxZ > 16.52) continue;
+
+    const minX = Math.min(x0, x1, x2);
+    const maxX = Math.max(x0, x1, x2);
+
+    // West border hedge (-20.4..+20.4, including end caps) -> clamp to building footprint [-17.2, +17.2]
+    if (minX >= -20.5 && maxX <= 20.5) {
+      for (const v of [ia, ib, ic]) {
+        const vx = pos.getX(v);
+        if (vx > 17.2) pos.setX(v, 17.2);
+        else if (vx < -17.2) pos.setX(v, -17.2);
+      }
+      continue;
+    }
+
+    // East border hedge (27.2..68.0, including end caps) -> clamp to building footprint [29.6, 65.2]
+    if (minX >= 27.0 && maxX <= 68.2) {
+      for (const v of [ia, ib, ic]) {
+        const vx = pos.getX(v);
+        if (vx < 29.6) pos.setX(v, 29.6);
+        else if (vx > 65.2) pos.setX(v, 65.2);
+      }
+    }
+  }
+  pos.needsUpdate = true;
+}
+
 export function createOpenedExtensionsGeometry(
   source: BufferGeometry,
 ): BufferGeometry {
-  return filterGeometryTriangles(
+  const filtered = filterGeometryTriangles(
     source,
     (x0, y0, z0, x1, y1, z1, x2, y2, z2) =>
       isSouthGateBarrierTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
+      isWestSouthGateBarrierTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
+      isWestAvenueBarrierTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
+      isSouthLoopAvenueStripTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
+      isSouthCathedralRoadPropTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isSouthOverpassBridgeTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isChurchLotHedgeTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isEastAvenueBarrierTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isEastParkExtensionPropTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2),
   );
+  trimSouthBorderSidewalkHedges(filtered);
+  return filtered;
 }
 
 export function createClearedLanternsGeometry(

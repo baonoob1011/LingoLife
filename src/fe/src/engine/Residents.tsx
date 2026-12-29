@@ -220,9 +220,7 @@ export function Resident({
       : camera.position.z;
     const d = Math.hypot(playerX - p.x, playerZ - p.z);
     scene.visible =
-      rider ||
-      (!p.riding &&
-        isDynamicObjectVisible(p.x, 0.9, p.z, 1.2, playerX, playerZ));
+      rider || isDynamicObjectVisible(p.x, 0.9, p.z, 1.2, playerX, playerZ);
     if (!scene.visible) return;
     mesh.castShadow = rider || d < 18;
     const talk = conversation.person === p;
@@ -232,11 +230,11 @@ export function Resident({
       scene.position.set(
         p.x,
         p.y +
-          (sitting ? -0.37 : 0) +
+          (sitting && !p.riding ? -0.37 : 0) +
           (p.moving
             ? 0.042 * Math.abs(Math.sin(p.phase))
             : 0.006 * Math.sin(t * 3)),
-        p.z - (sitting ? 0.53 : 0),
+        p.z - (sitting && !p.riding ? 0.53 : 0),
       );
       scene.rotation.y = p.yaw;
     }

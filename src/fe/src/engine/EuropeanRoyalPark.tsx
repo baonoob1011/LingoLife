@@ -46,6 +46,7 @@ import { RoyalParkMonument } from "./RoyalParkMonument";
 import { EUROPEAN_PARK_LOCAL_BOUNDS } from "./southExtension";
 import { VersaillesReflectionFountain } from "./VersaillesReflectionFountain";
 import { localPlayerRuntime } from "./multiplayerRuntime";
+import { frameBudgetScheduler } from "./streaming/FrameBudgetScheduler";
 import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
 
 const {
@@ -1042,18 +1043,24 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
     };
   }, [textures, parkTextures]);
 
-  const [subStage, setSubStage] = useState<0 | 1 | 2 | 3>(0);
+  const [subStage, setSubStage] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
 
+  // Spread heavy procedural park sub-components across frame-budgeted ticks
+  // (1 sub-component per budgeted idle frame) so approaching the park never
+  // stalls the main thread with a multi-hundred-millisecond mount spike.
   useEffect(() => {
-    const t1 = window.setTimeout(() => setSubStage(1), 80);
-    const t2 = window.setTimeout(() => setSubStage(2), 180);
-    const t3 = window.setTimeout(() => setSubStage(3), 280);
+    if (subStage >= 5) return;
+    const nextStage = (subStage + 1) as 1 | 2 | 3 | 4 | 5;
+    const timer = window.setTimeout(() => {
+      frameBudgetScheduler.enqueue("mount:park-substage", 350, () => {
+        setSubStage((s) => (s < nextStage ? nextStage : s));
+      });
+    }, 60);
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
+      window.clearTimeout(timer);
+      frameBudgetScheduler.cancel("mount:park-substage");
     };
-  }, []);
+  }, [subStage]);
 
   useEffect(() => {
     shared.lampGlowMat.emissiveIntensity = night ? 3.2 : 0.9;
@@ -1437,11 +1444,9 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
          ===================================================================== */}
       <group userData={{ dynamic: true }}>
         {subStage >= 2 && (
-          <>
-            <EuropeanParkLake night={night} textures={textures} />
-            <ParkWildlife night={night} />
-          </>
+          <EuropeanParkLake night={night} textures={textures} />
         )}
+        {subStage >= 3 && <ParkWildlife night={night} />}
 
         {/* =====================================================================
             3. REALISTIC BRANCHING TREES, WILLOWS, SHRUBS, SHADOWS & FLOWERS
@@ -1565,7 +1570,7 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
           5. MIDDLE ZONE: FLOWING VERSAILLES FOUNTAIN, ARCHED COLONNADE & CAFÉ
          ===================================================================== */}
       <group userData={{ dynamic: true }}>
-        {subStage >= 3 && (
+        {subStage >= 4 && (
           <VersaillesReflectionFountain
             position={[centerX, 0, southGardenZ]}
             night={night}
@@ -1937,11 +1942,13 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       {/* =====================================================================
           5B. GRAND MONUMENTAL SCULPTURE ("LA VICTOIRE") & CORINTHIAN EXEDRA
          ===================================================================== */}
-      <RoyalParkMonument
-        position={[centerX, 0, orangerieZ]}
-        night={night}
-        textures={textures}
-      />
+      {subStage >= 5 && (
+        <RoyalParkMonument
+          position={[centerX, 0, orangerieZ]}
+          night={night}
+          textures={textures}
+        />
+      )}
 
       {/* West & East South-Arboretum Classical White-Marble Garden Obelisk Monuments (centered inside manicured floral rings on open green lawn!) */}
       {[
