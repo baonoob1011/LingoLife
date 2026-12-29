@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import {
+  ApiError,
   isAbortError,
-  isAuthFailureError,
   isTransientNetworkError,
   registerRefreshHandler,
   setAccessToken,
@@ -33,8 +33,8 @@ export type LogoutStatus = "idle" | "pending" | "error";
 export const ADMIN_ROLE_CODE = "ADMIN";
 export const ADMIN_DASHBOARD_PERMISSION = "ADMIN_DASHBOARD_READ";
 
-const SESSION_RESTORE_NETWORK_ERROR =
-  "Unable to reach the server to restore your session. Please check your connection and retry.";
+const SESSION_RESTORE_ERROR =
+  "Could not restore your session. Check your connection or sign-in configuration and retry.";
 
 const LOGOUT_FAILED_ERROR =
   "Sign out could not be completed because the server could not revoke your session. Please retry.";
@@ -116,6 +116,10 @@ let authGeneration = 0;
 let inflightRefresh: InflightRefresh | null = null;
 let inflightInitialize: Promise<void> | null = null;
 
+function isUnauthorizedSessionError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
 function resetToUnauthenticated(): void {
   setAccessToken(null);
   useAuthStore.setState({
@@ -168,7 +172,7 @@ function runSilentRefresh(): Promise<RefreshOutcome> {
       ) {
         return { status: "aborted" };
       }
-      if (isAuthFailureError(error)) {
+      if (isUnauthorizedSessionError(error)) {
         resetToUnauthenticated();
         return { status: "unauthorized" };
       }
@@ -212,7 +216,7 @@ async function restoreSessionInternal(): Promise<void> {
     useAuthStore.setState({
       status: "initializing",
       initialized: false,
-      sessionError: SESSION_RESTORE_NETWORK_ERROR,
+      sessionError: SESSION_RESTORE_ERROR,
     });
     return;
   }
@@ -235,14 +239,14 @@ async function restoreSessionInternal(): Promise<void> {
     });
   } catch (error: unknown) {
     if (generation !== authGeneration) return;
-    if (isAuthFailureError(error)) {
+    if (isUnauthorizedSessionError(error)) {
       resetToUnauthenticated();
       return;
     }
     useAuthStore.setState({
       status: "initializing",
       initialized: false,
-      sessionError: SESSION_RESTORE_NETWORK_ERROR,
+      sessionError: SESSION_RESTORE_ERROR,
     });
   }
 }

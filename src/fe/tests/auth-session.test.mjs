@@ -177,6 +177,27 @@ test("2. Session restoration (reload / reopen tab / reopen browser) restores ses
   assert.equal(refreshCall.requestedWith, "XMLHttpRequest");
 });
 
+test("A forbidden refresh request stays retryable instead of sending the user to Login", async () => {
+  installMockFetch((url) => {
+    if (url.endsWith("/api/auth/refresh")) {
+      return envelopeError(403, "FORBIDDEN", "Request origin is not permitted");
+    }
+    return envelopeError(404);
+  });
+
+  await auth.useAuthStore.getState().initialize();
+
+  const state = auth.useAuthStore.getState();
+  assert.equal(state.status, "initializing");
+  assert.equal(state.initialized, false);
+  assert.equal(state.authenticated, false);
+  assert.equal(
+    state.sessionError,
+    "Could not restore your session. Check your connection or sign-in configuration and retry.",
+  );
+  assert.equal(auth.getAccessToken(), null);
+});
+
 test("3. Access token expired triggers automatic single-flight refresh and retries concurrent 401 requests once", async () => {
   auth.setAccessToken("expired-access");
   auth.useAuthStore.setState({

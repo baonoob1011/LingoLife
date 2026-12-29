@@ -28,6 +28,8 @@ Set these environment variables on the backend only (defaults in `src/be/src/mai
 | `AUTH_REFRESH_LIFETIME_DAYS` | `30` | Cookie `Max-Age` in days (aligned with Cognito Refresh Token TTL) |
 | `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:5173,...` | Explicit CORS origin allowlist (`allowCredentials=true`) |
 
+When the frontend and backend use different sites, configure the backend with `AUTH_COOKIE_SAME_SITE=None` and `AUTH_COOKIE_SECURE=true`, and include the exact frontend origin in `APP_CORS_ALLOWED_ORIGINS`. Keep `Lax` for the same-site Vite proxy setup. Browsers may block third-party cookies even with `SameSite=None`; hosting both apps under the same site or proxying `/api` through the frontend origin avoids that browser restriction.
+
 IAM permissions required by the backend role: `cognito-idp:AdminCreateUser`, `cognito-idp:AdminSetUserPassword`, `cognito-idp:AdminDeleteUser`, `cognito-idp:AdminInitiateAuth`, `cognito-idp:GetUser`, `cognito-idp:GlobalSignOut`, `cognito-idp:RevokeToken`.
 
 ## Session Lifecycle Flows
