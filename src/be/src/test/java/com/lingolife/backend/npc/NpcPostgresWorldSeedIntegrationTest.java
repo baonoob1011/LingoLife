@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.lingolife.backend.npc.repository.NpcJobAssignmentRepository;
+import com.lingolife.backend.npc.repository.NpcKnowledgeRepository;
 import com.lingolife.backend.npc.repository.NpcRepository;
 import com.lingolife.backend.npc.repository.NpcRoleRepository;
 import com.lingolife.backend.npc.service.NpcBootstrapService;
@@ -62,6 +64,10 @@ class NpcPostgresWorldSeedIntegrationTest {
 
   @Autowired private NpcRoleRepository roleRepository;
 
+  @Autowired private NpcKnowledgeRepository knowledgeRepository;
+
+  @Autowired private NpcJobAssignmentRepository jobAssignmentRepository;
+
   @Autowired private SpawnPointRepository spawnPointRepository;
 
   @Autowired private SceneRepository sceneRepository;
@@ -79,8 +85,10 @@ class NpcPostgresWorldSeedIntegrationTest {
   void postgresSeedIsIdempotentAndReturnsSameSceneDirectoryToTwoRequests() throws Exception {
     assertEquals(35, buildingRepository.count());
     assertEquals(36, sceneRepository.count());
-    assertEquals(51, roleRepository.count());
+    assertEquals(53, roleRepository.count());
     assertEquals(80, npcRepository.count());
+    assertEquals(8, knowledgeRepository.count());
+    assertEquals(2, jobAssignmentRepository.count());
     assertEquals(
         80,
         spawnPointRepository.findAll().stream()
@@ -104,10 +112,14 @@ class NpcPostgresWorldSeedIntegrationTest {
     long npcCount = npcRepository.count();
     long roleCount = roleRepository.count();
     long spawnCount = spawnPointRepository.count();
+    long knowledgeCount = knowledgeRepository.count();
+    long jobAssignmentCount = jobAssignmentRepository.count();
     npcBootstrapService.seedConfiguredNpcs();
     assertEquals(npcCount, npcRepository.count());
     assertEquals(roleCount, roleRepository.count());
     assertEquals(spawnCount, spawnPointRepository.count());
+    assertEquals(knowledgeCount, knowledgeRepository.count());
+    assertEquals(jobAssignmentCount, jobAssignmentRepository.count());
 
     var world = worldRepository.findByCode("maple-city").orElseThrow();
     var scene = sceneRepository.findByCode("maple-street").orElseThrow();

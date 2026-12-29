@@ -23,6 +23,11 @@ const queryClient = new QueryClient({
 });
 
 const WorldApp = lazy(() => import("./WorldApp"));
+const CharacterStudio = lazy(() =>
+  import("./features/character").then((mod) => ({
+    default: mod.CharacterStudio,
+  })),
+);
 const AdminDashboard = lazy(() =>
   import("./features/admin").then((mod) => ({ default: mod.AdminDashboard })),
 );
@@ -163,6 +168,27 @@ function App() {
         }
       >
         <AdminDashboard />
+      </Suspense>
+    );
+  }
+
+  if (authenticated && view === "character") {
+    return (
+      <Suspense
+        fallback={
+          <main className="dark flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
+            <section
+              className="rounded-2xl border border-border bg-card px-6 py-4 shadow-sm"
+              aria-busy="true"
+            >
+              <span className="text-sm font-medium">
+                Đang tải phòng thiết kế nhân vật 3D…
+              </span>
+            </section>
+          </main>
+        }
+      >
+        <CharacterStudio />
       </Suspense>
     );
   }

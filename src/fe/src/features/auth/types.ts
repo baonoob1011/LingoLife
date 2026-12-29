@@ -42,6 +42,8 @@ export interface PlayerProfileDto {
   preferredLanguage: string;
 
   avatar: AvatarDto | null;
+
+  characterConfigured?: boolean;
 }
 
 export interface PlayerSettingsDto {
@@ -98,6 +100,52 @@ export interface PlayerBootstrapDto {
   settings: PlayerSettingsDto;
 
   checkpoint: PlayerCheckpointDto;
+}
+
+export type CosmeticSlot = "HAIR" | "TOP" | "BOTTOM" | "SHOES" | "ACCESSORY";
+
+export interface CosmeticItemDto {
+  id: number;
+
+  code: string;
+
+  name: string;
+
+  slot: CosmeticSlot;
+
+  assetKey: string;
+}
+
+export interface CharacterEquipmentDto {
+  slot: CosmeticSlot;
+
+  item: CosmeticItemDto;
+}
+
+export interface PlayerCharacterDto {
+  id: number | null;
+
+  displayName: string;
+
+  modelKey: "MALE" | "FEMALE";
+
+  skinColor: string;
+
+  eyeColor: string;
+
+  equipment: CharacterEquipmentDto[];
+}
+
+export interface SavePlayerCharacterPayload {
+  displayName: string;
+
+  modelKey: "MALE" | "FEMALE";
+
+  skinColor: string;
+
+  eyeColor: string;
+
+  equipmentCodes: Partial<Record<CosmeticSlot, string>>;
 }
 
 export type { WorldEnterDto } from "../../contracts/world";

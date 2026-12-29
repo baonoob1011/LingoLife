@@ -268,10 +268,14 @@ function OpenedSouthGate() {
   );
 }
 
-const CATHEDRAL_MOUNT_ENTER_DIST = 26;
-const CATHEDRAL_MOUNT_EXIT_DIST = 46;
-const PARK_MOUNT_ENTER_DIST = 30;
-const PARK_MOUNT_EXIT_DIST = 52;
+// Mount Cathedral & Park only once the player approaches the South Gateway
+// (z >= 4..10) instead of right at Maple Street spawn (z = -3.65, dist = 23.25m),
+// preventing +650 draw calls / +900 geometries from compiling behind buildings
+// during initial Maple Street mouse turns.
+const CATHEDRAL_MOUNT_ENTER_DIST = 16;
+const CATHEDRAL_MOUNT_EXIT_DIST = 32;
+const PARK_MOUNT_ENTER_DIST = 22;
+const PARK_MOUNT_EXIT_DIST = 38;
 
 function distanceToAabbXZ(
   px: number,
@@ -626,28 +630,27 @@ const CountyScene = memo(
         {scene.children.map((o) =>
           o instanceof Mesh &&
           (o.name === "Office_lights" || o.name === "Lanterns") ? (
-            night || o.name === "Lanterns" ? (
-              <mesh
-                key={o.name}
-                geometry={
-                  o.name === "Lanterns" && clearedLanternsGeo
-                    ? clearedLanternsGeo
-                    : o.geometry
+            <mesh
+              key={o.name}
+              visible={night || o.name === "Lanterns"}
+              geometry={
+                o.name === "Lanterns" && clearedLanternsGeo
+                  ? clearedLanternsGeo
+                  : o.geometry
+              }
+            >
+              <meshBasicMaterial
+                vertexColors
+                color={
+                  o.name === "Lanterns"
+                    ? night
+                      ? "#fff4cc"
+                      : "#dfd6c4"
+                    : "#ffffff"
                 }
-              >
-                <meshBasicMaterial
-                  vertexColors
-                  color={
-                    o.name === "Lanterns"
-                      ? night
-                        ? "#fff4cc"
-                        : "#dfd6c4"
-                      : "#ffffff"
-                  }
-                  toneMapped={!(o.name === "Lanterns" && night)}
-                />
-              </mesh>
-            ) : null
+                toneMapped={!(o.name === "Lanterns" && night)}
+              />
+            </mesh>
           ) : o instanceof Mesh && !o.name.startsWith("Maple_") ? (
             <mesh
               key={o.name}

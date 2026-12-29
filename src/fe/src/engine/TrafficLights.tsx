@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useFrame } from "@react-three/fiber";
 import { InstancedMesh, Matrix4, CanvasTexture, SRGBColorSpace } from "three";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 import { signalAt, signalCorners as corners } from "./signals";
 
 const walkWidth = 0.44;
@@ -99,6 +100,7 @@ function Axis({ vertical }: { vertical: boolean }) {
     [traffic, foot],
   );
   useFrame(({ clock }) => {
+    if (localPlayerRuntime.indoor) return;
     const second = Math.floor(clock.elapsedTime);
     if (second === previous.current) return;
     previous.current = second;

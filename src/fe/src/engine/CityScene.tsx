@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useEffect,
+  type ComponentProps,
 } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
@@ -31,6 +32,7 @@ import {
 } from "three";
 import { collisionQueryStats } from "./worldColliders";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { useDayCycleStore } from "./dayCycle";
 import { cells, kit, sites } from "./city";
 import { fleet } from "./traffic";
 import { TAXI_BRAND } from "./taxiBrand";
@@ -588,7 +590,9 @@ function Meter({
   useEffect(() => {
     onScale(1);
     const previous = renderer.shadowMap.autoUpdate;
-    renderer.shadowMap.autoUpdate = quality >= 2;
+    // Only refresh shadows every single frame on Ultra (quality >= 3);
+    // Q2 throttles shadow refreshes in useFrame to avoid redundant full-scene shadow passes.
+    renderer.shadowMap.autoUpdate = quality >= 3;
     renderer.shadowMap.needsUpdate = true;
     slow.current = 0;
     return () => {
@@ -597,11 +601,19 @@ function Meter({
     };
   }, [renderer, quality, onScale]);
   useFrame(({ gl }, dt) => {
+    if (quality !== 1 && quality !== 2) return;
     shadows.current += dt;
-    // Keep shadow refreshes gentle (5 Hz moving, 3 Hz idle) and defer if this
-    // frame already took >28ms so walking never suffers rhythmic 12 Hz shadow hitches.
-    const shadowInterval = localPlayerRuntime.moving ? 1 / 5 : 1 / 3;
-    if (quality === 1 && shadows.current >= shadowInterval && dt <= 0.028) {
+    // Keep shadow refreshes smooth (Q1: 5/3 Hz, Q2: 10/4 Hz) and defer if this
+    // frame already took >28ms so walking never suffers rhythmic shadow hitches.
+    const shadowInterval =
+      quality === 2
+        ? localPlayerRuntime.moving
+          ? 1 / 10
+          : 1 / 4
+        : localPlayerRuntime.moving
+          ? 1 / 5
+          : 1 / 3;
+    if (shadows.current >= shadowInterval && dt <= 0.028) {
       gl.shadowMap.needsUpdate = true;
       shadows.current = 0;
     }
@@ -812,6 +824,39 @@ const HostBatches = memo(function HostBatches({
   );
 });
 
+function NightEntrances() {
+  const night = useDayCycleStore((state) => state.lightsOn);
+  return <Entrances night={night} />;
+}
+
+function NightShopWindow(
+  props: Omit<ComponentProps<typeof ShopWindow>, "night">,
+) {
+  const night = useDayCycleStore((state) => state.lightsOn);
+  return <ShopWindow {...props} night={night} />;
+}
+
+function NightStreamedBatch(
+  props: Omit<ComponentProps<typeof StreamedBatch>, "night">,
+) {
+  const night = useDayCycleStore((state) => state.lightsOn);
+  return <StreamedBatch {...props} night={night} />;
+}
+
+function NightHostBatches(
+  props: Omit<ComponentProps<typeof HostBatches>, "night">,
+) {
+  const night = useDayCycleStore((state) => state.lightsOn);
+  return <HostBatches {...props} night={night} />;
+}
+
+function NightStreetLampLighting(
+  props: Omit<ComponentProps<typeof StreetLampLighting>, "night">,
+) {
+  const night = useDayCycleStore((state) => state.lightsOn);
+  return <StreetLampLighting {...props} night={night} />;
+}
+
 export const CityScene = memo(
   function CityScene({
     onScale,
@@ -819,7 +864,6 @@ export const CityScene = memo(
     x,
     z,
     range,
-    night,
     worldReady,
   }: {
     x: number;
@@ -827,7 +871,6 @@ export const CityScene = memo(
     range: number;
     onScale: RenderScale;
     quality: number;
-    night: boolean;
     worldReady: boolean;
   }) {
     const gx = Math.round(x / 8) * 8,
@@ -875,7 +918,7 @@ export const CityScene = memo(
     return (
       <>
         <Meter quality={quality} onScale={onScale} />
-        <Entrances night={night} />
+        <NightEntrances />
         {content.windows
           .filter(
             (b) =>
@@ -888,9 +931,8 @@ export const CityScene = memo(
           .map((b) => (
             <OptionalAssetBoundary key={b.id} label={`shop-window:${b.id}`}>
               <Suspense fallback={null}>
-                <ShopWindow
+                <NightShopWindow
                   building={b}
-                  night={night}
                   playerX={gx}
                   playerZ={gz}
                   quality={quality}
@@ -901,10 +943,9 @@ export const CityScene = memo(
         {[...content.batches].map(([key, items]) => (
           <OptionalAssetBoundary key={key} label={`city-batch:${key}`}>
             <Suspense fallback={null}>
-              <StreamedBatch
+              <NightStreamedBatch
                 asset={key}
                 items={items}
-                night={night}
                 x={gx}
                 z={gz}
                 loadDistance={
@@ -917,19 +958,17 @@ export const CityScene = memo(
             </Suspense>
           </OptionalAssetBoundary>
         ))}
-        <HostBatches
+        <NightHostBatches
           windows={content.windows}
           gx={gx}
           gz={gz}
-          night={night}
           worldReady={worldReady}
           range={range}
           quality={quality}
         />
-        <StreetLampLighting
+        <NightStreetLampLighting
           lamps={content.lamps}
           extraLightLamps={SOUTH_BOULEVARD_STREETLAMPS}
-          night={night}
           playerX={x}
           playerZ={z}
         />
@@ -974,7 +1013,6 @@ export const CityScene = memo(
   (a, b) =>
     a.onScale === b.onScale &&
     a.quality === b.quality &&
-    a.night === b.night &&
     a.range === b.range &&
     Math.round(a.x / 8) === Math.round(b.x / 8) &&
     Math.round(a.z / 8) === Math.round(b.z / 8),

@@ -11,6 +11,11 @@ const buildingCatalog = JSON.parse(
     new URL("../../be/src/main/resources/db/buildings.json", import.meta.url),
   ),
 );
+const npcCatalog = JSON.parse(
+  readFileSync(
+    new URL("../../be/src/main/resources/db/npcs.json", import.meta.url),
+  ),
+);
 const buildingResponses = buildingCatalog.buildings.map((building, index) => ({
   ...building,
   worldId: 1,
@@ -25,6 +30,23 @@ const buildingResponses = buildingCatalog.buildings.map((building, index) => ({
     },
   ],
 }));
+const outdoorNpcResponses = npcCatalog.npcs
+  .filter((npc) => npc.sceneCode === "maple-street")
+  .slice(0, 12)
+  .map((npc, index) => ({
+    id: index + 1,
+    npcCode: npc.npcCode,
+    name: npc.name,
+    npcType: npc.npcType,
+    roleCode: npc.roleCode,
+    sceneId: 1,
+    buildingId: null,
+    modelKey: npc.modelKey,
+    modelAssetId: null,
+    interactionRadius: npc.interactionRadius,
+    position: { x: npc.posX, y: npc.posY, z: npc.posZ },
+    rotation: { x: npc.rotX, y: npc.rotY, z: npc.rotZ },
+  }));
 
 // Local benchmark with a mocked identity and world connection.
 const production = process.env.PROFILE_PRODUCTION === "1";
@@ -95,26 +117,70 @@ try {
     );
     const avatar = { id: 1, code: "EXPLORER_CLASSIC", name: "Explorer" };
     const checkpoint = {
+      id: 1,
+      playerId: 1,
       sceneId: 1,
       sceneCode: "maple-street",
       positionX: Number(process.env.PROFILE_START_X ?? -4.356),
       positionY: 0,
       positionZ: Number(process.env.PROFILE_START_Z ?? -3.65),
       rotationY: Number(process.env.PROFILE_START_YAW ?? 0),
+      updatedAt: new Date().toISOString(),
+      version: 1,
+    };
+    const savedCharacter = {
+      id: 1,
+      displayName: "Benchmark",
+      modelKey: "MALE",
+      skinColor: "#8b5e3c",
+      eyeColor: "#28231f",
+      equipment: [],
     };
     const fixtures = {
-      "/api/auth/refresh": { accessToken: "local-benchmark" },
+      "/api/auth/refresh": {
+        accessToken: "local-benchmark",
+        tokenType: "Bearer",
+        expiresIn: 3600,
+      },
       "/api/auth/me": {
+        userId: 1,
         email: "benchmark@example.invalid",
+        displayName: "Benchmark",
+        roles: ["PLAYER"],
+        permissions: [],
         profile: {
+          id: 1,
+          userId: 1,
           characterName: "Benchmark",
           avatar,
           englishLevel: "A1",
           totalXp: 0,
+          preferredLanguage: "en",
+          characterConfigured: false,
+        },
+        settings: {
+          masterVolume: 0.5,
+          musicVolume: 0.5,
+          soundVolume: 0.5,
+          voiceVolume: 0.5,
+          mouseSensitivity: 1,
+          subtitlesEnabled: true,
+          interfaceLanguage: "en",
         },
         checkpoint,
       },
-      "/api/avatars": [avatar],
+      "/api/avatars": [
+        {
+          ...avatar,
+          description: null,
+          modelUrl: "/assets/3d/resident.glb",
+          thumbnailUrl: null,
+        },
+      ],
+      "/api/player/character": savedCharacter,
+      "/api/player/character/cosmetics": [],
+      "/api/worlds/1/scenes/1/npcs": outdoorNpcResponses,
+      "/api/worlds/1/scenes/code/maple-street/npcs": outdoorNpcResponses,
       "/api/world/enter": {
         ...checkpoint,
         playerId: 1,
@@ -123,13 +189,24 @@ try {
         wsTicket: "local-benchmark",
         characterName: "Benchmark",
         avatarCode: avatar.code,
+        avatarModelUrl: "/assets/3d/resident.glb",
+        simulationTps: 20,
+        snapshotHz: 10,
       },
       "/api/worlds/maple-city/buildings": buildingResponses,
     };
     const errors = [];
+    const requestFailures = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("requestfailed", (request) => {
+      requestFailures.push(
+        `${request.method()} ${request.url()}: ${request.failure()?.errorText ?? "failed"}`,
+      );
+    });
     await page.route("**/api/**", (route) => {
-      const data = fixtures[new URL(route.request().url()).pathname];
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname;
+      const data = fixtures[pathname];
       return data
         ? route.fulfill({ json: { success: true, data } })
         : route.abort();
@@ -158,13 +235,53 @@ try {
         await cpuSession.send("Profiler.start");
       }
     }
-    await page.getByRole("button", { name: "Enter World" }).click();
-    await page
-      .getByRole("button", { name: "Settings", exact: true })
-      .waitFor({ timeout: 90000 });
-    await page.waitForFunction(() => !!window.benchmarkWorld, undefined, {
-      timeout: 90000,
+    const settingsButton = page.getByRole("button", {
+      name: "Settings",
+      exact: true,
     });
+    if ((await settingsButton.count()) === 0) {
+      const enterButton = page.getByRole("button", {
+        name: /^(?:Enter World|Lưu & Vào Map)$/i,
+      });
+      try {
+        await enterButton.waitFor({ timeout: 60000 });
+        await enterButton.click();
+      } catch (error) {
+        const visibleText = await page
+          .locator("body")
+          .innerText()
+          .catch(() => "<page text unavailable>");
+        if (process.env.PROFILE_SHOT) {
+          await page
+            .screenshot({ path: process.env.PROFILE_SHOT })
+            .catch(() => {});
+        }
+        throw new Error(
+          `World entry action was unavailable. Visible page text: ${visibleText.slice(0, 1200)}. Browser errors: ${errors.join(" | ") || "none"}. Failed requests: ${requestFailures.join(" | ") || "none"}`,
+          { cause: error },
+        );
+      }
+    }
+    try {
+      await settingsButton.waitFor({ timeout: 90000 });
+      await page.waitForFunction(() => !!window.benchmarkWorld, undefined, {
+        timeout: 90000,
+      });
+    } catch (error) {
+      const visibleText = await page
+        .locator("body")
+        .innerText()
+        .catch(() => "<page text unavailable>");
+      if (process.env.PROFILE_SHOT) {
+        await page
+          .screenshot({ path: process.env.PROFILE_SHOT })
+          .catch(() => {});
+      }
+      throw new Error(
+        `World HUD did not become ready. Visible page text: ${visibleText.slice(0, 1200)}. Browser errors: ${errors.join(" | ") || "none"}. Failed requests: ${requestFailures.join(" | ") || "none"}`,
+        { cause: error },
+      );
+    }
     const worldReadyMs = await page.evaluate(() => performance.now());
     await page.evaluate(
       ({ useGpuTimer, instrument }) => {
@@ -455,6 +572,7 @@ try {
       await page.evaluate(() => window.benchmarkWorld.requestMapRecapture());
     }
     const scenario = process.env.PROFILE_SCENARIO ?? "walk";
+    const phaseEvents = [];
     const routeWaypoints =
       scenario === "route"
         ? process.env.PROFILE_WAYPOINTS
@@ -470,11 +588,16 @@ try {
         : [];
     for (
       let segment = 0;
-      segment < (scenario === "route" ? routeWaypoints.length : 6);
+      segment <
+      (scenario === "route"
+        ? routeWaypoints.length
+        : scenario === "phase"
+          ? 4
+          : 6);
       segment++
     ) {
       const keys =
-        scenario === "idle"
+        scenario === "idle" || scenario === "phase"
           ? []
           : scenario === "route"
             ? routeWaypoints[segment].keys
@@ -496,7 +619,22 @@ try {
         window.benchmarkSamples.positions.push([p.avatarX, p.avatarZ]);
       });
       for (const key of keys) await page.keyboard.down(key);
-      if (scenario === "route") {
+      if (scenario === "phase") {
+        const clockButton = page.getByRole("button", {
+          name: /^(Morning|Noon|Sunset|Night)$/,
+        });
+        const before = await clockButton.innerText();
+        const startMs = await page.evaluate(() => performance.now());
+        await clockButton.click();
+        const endMs = await page.evaluate(() => performance.now());
+        phaseEvents.push({
+          before,
+          after: await clockButton.innerText(),
+          startMs,
+          endMs,
+        });
+        await page.waitForTimeout(3200);
+      } else if (scenario === "route") {
         const waypoint = routeWaypoints[segment];
         const endX = Number(waypoint.x);
         const endZ = Number(waypoint.z);
@@ -682,6 +820,7 @@ try {
       assets: sample.assets,
       counters: sample.counters,
       positions: sample.positions,
+      phaseEvents,
       errors,
     });
     if (process.env.PROFILE_SHOT) {
@@ -694,6 +833,10 @@ try {
     os: `${platform()} ${release()}`,
     cpu: cpus()[0]?.model,
     ramBytes: totalmem(),
+    fixtureCounts: {
+      buildings: buildingResponses.length,
+      outdoorNpcs: outdoorNpcResponses.length,
+    },
     results,
   };
   const path = process.env.PROFILE_OUTPUT ?? "world-profile.json";

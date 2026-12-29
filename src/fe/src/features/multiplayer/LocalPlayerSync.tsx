@@ -2,7 +2,8 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { Color, MathUtils, Object3D, SkinnedMesh } from "three";
+import { MathUtils, Object3D, SkinnedMesh } from "three";
+import { applyAvatarAppearance } from "../../engine/avatarAppearance";
 import { usePortal } from "../../engine/Portals";
 import { cab } from "../../engine/ride";
 import { isRidingGrabBike } from "../../engine/grabBike";
@@ -17,7 +18,8 @@ import {
   wrapAngleDelta,
 } from "../../engine/multiplayerRuntime";
 import { worldSocket } from "./worldSocket";
-import type { WorldEnterDto } from "../auth";
+import { createNameplateSprite } from "./RemotePlayers";
+import { useAuthStore, type WorldEnterDto } from "../auth";
 import { OUTDOOR_SCENE_CODE } from "../../engine/sceneCodes";
 
 const INPUT_SEND_INTERVAL_MS = 50; // 20 Hz
@@ -32,15 +34,6 @@ function isWalkableOutdoor(x: number, z: number): boolean {
   );
 }
 
-const AVATAR_SHIRT_COLORS: Record<string, string> = {
-  EXPLORER_CLASSIC: "#ef7141",
-  MAPLE_BARISTA: "#8b5a3c",
-  CITY_STUDENT: "#4f86c6",
-  PARK_RUNNER: "#49a890",
-  CINEMA_BUFF: "#91579d",
-  GARDEN_ARTIST: "#d4a338",
-};
-
 /**
  * Bridges local Walk.tsx movement with server-authoritative WebSocket input streaming,
  * reconciliation, scene transitions, and optional third-person human character preview (V key).
@@ -52,6 +45,7 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
 }) {
   const camera = useThree((s) => s.camera);
   const visit = usePortal((s) => s.visit);
+  const character = useAuthStore((s) => s.character);
   const model = useLoader(GLTFLoader, SHARED_MODEL_URL);
 
   const keysRef = useRef(new Set<string>());
@@ -70,25 +64,24 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
     mesh.castShadow = true;
     mesh.frustumCulled = false;
     mesh.geometry = mesh.geometry.clone();
-    const colorAttr = mesh.geometry.getAttribute("color");
-    const shirt = new Color(
-      AVATAR_SHIRT_COLORS[worldEnter.avatarCode] ?? "#ef7141",
+    const appearance = applyAvatarAppearance(
+      scene,
+      mesh,
+      worldEnter.avatarCode,
+      character,
     );
-    if (colorAttr) {
-      for (let i = 0; i < colorAttr.count; i++) {
-        if (colorAttr.getX(i) > 0.92 && colorAttr.getY(i) < 0.4) {
-          colorAttr.setXYZ(i, shirt.r, shirt.g, shirt.b);
-        }
-      }
-      colorAttr.needsUpdate = true;
-    }
     const bone = (n: string): Object3D | undefined =>
       scene.getObjectByName(n) ?? undefined;
-    scene.scale.setScalar(0.86);
+    const displayName =
+      worldEnter.characterName?.trim() || `Player ${worldEnter.playerId}`;
+    const nameplate = createNameplateSprite(displayName);
+    scene.add(nameplate.sprite);
     scene.visible = false;
     return {
       scene,
       mesh,
+      appearance,
+      nameplate,
       legs: [
         [bone("ArmL"), bone("ThighL"), bone("KneeL")],
         [bone("ArmR"), bone("ThighR"), bone("KneeR")],
@@ -96,10 +89,18 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
         [Object3D | undefined, Object3D | undefined, Object3D | undefined]
       >,
     };
-  }, [model, worldEnter.avatarCode]);
+  }, [
+    model,
+    worldEnter.avatarCode,
+    worldEnter.characterName,
+    worldEnter.playerId,
+    character,
+  ]);
 
   useEffect(
     () => () => {
+      selfRig.appearance.dispose();
+      selfRig.nameplate.dispose();
       selfRig.mesh.geometry.dispose();
       selfRig.mesh.skeleton.dispose();
     },

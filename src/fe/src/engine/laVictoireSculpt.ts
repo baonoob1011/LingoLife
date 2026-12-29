@@ -35,7 +35,7 @@ export interface AgedBronzePBRTextures {
  * metallic bronze faces, breasts, arms & wing undersides reflect luminous warm
  * bronze instead of crushing to black when viewed against a bright sky!
  */
-function createParisianBronzeEnvMap(night: boolean): CanvasTexture {
+export function createParisianBronzeEnvMap(night: boolean): CanvasTexture {
   const w = 512;
   const h = 256;
   const c = document.createElement("canvas");

@@ -45,6 +45,7 @@ import { RoyalParkGrandGate } from "./RoyalParkGrandGate";
 import { RoyalParkMonument } from "./RoyalParkMonument";
 import { EUROPEAN_PARK_BOUNDS } from "./southExtension";
 import { VersaillesReflectionFountain } from "./VersaillesReflectionFountain";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
 
 const {
@@ -1113,6 +1114,7 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
   );
 
   useFrame(({ clock }) => {
+    if (localPlayerRuntime.indoor) return;
     const t = clock.elapsedTime;
     const inst = spritesRef.current;
     if (!inst) return;

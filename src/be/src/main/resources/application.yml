@@ -3,6 +3,8 @@ server:
     context-path: ${SERVER_SERVLET_CONTEXT_PATH:/api}
 
 spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:}
   threads:
     virtual:
       enabled: ${SPRING_THREADS_VIRTUAL_ENABLED:true}
@@ -22,7 +24,7 @@ spring:
   sql:
     init:
       mode: ${SPRING_SQL_INIT_MODE:never}
-      schema-locations: classpath:db/interior-schema-extras.sql,classpath:db/store-schema-extras.sql
+      schema-locations: classpath:db/interior-schema-extras.sql,classpath:db/store-schema-extras.sql,classpath:db/npc-schema-extras.sql
       separator: "@@"
 
 auth:

@@ -114,6 +114,7 @@ export const localPlayerRuntime = {
   pendingInputs: [] as PendingLocalInput[],
   latestServerSelf: null as AuthoritativeSelf | null,
   thirdPerson: false,
+  indoor: false,
   mouseSensitivity: 1.0,
   currentSceneCode: OUTDOOR_SCENE_CODE,
   avatarX: -4.356,

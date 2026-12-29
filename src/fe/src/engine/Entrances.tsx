@@ -110,6 +110,7 @@ export function Entrances({ night }: { night: boolean }) {
   const last = useRef({ x: Infinity, z: Infinity, animating: false });
   const playerPosRef = useRef({ x: 0, z: 0 });
   useFrame(({ camera }, dt) => {
+    if (localPlayerRuntime.indoor) return;
     const prev = last.current;
     const loading = usePortal.getState().loading;
     const playerPos = playerPosRef.current;

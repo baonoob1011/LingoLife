@@ -447,14 +447,13 @@ export const RoyalParkGrandGate = memo(function RoyalParkGrandGate({
       <mesh position={[0, 0.34, 0]} material={shared.goldMat}>
         <sphereGeometry args={[0.044, 8, 6]} />
       </mesh>
-      {night && (
-        <sprite
-          position={[0, 0.02, 0]}
-          scale={[1.85 / scale, 1.85 / scale, 1]}
-          material={shared.haloMat}
-          userData={{ mapExclude: true }}
-        />
-      )}
+      <sprite
+        visible={night}
+        position={[0, 0.02, 0]}
+        scale={[1.85 / scale, 1.85 / scale, 1]}
+        material={shared.haloMat}
+        userData={{ mapExclude: true }}
+      />
     </group>
   );
 

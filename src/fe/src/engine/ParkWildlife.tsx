@@ -380,7 +380,7 @@ export const ParkWildlife = memo(function ParkWildlife({
       new MeshStandardMaterial({
         color: "#faf8f4",
         emissive: "#47443e",
-        emissiveIntensity: night ? 0.1 : 0.16,
+        emissiveIntensity: 0.16,
         roughness: 0.52,
         side: DoubleSide,
       }),
@@ -399,7 +399,10 @@ export const ParkWildlife = memo(function ParkWildlife({
       bBodyMat,
       doveMat,
     };
-  }, [night]);
+  }, []);
+  useEffect(() => {
+    shared.doveMat.emissiveIntensity = night ? 0.1 : 0.16;
+  }, [night, shared]);
 
   useEffect(
     () => () => {
@@ -467,8 +470,8 @@ export const ParkWildlife = memo(function ParkWildlife({
   return (
     <group name="EuropeanParkWildlife" userData={{ mapExclude: true }}>
       {/* Daytime Fluttering Park Butterflies */}
-      {!night &&
-        butterflies.map((b, i) => {
+      <group visible={!night}>
+        {butterflies.map((b, i) => {
           const mat = shared.bWingMats[b.colorIdx];
           return (
             <group
@@ -501,6 +504,7 @@ export const ParkWildlife = memo(function ParkWildlife({
             </group>
           );
         })}
+      </group>
 
       {/* Soaring White European Park Doves */}
       {doves.map((d, i) => (

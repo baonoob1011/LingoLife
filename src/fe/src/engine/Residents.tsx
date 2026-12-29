@@ -115,11 +115,13 @@ export function Resident({
   rider = false,
   pose,
   modelKey = "resident",
+  outdoor = false,
 }: {
   p: Person;
   rider?: boolean;
   pose?: ResidentPose;
   modelKey?: string;
+  outdoor?: boolean;
 }) {
   const model = useLoader(GLTFLoader, resolveNpcModel(modelKey));
   const customShirt = pose?.shirtColor;
@@ -199,6 +201,7 @@ export function Resident({
   );
   const animFrameRef = useRef(0);
   useFrame(({ camera, clock }, dt) => {
+    if (outdoor && localPlayerRuntime.indoor) return;
     const {
       scene,
       mesh,

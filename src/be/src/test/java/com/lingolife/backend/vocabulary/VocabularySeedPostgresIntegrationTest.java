@@ -3,6 +3,7 @@ package com.lingolife.backend.vocabulary;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
@@ -62,11 +63,80 @@ class VocabularySeedPostgresIntegrationTest {
             >= 9);
     assertTrue(jdbc.queryForObject("select count(*) from object_vocabularies", Long.class) >= 22);
     assertTrue(jdbc.queryForObject("select count(*) from product_vocabularies", Long.class) >= 24);
+    assertEquals(
+        9L,
+        jdbc.queryForObject(
+            """
+            select count(*) from shop_catalog_items item
+            join shop_catalogs catalog on catalog.id = item.catalog_id
+            join stores store on store.id = catalog.store_id
+            join products product on product.id = item.product_id
+            where store.code = 'JUNIPER_COFFEE' and catalog.code = 'JUNIPER_MENU'
+              and item.store_id = store.id
+              and product.code in ('CAFE_ESPRESSO', 'CAFE_LATTE', 'CAFE_CAPPUCCINO',
+                'CAFE_AMERICANO', 'CAFE_MOCHA', 'CAFE_MATCHA_LATTE', 'CAFE_BLACK_TEA',
+                'CAFE_CROISSANT', 'CAFE_CHOCOLATE_MUFFIN')
+            """,
+            Long.class));
+    assertEquals(
+        21L,
+        jdbc.queryForObject(
+            """
+            select count(*) from catalog_item_variants offer
+            join shop_catalog_items item on item.id = offer.catalog_item_id
+            join shop_catalogs catalog on catalog.id = item.catalog_id
+            join stores store on store.id = catalog.store_id
+            join products product on product.id = item.product_id
+            join product_variants variant on variant.id = offer.variant_id
+            where store.code = 'JUNIPER_COFFEE' and catalog.code = 'JUNIPER_MENU'
+              and offer.product_id = item.product_id
+              and variant.product_id = item.product_id
+              and variant.sku in (product.code || '-SMALL', product.code || '-MEDIUM',
+                product.code || '-LARGE')
+            """,
+            Long.class));
+  }
+
+  @Test
+  void seedPreservesOperatorEditedCatalogPrice() {
+    var jdbc = new JdbcTemplate(dataSource);
+    runSeed();
+    Long itemId =
+        jdbc.queryForObject(
+            """
+            select item.id from shop_catalog_items item
+            join shop_catalogs catalog on catalog.id = item.catalog_id
+            join stores store on store.id = catalog.store_id
+            join products product on product.id = item.product_id
+            where store.code = 'JUNIPER_COFFEE' and catalog.code = 'JUNIPER_MENU'
+              and product.code = 'CAFE_ESPRESSO'
+            """,
+            Long.class);
+    BigDecimal originalPrice =
+        jdbc.queryForObject(
+            "select unit_price from shop_catalog_items where id = ?", BigDecimal.class, itemId);
+    BigDecimal editedPrice = originalPrice.add(new BigDecimal("1.00"));
+    try {
+      jdbc.update("update shop_catalog_items set unit_price = ? where id = ?", editedPrice, itemId);
+      runSeed();
+      assertEquals(
+          0,
+          editedPrice.compareTo(
+              jdbc.queryForObject(
+                  "select unit_price from shop_catalog_items where id = ?",
+                  BigDecimal.class,
+                  itemId)));
+    } finally {
+      jdbc.update(
+          "update shop_catalog_items set unit_price = ? where id = ?", originalPrice, itemId);
+    }
   }
 
   private void runSeed() {
     var populator =
-        new ResourceDatabasePopulator(new ClassPathResource("db/seed/juniper-vocabulary-v2.sql"));
+        new ResourceDatabasePopulator(
+            new ClassPathResource("db/vocabulary-schema-extras.sql"),
+            new ClassPathResource("db/seed/juniper-vocabulary-v2.sql"));
     populator.setSeparator("@@");
     DatabasePopulatorUtils.execute(populator, dataSource);
   }

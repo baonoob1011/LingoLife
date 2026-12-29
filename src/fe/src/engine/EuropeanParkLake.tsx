@@ -31,6 +31,7 @@ import {
 import type { CathedralTextureSet } from "./cathedralTextures";
 import { EUROPEAN_PARK_BOUNDS } from "./southExtension";
 import { parkLakeBatch, parkSpatialCellSize } from "./parkOptimizationFlags";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
 import { partitionSpatialInstances } from "./spatial/SpatialInstancePartition";
 import {
@@ -2304,6 +2305,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
   );
 
   useFrame(({ clock, camera }, delta) => {
+    if (localPlayerRuntime.indoor) return;
     const dxCam = camera.position.x - centerX;
     const dzCam = camera.position.z - centerZ;
     const lakeDistSq = dxCam * dxCam + dzCam * dzCam;

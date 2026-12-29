@@ -340,39 +340,7 @@ function resolveAction(camera: Camera): ActionTarget {
   return { kind: "none", label: "" };
 }
 
-const cafeEntrance = portals.find((building) => building.id === "cafe");
-const CAFE_PRELOAD_DISTANCE = 16;
-const CAFE_PRELOAD_DELAY_MS = 1200;
-const CAFE_PRELOAD_IDLE_TIMEOUT_MS = 2000;
-
-function isNearCafe(camera: Camera): boolean {
-  if (!cafeEntrance) return false;
-  const { x, z } = getPlayerXZ(camera);
-  return (
-    (x - cafeEntrance.x) ** 2 + (z - cafeEntrance.z) ** 2 <=
-    CAFE_PRELOAD_DISTANCE ** 2
-  );
-}
-
-function scheduleCafePreload(start: () => void): () => void {
-  let idle: number | undefined;
-  const timer = window.setTimeout(() => {
-    if (typeof window.requestIdleCallback === "function") {
-      idle = window.requestIdleCallback(start, {
-        timeout: CAFE_PRELOAD_IDLE_TIMEOUT_MS,
-      });
-    } else {
-      start();
-    }
-  }, CAFE_PRELOAD_DELAY_MS);
-  return () => {
-    window.clearTimeout(timer);
-    if (idle !== undefined) window.cancelIdleCallback(idle);
-  };
-}
-
 export function Portals({
-  worldReady = true,
   worldEnter,
   loadNpcs,
   loadNpcsByCode,
@@ -385,9 +353,6 @@ export function Portals({
   loadInterior: (sceneId: number) => Promise<InteriorLayout>;
 }) {
   const camera = useThree((s) => s.camera);
-  const cafePreload = useRef<"waiting" | "scheduled" | "started">("waiting");
-  const cancelCafePreload = useRef<(() => void) | null>(null);
-  useEffect(() => () => cancelCafePreload.current?.(), []);
   useEffect(() => {
     let cancelled = false;
     const isOutdoor = worldEnter.sceneCode === OUTDOOR_SCENE_CODE;
@@ -460,23 +425,6 @@ export function Portals({
   }, [loadNpcs, loadNpcsByCode, loadInterior, worldEnter]);
   useFrame(() => {
     const { visit, prompt, error, focusedObject } = usePortal.getState();
-    if (
-      worldReady &&
-      !visit &&
-      cafePreload.current === "waiting" &&
-      isNearCafe(camera)
-    ) {
-      cafePreload.current = "scheduled";
-      cancelCafePreload.current = scheduleCafePreload(() => {
-        cancelCafePreload.current = null;
-        if (!usePortal.getState().visit && isNearCafe(camera)) {
-          cafePreload.current = "started";
-          preloadRealCafeAssets();
-        } else {
-          cafePreload.current = "waiting";
-        }
-      });
-    }
     if (visit) {
       if (visit.building.id === "market")
         Object.assign(presence.getState(), {

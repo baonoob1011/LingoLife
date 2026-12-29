@@ -4,7 +4,6 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
   CanvasTexture,
-  Color,
   Frustum,
   MathUtils,
   Matrix4,
@@ -14,6 +13,7 @@ import {
   SpriteMaterial,
   Vector3,
 } from "three";
+import { applyAvatarAppearance } from "../../engine/avatarAppearance";
 import {
   INTERPOLATION_DELAY_MS,
   interpolateRemotePlayer,
@@ -24,30 +24,12 @@ import {
 } from "../../engine/multiplayerRuntime";
 import { worldSocket } from "./worldSocket";
 
-const AVATAR_SHIRT_COLORS: Record<string, string> = {
-  EXPLORER_CLASSIC: "#ef7141",
-  MAPLE_BARISTA: "#8b5a3c",
-  CITY_STUDENT: "#4f86c6",
-  PARK_RUNNER: "#49a890",
-  CINEMA_BUFF: "#91579d",
-  GARDEN_ARTIST: "#d4a338",
-};
-
-const AVATAR_HAIR_TINT: Record<string, number> = {
-  EXPLORER_CLASSIC: 1.0,
-  MAPLE_BARISTA: 0.48,
-  CITY_STUDENT: 0.35,
-  PARK_RUNNER: 1.2,
-  CINEMA_BUFF: 0.55,
-  GARDEN_ARTIST: 1.15,
-};
-
 const SHARED_MODEL_URL = "/assets/3d/resident.glb";
 const _projScreenMatrix = new Matrix4();
 const _frustum = new Frustum();
 const _tempPos = new Vector3();
 
-function createNameplateSprite(label: string): {
+export function createNameplateSprite(label: string): {
   sprite: Sprite;
   dispose: () => void;
 } {
@@ -118,27 +100,7 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
     ) as SkinnedMesh;
     mesh.castShadow = true;
     mesh.geometry = mesh.geometry.clone();
-
-    const colorAttr = mesh.geometry.getAttribute("color");
-    const shirt = new Color(
-      AVATAR_SHIRT_COLORS[avatarCode] ?? AVATAR_SHIRT_COLORS.EXPLORER_CLASSIC,
-    );
-    const hairTint = AVATAR_HAIR_TINT[avatarCode] ?? 1.0;
-    if (colorAttr) {
-      for (let i = 0; i < colorAttr.count; i++) {
-        if (colorAttr.getX(i) > 0.92 && colorAttr.getY(i) < 0.4) {
-          colorAttr.setXYZ(i, shirt.r, shirt.g, shirt.b);
-        } else if (colorAttr.getX(i) > 0.6 && colorAttr.getY(i) < 0.45) {
-          colorAttr.setXYZ(
-            i,
-            colorAttr.getX(i) * hairTint,
-            colorAttr.getY(i) * hairTint,
-            colorAttr.getZ(i) * hairTint,
-          );
-        }
-      }
-      colorAttr.needsUpdate = true;
-    }
+    const appearance = applyAvatarAppearance(scene, mesh, avatarCode);
 
     const bone = (name: string): Object3D | undefined =>
       scene.getObjectByName(name) ?? undefined;
@@ -152,11 +114,11 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
 
     const nameplate = createNameplateSprite(displayName);
     scene.add(nameplate.sprite);
-    scene.scale.setScalar(0.86);
 
     return {
       scene,
       mesh,
+      appearance,
       head,
       legs: [
         [armL, thighL, kneeL],
@@ -170,6 +132,7 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
 
   useEffect(
     () => () => {
+      rig.appearance.dispose();
       rig.nameplate.dispose();
       rig.mesh.geometry.dispose();
       rig.mesh.skeleton.dispose();

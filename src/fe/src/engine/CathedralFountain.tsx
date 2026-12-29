@@ -353,7 +353,7 @@ export const CathedralFountain = memo(function CathedralFountain({
         bumpScale: 0.035,
         color: "#6ad1ea",
         emissive: "#156480",
-        emissiveIntensity: night ? 0.58 : 0.22,
+        emissiveIntensity: 0.22,
         roughness: 0.07,
         metalness: 0.18,
         transparent: true,
@@ -365,7 +365,7 @@ export const CathedralFountain = memo(function CathedralFountain({
         map: textures.waterSurfaceMap,
         color: "#dcf8ff",
         emissive: "#7bdfff",
-        emissiveIntensity: night ? 0.55 : 0.2,
+        emissiveIntensity: 0.2,
         roughness: 0.05,
         metalness: 0.22,
         transparent: true,
@@ -377,8 +377,8 @@ export const CathedralFountain = memo(function CathedralFountain({
       new MeshStandardMaterial({
         map: animatedTex.fastStream,
         color: "#effcff",
-        emissive: night ? "#88e0ff" : "#b8f0ff",
-        emissiveIntensity: night ? 0.72 : 0.34,
+        emissive: "#b8f0ff",
+        emissiveIntensity: 0.34,
         roughness: 0.08,
         metalness: 0.1,
         transparent: true,
@@ -390,8 +390,8 @@ export const CathedralFountain = memo(function CathedralFountain({
       new MeshStandardMaterial({
         map: animatedTex.cascadeStream,
         color: "#e6faff",
-        emissive: night ? "#7cd9ff" : "#a8ecff",
-        emissiveIntensity: night ? 0.65 : 0.3,
+        emissive: "#a8ecff",
+        emissiveIntensity: 0.3,
         roughness: 0.1,
         metalness: 0.1,
         transparent: true,
@@ -403,8 +403,8 @@ export const CathedralFountain = memo(function CathedralFountain({
       new MeshStandardMaterial({
         map: animatedTex.veilStream,
         color: "#daf6ff",
-        emissive: night ? "#6bd2f8" : "#9be4fa",
-        emissiveIntensity: night ? 0.45 : 0.2,
+        emissive: "#9be4fa",
+        emissiveIntensity: 0.2,
         roughness: 0.1,
         transparent: true,
         opacity: 0.48,
@@ -415,8 +415,8 @@ export const CathedralFountain = memo(function CathedralFountain({
     const dropletMat = regMat(
       new MeshStandardMaterial({
         color: "#f4fdff",
-        emissive: night ? "#9ce8ff" : "#ccf4ff",
-        emissiveIntensity: night ? 0.88 : 0.42,
+        emissive: "#ccf4ff",
+        emissiveIntensity: 0.42,
         roughness: 0.08,
         transparent: true,
         opacity: 0.85,
@@ -427,7 +427,7 @@ export const CathedralFountain = memo(function CathedralFountain({
       new MeshStandardMaterial({
         color: "#ffffff",
         emissive: "#b5efff",
-        emissiveIntensity: night ? 0.7 : 0.3,
+        emissiveIntensity: 0.3,
         transparent: true,
         opacity: 0.6,
         depthWrite: false,
@@ -443,7 +443,7 @@ export const CathedralFountain = memo(function CathedralFountain({
       new MeshStandardMaterial({
         color: "#fff2cc",
         emissive: "#ffbe55",
-        emissiveIntensity: night ? 1.85 : 0.55,
+        emissiveIntensity: 0.55,
         transparent: true,
         opacity: 0.72,
         roughness: 0.18,
@@ -453,7 +453,7 @@ export const CathedralFountain = memo(function CathedralFountain({
       new MeshStandardMaterial({
         color: "#fff8d6",
         emissive: "#ffae34",
-        emissiveIntensity: night ? 3.2 : 1.4,
+        emissiveIntensity: 1.4,
         roughness: 0.2,
       }),
     );
@@ -491,7 +491,22 @@ export const CathedralFountain = memo(function CathedralFountain({
       lanternGlassMat,
       flameMat,
     };
-  }, [textures, animatedTex, night]);
+  }, [textures, animatedTex]);
+  useEffect(() => {
+    shared.poolBaseMat.emissiveIntensity = night ? 0.58 : 0.22;
+    shared.poolShimmerMat.emissiveIntensity = night ? 0.55 : 0.2;
+    shared.fastStreamMat.emissive.set(night ? "#88e0ff" : "#b8f0ff");
+    shared.fastStreamMat.emissiveIntensity = night ? 0.72 : 0.34;
+    shared.cascadeStreamMat.emissive.set(night ? "#7cd9ff" : "#a8ecff");
+    shared.cascadeStreamMat.emissiveIntensity = night ? 0.65 : 0.3;
+    shared.waterfallVeilMat.emissive.set(night ? "#6bd2f8" : "#9be4fa");
+    shared.waterfallVeilMat.emissiveIntensity = night ? 0.45 : 0.2;
+    shared.dropletMat.emissive.set(night ? "#9ce8ff" : "#ccf4ff");
+    shared.dropletMat.emissiveIntensity = night ? 0.88 : 0.42;
+    shared.rippleMat0.emissiveIntensity = night ? 0.7 : 0.3;
+    shared.lanternGlassMat.emissiveIntensity = night ? 1.85 : 0.55;
+    shared.flameMat.emissiveIntensity = night ? 3.2 : 1.4;
+  }, [night, shared]);
 
   useEffect(
     () => () => {

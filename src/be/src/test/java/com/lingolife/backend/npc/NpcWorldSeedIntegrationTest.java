@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lingolife.backend.npc.entity.Npc;
+import com.lingolife.backend.npc.entity.NpcKnowledge;
+import com.lingolife.backend.npc.repository.NpcJobAssignmentRepository;
+import com.lingolife.backend.npc.repository.NpcKnowledgeRepository;
 import com.lingolife.backend.npc.repository.NpcRepository;
 import com.lingolife.backend.npc.repository.NpcRoleRepository;
 import com.lingolife.backend.npc.service.NpcBootstrapService;
@@ -80,6 +83,10 @@ class NpcWorldSeedIntegrationTest {
 
   @Autowired private NpcRoleRepository roleRepository;
 
+  @Autowired private NpcKnowledgeRepository knowledgeRepository;
+
+  @Autowired private NpcJobAssignmentRepository jobAssignmentRepository;
+
   @Autowired private SpawnPointRepository spawnPointRepository;
 
   @Autowired private SceneRepository sceneRepository;
@@ -95,8 +102,23 @@ class NpcWorldSeedIntegrationTest {
   void repeatedBootstrapKeepsStableNpcRolesSpawnsAndSceneLinks() {
     assertEquals(35, buildingRepository.count());
     assertEquals(36, sceneRepository.count());
-    assertEquals(51, roleRepository.count());
+    assertEquals(53, roleRepository.count());
     assertEquals(80, npcRepository.count());
+    assertEquals(8, knowledgeRepository.count());
+    assertEquals(2, jobAssignmentRepository.count());
+    var jobAssignments = jobAssignmentRepository.findAll();
+    assertTrue(
+        jobAssignments.stream()
+            .anyMatch(
+                assignment ->
+                    assignment.getNpc().getNpcCode().equals("CAFE_BARISTA_LEO_01")
+                        && assignment.getRole().getRoleCode().equals("JUNIPER_CAFE_BARISTA")));
+    assertTrue(
+        jobAssignments.stream()
+            .anyMatch(
+                assignment ->
+                    assignment.getNpc().getNpcCode().equals("CAFE_SERVER_MAYA_01")
+                        && assignment.getRole().getRoleCode().equals("JUNIPER_CAFE_SERVER")));
     assertEquals(
         80,
         spawnPointRepository.findAll().stream()
@@ -106,6 +128,8 @@ class NpcWorldSeedIntegrationTest {
     long npcCount = npcRepository.count();
     long roleCount = roleRepository.count();
     long spawnCount = spawnPointRepository.count();
+    long knowledgeCount = knowledgeRepository.count();
+    long jobAssignmentCount = jobAssignmentRepository.count();
     Set<String> codes = new HashSet<>();
     for (Npc npc : npcRepository.findAll()) {
       assertTrue(codes.add(npc.getNpcCode()));
@@ -131,11 +155,38 @@ class NpcWorldSeedIntegrationTest {
       }
     }
 
+    var cafeBuilding = buildingRepository.findByCode("cafe").orElseThrow();
+    NpcKnowledge catalogKnowledge =
+        knowledgeRepository
+            .findByBuildingIdAndTopicAndLanguage(
+                cafeBuilding.getId(), "CAFE_VERIFIED_CATALOG", "en-US")
+            .orElseThrow();
+    assertTrue(catalogKnowledge.getContent().contains("Chocolate muffin $3.95"));
+    assertTrue(catalogKnowledge.getContent().contains("Cappuccino $4.50"));
+    catalogKnowledge.setContent("Operator-maintained café catalog instructions.");
+    knowledgeRepository.saveAndFlush(catalogKnowledge);
+
     npcBootstrapService.seedConfiguredNpcs();
 
     assertEquals(npcCount, npcRepository.count());
     assertEquals(roleCount, roleRepository.count());
     assertEquals(spawnCount, spawnPointRepository.count());
+    assertEquals(knowledgeCount, knowledgeRepository.count());
+    assertEquals(jobAssignmentCount, jobAssignmentRepository.count());
+    assertEquals(
+        "Operator-maintained café catalog instructions.",
+        knowledgeRepository
+            .findByBuildingIdAndTopicAndLanguage(
+                cafeBuilding.getId(), "CAFE_VERIFIED_CATALOG", "en-US")
+            .orElseThrow()
+            .getContent());
+    assertTrue(
+        knowledgeRepository
+            .findByBuildingIdAndTopicAndLanguage(
+                cafeBuilding.getId(), "CAFE_FACTUAL_LIMITS", "en-US")
+            .orElseThrow()
+            .getContent()
+            .contains("does not provide a verified allergen matrix"));
   }
 
   @Test

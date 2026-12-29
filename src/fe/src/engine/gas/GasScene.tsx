@@ -265,55 +265,62 @@ function useHazardStripeTexture() {
 
 /** Soft painted outdoor street view visible through the open delivery bay & front window. */
 function useStreetViewTexture(isNight: boolean) {
-  const tex = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 384;
-    const ctx = canvas.getContext("2d")!;
-    // Sky gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, 220);
-    if (isNight) {
-      sky.addColorStop(0, "#0f1c2e");
-      sky.addColorStop(1, "#1e3450");
-    } else {
-      sky.addColorStop(0, "#7eb8f0");
-      sky.addColorStop(1, "#d8ecff");
-    }
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 512, 230);
-    // Distant skyline silhouettes
-    ctx.fillStyle = isNight ? "#1a2a3f" : "#9cb8d4";
-    [
-      [20, 95, 70, 135],
-      [105, 65, 65, 165],
-      [190, 110, 80, 120],
-      [295, 75, 75, 155],
-      [390, 100, 95, 130],
-    ].forEach(([bx, by, bw, bh]) => ctx.fillRect(bx, by, bw, bh));
-    // Trees along Main Street
-    ctx.fillStyle = isNight ? "#193a2b" : "#3b8c52";
-    for (let x = 40; x <= 480; x += 95) {
-      ctx.beginPath();
-      ctx.arc(x, 212, 34, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Sidewalk & asphalt road
-    ctx.fillStyle = isNight ? "#3b424b" : "#d8d1c2";
-    ctx.fillRect(0, 230, 512, 55);
-    ctx.fillStyle = isNight ? "#222830" : "#515a66";
-    ctx.fillRect(0, 285, 512, 99);
-    // Yellow road center double stripe
-    ctx.fillStyle = "#e6b830";
-    ctx.fillRect(0, 336, 512, 5);
-    ctx.fillRect(0, 345, 512, 5);
+  const textures = useMemo(
+    () =>
+      [false, true].map((night) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 384;
+        const ctx = canvas.getContext("2d")!;
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, 220);
+        if (night) {
+          sky.addColorStop(0, "#0f1c2e");
+          sky.addColorStop(1, "#1e3450");
+        } else {
+          sky.addColorStop(0, "#7eb8f0");
+          sky.addColorStop(1, "#d8ecff");
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 512, 230);
+        // Distant skyline silhouettes
+        ctx.fillStyle = night ? "#1a2a3f" : "#9cb8d4";
+        [
+          [20, 95, 70, 135],
+          [105, 65, 65, 165],
+          [190, 110, 80, 120],
+          [295, 75, 75, 155],
+          [390, 100, 95, 130],
+        ].forEach(([bx, by, bw, bh]) => ctx.fillRect(bx, by, bw, bh));
+        // Trees along Main Street
+        ctx.fillStyle = night ? "#193a2b" : "#3b8c52";
+        for (let x = 40; x <= 480; x += 95) {
+          ctx.beginPath();
+          ctx.arc(x, 212, 34, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Sidewalk & asphalt road
+        ctx.fillStyle = night ? "#3b424b" : "#d8d1c2";
+        ctx.fillRect(0, 230, 512, 55);
+        ctx.fillStyle = night ? "#222830" : "#515a66";
+        ctx.fillRect(0, 285, 512, 99);
+        // Yellow road center double stripe
+        ctx.fillStyle = "#e6b830";
+        ctx.fillRect(0, 336, 512, 5);
+        ctx.fillRect(0, 345, 512, 5);
 
-    const t = new CanvasTexture(canvas);
-    t.colorSpace = SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  }, [isNight]);
-  useEffect(() => () => tex.dispose(), [tex]);
-  return tex;
+        const t = new CanvasTexture(canvas);
+        t.colorSpace = SRGBColorSpace;
+        t.anisotropy = 4;
+        return t;
+      }),
+    [],
+  );
+  useEffect(
+    () => () => textures.forEach((texture) => texture.dispose()),
+    [textures],
+  );
+  return textures[isNight ? 1 : 0];
 }
 
 /** Entrance welcome mat + motorbike bay floor stencil decals. */

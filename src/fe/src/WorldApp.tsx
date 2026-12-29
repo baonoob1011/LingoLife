@@ -7,9 +7,10 @@ import {
   useRef,
   useState,
   useEffect,
+  type ComponentProps,
 } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { ACESFilmicToneMapping, type Group } from "three";
+import { ACESFilmicToneMapping, WebGLRenderTarget, type Group } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { create } from "zustand";
 import { Marquee } from "./engine/cinema/Decor";
@@ -22,6 +23,8 @@ import {
   RequiredSceneBoundary,
 } from "./engine/SceneErrorBoundary";
 import {
+  beginCaptureVisibilityOverride,
+  endCaptureVisibilityOverride,
   registerStaticWorldObject,
   unregisterStaticWorldObject,
 } from "./engine/spatial/VisibilityRegistry";
@@ -95,6 +98,7 @@ import {
   loadDeviceGraphicsSettings,
   SettingsModal,
 } from "./features/settings/SettingsModal";
+import { ProfileModal } from "./features/profile";
 import "./style.css";
 
 const StoreScene = lazy(() => import("./engine/store/StoreScene"));
@@ -219,10 +223,17 @@ function LoadedModel({ path, scene }: { path: string; scene: Group }) {
 }
 
 const WORLD_LOAD_TIMEOUT_MS = 25_000;
-const WARMUP_ASSET_CAP_MS = 4_500;
-const WARMUP_HARD_CAP_MS = 6_500;
+const WARMUP_ASSET_CAP_MS = 6_000;
+const WARMUP_HARD_CAP_MS = 8_500;
 const WARMUP_MIN_IDLE_FRAMES = 4;
 const WORLD_CELL_STEP = 8;
+
+function SuspenseMountSignal({ onMounted }: { onMounted: () => void }) {
+  useEffect(() => {
+    onMounted();
+  }, [onMounted]);
+  return null;
+}
 
 /**
  * Keeps the full-screen loading overlay up while nearby GLBs, Traffic, County,
@@ -232,17 +243,21 @@ const WORLD_CELL_STEP = 8;
  */
 function WorldEntryWarmup({
   active,
+  countyMountedRef,
+  trafficMountedRef,
   onStatus,
   onComplete,
 }: {
   active: boolean;
+  countyMountedRef: { current: boolean };
+  trafficMountedRef: { current: boolean };
   onStatus: (message: string) => void;
   onComplete: () => void;
 }) {
   const { gl, scene, camera } = useThree();
   const stateRef = useRef({
     startedAt: 0,
-    compiled: false,
+    warmupSweepStep: 0,
     idleFrames: 0,
     done: false,
     lastStatus: "",
@@ -252,7 +267,7 @@ function WorldEntryWarmup({
     if (!active) {
       stateRef.current = {
         startedAt: 0,
-        compiled: false,
+        warmupSweepStep: 0,
         idleFrames: 0,
         done: false,
         lastStatus: "",
@@ -271,6 +286,8 @@ function WorldEntryWarmup({
     const remainingAssets =
       assetPriorityQueue.pendingCount + assetPriorityQueue.loadingCount;
     const remainingMounts = frameBudgetScheduler.size;
+    const coreLayersReady =
+      countyMountedRef.current && trafficMountedRef.current;
 
     const setStatus = (msg: string) => {
       if (s.lastStatus !== msg) {
@@ -279,32 +296,51 @@ function WorldEntryWarmup({
       }
     };
 
-    // Wait for initial streamed assets and progressive mounts (capped at 4.5s).
+    // Wait for County/Traffic Suspense layers, streamed GLBs, and progressive mounts.
     if (
-      !s.compiled &&
-      (remainingAssets > 0 || remainingMounts > 0 || elapsed < 350) &&
+      s.warmupSweepStep === 0 &&
+      (!coreLayersReady ||
+        remainingAssets > 0 ||
+        remainingMounts > 0 ||
+        elapsed < 450) &&
       elapsed < WARMUP_ASSET_CAP_MS
     ) {
       setStatus("Loading nearby buildings, vehicles, and environment…");
       return;
     }
 
-    // Compile all visible WebGL shader programs once behind the loading overlay.
-    if (!s.compiled) {
-      setStatus("Warming up graphics and shaders…");
-      s.compiled = true;
+    // Perform a 4-direction (360-degree) tiny offscreen render sweep behind the
+    // loading overlay (1 direction per frame) with visibility override active so
+    // ALL nearby buildings/props in every direction compile shaders, upload VBOs,
+    // and upload textures BEFORE the player rotates the mouse.
+    if (s.warmupSweepStep < 4) {
+      setStatus("Warming up 360° graphics and shaders…");
+      const savedYaw = camera.rotation.y;
+      const savedTarget = gl.getRenderTarget();
+      const rt = new WebGLRenderTarget(64, 64);
+      beginCaptureVisibilityOverride();
       try {
-        gl.compile(scene, camera);
+        camera.rotation.y = savedYaw + (s.warmupSweepStep * Math.PI) / 2;
+        camera.updateMatrixWorld();
+        gl.setRenderTarget(rt);
+        gl.render(scene, camera);
       } catch {
-        // Ignore non-fatal warmup compile errors; regular render will handle them.
+        // Ignore non-fatal warmup errors; regular render will handle them.
+      } finally {
+        camera.rotation.y = savedYaw;
+        camera.updateMatrixWorld();
+        gl.setRenderTarget(savedTarget);
+        rt.dispose();
+        endCaptureVisibilityOverride();
       }
+      s.warmupSweepStep += 1;
       return;
     }
 
-    // Let a few post-compile frames settle so first-draw pipeline compilation
-    // completes before revealing the live world (hard capped at 6.5s).
+    // Let a few post-sweep frames settle so GPU command queue drains cleanly
+    // before revealing the live world (hard capped at 8.5s).
     const dtMs = delta * 1000;
-    if (dtMs <= 45 || elapsed >= WARMUP_HARD_CAP_MS - 400) {
+    if (dtMs <= 40 || elapsed >= WARMUP_HARD_CAP_MS - 400) {
       s.idleFrames += 1;
     } else {
       s.idleFrames = 0;
@@ -330,22 +366,39 @@ const REQUIRED_WORLD_GLBS = [
   "/assets/3d/resident.glb",
 ] as const;
 
+function TimedGasScene() {
+  const time = useDayCycleStore((state) => state.phaseName);
+  return <GasScene time={time} />;
+}
+
+function TimedInterior({
+  visit,
+}: {
+  visit: ComponentProps<typeof Interior>["visit"];
+}) {
+  const time = useDayCycleStore((state) => state.phaseName);
+  return <Interior visit={visit} time={time} />;
+}
+
+function TimedCounty(props: Omit<ComponentProps<typeof County>, "night">) {
+  const night = useDayCycleStore((state) => state.lightsOn);
+  return <County {...props} night={night} />;
+}
+
 export default function WorldApp({
   worldEnter,
 }: {
   worldEnter: WorldEnterDto;
 }) {
-  const {
-    visit,
-    outdoorNpcs,
-    npcError,
-    prompt,
-    loading,
-    error,
-    talking,
-    inspectingId,
-    seated,
-  } = usePortal();
+  const visit = usePortal((s) => s.visit);
+  const outdoorNpcs = usePortal((s) => s.outdoorNpcs);
+  const npcError = usePortal((s) => s.npcError);
+  const prompt = usePortal((s) => s.prompt);
+  const loading = usePortal((s) => s.loading);
+  const error = usePortal((s) => s.error);
+  const talking = usePortal((s) => s.talking);
+  const inspectingId = usePortal((s) => s.inspectingId);
+  const seated = usePortal((s) => s.seated);
   const cafeNotice = useCafeSim((s) => s.notice);
   const playerOrderPhase = useCafeSim((s) => s.playerOrderPhase);
   const playerDrinkName = useCafeSim((s) => s.playerDrinkName);
@@ -364,13 +417,13 @@ export default function WorldApp({
 
   const [ready, setReady] = useState(false);
   const [worldEntered, setWorldEntered] = useState(false);
+  const countyMountedRef = useRef(false);
+  const trafficMountedRef = useRef(false);
   const [loadingStatus, setLoadingStatus] = useState(
     "Preparing streets, environment, and your character…",
   );
   const [sceneError, setSceneError] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
-  const time = useDayCycleStore((s) => s.phaseName);
-  const lightsOn = useDayCycleStore((s) => s.lightsOn);
   const syncServerWorldTime = useDayCycleStore((s) => s.syncServerWorldTime);
   const [lofiOn, setLofiOn] = useState(() => isCafeLofiEnabled());
   const [quality, setQuality] = useState(
@@ -378,15 +431,29 @@ export default function WorldApp({
   );
   const [renderScale, setRenderScale] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  // Sync indoor flag immediately so kept-mounted outdoor useFrame loops pause while inside a shop.
+  localPlayerRuntime.indoor = Boolean(visit);
 
   const handleWorldReady = useCallback((isReady: boolean) => {
     setReady(isReady);
     if (isReady) {
       setSceneError(null);
     } else {
+      countyMountedRef.current = false;
+      trafficMountedRef.current = false;
       setWorldEntered(false);
       setLoadingStatus("Preparing streets, environment, and your character…");
     }
+  }, []);
+
+  const handleCountyMounted = useCallback(() => {
+    countyMountedRef.current = true;
+  }, []);
+
+  const handleTrafficMounted = useCallback(() => {
+    trafficMountedRef.current = true;
   }, []);
 
   const handleWarmupComplete = useCallback(() => {
@@ -516,6 +583,8 @@ export default function WorldApp({
             />
             <WorldEntryWarmup
               active={ready && !worldEntered && !visit}
+              countyMountedRef={countyMountedRef}
+              trafficMountedRef={trafficMountedRef}
               onStatus={setLoadingStatus}
               onComplete={handleWarmupComplete}
             />
@@ -533,8 +602,8 @@ export default function WorldApp({
               </Suspense>
             </RequiredSceneBoundary>
 
-            {/* Optional & progressive world layers: isolated so no optional asset can block entry */}
-            {visit ? (
+            {/* Active shop interior: mounted only while visiting */}
+            {visit && (
               <OptionalAssetBoundary label={`interior:${visit.building.id}`}>
                 <Suspense fallback={null}>
                   {visit.building.id === "cinema" ? (
@@ -544,95 +613,99 @@ export default function WorldApp({
                   ) : visit.building.id === "pharmacy" ? (
                     <PharmacyScene />
                   ) : visit.building.id === "gas-station" ? (
-                    <GasScene time={time} />
+                    <TimedGasScene />
                   ) : (
-                    <Interior visit={visit} time={time} />
+                    <TimedInterior visit={visit} />
                   )}
                   {visit.building.id !== "cafe" && visit.interior && (
                     <InteriorModels layout={visit.interior} />
                   )}
                 </Suspense>
               </OptionalAssetBoundary>
-            ) : (
-              <>
-                {ready && (
-                  <OptionalAssetBoundary label="county">
-                    <Suspense fallback={null}>
-                      <County x={x} z={z} night={lightsOn} />
-                    </Suspense>
-                  </OptionalAssetBoundary>
-                )}
-                {ready && Math.hypot(x - 34, z + 6) < 40 && (
-                  <OptionalAssetBoundary label="cinema-marquee">
-                    <Suspense fallback={null}>
-                      <Marquee />
-                    </Suspense>
-                  </OptionalAssetBoundary>
-                )}
-                <OptionalAssetBoundary label="city-scene">
+            )}
+
+            {/* Keep outdoor world mounted (hidden via visible={!visit}) so exiting
+                any shop is instant without re-cloning GLBs, rebuilding procedural
+                park/cathedral meshes, or re-running StaticMeshBatcher. */}
+            <group name="OutdoorWorld" visible={!visit}>
+              {ready && (
+                <OptionalAssetBoundary label="county">
                   <Suspense fallback={null}>
-                    <CityScene
-                      onScale={setRenderScale}
-                      worldReady={ready}
-                      quality={quality}
-                      night={lightsOn}
-                      x={x}
-                      z={z}
-                      range={range}
-                    />
+                    <TimedCounty x={x} z={z} />
+                    <SuspenseMountSignal onMounted={handleCountyMounted} />
                   </Suspense>
                 </OptionalAssetBoundary>
+              )}
+              {ready && Math.hypot(x - 34, z + 6) < 40 && (
+                <OptionalAssetBoundary label="cinema-marquee">
+                  <Suspense fallback={null}>
+                    <Marquee />
+                  </Suspense>
+                </OptionalAssetBoundary>
+              )}
+              <OptionalAssetBoundary label="city-scene">
+                <Suspense fallback={null}>
+                  <CityScene
+                    onScale={setRenderScale}
+                    worldReady={ready}
+                    quality={quality}
+                    x={x}
+                    z={z}
+                    range={range}
+                  />
+                </Suspense>
+              </OptionalAssetBoundary>
+              {ready && (
+                <OptionalAssetBoundary label="outdoor-gas-delivery">
+                  <Suspense fallback={null}>
+                    <OutdoorGasDelivery playerX={x} playerZ={z} />
+                  </Suspense>
+                </OptionalAssetBoundary>
+              )}
+              {ready &&
+                chunks.map(({ assetPath }) =>
+                  assetPath.includes("/interiors/") ? null : (
+                    <OptionalAssetBoundary
+                      key={assetPath}
+                      label={`chunk:${assetPath}`}
+                    >
+                      <Suspense fallback={null}>
+                        <Model
+                          path={assetPath}
+                          x={x}
+                          z={z}
+                          range={range}
+                          quality={quality}
+                          worldReady={ready}
+                        />
+                      </Suspense>
+                    </OptionalAssetBoundary>
+                  ),
+                )}
+              <group userData={{ mapExclude: true }}>
+                {import.meta.env.DEV && (
+                  <Suspense fallback={null}>
+                    <DebugPaths />
+                  </Suspense>
+                )}
                 {ready && (
-                  <OptionalAssetBoundary label="outdoor-gas-delivery">
+                  <OptionalAssetBoundary label="residents">
                     <Suspense fallback={null}>
-                      <OutdoorGasDelivery playerX={x} playerZ={z} />
+                      <NpcResidents npcs={outdoorNpcs} />
                     </Suspense>
                   </OptionalAssetBoundary>
                 )}
-                {ready &&
-                  chunks.map(({ assetPath }) =>
-                    assetPath.includes("/interiors/") ? null : (
-                      <OptionalAssetBoundary
-                        key={assetPath}
-                        label={`chunk:${assetPath}`}
-                      >
-                        <Suspense fallback={null}>
-                          <Model
-                            path={assetPath}
-                            x={x}
-                            z={z}
-                            range={range}
-                            quality={quality}
-                            worldReady={ready}
-                          />
-                        </Suspense>
-                      </OptionalAssetBoundary>
-                    ),
-                  )}
-                <group userData={{ mapExclude: true }}>
-                  {import.meta.env.DEV && (
+                {ready && (
+                  <OptionalAssetBoundary label="traffic">
                     <Suspense fallback={null}>
-                      <DebugPaths />
+                      <Traffic event={send} onMove={handlePlayerMove} />
+                      <SuspenseMountSignal onMounted={handleTrafficMounted} />
                     </Suspense>
-                  )}
-                  {ready && (
-                    <OptionalAssetBoundary label="residents">
-                      <Suspense fallback={null}>
-                        <NpcResidents npcs={outdoorNpcs} />
-                      </Suspense>
-                    </OptionalAssetBoundary>
-                  )}
-                  {ready && (
-                    <OptionalAssetBoundary label="traffic">
-                      <Suspense fallback={null}>
-                        <Traffic event={send} onMove={handlePlayerMove} />
-                      </Suspense>
-                    </OptionalAssetBoundary>
-                  )}
-                </group>
-                <MapCaptureService active={!visit && ready} />
-              </>
-            )}
+                  </OptionalAssetBoundary>
+                )}
+              </group>
+            </group>
+            <MapCaptureService active={!visit && ready} />
             <OptionalAssetBoundary label="remote-players">
               <Suspense fallback={null}>
                 <RemotePlayers />
@@ -825,17 +898,11 @@ export default function WorldApp({
                 {lofiOn ? "🎵 Lo-Fi" : "🔇 Lo-Fi"}
               </button>
             )}
+            <button type="button" onClick={() => setProfileOpen(true)}>
+              Profile
+            </button>
             <button type="button" onClick={() => setSettingsOpen(true)}>
               Settings
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                worldSocket.disconnect(true);
-                leaveWorld();
-              }}
-            >
-              Character
             </button>
             <button
               type="button"
@@ -873,6 +940,14 @@ export default function WorldApp({
           </output>
         </>
       )}
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onCustomizeCharacter={() => {
+          worldSocket.disconnect(true);
+          useAuthStore.getState().openCharacterSetup();
+        }}
+      />
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}

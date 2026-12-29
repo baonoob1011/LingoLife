@@ -223,7 +223,7 @@ export const VersaillesReflectionFountain = memo(
           bumpScale: 0.032,
           color: "#2c7a89",
           emissive: "#0d3b47",
-          emissiveIntensity: night ? 0.3 : 0.06,
+          emissiveIntensity: 0.06,
           roughness: 0.07,
           metalness: 0.28,
           transparent: true,
@@ -235,7 +235,7 @@ export const VersaillesReflectionFountain = memo(
           map: textures.waterSurfaceMap,
           color: "#bfe7ef",
           emissive: "#4ca2b5",
-          emissiveIntensity: night ? 0.24 : 0.05,
+          emissiveIntensity: 0.05,
           roughness: 0.05,
           metalness: 0.28,
           transparent: true,
@@ -247,8 +247,8 @@ export const VersaillesReflectionFountain = memo(
         new MeshStandardMaterial({
           map: streamTex,
           color: "#e8f6fa",
-          emissive: night ? "#6dc8e6" : "#a8dbe6",
-          emissiveIntensity: night ? 0.52 : 0.12,
+          emissive: "#a8dbe6",
+          emissiveIntensity: 0.12,
           roughness: 0.1,
           transparent: true,
           opacity: 0.66,
@@ -258,8 +258,8 @@ export const VersaillesReflectionFountain = memo(
       const dropletMat = regMat(
         new MeshStandardMaterial({
           color: "#edf9fc",
-          emissive: night ? "#88d4ed" : "#b8e4f0",
-          emissiveIntensity: night ? 0.55 : 0.12,
+          emissive: "#b8e4f0",
+          emissiveIntensity: 0.12,
           roughness: 0.12,
           transparent: true,
           opacity: 0.56,
@@ -269,8 +269,8 @@ export const VersaillesReflectionFountain = memo(
       const rippleMatA = regMat(
         new MeshStandardMaterial({
           color: "#e8f8fc",
-          emissive: night ? "#7cd2eb" : "#c4e8f0",
-          emissiveIntensity: night ? 0.36 : 0.06,
+          emissive: "#c4e8f0",
+          emissiveIntensity: 0.06,
           transparent: true,
           opacity: 0.28,
           depthWrite: false,
@@ -302,7 +302,17 @@ export const VersaillesReflectionFountain = memo(
         rippleMatA,
         rippleMatB,
       };
-    }, [textures, streamTex, night]);
+    }, [textures, streamTex]);
+    useEffect(() => {
+      shared.poolBaseMat.emissiveIntensity = night ? 0.3 : 0.06;
+      shared.poolShimmerMat.emissiveIntensity = night ? 0.24 : 0.05;
+      shared.streamMat.emissive.set(night ? "#6dc8e6" : "#a8dbe6");
+      shared.streamMat.emissiveIntensity = night ? 0.52 : 0.12;
+      shared.dropletMat.emissive.set(night ? "#88d4ed" : "#b8e4f0");
+      shared.dropletMat.emissiveIntensity = night ? 0.55 : 0.12;
+      shared.rippleMatA.emissive.set(night ? "#7cd2eb" : "#c4e8f0");
+      shared.rippleMatA.emissiveIntensity = night ? 0.36 : 0.06;
+    }, [night, shared]);
 
     useEffect(
       () => () => {

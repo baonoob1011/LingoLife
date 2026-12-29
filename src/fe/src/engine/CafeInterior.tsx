@@ -404,17 +404,19 @@ function ArchitectureWindowSide({
           </group>
 
           {/* Subtle warm sunlight beam slanting gently inward during daytime */}
-          {!isNight && (
-            <mesh position={[-side * 0.55, -0.35, 0]} rotation={[0, rotY, 0]}>
-              <planeGeometry args={[2.5, 1.85]} />
-              <meshBasicMaterial
-                color={isSunset ? "#ffbe73" : "#fff1cc"}
-                transparent
-                opacity={0.038}
-                depthWrite={false}
-              />
-            </mesh>
-          )}
+          <mesh
+            visible={!isNight}
+            position={[-side * 0.55, -0.35, 0]}
+            rotation={[0, rotY, 0]}
+          >
+            <planeGeometry args={[2.5, 1.85]} />
+            <meshBasicMaterial
+              color={isSunset ? "#ffbe73" : "#fff1cc"}
+              transparent
+              opacity={0.038}
+              depthWrite={false}
+            />
+          </mesh>
         </group>
       ))}
     </group>
@@ -1156,12 +1158,7 @@ function getCafeSignTextures(): CafeSignTextures {
       "#fff2e6",
       "#f0b27a",
     ),
-    openDoor: createSignTexture(
-      "OPEN",
-      "PUSH / PULL",
-      "#153b34",
-      "#ffe1a4",
-    ),
+    openDoor: createSignTexture("OPEN", "PUSH / PULL", "#153b34", "#ffe1a4"),
     exit: createSignTexture("EXIT", "", "#153b34", "#ffe1a4", "#d8aa60"),
     steelMap: createBrushedSteelTexture(),
     rugMap: createWovenRugTexture(),
@@ -1221,13 +1218,24 @@ function RealCafeContent({
     [npcs],
   );
 
-  const windowGlass = useMemo(() => createWindowGlassTexture(time), [time]);
+  const windowGlassByPhase = useMemo(
+    () => ({
+      Morning: createWindowGlassTexture("Morning"),
+      Noon: createWindowGlassTexture("Noon"),
+      Sunset: createWindowGlassTexture("Sunset"),
+      Night: createWindowGlassTexture("Night"),
+    }),
+    [],
+  );
+  const windowGlass =
+    windowGlassByPhase[time as keyof typeof windowGlassByPhase] ??
+    windowGlassByPhase.Morning;
 
   useEffect(() => {
     return () => {
-      windowGlass.dispose();
+      Object.values(windowGlassByPhase).forEach((texture) => texture.dispose());
     };
-  }, [windowGlass]);
+  }, [windowGlassByPhase]);
 
   return (
     <group ref={cafeRootRef}>

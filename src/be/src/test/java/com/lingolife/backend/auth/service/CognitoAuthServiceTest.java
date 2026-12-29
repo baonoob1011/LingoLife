@@ -31,6 +31,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitia
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthFlowType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GetTokensFromRefreshTokenRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GetTokensFromRefreshTokenResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GlobalSignOutRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.RevokeTokenRequest;
@@ -83,8 +85,8 @@ class CognitoAuthServiceTest {
 
   @Test
   void refreshRetainsExistingTokenWhenCognitoDoesNotRotateIt() {
-    when(cognito.adminInitiateAuth(any(AdminInitiateAuthRequest.class)))
-        .thenReturn(authResponse("new-access", null));
+    when(cognito.getTokensFromRefreshToken(any(GetTokensFromRefreshTokenRequest.class)))
+        .thenReturn(refreshResponse("new-access", null));
     var request = new MockHttpServletRequest();
     request.setCookies(new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "old-refresh")));
 
@@ -92,9 +94,33 @@ class CognitoAuthServiceTest {
 
     assertEquals("new-access", result.token().accessToken());
     assertTrue(result.headers().getFirst(HttpHeaders.SET_COOKIE).contains("HttpOnly"));
-    var captor = ArgumentCaptor.forClass(AdminInitiateAuthRequest.class);
-    verify(cognito).adminInitiateAuth(captor.capture());
-    assertEquals(AuthFlowType.REFRESH_TOKEN_AUTH, captor.getValue().authFlow());
+    var captor = ArgumentCaptor.forClass(GetTokensFromRefreshTokenRequest.class);
+    verify(cognito).getTokensFromRefreshToken(captor.capture());
+    assertEquals("client", captor.getValue().clientId());
+    assertEquals("secret", captor.getValue().clientSecret());
+    assertEquals("old-refresh", captor.getValue().refreshToken());
+    assertTrue(
+        result
+            .headers()
+            .getFirst(HttpHeaders.SET_COOKIE)
+            .contains(encodeCookie("learner@example.com", "old-refresh")));
+  }
+
+  @Test
+  void refreshPersistsRotatedRefreshTokenFromCognito() {
+    when(cognito.getTokensFromRefreshToken(any(GetTokensFromRefreshTokenRequest.class)))
+        .thenReturn(refreshResponse("new-access", "rotated-refresh"));
+    var request = new MockHttpServletRequest();
+    request.setCookies(new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "old-refresh")));
+
+    var result = service.refresh(request);
+
+    assertEquals("new-access", result.token().accessToken());
+    assertTrue(
+        result
+            .headers()
+            .getFirst(HttpHeaders.SET_COOKIE)
+            .contains(encodeCookie("learner@example.com", "rotated-refresh")));
   }
 
   @Test
@@ -176,6 +202,17 @@ class CognitoAuthServiceTest {
 
   private AdminInitiateAuthResponse authResponse(String access, String refresh) {
     return AdminInitiateAuthResponse.builder()
+        .authenticationResult(
+            AuthenticationResultType.builder()
+                .accessToken(access)
+                .refreshToken(refresh)
+                .expiresIn(3600)
+                .build())
+        .build();
+  }
+
+  private GetTokensFromRefreshTokenResponse refreshResponse(String access, String refresh) {
+    return GetTokensFromRefreshTokenResponse.builder()
         .authenticationResult(
             AuthenticationResultType.builder()
                 .accessToken(access)

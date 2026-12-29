@@ -1,10 +1,13 @@
 import { apiFetch } from "../../infrastructure/apiClient";
 import type {
   AvatarDto,
+  CosmeticItemDto,
   PlayerBootstrapDto,
+  PlayerCharacterDto,
   PlayerProfileDto,
   PlayerSettingsDto,
   RegisterResponse,
+  SavePlayerCharacterPayload,
   TokenResponse,
   WorldEnterDto,
 } from "./types";
@@ -103,6 +106,25 @@ export const authService = {
 
   updateSettings(payload: PlayerSettingsDto) {
     return apiFetch<PlayerSettingsDto>("/api/player/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getCharacter() {
+    return apiFetch<PlayerCharacterDto>("/api/player/character", {
+      method: "GET",
+    });
+  },
+
+  getCosmetics() {
+    return apiFetch<CosmeticItemDto[]>("/api/player/character/cosmetics", {
+      method: "GET",
+    });
+  },
+
+  saveCharacter(payload: SavePlayerCharacterPayload) {
+    return apiFetch<PlayerCharacterDto>("/api/player/character", {
       method: "PUT",
       body: JSON.stringify(payload),
     });

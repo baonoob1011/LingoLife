@@ -10,4 +10,5 @@ public record PlayerProfileResponse(
     EnglishLevel englishLevel,
     long totalXp,
     String preferredLanguage,
-    AvatarResponse avatar) {}
+    AvatarResponse avatar,
+    boolean characterConfigured) {}

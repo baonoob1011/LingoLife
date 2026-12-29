@@ -50,6 +50,7 @@ public class PlayerProfileServiceImpl implements PlayerProfileService {
     if (request.characterName() != null) {
       if (!request.characterName().isBlank()) {
         profile.setCharacterName(request.characterName().trim());
+        profile.setCharacterConfigured(true);
       }
     }
     if (request.avatarId() != null) {
@@ -58,6 +59,7 @@ public class PlayerProfileServiceImpl implements PlayerProfileService {
               .findByIdAndActiveTrue(request.avatarId())
               .orElseThrow(() -> new AppException(ErrorCode.AVATAR_NOT_FOUND));
       profile.setAvatar(avatar);
+      profile.setCharacterConfigured(true);
     }
     if (request.englishLevel() != null) {
       profile.setEnglishLevel(request.englishLevel());

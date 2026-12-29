@@ -85,16 +85,27 @@ export const Walk = memo(function Walk({
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
-    const isBlocked = () => {
+    let dialogOpenCached = false;
+    let lastDialogCheckMs = 0;
+    const isBlocked = (checkDom = true) => {
       if (cab.inside) return true;
       const { loading, talking, inspectingId } = usePortal.getState();
-      return Boolean(
+      if (
         loading ||
         talking ||
         inspectingId ||
-        document.querySelector('[role="dialog"]') ||
-        document.activeElement instanceof HTMLInputElement,
-      );
+        document.activeElement instanceof HTMLInputElement
+      ) {
+        return true;
+      }
+      if (checkDom) {
+        const now = performance.now();
+        if (now - lastDialogCheckMs >= 180) {
+          lastDialogCheckMs = now;
+          dialogOpenCached = Boolean(document.querySelector('[role="dialog"]'));
+        }
+      }
+      return dialogOpenCached;
     };
     const rotateBy = (dx: number, dy: number) => {
       const sens = localPlayerRuntime.mouseSensitivity || 1.0;
@@ -149,13 +160,13 @@ export const Walk = memo(function Walk({
       dragging = false;
     };
     const pointerMove = (e: PointerEvent) => {
-      if (isBlocked()) return;
       const locked = document.pointerLockElement instanceof HTMLCanvasElement;
+      if (!locked && !dragging) return;
+      if (isBlocked(true)) return;
       if (locked) {
         rotateBy(e.movementX, e.movementY);
         return;
       }
-      if (!dragging) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;

@@ -15,6 +15,7 @@ import {
   createAgedBronzeMaterial,
   createAgedBronzePBRTextures,
   createLaVictoireSculptureAssets,
+  createParisianBronzeEnvMap,
 } from "./laVictoireSculpt";
 
 /**
@@ -32,6 +33,8 @@ const MAX_VERTS_FOR_CURVATURE_BAKE = 140000;
 
 interface LoadedCustomStatue {
   root: Group;
+
+  applyNight: (night: boolean) => void;
 
   dispose: () => void;
 }
@@ -80,7 +83,8 @@ function useOptionalCustomStatue(night: boolean): LoadedCustomStatue | null {
       "",
       (gltf) => {
         if (cancelled) return;
-        const pbr = createAgedBronzePBRTextures(night);
+        const pbr = createAgedBronzePBRTextures(false);
+        const nightEnvMap = createParisianBronzeEnvMap(true);
         const createdGeos: BufferGeometry[] = [];
         const createdMats: Material[] = [];
 
@@ -100,7 +104,7 @@ function useOptionalCustomStatue(night: boolean): LoadedCustomStatue | null {
         // Domed cast-bronze plinth base anchoring the imported sculpture flush onto the marble drum
         const plinthGeo = new CylinderGeometry(0.96, 1.06, 0.24, 36);
         createdGeos.push(plinthGeo);
-        const plinthMat = createAgedBronzeMaterial(pbr, night, false);
+        const plinthMat = createAgedBronzeMaterial(pbr, false, false);
         createdMats.push(plinthMat);
         const plinth = new Mesh(plinthGeo, plinthMat);
         plinth.position.y = -0.1;
@@ -142,7 +146,7 @@ function useOptionalCustomStatue(night: boolean): LoadedCustomStatue | null {
             });
           }
 
-          const bronzeMat = createAgedBronzeMaterial(pbr, night, baked);
+          const bronzeMat = createAgedBronzeMaterial(pbr, false, baked);
           if (normalMap) {
             bronzeMat.normalMap = normalMap;
             bronzeMat.bumpMap = null;
@@ -156,10 +160,19 @@ function useOptionalCustomStatue(night: boolean): LoadedCustomStatue | null {
 
         setLoaded({
           root: wrapper,
+          applyNight: (active) => {
+            for (const material of createdMats) {
+              if (!(material instanceof MeshStandardMaterial)) continue;
+              material.envMap = active ? nightEnvMap : pbr.envMap;
+              material.envMapIntensity = active ? 0.9 : 1.65;
+              material.emissiveIntensity = active ? 0.34 : 0.14;
+            }
+          },
           dispose: () => {
             createdGeos.forEach((g) => g.dispose());
             createdMats.forEach((m) => m.dispose());
             pbr.dispose();
+            nightEnvMap.dispose();
           },
         });
       },
@@ -171,7 +184,9 @@ function useOptionalCustomStatue(night: boolean): LoadedCustomStatue | null {
     return () => {
       cancelled = true;
     };
-  }, [rawBuffer, night]);
+  }, [rawBuffer]);
+
+  useEffect(() => loaded?.applyNight(night), [loaded, night]);
 
   useEffect(() => () => loaded?.dispose(), [loaded]);
 
@@ -189,12 +204,27 @@ export const LaVictoireStatue = memo(function LaVictoireStatue({
   night: boolean;
 }) {
   const customStatue = useOptionalCustomStatue(night);
-  const procedural = useMemo(
-    () => (customStatue ? null : createLaVictoireSculptureAssets(night)),
-    [customStatue, night],
-  );
+  const procedural = useMemo(() => createLaVictoireSculptureAssets(false), []);
+  const nightEnvMap = useMemo(() => createParisianBronzeEnvMap(true), []);
 
-  useEffect(() => () => procedural?.dispose(), [procedural]);
+  useEffect(() => {
+    const material = procedural.bronzeMat;
+    const dayEnvMap = material.envMap;
+    material.envMap = night ? nightEnvMap : dayEnvMap;
+    material.envMapIntensity = night ? 0.9 : 1.65;
+    material.emissiveIntensity = night ? 0.34 : 0.14;
+    return () => {
+      material.envMap = dayEnvMap;
+    };
+  }, [night, nightEnvMap, procedural]);
+
+  useEffect(
+    () => () => {
+      procedural.dispose();
+      nightEnvMap.dispose();
+    },
+    [procedural, nightEnvMap],
+  );
 
   if (customStatue) {
     return (
@@ -203,8 +233,6 @@ export const LaVictoireStatue = memo(function LaVictoireStatue({
       </group>
     );
   }
-
-  if (!procedural) return null;
 
   return (
     <mesh

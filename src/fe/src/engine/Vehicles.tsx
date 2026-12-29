@@ -1,9 +1,5 @@
 import { FleetDriver } from "./FleetDriver";
-import {
-  encounters,
-  ENTER_DURATION,
-  EXIT_DURATION,
-} from "./driverEncounter";
+import { computeDoorOpenFactor, encounters } from "./driverEncounter";
 import { grid } from "./city";
 import { useEffect, useMemo, useRef } from "react";
 import { useLoader, useFrame } from "@react-three/fiber";
@@ -90,6 +86,10 @@ function Vehicle({ index }: { index: number }) {
       "Brake_Lights",
       "Indicator_R",
       "Driver_Maya",
+      "Door_FL",
+      "Door_FR",
+      "Door_RL",
+      "Door_RR",
     ]) {
       const part = get(noShadowName);
       if (part) {
@@ -126,6 +126,7 @@ function Vehicle({ index }: { index: number }) {
       details: ["Steering_Wheel", "Cabin"].map(get).filter(Boolean),
       lod0Parts: [
         "Vehicle_Body",
+        "Door_FL",
         "Wheel_FL",
         "Wheel_FR",
         "Wheel_RL",
@@ -142,6 +143,7 @@ function Vehicle({ index }: { index: number }) {
   }, [model, index, isTaxi, isVf3, car.kind]);
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
+    if (localPlayerRuntime.indoor) return;
     const { scene, door, driverDoor, lamps, wheels, steer } = rig;
     scene.position.set(car.x, isBus || isTaxi ? 0 : -0.02, car.z);
     const distance = camera.position.distanceTo(scene.position);
@@ -182,34 +184,21 @@ function Vehicle({ index }: { index: number }) {
     );
     steer.rotation.x = turn * 2;
     const encounter = encounters[index];
-    const encounterActive =
-      !!encounter &&
-      [
-        "DRIVER_EXITING",
-        "TALKING",
-        "WAITING_CLEAR",
-        "THANKING",
-        "DRIVER_ENTERING",
-      ].includes(encounter.phase);
-    const doorOpenAngle = encounterActive
-      ? -1.12 *
-        MathUtils.smoothstep(
-          encounter.phase === "DRIVER_ENTERING"
-            ? ENTER_DURATION - encounter.elapsed
-            : encounter.phase === "DRIVER_EXITING"
-              ? encounter.elapsed
-              : EXIT_DURATION,
-          0,
-          0.75,
-        )
-      : 0;
+    const doorOpenFactor = computeDoorOpenFactor(
+      encounter?.phase,
+      encounter?.elapsed ?? 0,
+      car.kind,
+    );
+    const outwardSign = (doorObj: typeof driverDoor) =>
+      doorObj && doorObj.position.z >= 0 ? 1 : -1;
+    const maxEncounterAngle = 1.05 * doorOpenFactor;
     if (driverDoor && driverDoor !== door) {
-      driverDoor.rotation.y = doorOpenAngle;
+      driverDoor.rotation.y = outwardSign(driverDoor) * maxEncounterAngle;
     }
     if (door) {
       door.rotation.y =
-        encounterActive && driverDoor === door
-          ? doorOpenAngle
+        doorOpenFactor > 0 && driverDoor === door
+          ? outwardSign(door) * maxEncounterAngle
           : index === 0
             ? cab.door * 1.14
             : isBus && car.dwell > 0
@@ -232,11 +221,16 @@ function Vehicle({ index }: { index: number }) {
         index={index}
         seated={rig.scene.getObjectByName("Driver_Maya") ?? undefined}
         shirtColor={isTaxi ? "#009e99" : isBus ? "#1f4e79" : undefined}
+        vehicleKind={car.kind}
       />
     </>
   );
 }
 const start = new Vector3();
+const _passengerSeat = new Vector3();
+const _passengerCurb = new Vector3();
+const _passengerUp = new Vector3(0, 1, 0);
+const _passengerTaxiPos = new Vector3();
 let yaw = 0;
 const ease = (x: number) => MathUtils.smoothstep(x, 0, 1);
 function passenger(camera: Camera, dt: number) {
@@ -250,10 +244,11 @@ function passenger(camera: Camera, dt: number) {
   cab.anim += dt;
   const t = cab.anim;
   if (board || exit) cab.door = ease(t / 0.6) - ease((t - 1.9) / 0.6);
-  const seat = new Vector3(-0.66, 1.34, 0.29)
-    .applyAxisAngle(new Vector3(0, 1, 0), taxi.yaw)
-    .add(new Vector3(taxi.x, 0, taxi.z));
-  const curb = new Vector3(
+  const seat = _passengerSeat
+    .set(-0.66, 1.34, 0.29)
+    .applyAxisAngle(_passengerUp, taxi.yaw)
+    .add(_passengerTaxiPos.set(taxi.x, 0, taxi.z));
+  const curb = _passengerCurb.set(
     taxi.x - 0.6 * Math.cos(taxi.yaw),
     1.62,
     taxi.z + 1.85 * Math.cos(taxi.yaw),
@@ -299,6 +294,7 @@ export function Traffic({
     return () => window.removeEventListener("pointermove", drag);
   }, []);
   useFrame(({ camera, clock }, delta) => {
+    if (localPlayerRuntime.indoor) return;
     const dt = Math.min(0.12, delta);
     const inside = cab.inside;
     if (!inside) {

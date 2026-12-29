@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 import {
   parkAnimationSchedule,
   parkLod,
@@ -88,7 +89,6 @@ function OakChunk({
     <instancedMesh
       ref={ref}
       args={[geometry, material, instances.length]}
-      castShadow
     />
   );
 }
@@ -1425,6 +1425,7 @@ export const ParkBotanicals = memo(function ParkBotanicals({
   }, [batches]);
 
   useFrame(({ clock, camera, size }) => {
+    if (localPlayerRuntime.indoor) return;
     const t = clock.elapsedTime;
     // Drive the live rolling GPU wind field across ALL oaks, blossoms, 3D florets, cypresses, vines & flowers!
     windTimeUniform.value = t;
@@ -1549,7 +1550,6 @@ export const ParkBotanicals = memo(function ParkBotanicals({
         <instancedMesh
           ref={oakLeavesRef}
           args={[shared.puffGeo, shared.oakLeafMat, batches.oakMats.length]}
-          castShadow
         />
       )}
       {oakChunks.map((chunk, index) => (
@@ -1567,7 +1567,6 @@ export const ParkBotanicals = memo(function ParkBotanicals({
         <instancedMesh
           ref={blossomsRef}
           args={[shared.puffGeo, shared.blossomMat, batches.blossomMats.length]}
-          castShadow
         />
       )}
       {batches.sakura3DMats.length > 0 && (
@@ -1594,7 +1593,6 @@ export const ParkBotanicals = memo(function ParkBotanicals({
         <instancedMesh
           ref={cypressRef}
           args={[shared.puffGeo, shared.cypressMat, batches.cypMats.length]}
-          castShadow
         />
       )}
       {batches.flwMats.length > 0 && (

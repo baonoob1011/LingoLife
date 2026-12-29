@@ -212,7 +212,7 @@ export const CathedralChristmasAlley = memo(function CathedralChristmasAlley({
       new MeshStandardMaterial({
         color: "#f4f8fc",
         emissive: "#c6daf0",
-        emissiveIntensity: night ? 0.14 : 0.04,
+        emissiveIntensity: 0.04,
         roughness: 0.68,
       }),
     );
@@ -236,7 +236,7 @@ export const CathedralChristmasAlley = memo(function CathedralChristmasAlley({
       new MeshStandardMaterial({
         color: "#fff0c2",
         emissive: "#ffba4d",
-        emissiveIntensity: night ? 2.1 : 0.55,
+        emissiveIntensity: 0.55,
         roughness: 0.24,
       }),
     );
@@ -244,7 +244,7 @@ export const CathedralChristmasAlley = memo(function CathedralChristmasAlley({
       new MeshStandardMaterial({
         color: "#ffe494",
         emissive: "#ffba3b",
-        emissiveIntensity: night ? 3.2 : 1.05,
+        emissiveIntensity: 1.05,
         roughness: 0.18,
       }),
     );
@@ -252,7 +252,7 @@ export const CathedralChristmasAlley = memo(function CathedralChristmasAlley({
       new MeshStandardMaterial({
         color: "#fffbef",
         emissive: "#ffe4a0",
-        emissiveIntensity: night ? 3.0 : 0.95,
+        emissiveIntensity: 0.95,
         roughness: 0.18,
       }),
     );
@@ -260,7 +260,7 @@ export const CathedralChristmasAlley = memo(function CathedralChristmasAlley({
       new MeshStandardMaterial({
         color: "#fff7d9",
         emissive: "#ffd159",
-        emissiveIntensity: night ? 2.9 : 0.95,
+        emissiveIntensity: 0.95,
         roughness: 0.2,
       }),
     );
@@ -324,7 +324,14 @@ export const CathedralChristmasAlley = memo(function CathedralChristmasAlley({
       welcomeSignMat,
       chaletSignMats,
     };
-  }, [night, textures, canopyCurves]);
+  }, [textures, canopyCurves]);
+  useEffect(() => {
+    shared.snowMat.emissiveIntensity = night ? 0.14 : 0.04;
+    shared.windowGlowMat.emissiveIntensity = night ? 2.1 : 0.55;
+    shared.fairyGoldMat.emissiveIntensity = night ? 3.2 : 1.05;
+    shared.fairyWhiteMat.emissiveIntensity = night ? 3.0 : 0.95;
+    shared.starMat.emissiveIntensity = night ? 2.9 : 0.95;
+  }, [night, shared]);
 
   useEffect(
     () => () => {

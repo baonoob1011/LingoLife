@@ -53,6 +53,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityPr
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GetTokensFromRefreshTokenRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GetTokensFromRefreshTokenResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.RevokeTokenRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.RevokeTokenResponse;
@@ -128,8 +130,8 @@ class AuthSessionSecurityIntegrationTest {
   @Test
   void refreshSucceedsWithValidCookieAndIgnoresExpiredBearerToken() throws Exception {
     when(jwtDecoder.decode("expired-jwt")).thenThrow(new BadJwtException("Jwt expired"));
-    when(cognito.adminInitiateAuth(any(AdminInitiateAuthRequest.class)))
-        .thenReturn(authResponse("renewed-access", null));
+    when(cognito.getTokensFromRefreshToken(any(GetTokensFromRefreshTokenRequest.class)))
+        .thenReturn(refreshResponse("renewed-access", null));
 
     Cookie refreshCookie =
         new Cookie(COOKIE_NAME, encodeCookie("learner@example.com", "valid-refresh"));
@@ -147,7 +149,7 @@ class AuthSessionSecurityIntegrationTest {
 
   @Test
   void refreshReturns401WhenRefreshTokenExpiredOrRevokedInCognito() throws Exception {
-    when(cognito.adminInitiateAuth(any(AdminInitiateAuthRequest.class)))
+    when(cognito.getTokensFromRefreshToken(any(GetTokensFromRefreshTokenRequest.class)))
         .thenThrow(
             NotAuthorizedException.builder().message("Refresh Token has been revoked").build());
 
@@ -241,6 +243,17 @@ class AuthSessionSecurityIntegrationTest {
 
   private static AdminInitiateAuthResponse authResponse(String access, String refresh) {
     return AdminInitiateAuthResponse.builder()
+        .authenticationResult(
+            AuthenticationResultType.builder()
+                .accessToken(access)
+                .refreshToken(refresh)
+                .expiresIn(3600)
+                .build())
+        .build();
+  }
+
+  private static GetTokensFromRefreshTokenResponse refreshResponse(String access, String refresh) {
+    return GetTokensFromRefreshTokenResponse.builder()
         .authenticationResult(
             AuthenticationResultType.builder()
                 .accessToken(access)

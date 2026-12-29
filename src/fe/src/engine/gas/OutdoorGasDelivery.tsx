@@ -4,6 +4,7 @@ import { CanvasTexture, MathUtils, SRGBColorSpace, type Group } from "three";
 import { useDeliveryStore } from "../carriedState";
 import { people, type Person } from "../people";
 import { Resident } from "../Residents";
+import { localPlayerRuntime } from "../multiplayerRuntime";
 import { GAS_OUTDOOR_FRONT } from "./layout";
 import { DeliveryMotorbikeMesh, GasCylinderMesh } from "./GasProps";
 
@@ -116,6 +117,7 @@ export function OutdoorGasDelivery({
   );
 
   useFrame((_, rawDt) => {
+    if (localPlayerRuntime.indoor) return;
     const dt = Math.min(rawDt, 0.05);
     const g = bikeGroup.current;
     if (!g) return;

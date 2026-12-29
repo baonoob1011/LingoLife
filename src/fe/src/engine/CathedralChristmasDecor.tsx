@@ -393,7 +393,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#f4f8fc",
         emissive: "#c8dcf0",
-        emissiveIntensity: night ? 0.16 : 0.06,
+        emissiveIntensity: 0.06,
         roughness: 0.65,
       }),
     );
@@ -417,7 +417,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#ebc65b",
         emissive: "#8a6214",
-        emissiveIntensity: night ? 0.35 : 0.12,
+        emissiveIntensity: 0.12,
         roughness: 0.22,
         metalness: 0.88,
       }),
@@ -426,7 +426,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#d92136",
         emissive: "#5c0a14",
-        emissiveIntensity: night ? 0.45 : 0.12,
+        emissiveIntensity: 0.12,
         roughness: 0.16,
         metalness: 0.78,
       }),
@@ -435,7 +435,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#f7f1e1",
         emissive: "#8c7a52",
-        emissiveIntensity: night ? 0.32 : 0.1,
+        emissiveIntensity: 0.1,
         roughness: 0.18,
         metalness: 0.68,
       }),
@@ -447,7 +447,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#ffe394",
         emissive: "#ffb938",
-        emissiveIntensity: night ? 3.2 : 1.15,
+        emissiveIntensity: 1.15,
         roughness: 0.18,
       }),
     );
@@ -455,7 +455,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#fffbf0",
         emissive: "#ffe4a3",
-        emissiveIntensity: night ? 3.0 : 1.05,
+        emissiveIntensity: 1.05,
         roughness: 0.18,
       }),
     );
@@ -463,7 +463,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#fff8db",
         emissive: "#ffd25c",
-        emissiveIntensity: night ? 2.8 : 0.95,
+        emissiveIntensity: 0.95,
         roughness: 0.2,
       }),
     );
@@ -471,7 +471,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#ffffff",
         emissive: "#dceeff",
-        emissiveIntensity: night ? 0.85 : 0.32,
+        emissiveIntensity: 0.32,
         transparent: true,
         opacity: 0.86,
         roughness: 0.3,
@@ -482,7 +482,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#fff3d1",
         emissive: "#ffbe52",
-        emissiveIntensity: night ? 1.85 : 0.55,
+        emissiveIntensity: 0.55,
         transparent: true,
         opacity: 0.74,
         roughness: 0.2,
@@ -492,7 +492,7 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       new MeshStandardMaterial({
         color: "#fff9db",
         emissive: "#ffac2e",
-        emissiveIntensity: night ? 3.4 : 1.4,
+        emissiveIntensity: 1.4,
         roughness: 0.2,
       }),
     );
@@ -540,7 +540,19 @@ export const CathedralChristmasDecor = memo(function CathedralChristmasDecor({
       flameMat,
       ironMat,
     };
-  }, [night, overheadSpans, facadeSwagCurves]);
+  }, [overheadSpans, facadeSwagCurves]);
+  useEffect(() => {
+    shared.frostSnowMat.emissiveIntensity = night ? 0.16 : 0.06;
+    shared.goldMat.emissiveIntensity = night ? 0.35 : 0.12;
+    shared.redBaubleMat.emissiveIntensity = night ? 0.45 : 0.12;
+    shared.pearlBaubleMat.emissiveIntensity = night ? 0.32 : 0.1;
+    shared.fairyGoldMat.emissiveIntensity = night ? 3.2 : 1.15;
+    shared.fairyWhiteMat.emissiveIntensity = night ? 3.0 : 1.05;
+    shared.starGlowMat.emissiveIntensity = night ? 2.8 : 0.95;
+    shared.snowCrystalMat.emissiveIntensity = night ? 0.85 : 0.32;
+    shared.lanternGlassMat.emissiveIntensity = night ? 1.85 : 0.55;
+    shared.flameMat.emissiveIntensity = night ? 3.4 : 1.4;
+  }, [night, shared]);
 
   useEffect(
     () => () => {

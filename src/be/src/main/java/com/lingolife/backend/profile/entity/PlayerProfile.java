@@ -54,4 +54,11 @@ public class PlayerProfile extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "avatar_id")
   private Avatar avatar;
+
+  @Builder.Default
+  @Column(
+      name = "character_configured",
+      nullable = false,
+      columnDefinition = "boolean default false")
+  private boolean characterConfigured = false;
 }

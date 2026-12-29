@@ -27,6 +27,7 @@ public class NpcBootstrapRunner implements ApplicationRunner {
   public void run(ApplicationArguments args) {
     npcBootstrapService.seedConfiguredNpcs();
     npcSimulationService.initialize();
-    LOG.info("Verified NPC roles, scene spawn points, sidewalk waypoints, and movement state");
+    LOG.info(
+        "Verified NPC roles, scene spawn points, sidewalk waypoints, movement state, and cafe business knowledge");
   }
 }

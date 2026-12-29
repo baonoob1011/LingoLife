@@ -30,38 +30,50 @@ public class AvatarBootstrapRunner implements ApplicationRunner {
         List.of(
             new AvatarSeed(
                 "EXPLORER_CLASSIC",
-                "Maple Explorer",
-                "Warm cozy casual outfit for strolling down Maple Street.",
+                "Liam · Maple Explorer",
+                "Male · Warm terracotta streetwear jacket for strolling down Maple Street.",
                 "/assets/3d/resident.glb",
                 null),
             new AvatarSeed(
                 "MAPLE_BARISTA",
-                "Juniper Barista",
-                "Coffee-shop inspired outfit with warm espresso tones.",
+                "Noah · Juniper Barista",
+                "Male · Coffee-shop inspired espresso shirt and dark trousers.",
                 "/assets/3d/resident.glb",
                 null),
             new AvatarSeed(
                 "CITY_STUDENT",
-                "Campus Learner",
-                "Everyday student style ready for English conversations.",
+                "Ethan · Campus Learner",
+                "Male · Crisp cobalt hoodie ready for everyday English conversations.",
                 "/assets/3d/resident.glb",
                 null),
             new AvatarSeed(
                 "PARK_RUNNER",
-                "Park Stroller",
-                "Breezy athletic look built for Jardin Royal Park.",
+                "Lucas · Park Runner",
+                "Male · Breezy emerald athletic tee built for Jardin Royal Park.",
                 "/assets/3d/resident.glb",
                 null),
             new AvatarSeed(
                 "CINEMA_BUFF",
-                "Evening Cinephile",
-                "Smart casual look for movie nights at CGV Cinema.",
+                "Chloe · Evening Cinephile",
+                "Female · Stylish plum cardigan with long dark hair for movie nights.",
                 "/assets/3d/resident.glb",
                 null),
             new AvatarSeed(
                 "GARDEN_ARTIST",
-                "Street Artist",
-                "Creative pastel palette for downtown Maple City.",
+                "Mia · Street Artist",
+                "Female · Sunny ochre artist top with shoulder-length auburn hair.",
+                "/assets/3d/resident.glb",
+                null),
+            new AvatarSeed(
+                "MAPLE_BLOOM",
+                "Hannah · Maple Blossom",
+                "Female · Soft rose blouse with chestnut ponytail for cozy cafe chats.",
+                "/assets/3d/resident.glb",
+                null),
+            new AvatarSeed(
+                "CITY_CHIC",
+                "Sofia · Downtown Chic",
+                "Female · Mint-teal smart blazer with sleek bob cut for city life.",
                 "/assets/3d/resident.glb",
                 null));
 
@@ -80,7 +92,7 @@ public class AvatarBootstrapRunner implements ApplicationRunner {
                           .build()));
     }
 
-    LOG.info("Verified default 3D avatars bootstrap data");
+    LOG.info("Verified default 3D avatars bootstrap data (8 Male & Female characters)");
   }
 
   private record AvatarSeed(

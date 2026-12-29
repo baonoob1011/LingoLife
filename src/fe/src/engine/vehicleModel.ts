@@ -58,7 +58,7 @@ export function vehicleModel(source: Group) {
   scene.updateMatrixWorld(true);
   const get = (key: string) => scene.getObjectByName(key)!;
   const root = get("Vehicle_Root");
-  batch(root, ["Vehicle_Body", "Door_FL", "Door_FR", "Door_RL"].map(get));
+  batch(root, ["Vehicle_Body", "Door_FR", "Door_RL"].map(get));
   const cabin = new Group();
   cabin.name = "Cabin";
   root.add(cabin);
@@ -79,6 +79,7 @@ export function vehicleModel(source: Group) {
     "Wheel_RL",
     "Wheel_RR",
     "Steering_Wheel",
+    "Door_FL",
     "Door_RR",
     "Taxi_Sign",
   ]) {

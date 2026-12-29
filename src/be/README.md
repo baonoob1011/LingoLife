@@ -57,7 +57,7 @@ Run node tests/store-api.js from src/fe against the local test server for guest 
 
 The insert-only seed at `src/main/resources/db/seed/juniper-vocabulary-v2.sql` creates the Juniper Coffee catalog and its object/product vocabulary links. It runs only with the `dev`, `test`, or `local` Spring profile and `VOCABULARY_SEED_ENABLED=true`. It runs after the world bootstrap and does not create object instances or change interior transforms. Do not enable this property for production.
 
-For the local development database, set `SPRING_PROFILES_ACTIVE=local` and `VOCABULARY_SEED_ENABLED=true` before starting Spring Boot. The seed can run again safely; existing rows are not updated or deleted.
+For the local development database, put `SPRING_PROFILES_ACTIVE=local` and `VOCABULARY_SEED_ENABLED=true` in `src/be/.env`, then press Run for `LingoLifeBackendApplication` or run `mvn spring-boot:run` from `src/be`. Spring reads the profile from this file, and the existing world/NPC bootstrap plus the café catalog/vocabulary seed run on startup. The vocabulary seed also updates the legacy `vocabulary_terms` part-of-speech check to accept the current enum before inserting rows. Repeated starts add only missing rows and preserve edited catalog prices and NPC knowledge. This seeds the nine confirmed backend café products; the frontend's 20-item menu and different size labels remain unresolved in the café SRS.
 ### Cấu trúc module auth
 
 - Controller inject interface từ auth.service; triển khai @Service và transaction ở auth.service.impl.

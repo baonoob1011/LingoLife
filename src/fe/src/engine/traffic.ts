@@ -1,4 +1,4 @@
-import { updateDriverEncounter } from "./driverEncounter";
+import { isDriverOutside, updateDriverEncounter } from "./driverEncounter";
 import { cab } from "./ride";
 import { bikeBlocked, type RoadBody } from "./bikeCollision";
 import { redAt, stopLine } from "./signals";
@@ -268,6 +268,11 @@ export function step(
     }
     yieldTo(player, 1.5, 2.9);
     if (updateDriverEncounter(driverIndex + 1, driver, dt, x, z, !passenger)) {
+      if (isDriverOutside(driverIndex + 1)) {
+        driver.speed = 0;
+        driver.brake = true;
+        continue;
+      }
       gap = 0;
     }
     for (const p of people)
@@ -286,8 +291,18 @@ export function step(
       z,
       !serviceActive,
     );
+    if (isDriverOutside(0)) {
+      car.speed = 0;
+      car.brake = true;
+      continue;
+    }
     if (target === null && !route && !taxi.plan.length) cruise();
     if (route || (target === null && taxi.plan.length)) {
+      if (encountering) {
+        car.speed = Math.max(0, car.speed - dt * 5);
+        car.brake = true;
+        continue;
+      }
       driveCity(time, dt, x, z, passenger, target, bikes);
       continue;
     }

@@ -17,6 +17,7 @@ function GrabBikeMesh({ unit }: { unit: GrabBikeUnit }) {
   const rig = useMemo(() => createGrabRig(model.scene), [model]);
   useEffect(() => rig.dispose, [rig]);
   useFrame(({ clock, camera }, dt) => {
+    if (localPlayerRuntime.indoor) return;
     rig.update(unit, clock.elapsedTime, dt, camera);
     if (getActiveGrabBike() !== unit || !isRidingGrabBike()) return;
     rig.passenger.visible = false;
@@ -41,6 +42,7 @@ export function GrabBikes({
   const acc = useRef(0);
 
   useFrame(({ clock, camera }, rawDt) => {
+    if (localPlayerRuntime.indoor) return;
     const dt = Math.min(rawDt, 0.05);
     acc.current += dt;
     const playerX = localPlayerRuntime.thirdPerson

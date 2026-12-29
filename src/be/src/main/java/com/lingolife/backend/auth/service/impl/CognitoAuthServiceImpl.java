@@ -40,6 +40,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIden
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ConfirmForgotPasswordRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ConfirmSignUpRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ForgotPasswordRequest.Builder;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.GetTokensFromRefreshTokenRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GetUserRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GetUserResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GlobalSignOutRequest;
@@ -147,11 +148,19 @@ public class CognitoAuthServiceImpl implements CognitoAuthService {
   @Override
   public AuthSessionResponse refresh(HttpServletRequest request) {
     RefreshCredentials credentials = cookieManager.requireRefreshCredentials(request);
-    Map<String, String> params = new HashMap<>();
-    params.put("REFRESH_TOKEN", credentials.refreshToken());
-    addSecretHash(params, credentials.username());
+    GetTokensFromRefreshTokenRequest.Builder refreshRequest =
+        GetTokensFromRefreshTokenRequest.builder()
+            .clientId(properties.clientId())
+            .refreshToken(credentials.refreshToken());
+    if (properties.clientSecret() != null && !properties.clientSecret().isBlank()) {
+      refreshRequest.clientSecret(properties.clientSecret());
+    }
 
-    AuthenticationResultType result = authenticate(AuthFlowType.REFRESH_TOKEN_AUTH, params);
+    var response = cognito.getTokensFromRefreshToken(refreshRequest.build());
+    AuthenticationResultType result = response == null ? null : response.authenticationResult();
+    if (result == null || result.accessToken() == null) {
+      throw new AppException(ErrorCode.INVALID_REQUEST);
+    }
     String nextRefresh =
         result.refreshToken() == null || result.refreshToken().isBlank()
             ? credentials.refreshToken()

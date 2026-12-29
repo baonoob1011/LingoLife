@@ -1,16 +1,21 @@
 package com.lingolife.backend.npc.service.impl;
 
+import com.lingolife.backend.npc.domain.CafeNpcBusinessSeed;
 import com.lingolife.backend.npc.domain.NpcCatalogSeed;
 import com.lingolife.backend.npc.domain.NpcCatalogSeed.NpcSeed;
 import com.lingolife.backend.npc.domain.NpcCatalogSeed.RoleSeed;
 import com.lingolife.backend.npc.domain.NpcRouteCatalog;
 import com.lingolife.backend.npc.domain.NpcSidewalkGraph;
 import com.lingolife.backend.npc.entity.Npc;
+import com.lingolife.backend.npc.entity.NpcJobAssignment;
+import com.lingolife.backend.npc.entity.NpcKnowledge;
 import com.lingolife.backend.npc.entity.NpcRole;
 import com.lingolife.backend.npc.entity.NpcRoutine;
 import com.lingolife.backend.npc.entity.NpcRoutineStep;
 import com.lingolife.backend.npc.entity.NpcWaypoint;
 import com.lingolife.backend.npc.enums.NpcType;
+import com.lingolife.backend.npc.repository.NpcJobAssignmentRepository;
+import com.lingolife.backend.npc.repository.NpcKnowledgeRepository;
 import com.lingolife.backend.npc.repository.NpcRepository;
 import com.lingolife.backend.npc.repository.NpcRoleRepository;
 import com.lingolife.backend.npc.repository.NpcRoutineRepository;
@@ -28,7 +33,9 @@ import com.lingolife.backend.world.repository.SpawnPointRepository;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Statement;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
@@ -49,6 +56,10 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
 
   private static final String ROUTES_PATH = "db/npc-routes.json";
 
+  private static final String CAFE_BUSINESS_PATH = "db/cafe-business-knowledge.json";
+
+  private static final String CAFE_BUILDING_CODE = "cafe";
+
   private static final int SEED_LOCK_NAMESPACE = 71002;
 
   private static final int SEED_LOCK_KEY = 1;
@@ -58,6 +69,10 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
   private final JdbcTemplate jdbcTemplate;
 
   private final NpcRoleRepository npcRoleRepository;
+
+  private final NpcJobAssignmentRepository npcJobAssignmentRepository;
+
+  private final NpcKnowledgeRepository npcKnowledgeRepository;
 
   private final NpcRepository npcRepository;
 
@@ -87,6 +102,7 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
       ensureNpc(npcSeed, catalog.coordinateSystem());
     }
     ensureRoutes();
+    ensureCafeBusinessKnowledge();
   }
 
   private void acquireSeedLock() {
@@ -249,6 +265,127 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
             .description(seed.description())
             .systemPrompt(seed.systemPrompt())
             .build());
+  }
+
+  private void ensureCafeBusinessKnowledge() {
+    CafeNpcBusinessSeed seed = readCafeBusinessSeed();
+    Building building =
+        buildingRepository
+            .findByCode(CAFE_BUILDING_CODE)
+            .orElseThrow(() -> new IllegalStateException("Missing café building"));
+    Scene scene =
+        sceneRepository
+            .findByCodeWithWorld(CAFE_BUILDING_CODE)
+            .orElseThrow(() -> new IllegalStateException("Missing café scene"));
+    if (!building.getId().equals(scene.getBuildingId())
+        || building.getStatus() != WorldStatus.ACTIVE
+        || scene.getStatus() != WorldStatus.ACTIVE
+        || scene.getWorld().getStatus() != WorldStatus.ACTIVE) {
+      throw new IllegalStateException("Café building and scene are not active and consistent");
+    }
+
+    for (RoleSeed roleSeed : seed.roles()) {
+      ensureRole(roleSeed);
+    }
+    Map<String, NpcRole> rolesByCode = new HashMap<>();
+    for (RoleSeed roleSeed : seed.roles()) {
+      NpcRole role =
+          npcRoleRepository
+              .findByRoleCode(roleSeed.roleCode())
+              .orElseThrow(() -> new IllegalStateException("Missing café NPC role"));
+      rolesByCode.put(roleSeed.roleCode(), role);
+    }
+
+    for (CafeNpcBusinessSeed.KnowledgeSeed knowledge : seed.buildingKnowledge()) {
+      ensureBuildingKnowledge(building, knowledge);
+    }
+    for (CafeNpcBusinessSeed.RoleKnowledgeSeed roleKnowledge : seed.roleKnowledge()) {
+      var role = rolesByCode.get(roleKnowledge.roleCode());
+      if (role == null) {
+        throw new IllegalStateException("Café knowledge references an unknown role");
+      }
+      ensureRoleKnowledge(role, roleKnowledge.knowledge());
+    }
+    for (CafeNpcBusinessSeed.JobAssignmentSeed assignment : seed.jobAssignments()) {
+      if (!scene.getCode().equals(assignment.sceneCode())) {
+        throw new IllegalStateException("Café employee assignment references another scene");
+      }
+      var npc =
+          npcRepository
+              .findByNpcCode(assignment.npcCode())
+              .filter(candidate -> candidate.isActive())
+              .filter(
+                  candidate ->
+                      candidate.getBuilding() != null
+                          && building.getId().equals(candidate.getBuilding().getId()))
+              .filter(candidate -> scene.getId().equals(candidate.getScene().getId()))
+              .orElseThrow(() -> new IllegalStateException("Missing active café employee NPC"));
+      var role = rolesByCode.get(assignment.roleCode());
+      if (role == null) {
+        throw new IllegalStateException("Café employee assignment references an unknown role");
+      }
+      if (!npcJobAssignmentRepository.existsByNpcIdAndRoleIdAndSceneId(
+          npc.getId(), role.getId(), scene.getId())) {
+        npcJobAssignmentRepository.save(
+            NpcJobAssignment.builder().npc(npc).role(role).scene(scene).active(true).build());
+      }
+    }
+  }
+
+  private CafeNpcBusinessSeed readCafeBusinessSeed() {
+    try (InputStream input = new ClassPathResource(CAFE_BUSINESS_PATH).getInputStream()) {
+      return objectMapper.readValue(input, CafeNpcBusinessSeed.class);
+    } catch (IOException | JacksonException error) {
+      throw new IllegalStateException("Cannot read café NPC business seed", error);
+    }
+  }
+
+  private void ensureBuildingKnowledge(Building building, CafeNpcBusinessSeed.KnowledgeSeed seed) {
+    validateKnowledgeSeed(seed);
+    if (npcKnowledgeRepository.existsByBuildingIdAndTopicAndLanguage(
+        building.getId(), seed.topic(), seed.language())) {
+      return;
+    }
+    npcKnowledgeRepository.save(
+        NpcKnowledge.builder()
+            .building(building)
+            .topic(seed.topic())
+            .content(seed.content())
+            .language(seed.language())
+            .priority(seed.priority())
+            .active(true)
+            .build());
+  }
+
+  private void ensureRoleKnowledge(NpcRole role, CafeNpcBusinessSeed.KnowledgeSeed seed) {
+    validateKnowledgeSeed(seed);
+    if (npcKnowledgeRepository.existsByRoleIdAndTopicAndLanguage(
+        role.getId(), seed.topic(), seed.language())) {
+      return;
+    }
+    npcKnowledgeRepository.save(
+        NpcKnowledge.builder()
+            .role(role)
+            .topic(seed.topic())
+            .content(seed.content())
+            .language(seed.language())
+            .priority(seed.priority())
+            .active(true)
+            .build());
+  }
+
+  private void validateKnowledgeSeed(CafeNpcBusinessSeed.KnowledgeSeed seed) {
+    if (seed.topic() == null
+        || seed.topic().isBlank()
+        || seed.topic().length() > 100
+        || seed.content() == null
+        || seed.content().isBlank()
+        || seed.language() == null
+        || seed.language().isBlank()
+        || seed.language().length() > 10
+        || seed.priority() < 0) {
+      throw new IllegalStateException("Invalid café NPC knowledge seed");
+    }
   }
 
   private void ensureNpc(NpcSeed seed, String coordinateSystem) {

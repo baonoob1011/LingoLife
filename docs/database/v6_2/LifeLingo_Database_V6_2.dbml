@@ -1401,6 +1401,7 @@ Table "npc_knowledge" {
   "id" bigint [pk, increment, not null]
   "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
   "updated_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  "version" bigint [not null, default: 0, note: 'Inherited BaseEntity @Version from the current JPA entity.']
   "is_active" boolean [not null, default: true]
   "building_id" bigint
   "content" text [not null]

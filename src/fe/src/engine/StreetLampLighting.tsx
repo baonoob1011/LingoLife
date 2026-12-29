@@ -305,16 +305,15 @@ export const StreetLampLighting = memo(function StreetLampLighting({
           frustumCulled={false}
         />
 
-        {/* Soft atmospheric bloom halos around active streetlamp heads (mounted only at night) */}
-        {night &&
-          lamps.map((l, i) => (
-            <sprite
-              key={`halo-${i}-${l.x}-${l.z}`}
-              position={[l.x, l.bulbY ?? DEFAULT_BULB_Y, l.z]}
-              scale={[2.65, 2.65, 1]}
-              material={shared.haloMat}
-            />
-          ))}
+        {/* Keep halos mounted so switching to night only changes visibility. */}
+        {lamps.map((l, i) => (
+          <sprite
+            key={`halo-${i}-${l.x}-${l.z}`}
+            position={[l.x, l.bulbY ?? DEFAULT_BULB_Y, l.z]}
+            scale={[2.65, 2.65, 1]}
+            material={shared.haloMat}
+          />
+        ))}
       </group>
 
       {/* Strictly fixed-size pool of pointLights kept always mounted (intensity 0 in daytime or unused slots) */}

@@ -297,9 +297,9 @@ export function WorldStreamingManager({
     prevFrameCamRef.current.z = camFz;
     const isRotating = frameCamDot < 0.9985;
 
-    // Always tick adaptive frame budget scheduler, yielding one frame after a heavy
-    // spike (>36ms) so building mounts don't pile up back-to-back during movement.
-    if (dtMs <= 36) {
+    // Tick adaptive frame budget scheduler, yielding during active camera rotation
+    // or right after a heavy spike (>36ms) so building mounts never hitch mouse turns.
+    if (dtMs <= 36 && !isRotating) {
       frameBudgetScheduler.tick(
         cfg.frameBudgetMs,
         dtMs,
@@ -322,11 +322,12 @@ export function WorldStreamingManager({
     const camDot = camFx * last.camX + camFz * last.camZ;
     const elapsedSinceEval = nowMs - last.timeMs;
     const dueEval =
-      cx !== last.cellX ||
-      cz !== last.cellZ ||
-      movedDist >= 4.0 ||
-      (camDot < 0.85 && elapsedSinceEval >= 150) ||
-      elapsedSinceEval >= 500;
+      !isRotating &&
+      (cx !== last.cellX ||
+        cz !== last.cellZ ||
+        movedDist >= 4.0 ||
+        (camDot < 0.85 && elapsedSinceEval >= 150) ||
+        elapsedSinceEval >= 500);
 
     if (dueEval) {
       const elapsedSec = Math.max(0.05, elapsedSinceEval / 1000);

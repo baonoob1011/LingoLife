@@ -19,7 +19,7 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 
 | # | File SRS | Building ID | Tên gian hàng | Khu vực | Khuôn mẫu | CEFR | Nhân vật chính | Trạng thái triển khai |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- | :--- |
-| **00** | [../COFFEE_SHOP_SRS.md](../COFFEE_SHOP_SRS.md) | cafe | **Juniper Coffee** | Maple Street | FNB_SHOP | A1–B2 | Leo (Barista) + Maya (Server) | **Vocabulary v2.15; i18n slice in progress** · 14 anchors + backend seed/API + reusable FE card; additive object translations and locale-aware lookup added; migration and signed-in language switch pending · FR-01: V4 fixture P95 and LongTask sum improved against the late-HDRI V4 ablation; portal-to-control remains slower than the earlier V3 benchmark; live and real-GPU verification pending · FR-12: JPA mapping repaired, PostgreSQL verification pending |
+| **00** | [../COFFEE_SHOP_SRS.md](../COFFEE_SHOP_SRS.md) | cafe | **Juniper Coffee** | Maple Street | FNB_SHOP | A1–B2 | Leo (Barista) + Maya (Server) | **Vocabulary v2.15; i18n slice in progress; NPC business knowledge v2.16 seeded** · H2 + local PostgreSQL verify café knowledge, staff assignments and idempotency; H2 verifies operator edits are preserved · runtime conversation retrieval remains unimplemented or unverified · AC-BIZ-05: frontend/backend menu and size mismatch blocks reliable runtime NPC menu answers until reconciled · 14 vocabulary anchors + backend seed/API + reusable FE card; additive object translations and locale-aware lookup added; migration and signed-in language switch pending · FR-01: V4 fixture P95 and LongTask sum improved against the late-HDRI V4 ablation; portal-to-control remains slower than the earlier V3 benchmark; live and real-GPU verification pending |
 | **01** | [`01-bakery-srs.md`](./01-bakery-srs.md) | `bakery` | **Maple Hearth Bakery** | Food | `FNB_SHOP` | `A1–B2` | Avery Clark (Baker/Cashier) | **SRS v1.0 Ready** |
 | **02** | [`02-ice-cream-shop-srs.md`](./02-ice-cream-shop-srs.md) | `ice-cream-shop` | **Scoop & Cone Creamery** | Food | `FNB_SHOP` | `A1–B1` | Avery Miller (Server) | **SRS v1.0 Ready** |
 | **03** | [`03-fast-food-srs.md`](./03-fast-food-srs.md) | `fast-food` | **Maple Burger Co.** | Food | `FNB_SHOP` | `A1–B2` | Avery Davis (Cashier) | **Đã làm nền** · SRS v1.0 Ready |
@@ -32,6 +32,8 @@ Mọi quy chuẩn nền tảng (kiến trúc FE/BE, khung CEFR, luật 4 bậc t
 | **10** | [`10-information-center-srs.md`](./10-information-center-srs.md) | `information-center` | **Maple Visitor Center** | Market | `SERVICE_DESK` | `A1–B2` | Riley Miller (Guide) | **SRS v1.0 Ready** |
 | **11** | [`11-cinema-srs.md`](./11-cinema-srs.md) | `cinema` | **CGV Cinemas** | Garden | `SERVICE_DESK` + `FNB` | `A1–B2` | Sky Clark (Usher/Clerk) | SRS v2.0 · Partial FR-CN-03–04 (sảnh, 3 × 60 ghế) · Pending vé máy chủ, đồng bộ phim, NPC |
 | **12** | [`12-cooking-gas-delivery-srs.md`](./12-cooking-gas-delivery-srs.md) | `gas-station` | **Station Gas Bá Dơ** | Main Street | `RETAIL` + `SERVICE` | `A1–B2` | Alex Miller (Clerk) + Bá Dơ (Rider) | **Đã làm (FE v1.2)** · BE Pending |
+
+Juniper Coffee local startup: the backend Run configuration loads `src/be/.env`; with `SPRING_PROFILES_ACTIVE=local` and `VOCABULARY_SEED_ENABLED=true`, it seeds the existing 9-item backend catalog, vocabulary, NPC roles and knowledge. The 20-item frontend menu remains AC-BIZ-05 Pending until its source is approved.
 
 ---
 

@@ -9,9 +9,12 @@ import {
 import { authService } from "./authService";
 import type {
   AvatarDto,
+  CosmeticItemDto,
   PlayerBootstrapDto,
+  PlayerCharacterDto,
   PlayerProfileDto,
   PlayerSettingsDto,
+  SavePlayerCharacterPayload,
   WorldEnterDto,
 } from "./types";
 
@@ -64,6 +67,10 @@ interface AuthState {
 
   avatars: AvatarDto[];
 
+  character: PlayerCharacterDto | null;
+
+  cosmetics: CosmeticItemDto[];
+
   worldEnter: WorldEnterDto | null;
 
   sessionError: string | null;
@@ -83,9 +90,15 @@ interface AuthState {
   updateProfile: (payload: {
     characterName?: string;
     avatarId?: number;
+    englishLevel?: PlayerProfileDto["englishLevel"];
+    preferredLanguage?: string;
   }) => Promise<PlayerProfileDto>;
 
   updateSettings: (payload: PlayerSettingsDto) => Promise<PlayerSettingsDto>;
+
+  saveCharacter: (
+    payload: SavePlayerCharacterPayload,
+  ) => Promise<PlayerCharacterDto>;
 
   enterWorld: () => Promise<WorldEnterDto>;
 
@@ -224,18 +237,36 @@ async function restoreSessionInternal(): Promise<void> {
   try {
     const bootstrap = await authService.getMe();
     if (generation !== authGeneration) return;
-    const avatars = await authService.getAvatars();
+    const [avatars, character, cosmetics] = await Promise.all([
+      authService.getAvatars(),
+      authService.getCharacter().catch(() => null),
+      authService.getCosmetics().catch(() => [] as CosmeticItemDto[]),
+    ]);
     if (generation !== authGeneration) return;
+    let worldEnter: WorldEnterDto | null = null;
+    let nextView: AuthView = isAdminUser(bootstrap) ? "admin" : "character";
+    if (!isAdminUser(bootstrap) && bootstrap.profile.characterConfigured) {
+      try {
+        worldEnter = await authService.enterWorld();
+        if (generation !== authGeneration) return;
+        nextView = "world";
+      } catch {
+        nextView = "character";
+      }
+    }
     useAuthStore.setState({
       status: "authenticated",
       initialized: true,
       authenticated: true,
       bootstrap,
       avatars,
+      character,
+      cosmetics,
+      worldEnter,
       sessionError: null,
       logoutStatus: "idle",
       logoutError: null,
-      view: isAdminUser(bootstrap) ? "admin" : "character",
+      view: nextView,
     });
   } catch (error: unknown) {
     if (generation !== authGeneration) return;
@@ -259,6 +290,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   pendingEmail: "",
   bootstrap: null,
   avatars: [],
+  character: null,
+  cosmetics: [],
   worldEnter: null,
   sessionError: null,
   logoutStatus: "idle",
@@ -296,8 +329,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     setAccessToken(accessToken);
     const bootstrap = await authService.getMe();
     if (generation !== authGeneration) return;
-    const avatars = await authService.getAvatars();
+    const [avatars, character, cosmetics] = await Promise.all([
+      authService.getAvatars(),
+      authService.getCharacter().catch(() => null),
+      authService.getCosmetics().catch(() => [] as CosmeticItemDto[]),
+    ]);
     if (generation !== authGeneration) return;
+    let worldEnter: WorldEnterDto | null = null;
+    let nextView: AuthView = isAdminUser(bootstrap) ? "admin" : "character";
+    if (!isAdminUser(bootstrap) && bootstrap.profile.characterConfigured) {
+      try {
+        worldEnter = await authService.enterWorld();
+        if (generation !== authGeneration) return;
+        nextView = "world";
+      } catch {
+        nextView = "character";
+      }
+    }
 
     set({
       status: "authenticated",
@@ -305,10 +353,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       authenticated: true,
       bootstrap,
       avatars,
+      character,
+      cosmetics,
+      worldEnter,
       sessionError: null,
       logoutStatus: "idle",
       logoutError: null,
-      view: isAdminUser(bootstrap) ? "admin" : "character",
+      view: nextView,
     });
   },
 
@@ -332,6 +383,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return updated;
   },
 
+  saveCharacter: async (payload) => {
+    const saved = await authService.saveCharacter(payload);
+    set((state) => ({
+      character: saved,
+      bootstrap: state.bootstrap
+        ? {
+            ...state.bootstrap,
+            profile: {
+              ...state.bootstrap.profile,
+              characterName: saved.displayName,
+              characterConfigured: true,
+            },
+          }
+        : null,
+    }));
+    return saved;
+  },
+
   enterWorld: async () => {
     const worldEnter = await authService.enterWorld();
     set({ worldEnter, view: "world" });
@@ -352,7 +421,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   openCharacterSetup: () => {
-    set({ view: "character" });
+    set({ worldEnter: null, view: "character" });
   },
 
   clearLogoutError: () => {
