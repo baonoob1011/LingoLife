@@ -29,7 +29,10 @@ import {
   type Mesh,
 } from "three";
 import type { CathedralTextureSet } from "./cathedralTextures";
-import { EUROPEAN_PARK_BOUNDS } from "./southExtension";
+import {
+  EUROPEAN_PARK_BOUNDS,
+  EUROPEAN_PARK_LOCAL_BOUNDS,
+} from "./southExtension";
 import { parkLakeBatch, parkSpatialCellSize } from "./parkOptimizationFlags";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
@@ -40,7 +43,7 @@ import {
 } from "./spatial/VisibilityRegistry";
 
 const { centerX, centerZ, lakeRx, lakeRz, bridgeHalfSpan, bridgePeakY } =
-  EUROPEAN_PARK_BOUNDS;
+  EUROPEAN_PARK_LOCAL_BOUNDS;
 
 const LAKE_BED_Y = 0.042;
 const WATER_BASE_Y = 0.21;
@@ -2306,8 +2309,8 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
 
   useFrame(({ clock, camera }, delta) => {
     if (localPlayerRuntime.indoor) return;
-    const dxCam = camera.position.x - centerX;
-    const dzCam = camera.position.z - centerZ;
+    const dxCam = camera.position.x - EUROPEAN_PARK_BOUNDS.centerX;
+    const dzCam = camera.position.z - EUROPEAN_PARK_BOUNDS.centerZ;
     const lakeDistSq = dxCam * dxCam + dzCam * dzCam;
     // Underwater 25cm Koi (24 fish x 14 meshes = 336 draw calls) are invisible past 26m.
     const showKoi = lakeDistSq < 26 * 26;

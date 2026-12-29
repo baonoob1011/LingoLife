@@ -43,7 +43,7 @@ import type { ParkTextureSet } from "./parkTextures";
 import { ParkWildlife } from "./ParkWildlife";
 import { RoyalParkGrandGate } from "./RoyalParkGrandGate";
 import { RoyalParkMonument } from "./RoyalParkMonument";
-import { EUROPEAN_PARK_BOUNDS } from "./southExtension";
+import { EUROPEAN_PARK_LOCAL_BOUNDS } from "./southExtension";
 import { VersaillesReflectionFountain } from "./VersaillesReflectionFountain";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 import { StaticMeshBatcher } from "./spatial/StaticMeshBatcher";
@@ -63,15 +63,9 @@ const {
   westSouthGateMaxZ,
   westSouth2GateMinZ,
   westSouth2GateMaxZ,
-  eastGateMinZ,
-  eastGateMaxZ,
-  eastSouthGateMinZ,
-  eastSouthGateMaxZ,
-  eastSouth2GateMinZ,
-  eastSouth2GateMaxZ,
   lakeRx,
   lakeRz,
-} = EUROPEAN_PARK_BOUNDS;
+} = EUROPEAN_PARK_LOCAL_BOUNDS;
 
 /** Builds a smooth curved elliptical promenade ring or stone edging hugging the oval Swan Lake. */
 function createOvalRingGeometry(
@@ -383,30 +377,21 @@ export const EuropeanRoyalPark = memo(function EuropeanRoyalPark({
       { x1: minX, z1: westGateMaxZ, x2: minX, z2: westSouthGateMinZ },
       { x1: minX, z1: westSouthGateMaxZ, x2: minX, z2: westSouth2GateMinZ },
       { x1: minX, z1: westSouth2GateMaxZ, x2: minX, z2: maxZ },
-      // East frontage with 3 open entrances
-      { x1: maxX, z1: minZ, x2: maxX, z2: eastGateMinZ },
-      { x1: maxX, z1: eastGateMaxZ, x2: maxX, z2: eastSouthGateMinZ },
-      { x1: maxX, z1: eastSouthGateMaxZ, x2: maxX, z2: eastSouth2GateMinZ },
-      { x1: maxX, z1: eastSouth2GateMaxZ, x2: maxX, z2: maxZ },
+      // Continuous East Balustrade sealing off empty ground east of the park
+      { x1: maxX, z1: minZ, x2: maxX, z2: maxZ },
       // Continuous South Balustrade along z = 68.0 framing the Crystal Orangerie
       { x1: minX, z1: maxZ, x2: maxX, z2: maxZ },
     ],
     [],
   );
 
-  // Secondary tall sculpted stone gate piers framing all 5 non-main park entrances
+  // Secondary tall sculpted stone gate piers framing the West secondary park entrances
   const secondaryGatePiers = useMemo<[number, number][]>(
     () => [
       [minX, westSouthGateMinZ],
       [minX, westSouthGateMaxZ],
       [minX, westSouth2GateMinZ],
       [minX, westSouth2GateMaxZ],
-      [maxX, eastGateMinZ],
-      [maxX, eastGateMaxZ],
-      [maxX, eastSouthGateMinZ],
-      [maxX, eastSouthGateMaxZ],
-      [maxX, eastSouth2GateMinZ],
-      [maxX, eastSouth2GateMaxZ],
     ],
     [],
   );

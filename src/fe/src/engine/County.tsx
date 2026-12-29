@@ -21,6 +21,8 @@ import belt from "../../public/assets/3d/environment/county.json";
 import {
   CHURCH_PRECINCT_BOUNDS,
   EUROPEAN_PARK_BOUNDS,
+  EUROPEAN_PARK_OFFSET,
+  createClearedEastBlocksGeometry,
   createClearedLanternsGeometry,
   createClearedSouthBlocksGeometry,
   createOpenedExtensionsGeometry,
@@ -33,6 +35,7 @@ import {
   SOUTH_BOULEVARD_STREETLAMPS,
   StreetLampLighting,
 } from "./StreetLampLighting";
+import { localPlayerRuntime } from "./multiplayerRuntime";
 import {
   registerStaticWorldObject,
   unregisterStaticWorldObject,
@@ -214,6 +217,51 @@ function ProgressiveGrove(props: {
   return <Grove id={props.id} model={props.model} points={props.points} />;
 }
 
+function EastAvenueTwoWayMarkings() {
+  const centerX = 71.4;
+  const lineOffsets = [-0.105, 0.105];
+  const yellowSegments: readonly (readonly [number, number])[] = [
+    [-48.2, -38.23],
+    [-26.43, -5.9],
+    [5.9, 15.95],
+  ];
+  const crosswalkCentersZ = [-37.09, -27.57, -4.76, 4.76];
+  const crosswalkStripeXs = [71.4, 72.12, 72.83, 73.55, 74.27];
+
+  return (
+    <group>
+      {yellowSegments.map(([minZ, maxZ]) => {
+        const length = maxZ - minZ;
+        const centerZ = (minZ + maxZ) / 2;
+        return lineOffsets.map((dx) => (
+          <mesh
+            key={`east-yellow-${minZ}-${dx}`}
+            position={[centerX + dx, -0.006, centerZ]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <planeGeometry args={[0.085, length]} />
+            <meshStandardMaterial color="#ffbf31" roughness={0.95} />
+          </mesh>
+        ));
+      })}
+      {crosswalkCentersZ.map((cz) =>
+        crosswalkStripeXs.map((sx) => (
+          <mesh
+            key={`east-xwalk-${cz}-${sx}`}
+            position={[sx, -0.006, cz]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <planeGeometry args={[0.36, 1.55]} />
+            <meshStandardMaterial color="#e5e7eb" roughness={0.95} />
+          </mesh>
+        )),
+      )}
+    </group>
+  );
+}
+
 function OpenedSouthGate() {
   return (
     <group>
@@ -268,14 +316,142 @@ function OpenedSouthGate() {
   );
 }
 
-// Mount Cathedral & Park only once the player approaches the South Gateway
-// (z >= 4..10) instead of right at Maple Street spawn (z = -3.65, dist = 23.25m),
-// preventing +650 draw calls / +900 geometries from compiling behind buildings
-// during initial Maple Street mouse turns.
-const CATHEDRAL_MOUNT_ENTER_DIST = 16;
-const CATHEDRAL_MOUNT_EXIT_DIST = 32;
-const PARK_MOUNT_ENTER_DIST = 22;
-const PARK_MOUNT_EXIT_DIST = 38;
+function SouthResidentialFences() {
+  const eastPosts = [
+    17.0, 19.4, 21.8, 24.2, 26.6, 29.0, 31.4, 33.8, 36.2, 38.2,
+  ];
+  const southPosts = [
+    -17.4, -14.4, -11.4, -8.4, -5.4, -2.4, 0.6, 3.6, 6.6, 9.6, 12.6, 15.6, 18.2,
+  ];
+  const roadStripes = [-4.2, -3.0, -1.8, -0.6, 0.6, 1.8, 3.0, 4.2];
+  return (
+    <group>
+      {/* East curb barrier fence blocking unused residential houses opposite St. Maple Cathedral */}
+      <group position={[29.2, 0, 27.6]}>
+        <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.09, 0.14, 21.4]} />
+          <meshStandardMaterial color="#f5f5f5" roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.07, 0.08, 21.4]} />
+          <meshStandardMaterial
+            color="#263238"
+            roughness={0.5}
+            metalness={0.35}
+          />
+        </mesh>
+        {[-9.6, -7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2, 9.6].map((sz) => (
+          <mesh key={sz} position={[0, 1.05, sz]}>
+            <boxGeometry args={[0.1, 0.145, 0.9]} />
+            <meshStandardMaterial color="#d93829" roughness={0.45} />
+          </mesh>
+        ))}
+      </group>
+      {eastPosts.map((pz) => (
+        <group key={pz} position={[29.2, 0, pz]}>
+          <mesh position={[0, 0.64, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.14, 1.28, 0.14]} />
+            <meshStandardMaterial
+              color="#263238"
+              roughness={0.5}
+              metalness={0.35}
+            />
+          </mesh>
+          <mesh position={[0, 1.3, 0]}>
+            <boxGeometry args={[0.18, 0.06, 0.18]} />
+            <meshStandardMaterial color="#e6b43c" roughness={0.4} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Closed motorized road barrier across Middle South Avenue past St. Maple Cathedral */}
+      <group position={[23.7, 0, 38.2]}>
+        {[-5.3, 5.3].map((hx) => (
+          <group key={hx} position={[hx, 0, 0]}>
+            <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.42, 1.12, 0.38]} />
+              <meshStandardMaterial
+                color="#263238"
+                roughness={0.5}
+                metalness={0.35}
+              />
+            </mesh>
+            <mesh position={[0, 1.14, 0]}>
+              <boxGeometry args={[0.46, 0.08, 0.42]} />
+              <meshStandardMaterial color="#e6b43c" roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 1.24, 0]}>
+              <cylinderGeometry args={[0.07, 0.07, 0.12, 12]} />
+              <meshStandardMaterial
+                color="#f87171"
+                emissive="#ef4444"
+                emissiveIntensity={1.6}
+                roughness={0.25}
+              />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 0.96, 0]} castShadow>
+          <boxGeometry args={[10.6, 0.14, 0.08]} />
+          <meshStandardMaterial color="#f5f5f5" roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 0.54, 0]} castShadow>
+          <boxGeometry args={[10.6, 0.08, 0.07]} />
+          <meshStandardMaterial
+            color="#263238"
+            roughness={0.5}
+            metalness={0.35}
+          />
+        </mesh>
+        {roadStripes.map((sx) => (
+          <mesh key={sx} position={[sx, 0.96, 0]}>
+            <boxGeometry args={[0.55, 0.148, 0.09]} />
+            <meshStandardMaterial color="#d93829" roughness={0.45} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Low steel perimeter fence behind Cathedral South Promenade blocking Row 2/3 West houses */}
+      <group position={[0.4, 0, 39.2]}>
+        <mesh position={[0, 0.98, 0]} castShadow receiveShadow>
+          <boxGeometry args={[35.8, 0.08, 0.08]} />
+          <meshStandardMaterial
+            color="#263238"
+            roughness={0.5}
+            metalness={0.35}
+          />
+        </mesh>
+        <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
+          <boxGeometry args={[35.8, 0.07, 0.07]} />
+          <meshStandardMaterial
+            color="#263238"
+            roughness={0.5}
+            metalness={0.35}
+          />
+        </mesh>
+      </group>
+      {southPosts.map((px) => (
+        <mesh key={px} position={[px, 0.56, 39.2]} castShadow receiveShadow>
+          <boxGeometry args={[0.12, 1.12, 0.12]} />
+          <meshStandardMaterial
+            color="#263238"
+            roughness={0.5}
+            metalness={0.35}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// Begin progressive landmark mounting before the player reaches the South Gate.
+// The early stages build shared procedural textures over yielded frames, while
+// later geometry stages remain budget-scheduled and the original landmark stays
+// visible once loaded. The spawn remains outside the park trigger.
+const CATHEDRAL_MOUNT_ENTER_DIST = 28;
+const CATHEDRAL_MOUNT_EXIT_DIST = 40;
+const PARK_MOUNT_ENTER_DIST = 40;
+const PARK_MOUNT_EXIT_DIST = 52;
 
 function distanceToAabbXZ(
   px: number,
@@ -288,6 +464,24 @@ function distanceToAabbXZ(
   const dx = px < minX ? minX - px : px > maxX ? px - maxX : 0;
   const dz = pz < minZ ? minZ - pz : pz > maxZ ? pz - maxZ : 0;
   return Math.hypot(dx, dz);
+}
+
+function isMovingTowardAabb(
+  minX: number,
+  minZ: number,
+  maxX: number,
+  maxZ: number,
+): boolean {
+  if (!localPlayerRuntime.moving) return false;
+  const targetX = Math.max(minX, Math.min(maxX, localPlayerRuntime.avatarX));
+  const targetZ = Math.max(minZ, Math.min(maxZ, localPlayerRuntime.avatarZ));
+  const towardX = targetX - localPlayerRuntime.avatarX;
+  const towardZ = targetZ - localPlayerRuntime.avatarZ;
+  return (
+    towardX * localPlayerRuntime.actualMoveX +
+      towardZ * localPlayerRuntime.actualMoveZ >
+    0.15
+  );
 }
 
 const CountyScene = memo(
@@ -336,10 +530,24 @@ const CountyScene = memo(
 
     const showCathedral = cathedralMountedRef.current
       ? cathedralDist <= CATHEDRAL_MOUNT_EXIT_DIST
-      : cathedralDist <= CATHEDRAL_MOUNT_ENTER_DIST;
+      : cathedralDist <= CATHEDRAL_MOUNT_ENTER_DIST &&
+        (cathedralDist <= 18 ||
+          isMovingTowardAabb(
+            CHURCH_PRECINCT_BOUNDS.minX,
+            CHURCH_PRECINCT_BOUNDS.minZ,
+            CHURCH_PRECINCT_BOUNDS.maxX,
+            CHURCH_PRECINCT_BOUNDS.maxZ,
+          ));
     const showPark = parkMountedRef.current
       ? parkDist <= PARK_MOUNT_EXIT_DIST
-      : parkDist <= PARK_MOUNT_ENTER_DIST;
+      : parkDist <= PARK_MOUNT_ENTER_DIST &&
+        (parkDist <= 22 ||
+          isMovingTowardAabb(
+            EUROPEAN_PARK_BOUNDS.minX,
+            EUROPEAN_PARK_BOUNDS.minZ,
+            EUROPEAN_PARK_BOUNDS.maxX,
+            EUROPEAN_PARK_BOUNDS.maxZ,
+          ));
 
     useEffect(() => {
       cathedralMountedRef.current = showCathedral;
@@ -387,6 +595,15 @@ const CountyScene = memo(
           o instanceof Mesh &&
           (o.name === "South blocks" || o.name === "South_blocks"),
       ) as Mesh | undefined);
+    const eastBlocksMesh = scene.getObjectByName("East_blocks") as
+      Mesh | null | undefined;
+    const eastBlocksFallback =
+      eastBlocksMesh ??
+      (scene.children.find(
+        (o) =>
+          o instanceof Mesh &&
+          (o.name === "East blocks" || o.name === "East_blocks"),
+      ) as Mesh | undefined);
     const openedExtensionsGeo = useMemo(
       () =>
         extensionsMesh
@@ -408,13 +625,26 @@ const CountyScene = memo(
           : null,
       [southBlocksFallback],
     );
+    const clearedEastBlocksGeo = useMemo(
+      () =>
+        eastBlocksFallback
+          ? createClearedEastBlocksGeometry(eastBlocksFallback.geometry)
+          : null,
+      [eastBlocksFallback],
+    );
     useEffect(
       () => () => {
         openedExtensionsGeo?.dispose();
         clearedLanternsGeo?.dispose();
         clearedSouthBlocksGeo?.dispose();
+        clearedEastBlocksGeo?.dispose();
       },
-      [openedExtensionsGeo, clearedLanternsGeo, clearedSouthBlocksGeo],
+      [
+        openedExtensionsGeo,
+        clearedLanternsGeo,
+        clearedSouthBlocksGeo,
+        clearedEastBlocksGeo,
+      ],
     );
     const needCathedralTextures = cathedralStage >= 1 || parkStage >= 1;
     const needParkTextures = parkStage >= 1;
@@ -660,14 +890,19 @@ const CountyScene = memo(
                   : (o.name === "South blocks" || o.name === "South_blocks") &&
                       clearedSouthBlocksGeo
                     ? clearedSouthBlocksGeo
-                    : o.geometry
+                    : (o.name === "East blocks" || o.name === "East_blocks") &&
+                        clearedEastBlocksGeo
+                      ? clearedEastBlocksGeo
+                      : o.geometry
               }
               material={o.material}
               dispose={null}
             />
           ) : null,
         )}
+        <EastAvenueTwoWayMarkings />
         <OpenedSouthGate />
+        <SouthResidentialFences />
         {cathedralStage >= 2 && cathedralTextures && (
           <Suspense fallback={null}>
             <group ref={fenceGroupRef}>
@@ -690,7 +925,10 @@ const CountyScene = memo(
         )}
         {parkStage >= 2 && cathedralTextures && parkTextures && (
           <Suspense fallback={null}>
-            <group ref={parkGroupRef}>
+            <group
+              ref={parkGroupRef}
+              position={[EUROPEAN_PARK_OFFSET.x, 0, EUROPEAN_PARK_OFFSET.z]}
+            >
               <EuropeanRoyalPark
                 night={night}
                 textures={cathedralTextures}

@@ -38,19 +38,11 @@ export const CHURCH_PRECINCT_BOUNDS = {
 } as const;
 
 /**
- * Grand Expanded European Royal Park, Swan Lake, Versailles Botanical Gardens
- * & Crystal Orangerie Conservatory (`Jardin Royal`, `34.8m × 48.4m`,
- * `x ∈ [30.2, 65.0], z ∈ [19.6, 68.0]`) spanning ALL 3 East rows across
- * Middle South Avenue from St. Maple Cathedral.
- *
- * - North Zone (`z = 19.6..37.2`): Grand Swan Lake, Lotus Fountain, Venetian
- *   Marble Footbridge, East Lakeside Belvedere Rotunda & Versailles Parterres.
- * - Middle Zone (`z = 37.2..52.8`): Sunken Versailles Rose Garden, Circular
- *   Reflection Fountain, West Rose Colonnade Pergola & East Blossom Bistro Lawn.
- * - South Zone (`z = 52.8..68.0`): Grand Versailles Crystal Orangerie Glass
- *   Conservatory Pavilion, Oak Arboretum & Sunlit Sculptural Meadows.
+ * Local-space geometry frame of Jardin Royal Park (`34.8m × 48.4m`) used by
+ * `EuropeanRoyalPark.tsx` and `EuropeanParkLake.tsx`. The entire park group is
+ * positioned in world space by `EUROPEAN_PARK_OFFSET`.
  */
-export const EUROPEAN_PARK_BOUNDS = {
+export const EUROPEAN_PARK_LOCAL_BOUNDS = {
   minX: 30.2,
   maxX: 65.0,
   minZ: 19.6,
@@ -80,6 +72,83 @@ export const EUROPEAN_PARK_BOUNDS = {
   bridgePeakY: 1.28,
 } as const;
 
+/**
+ * World-space translation placing Jardin Royal Park immediately east of East
+ * Avenue (`x = 71.4`, sidewalk edge `x = 77.8`), replacing the three East-side
+ * residential blocks opposite Union Bank, Info Center, Bus Station & Gas Station.
+ */
+export const EUROPEAN_PARK_OFFSET = {
+  x: 47.6,
+  z: -60.0,
+} as const;
+
+/**
+ * Grand Expanded European Royal Park, Swan Lake, Versailles Botanical Gardens
+ * & Crystal Orangerie Conservatory (`Jardin Royal`, `34.8m × 48.4m`,
+ * `x ∈ [77.8, 112.6], z ∈ [-40.4, 8.0]`) located immediately east of East Avenue.
+ *
+ * - North Zone (`z = -40.4..-22.8`): Grand Swan Lake, Lotus Fountain, Venetian
+ *   Marble Footbridge, East Lakeside Belvedere Rotunda & Versailles Parterres
+ *   (West Grand Gate aligned with the Downtown road near Union Bank).
+ * - Middle Zone (`z = -22.8..-7.2`): Sunken Versailles Rose Garden, Circular
+ *   Reflection Fountain, West Rose Colonnade Pergola & East Blossom Bistro Lawn.
+ * - South Zone (`z = -7.2..8.0`): Grand Versailles Crystal Orangerie Glass
+ *   Conservatory Pavilion, Oak Arboretum & Sunlit Sculptural Meadows
+ *   (West South Gate aligned with the Business road near Bus & Gas Station).
+ */
+export const EUROPEAN_PARK_BOUNDS = {
+  minX: EUROPEAN_PARK_LOCAL_BOUNDS.minX + EUROPEAN_PARK_OFFSET.x,
+  maxX: EUROPEAN_PARK_LOCAL_BOUNDS.maxX + EUROPEAN_PARK_OFFSET.x,
+  minZ: EUROPEAN_PARK_LOCAL_BOUNDS.minZ + EUROPEAN_PARK_OFFSET.z,
+  maxZ: EUROPEAN_PARK_LOCAL_BOUNDS.maxZ + EUROPEAN_PARK_OFFSET.z,
+  centerX: EUROPEAN_PARK_LOCAL_BOUNDS.centerX + EUROPEAN_PARK_OFFSET.x,
+  centerZ: EUROPEAN_PARK_LOCAL_BOUNDS.centerZ + EUROPEAN_PARK_OFFSET.z,
+  southGardenZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.southGardenZ + EUROPEAN_PARK_OFFSET.z,
+  orangerieZ: EUROPEAN_PARK_LOCAL_BOUNDS.orangerieZ + EUROPEAN_PARK_OFFSET.z,
+  westGateMinZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.westGateMinZ + EUROPEAN_PARK_OFFSET.z,
+  westGateMaxZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.westGateMaxZ + EUROPEAN_PARK_OFFSET.z,
+  westSouthGateMinZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.westSouthGateMinZ + EUROPEAN_PARK_OFFSET.z,
+  westSouthGateMaxZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.westSouthGateMaxZ + EUROPEAN_PARK_OFFSET.z,
+  westSouth2GateMinZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.westSouth2GateMinZ + EUROPEAN_PARK_OFFSET.z,
+  westSouth2GateMaxZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.westSouth2GateMaxZ + EUROPEAN_PARK_OFFSET.z,
+  eastGateMinZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.eastGateMinZ + EUROPEAN_PARK_OFFSET.z,
+  eastGateMaxZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.eastGateMaxZ + EUROPEAN_PARK_OFFSET.z,
+  eastSouthGateMinZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.eastSouthGateMinZ + EUROPEAN_PARK_OFFSET.z,
+  eastSouthGateMaxZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.eastSouthGateMaxZ + EUROPEAN_PARK_OFFSET.z,
+  eastSouth2GateMinZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.eastSouth2GateMinZ + EUROPEAN_PARK_OFFSET.z,
+  eastSouth2GateMaxZ:
+    EUROPEAN_PARK_LOCAL_BOUNDS.eastSouth2GateMaxZ + EUROPEAN_PARK_OFFSET.z,
+  southGateMinX:
+    EUROPEAN_PARK_LOCAL_BOUNDS.southGateMinX + EUROPEAN_PARK_OFFSET.x,
+  southGateMaxX:
+    EUROPEAN_PARK_LOCAL_BOUNDS.southGateMaxX + EUROPEAN_PARK_OFFSET.x,
+  lakeRx: EUROPEAN_PARK_LOCAL_BOUNDS.lakeRx,
+  lakeRz: EUROPEAN_PARK_LOCAL_BOUNDS.lakeRz,
+  bridgeHalfWidth: EUROPEAN_PARK_LOCAL_BOUNDS.bridgeHalfWidth,
+  bridgeHalfSpan: EUROPEAN_PARK_LOCAL_BOUNDS.bridgeHalfSpan,
+  bridgePeakY: EUROPEAN_PARK_LOCAL_BOUNDS.bridgePeakY,
+} as const;
+
+/** Opened East Park District overlapping East Avenue (`x = 71.4`) cleanly into Jardin Royal Park, bounded tightly to seal off surrounding empty grass. */
+export const EAST_PARK_DISTRICT_BOUNDS = {
+  minX: 70.6,
+  maxX: 112.6,
+  minZ: -40.4,
+  maxZ: 8.0,
+} as const;
+
 /** Gateway corridor bridging `z = 15.5..19.6` cleanly between Taxi Stand and Medical Clinic. */
 export const SOUTH_GATE_CORRIDOR = {
   minX: 17.85,
@@ -101,13 +170,27 @@ export const NORTH_CHRISTMAS_ALLEY_CORRIDOR = {
   maxZ: 19.6,
 } as const;
 
-/** Opened South Boulevard district including St. Maple Cathedral & Jardin Royal Park. */
+/** Opened South Boulevard district tightly bounded to St. Maple Cathedral Precinct & its fronting avenue. */
 export const SOUTH_DISTRICT_BOUNDS = {
   minX: -18.2,
-  maxX: 66.4,
+  maxX: 29.1,
   minZ: 19.6,
-  maxZ: 69.5,
+  maxZ: 39.2,
 } as const;
+
+function shiftParkAabb(
+  minX: number,
+  minZ: number,
+  maxX: number,
+  maxZ: number,
+): Aabb2D {
+  return [
+    minX + EUROPEAN_PARK_OFFSET.x,
+    minZ + EUROPEAN_PARK_OFFSET.z,
+    maxX + EUROPEAN_PARK_OFFSET.x,
+    maxZ + EUROPEAN_PARK_OFFSET.z,
+  ];
+}
 
 /**
  * Solid AABB colliders `[minX, minZ, maxX, maxZ]` for the opened South
@@ -155,46 +238,49 @@ export const SOUTH_EXTENSION_OBSTACLES: readonly Aabb2D[] = [
   [-3.52, 37.94, -2.28, 38.62],
   [2.28, 37.94, 3.52, 38.62],
 
-  // === Jardin Royal · Full 3-Row Grand European Park Balustrades & Landmarks ===
-  // North park garden hedge wall (continuous along z = 19.6)
-  [29.9, 19.3, 65.3, 19.9],
-  // West balustrade with 3 open gates (25.6..31.6, 42.6..47.0, 57.4..61.6)
-  [29.9, 19.3, 30.52, 25.88],
-  [29.9, 31.32, 30.52, 42.85],
-  [29.9, 46.75, 30.52, 57.65],
-  [29.9, 61.35, 30.52, 68.3],
-  // East balustrade with 3 open gates (26.4..30.8, 42.6..47.0, 57.4..61.6)
-  [64.68, 19.3, 65.3, 26.62],
-  [64.68, 30.58, 65.3, 42.85],
-  [64.68, 46.75, 65.3, 57.65],
-  [64.68, 61.35, 65.3, 68.3],
-  // South balustrade along z = 68.0 (continuous enclosing the Crystal Orangerie rear garden)
-  [29.9, 67.7, 65.3, 68.3],
+  // === Jardin Royal · Full 3-Row Grand European Park Balustrades & Landmarks (East District) ===
+  // North park garden hedge wall
+  shiftParkAabb(29.9, 19.3, 65.3, 19.9),
+  // West balustrade with 3 open gates facing East Avenue
+  shiftParkAabb(29.9, 19.3, 30.52, 25.88),
+  shiftParkAabb(29.9, 31.32, 30.52, 42.85),
+  shiftParkAabb(29.9, 46.75, 30.52, 57.65),
+  shiftParkAabb(29.9, 61.35, 30.52, 68.3),
+  // Continuous East balustrade sealing off empty ground east of the park
+  shiftParkAabb(64.68, 19.3, 65.3, 68.3),
+  // South balustrade enclosing the Crystal Orangerie rear garden
+  shiftParkAabb(29.9, 67.7, 65.3, 68.3),
   // 4 North Zone Formal Versailles Flower Parterre Beds flanking the Swan Lake
-  [32.0, 20.7, 37.2, 23.3],
-  [32.0, 33.9, 37.2, 36.5],
-  [57.8, 20.7, 63.0, 23.3],
-  [57.8, 33.9, 63.0, 36.5],
-  // Middle Zone Centerpiece Versailles Circular Reflection Fountain Basin (47.6, 44.8)
-  [45.35, 42.55, 49.85, 47.05],
+  shiftParkAabb(32.0, 20.7, 37.2, 23.3),
+  shiftParkAabb(32.0, 33.9, 37.2, 36.5),
+  shiftParkAabb(57.8, 20.7, 63.0, 23.3),
+  shiftParkAabb(57.8, 33.9, 63.0, 36.5),
+  // Middle Zone Centerpiece Versailles Circular Reflection Fountain Basin
+  shiftParkAabb(45.35, 42.55, 49.85, 47.05),
   // 4 Middle Zone Sunken Formal Rose Garden Parterres surrounding the Reflection Fountain
-  [40.4, 39.2, 44.6, 42.2],
-  [50.6, 39.2, 54.8, 42.2],
-  [40.4, 47.4, 44.6, 50.4],
-  [50.6, 47.4, 54.8, 50.4],
-  // West Rose Colonnade Marble Column Curbs (keeping center gallery z = 43.6..46.0 cleanly walkable!)
-  [32.2, 42.98, 39.0, 43.52],
-  [32.2, 46.08, 39.0, 46.62],
-  // Repositioned Parisian Blossom Café Bistro Tables (off the main East-West promenade!)
-  [59.1, 40.4, 60.1, 41.4],
-  [59.1, 48.2, 60.1, 49.2],
+  shiftParkAabb(40.4, 39.2, 44.6, 42.2),
+  shiftParkAabb(50.6, 39.2, 54.8, 42.2),
+  shiftParkAabb(40.4, 47.4, 44.6, 50.4),
+  shiftParkAabb(50.6, 47.4, 54.8, 50.4),
+  // West Rose Colonnade Marble Column Curbs
+  shiftParkAabb(32.2, 42.98, 39.0, 43.52),
+  shiftParkAabb(32.2, 46.08, 39.0, 46.62),
+  // Repositioned Parisian Blossom Café Bistro Tables
+  shiftParkAabb(59.1, 40.4, 60.1, 41.4),
+  shiftParkAabb(59.1, 48.2, 60.1, 49.2),
   // Iconic Parisian Wallace Drinking Fountain near Lakeside Crossing
-  [39.0, 36.4, 39.8, 37.2],
-  // South Zone Grand Versailles Crystal Orangerie Glass Conservatory Pavilion (47.6, 63.4)
-  [39.7, 60.1, 55.5, 66.9],
-  // South Zone West & East Sculptural Marble Obelisk Plinths (centered in manicured lawn floral rings North of South Promenade)
-  [34.4, 54.6, 36.0, 56.2],
-  [59.2, 54.6, 60.8, 56.2],
+  shiftParkAabb(39.0, 36.4, 39.8, 37.2),
+  // South Zone Grand Versailles Crystal Orangerie Glass Conservatory Pavilion
+  shiftParkAabb(39.7, 60.1, 55.5, 66.9),
+  // South Zone West & East Sculptural Marble Obelisk Plinths
+  shiftParkAabb(34.4, 54.6, 36.0, 56.2),
+  shiftParkAabb(59.2, 54.6, 60.8, 56.2),
+
+  // === Closed Perimeter Fences sealing off unused South & East residential houses ===
+  // East curb fence opposite St. Maple Cathedral (x = 29.2, z = 16.5..38.5)
+  [28.9, 16.5, 29.5, 38.5],
+  // Closed road barrier across Middle South Avenue past St. Maple Cathedral (z = 38.2)
+  [18.0, 38.0, 29.5, 38.5],
 
   // === Remaining Roadside Hedges outside Cathedral & Expanded European Park ===
   [15.45, 44.05, 18.15, 50.35],
@@ -286,13 +372,13 @@ export function isTreeInsideChurchPrecinct(x: number, z: number): boolean {
 }
 
 /**
- * Excludes all blocky placeholder `county.json` trees inside ALL 3 East rows
- * of the Expanded European Royal Park (`x ∈ [29.4, 65.8], z ∈ [17.5, 68.2]`)
- * so multi-branched European oaks, weeping willows, sakura blossoms &
- * feathered cypresses take over cleanly.
+ * Excludes all blocky placeholder `county.json` trees inside the East District
+ * footprint of Jardin Royal Park (`x ∈ [76.5, 114.0], z ∈ [-44.5, 10.5]`) so
+ * multi-branched European oaks, weeping willows, sakura blossoms & feathered
+ * cypresses take over cleanly while the old South-East residential trees remain.
  */
 export function isTreeInsideEuropeanPark(x: number, z: number): boolean {
-  return x >= 29.4 && x <= 65.8 && z >= 17.5 && z <= 68.2;
+  return x >= 76.5 && x <= 114.0 && z >= -44.5 && z <= 10.5;
 }
 
 export function inSouthExtension(
@@ -313,6 +399,13 @@ export function inSouthExtension(
     z >= NORTH_CHRISTMAS_ALLEY_CORRIDOR.minZ + r &&
     z <= NORTH_CHRISTMAS_ALLEY_CORRIDOR.maxZ;
   if (inNorthAlley) return true;
+
+  const inEastParkDistrict =
+    x >= EAST_PARK_DISTRICT_BOUNDS.minX + r &&
+    x <= EAST_PARK_DISTRICT_BOUNDS.maxX - r &&
+    z >= EAST_PARK_DISTRICT_BOUNDS.minZ + r &&
+    z <= EAST_PARK_DISTRICT_BOUNDS.maxZ - r;
+  if (inEastParkDistrict) return true;
 
   return (
     x >= SOUTH_DISTRICT_BOUNDS.minX + r &&
@@ -377,7 +470,13 @@ export function isChurchLotHedgeTriangle(
   return onLotEdge && cz >= 24.8 && cz <= 31.6;
 }
 
-export function isEastParkHedgeTriangle(
+/**
+ * Strips the entire longitudinal center guardrail running down the middle of
+ * East Avenue (`x ≈ 71.4`, `z ∈ [-48.3, 16.0]`) so East Avenue operates as an
+ * unobstructed two-way road fronting Jardin Royal Park, while keeping the
+ * transverse north (`z ≈ -48.55`) and south (`z ≈ 16.25`) end roadblocks intact.
+ */
+export function isEastAvenueBarrierTriangle(
   x0: number,
   y0: number,
   z0: number,
@@ -389,22 +488,19 @@ export function isEastParkHedgeTriangle(
   z2: number,
 ): boolean {
   const peakY = Math.max(y0, y1, y2);
-  if (peakY <= 0.08 || peakY > 1.35) return false;
+  if (peakY <= 0.08) return false;
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  const onLotEdge = (cx >= 29.3 && cx <= 32.3) || (cx >= 62.9 && cx <= 65.9);
-  const inRow1 = cz >= 24.8 && cz <= 31.6;
-  const inRow2 = cz >= 43.8 && cz <= 50.6;
-  const inRow3 = cz >= 60.8 && cz <= 67.6;
-  return onLotEdge && (inRow1 || inRow2 || inRow3);
+  return cx >= 71.1 && cx <= 71.9 && cz >= -48.3 && cz <= 16.0;
 }
 
 /**
- * Strips the 3 brown wooden utility poles (`x ≈ 28.8`, `z ≈ 26.17, 44.17, 61.17`)
- * and their 2 overhead power cables standing directly across the West entrance
- * archways of Jardin Royal Park, keeping the blue-grey streetlamps untouched.
+ * Strips above-ground `Extensions` props (East overpass bridge, old roadside
+ * hedges, utility poles, overhead wires, and streetlamp posts) inside the new
+ * East District Jardin Royal Park footprint (`x ∈ [76.5, 114.0], z ∈ [-44.5, 10.5]`)
+ * while preserving the ground plane (`y <= 0.08`).
  */
-export function isEastParkUtilityPoleTriangle(
+export function isEastParkExtensionPropTriangle(
   x0: number,
   y0: number,
   z0: number,
@@ -415,24 +511,11 @@ export function isEastParkUtilityPoleTriangle(
   y2: number,
   z2: number,
 ): boolean {
-  const minX = Math.min(x0, x1, x2);
-  const maxX = Math.max(x0, x1, x2);
-  const minY = Math.min(y0, y1, y2);
-  const maxY = Math.max(y0, y1, y2);
-  const minZ = Math.min(z0, z1, z2);
-  const maxZ = Math.max(z0, z1, z2);
-  if (minX < 27.65 || maxX > 29.95 || maxY <= 0.15) return false;
-  // Overhead power cable segments spanning z = 26.17 -> 44.17 -> 61.17 at y ≈ 6.82
-  if (minY >= 6.4 && maxY <= 7.0 && maxZ - minZ > 2.0) {
-    return minZ >= 26.0 && maxZ <= 61.4;
-  }
-  // 3 brown wooden vertical poles & T-crossarms
+  const peakY = Math.max(y0, y1, y2);
+  if (peakY <= 0.08) return false;
+  const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  const onPoleZ =
-    Math.abs(cz - 26.17) < 0.25 ||
-    Math.abs(cz - 44.17) < 0.25 ||
-    Math.abs(cz - 61.17) < 0.25;
-  return onPoleZ && maxZ - minZ < 1.0;
+  return cx >= 76.5 && cx <= 114.0 && cz >= -44.5 && cz <= 10.5;
 }
 
 export function isChurchLotPlaceholderBuildingTriangle(
@@ -451,6 +534,10 @@ export function isChurchLotPlaceholderBuildingTriangle(
   return cx >= -17.5 && cx <= 17.5 && cz >= 18.0 && cz <= 38.0;
 }
 
+/**
+ * Strips the three brown-roofed residential placeholder houses in `East blocks`
+ * (`x ∈ [77.0, 122.0], z ∈ [-45.5, 14.0]`) where Jardin Royal Park now sits.
+ */
 export function isEastParkPlaceholderBuildingTriangle(
   x0: number,
   _y0: number,
@@ -464,7 +551,7 @@ export function isEastParkPlaceholderBuildingTriangle(
 ): boolean {
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  return cx >= 30.0 && cx <= 65.5 && cz >= 18.0 && cz <= 68.0;
+  return cx >= 77.0 && cx <= 122.0 && cz >= -45.5 && cz <= 14.0;
 }
 
 export function isSouthOverpassBridgeTriangle(
@@ -504,6 +591,25 @@ export function isSouthOverpassLanternTriangle(
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
   return cx >= 20.0 && cx <= 27.6 && cz >= 35.5 && cz <= 36.8;
+}
+
+/** Strips floating streetlamp bulbs in `Lanterns` inside the new East District park footprint. */
+export function isEastParkLanternTriangle(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  x2: number,
+  y2: number,
+  z2: number,
+): boolean {
+  const peakY = Math.max(y0, y1, y2);
+  if (peakY <= 0.08) return false;
+  const cx = (x0 + x1 + x2) / 3;
+  const cz = (z0 + z1 + z2) / 3;
+  return cx >= 76.5 && cx <= 114.0 && cz >= -44.5 && cz <= 10.5;
 }
 
 function filterGeometryTriangles(
@@ -560,15 +666,20 @@ export function createOpenedExtensionsGeometry(
       isSouthGateBarrierTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isSouthOverpassBridgeTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isChurchLotHedgeTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
-      isEastParkHedgeTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
-      isEastParkUtilityPoleTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2),
+      isEastAvenueBarrierTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
+      isEastParkExtensionPropTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2),
   );
 }
 
 export function createClearedLanternsGeometry(
   source: BufferGeometry,
 ): BufferGeometry {
-  return filterGeometryTriangles(source, isSouthOverpassLanternTriangle);
+  return filterGeometryTriangles(
+    source,
+    (x0, y0, z0, x1, y1, z1, x2, y2, z2) =>
+      isSouthOverpassLanternTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
+      isEastParkLanternTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2),
+  );
 }
 
 export function createClearedSouthBlocksGeometry(
@@ -576,18 +687,12 @@ export function createClearedSouthBlocksGeometry(
 ): BufferGeometry {
   return filterGeometryTriangles(
     source,
-    (x0, y0, z0, x1, y1, z1, x2, y2, z2) =>
-      isChurchLotPlaceholderBuildingTriangle(
-        x0,
-        y0,
-        z0,
-        x1,
-        y1,
-        z1,
-        x2,
-        y2,
-        z2,
-      ) ||
-      isEastParkPlaceholderBuildingTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2),
+    isChurchLotPlaceholderBuildingTriangle,
   );
+}
+
+export function createClearedEastBlocksGeometry(
+  source: BufferGeometry,
+): BufferGeometry {
+  return filterGeometryTriangles(source, isEastParkPlaceholderBuildingTriangle);
 }

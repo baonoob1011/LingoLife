@@ -1,6 +1,9 @@
 import { bounds } from "../city";
 import { registry } from "../buildings";
-import { SOUTH_DISTRICT_BOUNDS } from "../southExtension";
+import {
+  EAST_PARK_DISTRICT_BOUNDS,
+  SOUTH_DISTRICT_BOUNDS,
+} from "../southExtension";
 
 export interface WorldBounds {
   minX: number;
@@ -47,10 +50,26 @@ const CAPTURE_PADDING = 8;
 
 export function getWorldBounds(): WorldBounds {
   const [rawMinX, rawMinZ, rawMaxX, rawMaxZ] = bounds;
-  const minX = Math.min(rawMinX, SOUTH_DISTRICT_BOUNDS.minX);
-  const minZ = Math.min(rawMinZ, SOUTH_DISTRICT_BOUNDS.minZ);
-  const maxX = Math.max(rawMaxX, SOUTH_DISTRICT_BOUNDS.maxX);
-  const maxZ = Math.max(rawMaxZ, SOUTH_DISTRICT_BOUNDS.maxZ);
+  const minX = Math.min(
+    rawMinX,
+    SOUTH_DISTRICT_BOUNDS.minX,
+    EAST_PARK_DISTRICT_BOUNDS.minX,
+  );
+  const minZ = Math.min(
+    rawMinZ,
+    SOUTH_DISTRICT_BOUNDS.minZ,
+    EAST_PARK_DISTRICT_BOUNDS.minZ,
+  );
+  const maxX = Math.max(
+    rawMaxX,
+    SOUTH_DISTRICT_BOUNDS.maxX,
+    EAST_PARK_DISTRICT_BOUNDS.maxX,
+  );
+  const maxZ = Math.max(
+    rawMaxZ,
+    SOUTH_DISTRICT_BOUNDS.maxZ,
+    EAST_PARK_DISTRICT_BOUNDS.maxZ,
+  );
   const width = maxX - minX;
   const depth = maxZ - minZ;
   const centerX = (minX + maxX) / 2;

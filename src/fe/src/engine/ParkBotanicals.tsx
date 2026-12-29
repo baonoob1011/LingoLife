@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { localPlayerRuntime } from "./multiplayerRuntime";
+import { EUROPEAN_PARK_OFFSET } from "./southExtension";
 import {
   parkAnimationSchedule,
   parkLod,
@@ -86,10 +87,7 @@ function OakChunk({
     };
   }, [chunkKey, index, instances, meshRefs]);
   return (
-    <instancedMesh
-      ref={ref}
-      args={[geometry, material, instances.length]}
-    />
+    <instancedMesh ref={ref} args={[geometry, material, instances.length]} />
   );
 }
 
@@ -1427,6 +1425,8 @@ export const ParkBotanicals = memo(function ParkBotanicals({
   useFrame(({ clock, camera, size }) => {
     if (localPlayerRuntime.indoor) return;
     const t = clock.elapsedTime;
+    const camLocalX = camera.position.x - EUROPEAN_PARK_OFFSET.x;
+    const camLocalZ = camera.position.z - EUROPEAN_PARK_OFFSET.z;
     // Drive the live rolling GPU wind field across ALL oaks, blossoms, 3D florets, cypresses, vines & flowers!
     windTimeUniform.value = t;
 
@@ -1440,16 +1440,8 @@ export const ParkBotanicals = memo(function ParkBotanicals({
               : cypressRef.current;
         const box = mesh?.boundingBox;
         if (!mesh || !box) continue;
-        const dx = Math.max(
-          box.min.x - camera.position.x,
-          0,
-          camera.position.x - box.max.x,
-        );
-        const dz = Math.max(
-          box.min.z - camera.position.z,
-          0,
-          camera.position.z - box.max.z,
-        );
+        const dx = Math.max(box.min.x - camLocalX, 0, camLocalX - box.max.x);
+        const dz = Math.max(box.min.z - camLocalZ, 0, camLocalZ - box.max.z);
         const distanceSq = dx * dx + dz * dz;
         const distance = Math.max(1, Math.sqrt(distanceSq));
         const projectedDiameterPx =
@@ -1474,16 +1466,8 @@ export const ParkBotanicals = memo(function ParkBotanicals({
         const mesh = oakChunkRefs.current[i];
         const box = mesh?.boundingBox;
         if (!mesh || !box) continue;
-        const dx = Math.max(
-          box.min.x - camera.position.x,
-          0,
-          camera.position.x - box.max.x,
-        );
-        const dz = Math.max(
-          box.min.z - camera.position.z,
-          0,
-          camera.position.z - box.max.z,
-        );
+        const dx = Math.max(box.min.x - camLocalX, 0, camLocalX - box.max.x);
+        const dz = Math.max(box.min.z - camLocalZ, 0, camLocalZ - box.max.z);
         const distanceSq = dx * dx + dz * dz;
         const projectedDiameterPx =
           (2 * camera.projectionMatrix.elements[5] * size.height) /
@@ -1513,11 +1497,7 @@ export const ParkBotanicals = memo(function ParkBotanicals({
       !shouldUpdateCosmetic(
         t,
         lastSwayUpdate.current,
-        distanceSqPointToAabbXZ(
-          camera.position.x,
-          camera.position.z,
-          willowBounds,
-        ),
+        distanceSqPointToAabbXZ(camLocalX, camLocalZ, willowBounds),
       )
     ) {
       return;

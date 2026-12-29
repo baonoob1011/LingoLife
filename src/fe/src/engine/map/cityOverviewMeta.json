@@ -2,18 +2,18 @@
   "size": 1024,
   "bounds": {
     "minX": -23.8,
-    "maxX": 71.4,
+    "maxX": 112.6,
     "minZ": -48.495,
-    "maxZ": 69.5,
-    "width": 95.2,
-    "depth": 117.995,
-    "centerX": 23.800000000000004,
-    "centerZ": 10.502500000000001,
-    "span": 133.995,
-    "halfSpan": 66.9975,
-    "orthoMinX": -43.1975,
-    "orthoMaxX": 90.79750000000001,
-    "orthoMinZ": -56.495000000000005,
-    "orthoMaxZ": 77.5
+    "maxZ": 39.2,
+    "width": 136.4,
+    "depth": 87.695,
+    "centerX": 44.4,
+    "centerZ": -4.647499999999997,
+    "span": 152.4,
+    "halfSpan": 76.2,
+    "orthoMinX": -31.800000000000004,
+    "orthoMaxX": 120.6,
+    "orthoMinZ": -80.8475,
+    "orthoMaxZ": 71.55250000000001
   }
 }

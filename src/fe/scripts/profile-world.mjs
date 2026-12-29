@@ -670,6 +670,10 @@ try {
       }
       for (const key of keys) await page.keyboard.up(key);
     }
+    const postRouteWaitMs = Number(process.env.PROFILE_POST_ROUTE_MS ?? 0);
+    if (scenario === "route" && postRouteWaitMs > 0) {
+      await page.waitForTimeout(postRouteWaitMs);
+    }
     const sample = await page.evaluate(() => {
       const s = window.benchmarkSamples;
       s.running = false;

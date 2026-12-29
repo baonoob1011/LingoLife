@@ -6,13 +6,7 @@ export const lanes = nodes
   .flatMap((a) =>
     a.links.map((id) => ({ a, b: nodes.find((n) => n.id === id)! })),
   )
-  .filter(
-    ({ a, b }) =>
-      !(
-        a.x === b.x &&
-        ((a.x === bounds[0] && b.z > a.z) || (a.x === bounds[2] && b.z < a.z))
-      ),
-  );
+  .filter(({ a, b }) => !(a.x === b.x && a.x === bounds[0] && b.z > a.z));
 type Lane = (typeof lanes)[number];
 
 export function lanePoint({ a, b }: Lane, d: number, offset = grid.radius / 2) {
@@ -38,9 +32,7 @@ function shortest(start: Lane, end: Lane) {
 const streets = lanes.filter(
   (l) =>
     l.a.z === l.b.z &&
-    (l.a.z === 0
-      ? l.a.x !== bounds[0] && l.b.x !== bounds[2]
-      : l.b.x !== bounds[0] && l.a.x !== bounds[2]),
+    (l.a.z === 0 ? l.a.x !== bounds[0] : l.b.x !== bounds[0]),
 );
 const kinds = ["sedan", "suv", "bus", "hatchback", "estate", "taxi", "taxi"];
 export const drivers = kinds.map((kind, i) => {

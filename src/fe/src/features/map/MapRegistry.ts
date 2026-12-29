@@ -373,8 +373,8 @@ const SOUTH_DISTRICT_LANDMARKS: MapLocation[] = [
     name: "Jardin Royal Park",
     category: "park",
     categoryLabel: "European Royal Park",
-    district: "South District",
-    street: "South Boulevard",
+    district: "East District",
+    street: "East Avenue",
     x: EUROPEAN_PARK_BOUNDS.minX,
     z: EUROPEAN_PARK_BOUNDS.centerZ,
     openingHours: "Open 24h",
@@ -387,7 +387,7 @@ const SOUTH_DISTRICT_LANDMARKS: MapLocation[] = [
     ],
     vocabulary: ["swan", "koi", "fountain", "rose garden", "bridge", "bench"],
     searchText:
-      "jardin royal park european royal park swan lake rose garden koi lotus south district south boulevard",
+      "jardin royal park european royal park swan lake rose garden koi lotus east district east avenue",
     outdoor: true,
   },
   {
@@ -395,7 +395,7 @@ const SOUTH_DISTRICT_LANDMARKS: MapLocation[] = [
     name: "La Victoire Monument",
     category: "park",
     categoryLabel: "Royal Park Monument",
-    district: "South District",
+    district: "East District",
     street: "La Victoire Plaza",
     x: EUROPEAN_PARK_BOUNDS.centerX,
     z: EUROPEAN_PARK_BOUNDS.orangerieZ - 2.9,
@@ -408,7 +408,7 @@ const SOUTH_DISTRICT_LANDMARKS: MapLocation[] = [
     ],
     vocabulary: ["monument", "statue", "colonnade", "plaza", "sculpture"],
     searchText:
-      "la victoire monument statue colonnade exedra jardin royal park south district plaza",
+      "la victoire monument statue colonnade exedra jardin royal park east district plaza",
     outdoor: true,
   },
   {

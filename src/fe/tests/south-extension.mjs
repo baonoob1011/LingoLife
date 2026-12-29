@@ -14,6 +14,7 @@ const [{ output }] = await build({
 const {
   CHURCH_PRECINCT_BOUNDS,
   EUROPEAN_PARK_BOUNDS,
+  EUROPEAN_PARK_OFFSET,
   inSouthExtension,
   inChurchPrecinct,
   inEuropeanPark,
@@ -22,10 +23,11 @@ const {
   isSouthGateBarrierTriangle,
   isSouthOverpassBridgeTriangle,
   isSouthOverpassLanternTriangle,
+  isEastAvenueBarrierTriangle,
+  isEastParkExtensionPropTriangle,
+  isEastParkLanternTriangle,
   isChurchLotPlaceholderBuildingTriangle,
   isEastParkPlaceholderBuildingTriangle,
-  isEastParkHedgeTriangle,
-  isEastParkUtilityPoleTriangle,
   isTreeInsideChurchPrecinct,
   isTreeInsideEuropeanPark,
   SOUTH_GATE_BARRIER_BOX,
@@ -60,12 +62,17 @@ test("Cathedral Precinct fence and gates are 100% mirror-symmetric on East and S
 });
 
 test("opened Middle South gateway lets player walk seamlessly into the Cathedral forecourt and around the Grand Cathedral", () => {
-  for (let z = 15.6; z <= 68.5; z += 0.5) {
+  for (let z = 15.6; z <= 37.6; z += 0.5) {
     assert.ok(
       inSouthExtension(23.8, z) && southExtensionClear(23.8, z),
       `expected road passable at z=${z}`,
     );
   }
+  // Unused residential houses east of Middle South Avenue & south past the Cathedral are fenced off
+  assert.ok(!southExtensionClear(29.2, 28.6));
+  assert.ok(!southExtensionClear(32.0, 28.6));
+  assert.ok(!southExtensionClear(23.8, 38.2));
+  assert.ok(!southExtensionClear(23.8, 42.0));
   // Walk west through the centered 6.0m East Grand Gate (z = 28.6) up to the marble fountain forecourt
   for (let x = 23.8; x >= 15.2; x -= 0.6) {
     assert.ok(
@@ -247,89 +254,91 @@ test("County.glb filters strip barrier, overpass bridge, bridge lanterns, and Ro
   assert.ok(remainingSouthHouses > 5000);
 });
 
-test("Jardin Royal European Park & Swan Lake layout, bridge elevation, lake water bounds, and GLB filters behave accurately", () => {
-  // West Grand Park Gate mirrors St. Maple Cathedral East Grand Gate symmetrically across Middle South Avenue (x = 23.8)
-  assert.ok(
-    Math.abs(
-      EUROPEAN_PARK_BOUNDS.minX - 23.8 - (23.8 - CHURCH_PRECINCT_BOUNDS.maxX),
-    ) < 1e-6,
-  );
-  assert.equal(
-    EUROPEAN_PARK_BOUNDS.westGateMinZ,
-    CHURCH_PRECINCT_BOUNDS.eastGateMinZ,
-  );
-  assert.equal(
-    EUROPEAN_PARK_BOUNDS.westGateMaxZ,
-    CHURCH_PRECINCT_BOUNDS.eastGateMaxZ,
-  );
+test("Jardin Royal European Park relocated to East District: walkability, bridge elevation, lake water bounds, and GLB filters behave accurately", () => {
+  const ox = EUROPEAN_PARK_OFFSET.x;
+  const oz = EUROPEAN_PARK_OFFSET.z;
 
-  // Walk straight East from Middle South Avenue through the West Park Entrance to the lakeside promenade
-  for (let x = 23.8; x <= 38.0; x += 0.8) {
+  // Park sits immediately east of East Avenue (x = 71.4, sidewalk edge x = 77.8)
+  assert.ok(Math.abs(EUROPEAN_PARK_BOUNDS.minX - 77.8) < 1e-6);
+  assert.ok(Math.abs(EUROPEAN_PARK_BOUNDS.maxX - 112.6) < 1e-6);
+  assert.ok(Math.abs(EUROPEAN_PARK_BOUNDS.minZ - -40.4) < 1e-6);
+  assert.ok(Math.abs(EUROPEAN_PARK_BOUNDS.maxZ - 8.0) < 1e-6);
+
+  // Walk straight East from East Avenue (x = 71.4) through the West Grand Gate to the lakeside promenade
+  for (let x = 71.4; x <= 38.0 + ox; x += 0.8) {
     assert.ok(
-      southExtensionClear(x, 28.6),
+      southExtensionClear(x, 28.6 + oz),
       `expected West Park Entrance clear at x=${x}`,
     );
   }
-  assert.ok(inEuropeanPark(47.6, 28.6));
+  assert.ok(inEuropeanPark(47.6 + ox, 28.6 + oz));
+  // Old South-East lot is no longer part of Jardin Royal Park
+  assert.ok(!inEuropeanPark(47.6, 28.6));
 
   // Walk smoothly North-to-South across the arched Venetian Marble Footbridge over the Swan Lake
-  for (let z = 22.0; z <= 35.5; z += 0.5) {
+  for (let z = 22.0 + oz; z <= 35.5 + oz; z += 0.5) {
     assert.ok(
-      southExtensionClear(47.6, z),
+      southExtensionClear(47.6 + ox, z),
       `expected Venetian footbridge passable at z=${z}`,
     );
   }
-  assert.ok(Math.abs(europeanParkBridgeY(47.6, 28.6) - 1.28) < 1e-6);
-  // At inner lake water edge (z = 28.6 ± 5.15), bridge deck sits well above water (y = 0.21m) so zero flooding occurs
-  assert.ok(europeanParkBridgeY(47.6, 28.6 + 5.15) > 0.42);
-  assert.ok(europeanParkBridgeY(47.6, 28.6 - 5.15) > 0.42);
-  assert.equal(europeanParkBridgeY(47.6, 22.0), 0);
-  assert.equal(europeanParkBridgeY(35.0, 28.6), 0);
+  assert.ok(Math.abs(europeanParkBridgeY(47.6 + ox, 28.6 + oz) - 1.28) < 1e-6);
+  // At inner lake water edge (centerZ ± 5.15), bridge deck sits well above water (y = 0.21m) so zero flooding occurs
+  assert.ok(europeanParkBridgeY(47.6 + ox, 28.6 + oz + 5.15) > 0.42);
+  assert.ok(europeanParkBridgeY(47.6 + ox, 28.6 + oz - 5.15) > 0.42);
+  assert.equal(europeanParkBridgeY(47.6 + ox, 22.0 + oz), 0);
+  assert.equal(europeanParkBridgeY(35.0 + ox, 28.6 + oz), 0);
 
   // Swan Lake water basins left & right of the bridge are solid so players never fall into water
-  assert.ok(!southExtensionClear(43.0, 28.6));
-  assert.ok(!southExtensionClear(52.0, 28.6));
+  assert.ok(!southExtensionClear(43.0 + ox, 28.6 + oz));
+  assert.ok(!southExtensionClear(52.0 + ox, 28.6 + oz));
 
   // East Belvedere Rotunda terrace, Middle Rose Garden & South Orangerie Forecourt are walkable
-  assert.ok(southExtensionClear(60.4, 28.6));
-  assert.ok(southExtensionClear(65.0, 28.6));
-  assert.ok(southExtensionClear(47.6, 37.6));
+  assert.ok(southExtensionClear(60.4 + ox, 28.6 + oz));
+  assert.ok(southExtensionClear(47.6 + ox, 37.6 + oz));
+  // Continuous East balustrade & empty ground outside park bounds are sealed off
+  assert.ok(!southExtensionClear(65.0 + ox, 28.6 + oz));
+  assert.ok(!southExtensionClear(65.0 + ox, 44.8 + oz));
+  assert.ok(!southExtensionClear(114.0, -15.0));
+  assert.ok(!southExtensionClear(95.0, -42.0));
+  assert.ok(!southExtensionClear(95.0, 10.0));
   // West South entrances, Arched Rose Colonnade gallery & East Blossom promenade are cleanly walkable
-  for (let x = 30.2; x <= 42.0; x += 1.0) {
+  for (let x = 30.2 + ox; x <= 42.0 + ox; x += 1.0) {
     assert.ok(
-      southExtensionClear(x, 44.8),
+      southExtensionClear(x, 44.8 + oz),
       `expected Rose Colonnade clear at x=${x}`,
     );
   }
-  for (let x = 53.0; x <= 65.0; x += 1.0) {
+  for (let x = 53.0 + ox; x <= 63.5 + ox; x += 1.0) {
     assert.ok(
-      southExtensionClear(x, 44.8),
+      southExtensionClear(x, 44.8 + oz),
       `expected East Blossom Avenue clear at x=${x}`,
     );
   }
-  assert.ok(southExtensionClear(30.2, 59.5));
+  assert.ok(southExtensionClear(30.2 + ox, 59.5 + oz));
   // South Arboretum Cross-Promenade is completely unobstructed where obelisks used to intrude
-  assert.ok(southExtensionClear(36.6, 58.6));
-  assert.ok(southExtensionClear(58.6, 58.6));
+  assert.ok(southExtensionClear(36.6 + ox, 58.6 + oz));
+  assert.ok(southExtensionClear(58.6 + ox, 58.6 + oz));
   // Relocated Marble Obelisks centered inside green lawn floral rings remain solid
-  assert.ok(!southExtensionClear(35.2, 55.4));
-  assert.ok(!southExtensionClear(60.0, 55.4));
+  assert.ok(!southExtensionClear(35.2 + ox, 55.4 + oz));
+  assert.ok(!southExtensionClear(60.0 + ox, 55.4 + oz));
   // Colonnade marble column curbs & repositioned Bistro tables are solid
-  assert.ok(!southExtensionClear(35.6, 43.25));
-  assert.ok(!southExtensionClear(59.6, 40.9));
+  assert.ok(!southExtensionClear(35.6 + ox, 43.25 + oz));
+  assert.ok(!southExtensionClear(59.6 + ox, 40.9 + oz));
   // Walkable forecourt directly in front of the Crystal Orangerie Conservatory
-  assert.ok(southExtensionClear(47.6, 58.2));
+  assert.ok(southExtensionClear(47.6 + ox, 58.2 + oz));
   // Middle Reflection Fountain & Crystal Orangerie Pavilion footprints are solid
-  assert.ok(!southExtensionClear(47.6, 44.8));
-  assert.ok(!southExtensionClear(47.6, 63.4));
+  assert.ok(!southExtensionClear(47.6 + ox, 44.8 + oz));
+  assert.ok(!southExtensionClear(47.6 + ox, 63.4 + oz));
 
-  // Placeholder trees across all 3 East Park rows are filtered cleanly
-  assert.ok(isTreeInsideEuropeanPark(30.45, 23.16));
-  assert.ok(isTreeInsideEuropeanPark(46.6, 46.16));
-  assert.ok(isTreeInsideEuropeanPark(46.6, 58.16));
+  // Placeholder trees inside the East District park footprint are filtered cleanly, while old South-East trees are restored
+  assert.ok(isTreeInsideEuropeanPark(78.1, -35.0));
+  assert.ok(isTreeInsideEuropeanPark(95.2, -15.2));
+  assert.ok(isTreeInsideEuropeanPark(108.0, 5.0));
+  assert.ok(!isTreeInsideEuropeanPark(46.6, 46.16));
   assert.ok(!isTreeInsideEuropeanPark(0, 28.6));
 
-  // Verify County.glb East Row-1 + Row-2 + Row-3 houses & hedges filter counts
+  // Verify County.glb East blocks houses, East Avenue barriers, East park props & lanterns filter counts
   const buf = readFileSync("public/assets/3d/environment/County.glb");
   const jlen = buf.readUInt32LE(12);
   const g = JSON.parse(buf.toString("utf8", 20, 20 + jlen));
@@ -348,45 +357,45 @@ test("Jardin Royal European Park & Swan Lake layout, bridge elevation, lake wate
     return new Arr(buf.buffer, buf.byteOffset + off, a.count * comps);
   };
 
-  const sbNode = g.nodes.find((n) => n.name === "South blocks");
-  const sbPrim = g.meshes[sbNode.mesh].primitives[0];
-  const sbPos = readAcc(sbPrim.attributes.POSITION);
-  const sbIdx = readAcc(sbPrim.indices);
-  let parkHousesRemoved = 0;
-  for (let t = 0; t < sbIdx.length; t += 3) {
-    const a = sbIdx[t] * 3;
-    const b = sbIdx[t + 1] * 3;
-    const c = sbIdx[t + 2] * 3;
+  const ebNode = g.nodes.find((n) => n.name === "East blocks");
+  const ebPrim = g.meshes[ebNode.mesh].primitives[0];
+  const ebPos = readAcc(ebPrim.attributes.POSITION);
+  const ebIdx = readAcc(ebPrim.indices);
+  let eastHousesRemoved = 0;
+  for (let t = 0; t < ebIdx.length; t += 3) {
+    const a = ebIdx[t] * 3;
+    const b = ebIdx[t + 1] * 3;
+    const c = ebIdx[t + 2] * 3;
     if (
       isEastParkPlaceholderBuildingTriangle(
-        sbPos[a],
-        sbPos[a + 1],
-        sbPos[a + 2],
-        sbPos[b],
-        sbPos[b + 1],
-        sbPos[b + 2],
-        sbPos[c],
-        sbPos[c + 1],
-        sbPos[c + 2],
+        ebPos[a],
+        ebPos[a + 1],
+        ebPos[a + 2],
+        ebPos[b],
+        ebPos[b + 1],
+        ebPos[b + 2],
+        ebPos[c],
+        ebPos[c + 1],
+        ebPos[c + 2],
       )
     ) {
-      parkHousesRemoved++;
+      eastHousesRemoved++;
     }
   }
-  assert.ok(parkHousesRemoved > 3200 && parkHousesRemoved < 4100);
+  assert.ok(eastHousesRemoved > 4000 && eastHousesRemoved < 5000);
 
   const extNode = g.nodes.find((n) => n.name === "Extensions");
   const extPrim = g.meshes[extNode.mesh].primitives[0];
   const extPos = readAcc(extPrim.attributes.POSITION);
   const extIdx = readAcc(extPrim.indices);
-  let parkHedgesRemoved = 0;
-  let parkUtilityPolesRemoved = 0;
+  let eastBarriersRemoved = 0;
+  let eastPropsRemoved = 0;
   for (let t = 0; t < extIdx.length; t += 3) {
     const a = extIdx[t] * 3;
     const b = extIdx[t + 1] * 3;
     const c = extIdx[t + 2] * 3;
     if (
-      isEastParkHedgeTriangle(
+      isEastAvenueBarrierTriangle(
         extPos[a],
         extPos[a + 1],
         extPos[a + 2],
@@ -398,10 +407,10 @@ test("Jardin Royal European Park & Swan Lake layout, bridge elevation, lake wate
         extPos[c + 2],
       )
     ) {
-      parkHedgesRemoved++;
+      eastBarriersRemoved++;
     }
     if (
-      isEastParkUtilityPoleTriangle(
+      isEastParkExtensionPropTriangle(
         extPos[a],
         extPos[a + 1],
         extPos[a + 2],
@@ -413,11 +422,90 @@ test("Jardin Royal European Park & Swan Lake layout, bridge elevation, lake wate
         extPos[c + 2],
       )
     ) {
-      parkUtilityPolesRemoved++;
+      eastPropsRemoved++;
     }
   }
-  assert.equal(parkHedgesRemoved, 60);
-  assert.equal(parkUtilityPolesRemoved, 80);
-  assert.ok(southExtensionClear(28.8, 26.2));
-  assert.ok(southExtensionClear(28.8, 44.2));
+  assert.ok(eastBarriersRemoved > 500 && eastBarriersRemoved < 750);
+  assert.ok(eastPropsRemoved > 1000);
+  // Center guardrail along East Avenue north & south segments is fully stripped
+  assert.ok(
+    isEastAvenueBarrierTriangle(
+      71.4,
+      0.5,
+      -43.0,
+      71.5,
+      0.5,
+      -43.0,
+      71.4,
+      1.0,
+      -43.0,
+    ),
+  );
+  assert.ok(
+    isEastAvenueBarrierTriangle(
+      71.4,
+      0.5,
+      12.0,
+      71.5,
+      0.5,
+      12.0,
+      71.4,
+      1.0,
+      12.0,
+    ),
+  );
+  // Transverse north & south end roadblocks remain intact
+  assert.ok(
+    !isEastAvenueBarrierTriangle(
+      71.4,
+      0.5,
+      -48.55,
+      71.5,
+      0.5,
+      -48.55,
+      71.4,
+      1.0,
+      -48.55,
+    ),
+  );
+  assert.ok(
+    !isEastAvenueBarrierTriangle(
+      71.4,
+      0.5,
+      16.25,
+      71.5,
+      0.5,
+      16.25,
+      71.4,
+      1.0,
+      16.25,
+    ),
+  );
+
+  const lanNode = g.nodes.find((n) => n.name === "Lanterns");
+  const lanPrim = g.meshes[lanNode.mesh].primitives[0];
+  const lanPos = readAcc(lanPrim.attributes.POSITION);
+  const lanIdx = readAcc(lanPrim.indices);
+  let eastLanternsRemoved = 0;
+  for (let t = 0; t < lanIdx.length; t += 3) {
+    const a = lanIdx[t] * 3;
+    const b = lanIdx[t + 1] * 3;
+    const c = lanIdx[t + 2] * 3;
+    if (
+      isEastParkLanternTriangle(
+        lanPos[a],
+        lanPos[a + 1],
+        lanPos[a + 2],
+        lanPos[b],
+        lanPos[b + 1],
+        lanPos[b + 2],
+        lanPos[c],
+        lanPos[c + 1],
+        lanPos[c + 2],
+      )
+    ) {
+      eastLanternsRemoved++;
+    }
+  }
+  assert.ok(eastLanternsRemoved > 100);
 });
