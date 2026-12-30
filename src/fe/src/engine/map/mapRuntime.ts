@@ -1,5 +1,9 @@
 import { spawn } from "../world";
-import { getWorldBounds, type WorldBounds } from "./MapCoordinateService";
+import {
+  getMapContentBounds,
+  getWorldBounds,
+  type WorldBounds,
+} from "./MapCoordinateService";
 import cityOverviewUrl from "./cityOverview.jpg?url";
 import cityOverviewMeta from "./cityOverviewMeta.json";
 
@@ -20,15 +24,15 @@ export const playerPose = {
   yaw: 0,
 };
 
-const worldBounds = getWorldBounds();
+const mapContentBounds = getMapContentBounds();
 const bakedBounds = cityOverviewMeta.bounds as WorldBounds;
-const bakedCovers =
-  bakedBounds.orthoMinX <= worldBounds.minX + 0.01 &&
-  bakedBounds.orthoMaxX >= worldBounds.maxX - 0.01 &&
-  bakedBounds.orthoMinZ <= worldBounds.minZ + 0.01 &&
-  bakedBounds.orthoMaxZ >= worldBounds.maxZ - 0.01;
+const bakedCoversMapContent =
+  bakedBounds.orthoMinX <= mapContentBounds.minX + 0.01 &&
+  bakedBounds.orthoMaxX >= mapContentBounds.maxX - 0.01 &&
+  bakedBounds.orthoMinZ <= mapContentBounds.minZ + 0.01 &&
+  bakedBounds.orthoMaxZ >= mapContentBounds.maxZ - 0.01;
 
-let cachedCapture: CapturedMapTexture | null = bakedCovers
+const bakedOverview: CapturedMapTexture | null = bakedCoversMapContent
   ? {
       dataUrl: cityOverviewUrl,
       size: cityOverviewMeta.size,
@@ -36,11 +40,17 @@ let cachedCapture: CapturedMapTexture | null = bakedCovers
       capturedAt: Date.now(),
     }
   : null;
+
+let cachedCapture: CapturedMapTexture | null = bakedOverview;
 const captureListeners = new Set<(texture: CapturedMapTexture) => void>();
 const recaptureListeners = new Set<() => void>();
 
 export function getCapturedMap(): CapturedMapTexture | null {
   return cachedCapture;
+}
+
+export function getBakedOverview(): CapturedMapTexture | null {
+  return bakedOverview;
 }
 
 export function setCapturedMap(texture: CapturedMapTexture) {

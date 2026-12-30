@@ -1,6 +1,7 @@
 import { bounds } from "../city";
 import { registry } from "../buildings";
 import {
+  EUROPEAN_PARK_BOUNDS,
   EAST_PARK_DISTRICT_BOUNDS,
   SOUTH_DISTRICT_BOUNDS,
 } from "../southExtension";
@@ -91,6 +92,38 @@ export function getWorldBounds(): WorldBounds {
     orthoMaxX: centerX + halfSpan,
     orthoMinZ: centerZ - halfSpan,
     orthoMaxZ: centerZ + halfSpan,
+  };
+}
+
+/**
+ * Returns the bounds required to display every static city landmark and POI.
+ * The broad district bounds also include perimeter-road padding that may extend
+ * beyond the baked overview without containing additional map content.
+ */
+export function getMapContentBounds() {
+  const [rawMinX, rawMinZ, rawMaxX, rawMaxZ] = bounds;
+
+  return {
+    minX: Math.min(
+      rawMinX,
+      SOUTH_DISTRICT_BOUNDS.minX,
+      EUROPEAN_PARK_BOUNDS.minX,
+    ),
+    maxX: Math.max(
+      rawMaxX,
+      SOUTH_DISTRICT_BOUNDS.maxX,
+      EUROPEAN_PARK_BOUNDS.maxX,
+    ),
+    minZ: Math.min(
+      rawMinZ,
+      SOUTH_DISTRICT_BOUNDS.minZ,
+      EUROPEAN_PARK_BOUNDS.minZ,
+    ),
+    maxZ: Math.max(
+      rawMaxZ,
+      SOUTH_DISTRICT_BOUNDS.maxZ,
+      EUROPEAN_PARK_BOUNDS.maxZ,
+    ),
   };
 }
 

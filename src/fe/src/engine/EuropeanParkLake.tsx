@@ -1864,6 +1864,7 @@ export const EuropeanParkLake = memo(function EuropeanParkLake({
         depthWrite: false,
       }),
     );
+    waterBaseMat.userData.mapCaptureOpaque = true;
     const waterShimmerMat = regMat(
       new MeshStandardMaterial({
         map: animTex.lakeShimmer,

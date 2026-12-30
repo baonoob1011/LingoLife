@@ -18,9 +18,8 @@ import {
   type Material,
 } from "three";
 import { getWorldBounds } from "./MapCoordinateService";
-import cityOverviewUrl from "./cityOverview.jpg?url";
-import cityOverviewMeta from "./cityOverviewMeta.json";
 import {
+  getBakedOverview,
   getCapturedMap,
   setCapturedMap,
   subscribeRecaptureRequest,
@@ -174,6 +173,7 @@ export function MapCaptureService({ active }: { active: boolean }) {
         const tempBasicByUuid = new Map<string, MeshBasicMaterial>();
         const toMapMaterial = (mat: Material): Material => {
           if (!(mat instanceof MeshStandardMaterial)) return mat;
+          const mapCaptureOpaque = mat.userData.mapCaptureOpaque === true;
           let cached = tempBasicByUuid.get(mat.uuid);
           if (!cached) {
             cached = new MeshBasicMaterial({
@@ -181,9 +181,9 @@ export function MapCaptureService({ active }: { active: boolean }) {
               map: mat.map,
               vertexColors: mat.vertexColors,
               side: mat.side,
-              transparent: mat.transparent,
-              opacity: mat.opacity,
-              alphaTest: mat.alphaTest,
+              transparent: mapCaptureOpaque ? false : mat.transparent,
+              opacity: mapCaptureOpaque ? 1 : mat.opacity,
+              alphaTest: mapCaptureOpaque ? 0 : mat.alphaTest,
             });
             tempBasicByUuid.set(mat.uuid, cached);
           }
@@ -315,7 +315,7 @@ export function MapCaptureService({ active }: { active: boolean }) {
       }
     }
 
-    const expectedBounds = getWorldBounds();
+    const fullWorldBounds = getWorldBounds();
     const coversBounds = (
       bounds:
         | {
@@ -329,6 +329,12 @@ export function MapCaptureService({ active }: { active: boolean }) {
             maxZ: number;
           }
         | undefined,
+      requiredBounds: {
+        minX: number;
+        maxX: number;
+        minZ: number;
+        maxZ: number;
+      },
     ) => {
       if (!bounds) return false;
       const minX = bounds.orthoMinX ?? bounds.minX;
@@ -336,45 +342,35 @@ export function MapCaptureService({ active }: { active: boolean }) {
       const minZ = bounds.orthoMinZ ?? bounds.minZ;
       const maxZ = bounds.orthoMaxZ ?? bounds.maxZ;
       return (
-        minX <= expectedBounds.minX + 0.01 &&
-        maxX >= expectedBounds.maxX - 0.01 &&
-        minZ <= expectedBounds.minZ + 0.01 &&
-        maxZ >= expectedBounds.maxZ - 0.01
+        minX <= requiredBounds.minX + 0.01 &&
+        maxX >= requiredBounds.maxX - 0.01 &&
+        minZ <= requiredBounds.minZ + 0.01 &&
+        maxZ >= requiredBounds.maxZ - 0.01
       );
     };
     let timer: number | undefined;
     const unsubscribe = subscribeRecaptureRequest(() => {
       if (capturingRef.current) return;
       window.clearTimeout(timer);
-      if (coversBounds(cityOverviewMeta.bounds)) {
+      const overview = getBakedOverview();
+      if (overview) {
         // The streamed scene contains only nearby buildings. The baked overview
         // covers the whole city (including Cathedral & Park) and avoids an incomplete live capture.
-        setCapturedMap({
-          dataUrl: cityOverviewUrl,
-          size: cityOverviewMeta.size,
-          bounds: cityOverviewMeta.bounds,
-          capturedAt: Date.now(),
-        });
+        setCapturedMap(overview);
         return;
       }
       timer = window.setTimeout(captureNow, 250);
     });
 
-    // Capture only when the baked overview cannot cover the current bounds.
+    // Capture only when no baked overview covers every city landmark and POI.
     let existing = getCapturedMap();
-    if (
-      !coversBounds(existing?.bounds) &&
-      coversBounds(cityOverviewMeta.bounds)
-    ) {
-      setCapturedMap({
-        dataUrl: cityOverviewUrl,
-        size: cityOverviewMeta.size,
-        bounds: cityOverviewMeta.bounds,
-        capturedAt: Date.now(),
-      });
+    const overview = getBakedOverview();
+    if (overview && existing?.dataUrl !== overview.dataUrl) {
+      setCapturedMap(overview);
       existing = getCapturedMap();
     }
-    const boundsChanged = !coversBounds(existing?.bounds);
+    const boundsChanged =
+      !overview && !coversBounds(existing?.bounds, fullWorldBounds);
     if (boundsChanged) {
       let lastQuatX = camera.quaternion.x;
       let lastQuatY = camera.quaternion.y;
