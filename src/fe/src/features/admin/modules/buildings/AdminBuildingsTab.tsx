@@ -150,7 +150,7 @@ function AdminBuildingsTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Building
+            Tòa nhà
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -174,7 +174,7 @@ function AdminBuildingsTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            District
+            Khu vực
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -201,7 +201,7 @@ function AdminBuildingsTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Category
+            Danh mục
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -221,7 +221,7 @@ function AdminBuildingsTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Entrances
+            Cửa vào
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -233,7 +233,7 @@ function AdminBuildingsTabComponent({
       },
       {
         accessorKey: "posX",
-        header: "Coordinates (X, Z)",
+        header: "Tọa độ (X, Z)",
         cell: ({ row }) => (
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {row.original.posX.toFixed(1)}, {row.original.posZ.toFixed(1)}
@@ -242,7 +242,7 @@ function AdminBuildingsTabComponent({
       },
       {
         id: "inspect",
-        header: () => <span className="block text-right">Details</span>,
+        header: () => <span className="block text-right">Chi tiết</span>,
         enableSorting: false,
         enableHiding: false,
         cell: ({ row }) => (
@@ -253,7 +253,7 @@ function AdminBuildingsTabComponent({
               onClick={() => setInspectedCode(row.original.code)}
             >
               <Eye data-icon="inline-start" />
-              Inspect
+              Xem
             </Button>
           </div>
         ),
@@ -266,15 +266,15 @@ function AdminBuildingsTabComponent({
     <div className="admin-page-enter flex flex-col gap-5">
       <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-4">
         {[
-          { label: "Active world", value: "Maple City", mono: false },
-          { label: "Zones", value: String(districts.length), mono: true },
+          { label: "Thế giới hoạt động", value: "Maple City", mono: false },
+          { label: "Khu vực", value: String(districts.length), mono: true },
           {
-            label: "Buildings / Doors",
+            label: "Tòa nhà / Cửa vào",
             value: `${buildings.length} / ${totalEntrances}`,
             mono: true,
           },
           {
-            label: "Interior portals",
+            label: "Cổng nội thất",
             value: String(scenePortals),
             mono: true,
           },
@@ -300,11 +300,12 @@ function AdminBuildingsTabComponent({
       <Card className="border-border bg-card shadow-xs ring-0">
         <CardHeader className="border-b border-border">
           <CardTitle className="text-sm font-semibold">
-            World buildings &amp; entrances
+            Tòa nhà &amp; cửa vào thế giới
           </CardTitle>
           <CardDescription className="text-xs">
-            Live spatial records from PostgreSQL. Inspect any building to view
-            dimensions, entrance triggers, and interior scene bindings.
+            Dữ liệu không gian trực tiếp từ PostgreSQL. Chọn xem bất kỳ tòa nhà
+            nào để kiểm tra kích thước, điểm kích hoạt cửa vào và liên kết cảnh
+            nội thất.
           </CardDescription>
         </CardHeader>
 
@@ -313,31 +314,31 @@ function AdminBuildingsTabComponent({
             data={preFilteredBuildings}
             columns={columns}
             getRowId={(row) => row.code}
-            searchPlaceholder="Search buildings, codes, or districts..."
+            searchPlaceholder="Tìm tòa nhà, mã hoặc khu vực..."
             searchFilter={searchFilter}
             loading={loading}
             error={error}
             onRetry={onRetry}
-            emptyTitle="No buildings matched"
-            emptyDescription="Clear district or category filters to browse all buildings."
+            emptyTitle="Không tìm thấy tòa nhà phù hợp"
+            emptyDescription="Xóa bộ lọc khu vực hoặc danh mục để xem tất cả tòa nhà."
             columnLabels={{
-              zoneCode: "District",
-              buildingTypeCode: "Category",
-              entrances: "Entrances",
-              posX: "Coordinates",
+              zoneCode: "Khu vực",
+              buildingTypeCode: "Danh mục",
+              entrances: "Cửa vào",
+              posX: "Tọa độ",
             }}
             filterSlot={
               <>
                 <Select value={zoneFilter} onValueChange={setZoneFilter}>
                   <SelectTrigger
                     className="h-8 w-40 text-xs"
-                    aria-label="Filter by district"
+                    aria-label="Lọc theo khu vực"
                   >
-                    <SelectValue placeholder="All districts" />
+                    <SelectValue placeholder="Tất cả khu vực" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="ALL">All districts</SelectItem>
+                      <SelectItem value="ALL">Tất cả khu vực</SelectItem>
                       {districts.map((d) => (
                         <SelectItem key={d.code} value={d.code}>
                           {d.label}
@@ -350,13 +351,13 @@ function AdminBuildingsTabComponent({
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
                   <SelectTrigger
                     className="h-8 w-44 text-xs"
-                    aria-label="Filter by category"
+                    aria-label="Lọc theo danh mục"
                   >
-                    <SelectValue placeholder="All categories" />
+                    <SelectValue placeholder="Tất cả danh mục" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="ALL">All categories</SelectItem>
+                      <SelectItem value="ALL">Tất cả danh mục</SelectItem>
                       {categories.map((cat) => (
                         <SelectItem key={cat} value={cat}>
                           {formatBuildingTypeLabel(cat)}

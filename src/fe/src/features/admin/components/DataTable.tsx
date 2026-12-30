@@ -107,7 +107,7 @@ export function DataTable<TData extends object>({
   data,
   columns,
   getRowId,
-  searchPlaceholder = "Search...",
+  searchPlaceholder = "Tìm kiếm...",
   searchFilter,
   filterSlot,
   enableRowSelection = false,
@@ -115,8 +115,8 @@ export function DataTable<TData extends object>({
   loading = false,
   error = "",
   onRetry,
-  emptyTitle = "No records found",
-  emptyDescription = "Try adjusting your search query or active filters.",
+  emptyTitle = "Không tìm thấy bản ghi nào",
+  emptyDescription = "Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc hiện tại.",
   defaultPageSize = 10,
   columnLabels = {},
   manualPagination = false,
@@ -219,12 +219,12 @@ export function DataTable<TData extends object>({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-8 text-xs">
                 <Columns3 data-icon="inline-start" />
-                Columns
+                Cột hiển thị
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuLabel className="text-xs">
-                Toggle columns
+                Ẩn / hiện cột
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
@@ -249,8 +249,7 @@ export function DataTable<TData extends object>({
       {enableRowSelection && selectedRows.length > 0 && renderBulkActions && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/8 px-3 py-2 text-xs">
           <span className="font-medium text-foreground">
-            {selectedRows.length} {selectedRows.length === 1 ? "row" : "rows"}{" "}
-            selected
+            Đã chọn {selectedRows.length} dòng
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {renderBulkActions(selectedRows, () => table.resetRowSelection())}
@@ -259,7 +258,7 @@ export function DataTable<TData extends object>({
               size="xs"
               onClick={() => table.resetRowSelection()}
             >
-              Clear
+              Bỏ chọn
             </Button>
           </div>
         </div>
@@ -269,12 +268,12 @@ export function DataTable<TData extends object>({
       {error && (
         <Alert variant="destructive">
           <AlertCircle />
-          <AlertTitle>Could not load records</AlertTitle>
+          <AlertTitle>Không thể tải dữ liệu</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>{error}</span>
             {onRetry && (
               <Button variant="outline" size="xs" onClick={onRetry}>
-                Retry
+                Thử lại
               </Button>
             )}
           </AlertDescription>
@@ -344,23 +343,23 @@ export function DataTable<TData extends object>({
       {/* Pagination Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-muted-foreground">
         <span className="tabular-nums">
-          Showing <strong className="text-foreground">{rows.length}</strong> of{" "}
+          Hiển thị <strong className="text-foreground">{rows.length}</strong> /{" "}
           <strong className="text-foreground">
             {totalRowCount ?? filteredData.length}
           </strong>{" "}
-          records
+          bản ghi
         </span>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <span>Rows</span>
+            <span>Số dòng</span>
             <Select
               value={String(pageSize)}
               onValueChange={(val) => table.setPageSize(Number(val))}
             >
               <SelectTrigger
                 className="h-7 w-16 text-xs"
-                aria-label="Rows per page"
+                aria-label="Số dòng mỗi trang"
               >
                 <SelectValue />
               </SelectTrigger>

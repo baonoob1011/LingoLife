@@ -83,26 +83,26 @@ export default function AdminNpcsTab({
           </div>
         ),
       },
-      { accessorKey: "npcType", header: "Type" },
-      { accessorKey: "roleCode", header: "Role" },
-      { accessorKey: "sceneCode", header: "Scene" },
+      { accessorKey: "npcType", header: "Loại" },
+      { accessorKey: "roleCode", header: "Vai trò" },
+      { accessorKey: "sceneCode", header: "Cảnh" },
       {
         accessorKey: "buildingCode",
-        header: "Building",
-        cell: ({ row }) => row.original.buildingCode ?? "Outdoor",
+        header: "Tòa nhà",
+        cell: ({ row }) => row.original.buildingCode ?? "Ngoài trời",
       },
       {
         accessorKey: "active",
-        header: "Status",
+        header: "Trạng thái",
         cell: ({ row }) => (
           <Badge variant="outline">
-            {row.original.active ? "Active" : "Inactive"}
+            {row.original.active ? "Hoạt động" : "Ngưng hoạt động"}
           </Badge>
         ),
       },
       {
         id: "inspect",
-        header: "Details",
+        header: "Chi tiết",
         enableSorting: false,
         cell: ({ row }) => (
           <Button
@@ -110,7 +110,7 @@ export default function AdminNpcsTab({
             size="xs"
             onClick={() => setSelectedNpcId(row.original.id)}
           >
-            Inspect
+            Xem
           </Button>
         ),
       },
@@ -124,7 +124,7 @@ export default function AdminNpcsTab({
     () => [
       {
         accessorKey: "topic",
-        header: "Topic",
+        header: "Chủ đề",
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
             <span className="text-xs font-semibold">{row.original.topic}</span>
@@ -136,7 +136,7 @@ export default function AdminNpcsTab({
       },
       {
         accessorKey: "buildingCode",
-        header: "Store / Building",
+        header: "Cửa hàng / Tòa nhà",
         cell: ({ row }) =>
           row.original.buildingName ? (
             <div className="flex flex-col gap-0.5">
@@ -147,13 +147,13 @@ export default function AdminNpcsTab({
             </div>
           ) : (
             <span className="text-xs text-muted-foreground">
-              {row.original.buildingCode ?? "Global"}
+              {row.original.buildingCode ?? "Toàn hệ thống"}
             </span>
           ),
       },
       {
         accessorKey: "roleCode",
-        header: "Role",
+        header: "Vai trò",
         cell: ({ row }) =>
           row.original.roleCode ? (
             <Badge variant="secondary">{row.original.roleCode}</Badge>
@@ -163,27 +163,27 @@ export default function AdminNpcsTab({
       },
       {
         accessorKey: "priority",
-        header: "Priority",
+        header: "Độ ưu tiên",
         cell: ({ row }) => (
           <code className="text-xs">{row.original.priority}</code>
         ),
       },
       {
         accessorKey: "language",
-        header: "Lang",
+        header: "Ngôn ngữ",
       },
       {
         accessorKey: "active",
-        header: "Status",
+        header: "Trạng thái",
         cell: ({ row }) => (
           <Badge variant="outline">
-            {row.original.active ? "Active" : "Inactive"}
+            {row.original.active ? "Hoạt động" : "Ngưng hoạt động"}
           </Badge>
         ),
       },
       {
         id: "inspect",
-        header: "Content",
+        header: "Nội dung",
         enableSorting: false,
         cell: ({ row }) => (
           <Button
@@ -191,7 +191,7 @@ export default function AdminNpcsTab({
             size="xs"
             onClick={() => setSelectedKnowledgeId(row.original.id)}
           >
-            View
+            Xem
           </Button>
         ),
       },
@@ -207,7 +207,7 @@ export default function AdminNpcsTab({
           size="sm"
           onClick={() => setSubView("knowledge")}
         >
-          Business Knowledge
+          Kiến thức nghiệp vụ
           <Badge variant="secondary" className="ml-2">
             {knowledge.length}
           </Badge>
@@ -217,7 +217,7 @@ export default function AdminNpcsTab({
           size="sm"
           onClick={() => setSubView("npcs")}
         >
-          NPC Catalog
+          Danh mục NPC
           <Badge variant="secondary" className="ml-2">
             {npcs.length}
           </Badge>
@@ -228,12 +228,12 @@ export default function AdminNpcsTab({
         <Card className="border-border bg-card shadow-xs ring-0">
           <CardHeader className="border-b border-border">
             <CardTitle className="text-sm font-semibold">
-              Store & NPC Business Knowledge
+              Kiến thức nghiệp vụ Cửa hàng &amp; NPC
             </CardTitle>
             <CardDescription className="text-xs">
-              DB-grounded business rules, menu items, opening hours, Wi-Fi and
-              role knowledge stored in PostgreSQL (npc_knowledge) used by Cafe
-              and store NPCs.
+              Quy tắc nghiệp vụ, thực đơn, giờ mở cửa, Wi-Fi và kiến thức theo
+              vai trò lưu trong PostgreSQL (npc_knowledge) dành cho NPC quán cà
+              phê và các cửa hàng.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -241,7 +241,7 @@ export default function AdminNpcsTab({
               data={knowledge}
               columns={knowledgeColumns}
               getRowId={(entry) => String(entry.id)}
-              searchPlaceholder="Search cafe, topic, menu, hours, role, or content..."
+              searchPlaceholder="Tìm quán cà phê, chủ đề, thực đơn, giờ mở cửa, vai trò..."
               searchFilter={(entry, query) =>
                 [
                   entry.topic,
@@ -256,17 +256,27 @@ export default function AdminNpcsTab({
               loading={knowledgeLoading}
               error={knowledgeError}
               onRetry={onRetry}
-              emptyTitle="No business knowledge entries found"
+              emptyTitle="Chưa có dữ liệu kiến thức nghiệp vụ"
+              columnLabels={{
+                topic: "Chủ đề",
+                buildingCode: "Cửa hàng / Tòa nhà",
+                roleCode: "Vai trò",
+                priority: "Độ ưu tiên",
+                language: "Ngôn ngữ",
+                active: "Trạng thái",
+              }}
             />
           </CardContent>
         </Card>
       ) : (
         <Card className="border-border bg-card shadow-xs ring-0">
           <CardHeader className="border-b border-border">
-            <CardTitle className="text-sm font-semibold">NPC catalog</CardTitle>
+            <CardTitle className="text-sm font-semibold">
+              Danh mục NPC
+            </CardTitle>
             <CardDescription className="text-xs">
-              Browse NPCs stored in PostgreSQL and inspect their scene, model,
-              and business knowledge bindings.
+              Duyệt danh sách NPC lưu trong PostgreSQL và kiểm tra cảnh, mô hình
+              và kiến thức nghiệp vụ liên kết.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -274,7 +284,7 @@ export default function AdminNpcsTab({
               data={npcs}
               columns={npcColumns}
               getRowId={(npc) => String(npc.id)}
-              searchPlaceholder="Search NPCs, roles, or scenes..."
+              searchPlaceholder="Tìm kiếm NPC, vai trò hoặc cảnh..."
               searchFilter={(npc, query) =>
                 [
                   npc.name,
@@ -288,7 +298,14 @@ export default function AdminNpcsTab({
               loading={loading}
               error={error}
               onRetry={onRetry}
-              emptyTitle="No NPCs found"
+              emptyTitle="Không tìm thấy NPC nào"
+              columnLabels={{
+                npcType: "Loại",
+                roleCode: "Vai trò",
+                sceneCode: "Cảnh",
+                buildingCode: "Tòa nhà",
+                active: "Trạng thái",
+              }}
             />
           </CardContent>
         </Card>
@@ -302,19 +319,21 @@ export default function AdminNpcsTab({
       >
         <SheetContent className="overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>{selectedNpc?.name ?? "NPC details"}</SheetTitle>
+            <SheetTitle>{selectedNpc?.name ?? "Chi tiết NPC"}</SheetTitle>
           </SheetHeader>
           {selectedNpc && (
             <div className="space-y-5 p-4 text-sm">
               <dl className="grid gap-3">
                 {Object.entries({
-                  Code: selectedNpc.npcCode,
-                  Type: selectedNpc.npcType,
-                  Role: selectedNpc.roleCode,
-                  Scene: selectedNpc.sceneCode,
-                  Building: selectedNpc.buildingCode ?? "Outdoor",
-                  Model: selectedNpc.modelKey,
-                  Status: selectedNpc.active ? "Active" : "Inactive",
+                  "Mã NPC": selectedNpc.npcCode,
+                  Loại: selectedNpc.npcType,
+                  "Vai trò": selectedNpc.roleCode,
+                  Cảnh: selectedNpc.sceneCode,
+                  "Tòa nhà": selectedNpc.buildingCode ?? "Ngoài trời",
+                  "Mô hình": selectedNpc.modelKey,
+                  "Trạng thái": selectedNpc.active
+                    ? "Hoạt động"
+                    : "Ngưng hoạt động",
                 }).map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -325,11 +344,11 @@ export default function AdminNpcsTab({
 
               <div className="border-t border-border pt-4">
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Linked Business Knowledge ({linkedKnowledge.length})
+                  Kiến thức nghiệp vụ liên kết ({linkedKnowledge.length})
                 </h4>
                 {linkedKnowledge.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    No business knowledge entries linked to this NPC.
+                    Chưa có kiến thức nghiệp vụ nào liên kết với NPC này.
                   </p>
                 ) : (
                   <div className="space-y-2.5">
@@ -366,24 +385,26 @@ export default function AdminNpcsTab({
         <SheetContent className="overflow-y-auto">
           <SheetHeader>
             <SheetTitle>
-              {selectedKnowledge?.topic ?? "Knowledge details"}
+              {selectedKnowledge?.topic ?? "Chi tiết kiến thức"}
             </SheetTitle>
           </SheetHeader>
           {selectedKnowledge && (
             <div className="space-y-4 p-4 text-sm">
               <dl className="grid gap-3">
                 {Object.entries({
-                  Topic: selectedKnowledge.topic,
-                  "Store / Building": selectedKnowledge.buildingName
+                  "Chủ đề": selectedKnowledge.topic,
+                  "Cửa hàng / Tòa nhà": selectedKnowledge.buildingName
                     ? `${selectedKnowledge.buildingName} (${selectedKnowledge.buildingCode})`
-                    : (selectedKnowledge.buildingCode ?? "Global"),
-                  Role: selectedKnowledge.roleCode ?? "All roles",
+                    : (selectedKnowledge.buildingCode ?? "Toàn hệ thống"),
+                  "Vai trò": selectedKnowledge.roleCode ?? "Tất cả vai trò",
                   NPC: selectedKnowledge.npcName
                     ? `${selectedKnowledge.npcName} (${selectedKnowledge.npcCode})`
-                    : "All matching NPCs",
-                  Language: selectedKnowledge.language,
-                  Priority: String(selectedKnowledge.priority),
-                  Status: selectedKnowledge.active ? "Active" : "Inactive",
+                    : "Tất cả NPC phù hợp",
+                  "Ngôn ngữ": selectedKnowledge.language,
+                  "Độ ưu tiên": String(selectedKnowledge.priority),
+                  "Trạng thái": selectedKnowledge.active
+                    ? "Hoạt động"
+                    : "Ngưng hoạt động",
                 }).map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -393,7 +414,7 @@ export default function AdminNpcsTab({
               </dl>
               <div className="border-t border-border pt-3">
                 <div className="mb-1.5 text-xs font-medium text-muted-foreground">
-                  Knowledge Content
+                  Nội dung kiến thức nghiệp vụ
                 </div>
                 <div className="whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 text-xs leading-relaxed">
                   {selectedKnowledge.content}

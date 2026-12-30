@@ -165,8 +165,8 @@ export function AdminDashboard() {
     void refetchAll().then(() => {
       pushActivity(
         "info",
-        "Data refreshed",
-        "Synced dashboard counters, users, roles, buildings, and avatars.",
+        "Đã làm mới dữ liệu",
+        "Đã đồng bộ thống kê tổng quan, người dùng, vai trò, tòa nhà và avatar.",
       );
     });
   }, [pushActivity, refetchAll]);
@@ -204,13 +204,15 @@ export function AdminDashboard() {
           userId: user.id,
           status: nextStatus,
         });
-        const msg = `Updated ${updated.email} status to ${updated.status}.`;
+        const statusText =
+          updated.status === "ACTIVE" ? "Hoạt động" : "Tạm khóa";
+        const msg = `Đã cập nhật trạng thái tài khoản ${updated.email} thành ${statusText}.`;
         setNotice(msg);
-        pushActivity("success", "Account status updated", msg);
+        pushActivity("success", "Đã cập nhật trạng thái tài khoản", msg);
       } catch (err) {
         const msg = formatAdminError(err);
         setActionError(msg);
-        pushActivity("error", "Status update failed", msg);
+        pushActivity("error", "Cập nhật trạng thái thất bại", msg);
       } finally {
         setBusyUserId(null);
       }
@@ -239,14 +241,15 @@ export function AdminDashboard() {
         }
       }
       if (succeeded > 0) {
-        const msg = `Updated ${succeeded} ${succeeded === 1 ? "account" : "accounts"} to ${nextStatus}.`;
+        const statusText = nextStatus === "ACTIVE" ? "Hoạt động" : "Tạm khóa";
+        const msg = `Đã cập nhật ${succeeded} tài khoản sang trạng thái ${statusText}.`;
         setNotice(msg);
-        pushActivity("success", "Bulk status update", msg);
+        pushActivity("success", "Cập nhật hàng loạt thành công", msg);
       }
       if (errors.length > 0) {
         const msg = errors.join(" • ");
         setActionError(msg);
-        pushActivity("error", "Partial bulk failure", msg);
+        pushActivity("error", "Cập nhật hàng loạt lỗi một phần", msg);
       }
       setBulkBusy(false);
     },
@@ -262,7 +265,7 @@ export function AdminDashboard() {
         : [...user.roles, code];
 
       if (nextRoles.length === 0) {
-        setActionError("Each user must keep at least one assigned role.");
+        setActionError("Mỗi tài khoản phải có ít nhất một vai trò được gán.");
         return;
       }
 
@@ -274,13 +277,13 @@ export function AdminDashboard() {
           userId: user.id,
           roleCodes: nextRoles,
         });
-        const msg = `Synced roles and Cognito Groups for ${updated.email}: ${updated.roles.join(", ")}.`;
+        const msg = `Đã đồng bộ vai trò và nhóm Cognito cho ${updated.email}: ${updated.roles.join(", ")}.`;
         setNotice(msg);
-        pushActivity("success", "User roles synced", msg);
+        pushActivity("success", "Đã đồng bộ vai trò người dùng", msg);
       } catch (err) {
         const msg = formatAdminError(err);
         setActionError(msg);
-        pushActivity("error", "Role sync failed", msg);
+        pushActivity("error", "Đồng bộ vai trò thất bại", msg);
       } finally {
         setBusyUserId(null);
       }
@@ -294,14 +297,14 @@ export function AdminDashboard() {
       setNotice("");
       try {
         const created = await createRole.mutateAsync(payload);
-        const msg = `Created role "${created.code}" in PostgreSQL and AWS Cognito Groups.`;
+        const msg = `Đã tạo vai trò "${created.code}" trong PostgreSQL và AWS Cognito Groups.`;
         setNotice(msg);
-        pushActivity("success", "Role created", msg);
+        pushActivity("success", "Đã tạo vai trò mới", msg);
         return true;
       } catch (err) {
         const msg = formatAdminError(err);
         setActionError(msg);
-        pushActivity("error", "Role creation failed", msg);
+        pushActivity("error", "Tạo vai trò thất bại", msg);
         return false;
       }
     },
@@ -314,14 +317,14 @@ export function AdminDashboard() {
       setNotice("");
       try {
         const updated = await updateRole.mutateAsync({ roleId, payload });
-        const msg = `Updated role "${updated.code}" in PostgreSQL and AWS Cognito Groups.`;
+        const msg = `Đã cập nhật vai trò "${updated.code}" trong PostgreSQL và AWS Cognito Groups.`;
         setNotice(msg);
-        pushActivity("success", "Role updated", msg);
+        pushActivity("success", "Đã cập nhật vai trò", msg);
         return true;
       } catch (err) {
         const msg = formatAdminError(err);
         setActionError(msg);
-        pushActivity("error", "Role update failed", msg);
+        pushActivity("error", "Cập nhật vai trò thất bại", msg);
         return false;
       }
     },
@@ -336,14 +339,14 @@ export function AdminDashboard() {
       setNotice("");
       try {
         await deleteRole.mutateAsync(role.id);
-        const msg = `Deleted role "${role.code}" from PostgreSQL and AWS Cognito Groups.`;
+        const msg = `Đã xóa vai trò "${role.code}" khỏi PostgreSQL và AWS Cognito Groups.`;
         setNotice(msg);
-        pushActivity("success", "Role deleted", msg);
+        pushActivity("success", "Đã xóa vai trò", msg);
         return true;
       } catch (err) {
         const msg = formatAdminError(err);
         setActionError(msg);
-        pushActivity("error", "Role deletion failed", msg);
+        pushActivity("error", "Xóa vai trò thất bại", msg);
         return false;
       } finally {
         setBusyRoleId(null);
@@ -355,7 +358,7 @@ export function AdminDashboard() {
   const adminName =
     bootstrap?.profile?.characterName ??
     bootstrap?.displayName ??
-    "Administrator";
+    "Quản trị viên";
   const adminEmail = bootstrap?.email ?? "";
   const adminRoles = bootstrap?.roles ?? ["ADMIN"];
   const visibleError = actionError || queryError;
@@ -403,14 +406,14 @@ export function AdminDashboard() {
           {visibleError && (
             <Alert variant="destructive" className="admin-toast-enter">
               <AlertCircle />
-              <AlertTitle>Action failed</AlertTitle>
+              <AlertTitle>Thao tác thất bại</AlertTitle>
               <AlertDescription className="flex items-center justify-between gap-2">
                 <span>{visibleError}</span>
                 {actionError && (
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="Dismiss error"
+                    aria-label="Đóng thông báo lỗi"
                     onClick={() => setActionError("")}
                   >
                     <X />
@@ -423,13 +426,13 @@ export function AdminDashboard() {
           {notice && (
             <Alert className="admin-toast-enter">
               <CheckCircle2 className="text-emerald-500" />
-              <AlertTitle>Saved</AlertTitle>
+              <AlertTitle>Đã lưu</AlertTitle>
               <AlertDescription className="flex items-center justify-between gap-2">
                 <span>{notice}</span>
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label="Dismiss notice"
+                  aria-label="Đóng thông báo"
                   onClick={() => setNotice("")}
                 >
                   <X />

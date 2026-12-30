@@ -108,11 +108,11 @@ export function AdminCommandPalette({
       ) {
         list.push({
           id: `nav-${nav.id}`,
-          group: "Navigation",
+          group: "Điều hướng",
           label: nav.label,
           detail: nav.description,
           badge:
-            nav.shortcut ?? (nav.status === "planned" ? "Soon" : undefined),
+            nav.shortcut ?? (nav.status === "planned" ? "Sắp có" : undefined),
           icon: "nav",
           onSelect: () => {
             onNavigate(nav.id);
@@ -125,10 +125,12 @@ export function AdminCommandPalette({
     const actions: CommandOption[] = [
       {
         id: "act-theme",
-        group: "Actions",
+        group: "Thao tác nhanh",
         label:
-          theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode",
-        detail: "Toggle Admin Portal color appearance",
+          theme === "dark"
+            ? "Chuyển sang giao diện sáng"
+            : "Chuyển sang giao diện tối",
+        detail: "Đổi màu giao diện Cổng Quản Trị",
         icon: "action",
         onSelect: () => {
           onToggleTheme();
@@ -137,9 +139,9 @@ export function AdminCommandPalette({
       },
       {
         id: "act-refresh",
-        group: "Actions",
-        label: "Refresh all live data",
-        detail: "Re-query users, roles, dashboard, buildings, and avatars",
+        group: "Thao tác nhanh",
+        label: "Làm mới toàn bộ dữ liệu",
+        detail: "Tải lại người dùng, vai trò, tổng quan, tòa nhà và nhân vật",
         badge: "R",
         icon: "action",
         onSelect: () => {
@@ -149,9 +151,9 @@ export function AdminCommandPalette({
       },
       {
         id: "act-world",
-        group: "Actions",
-        label: "Enter 3D World",
-        detail: "Switch to character setup and launch Maple Street",
+        group: "Thao tác nhanh",
+        label: "Vào Thế giới 3D",
+        detail: "Mở thiết lập nhân vật và vào Maple Street",
         icon: "action",
         onSelect: () => {
           onEnterWorld();
@@ -160,9 +162,9 @@ export function AdminCommandPalette({
       },
       {
         id: "act-logout",
-        group: "Actions",
-        label: "Sign out",
-        detail: "End the current Cognito admin session",
+        group: "Thao tác nhanh",
+        label: "Đăng xuất",
+        detail: "Kết thúc phiên quản trị Cognito hiện tại",
         icon: "action",
         onSelect: () => {
           onLogout();
@@ -189,7 +191,7 @@ export function AdminCommandPalette({
         ) {
           list.push({
             id: `user-${user.id}`,
-            group: "Users",
+            group: "Người dùng",
             label: user.displayName ?? user.email,
             detail: user.email,
             badge: user.status,
@@ -209,10 +211,10 @@ export function AdminCommandPalette({
         ) {
           list.push({
             id: `role-${role.id}`,
-            group: "Roles",
+            group: "Vai trò",
             label: role.name,
-            detail: `${role.code} — ${role.permissions.length} permissions`,
-            badge: role.systemRole ? "System" : "Custom",
+            detail: `${role.code} — ${role.permissions.length} quyền hạn`,
+            badge: role.systemRole ? "Hệ thống" : "Tùy chỉnh",
             icon: "role",
             onSelect: () => {
               onNavigate("roles");
@@ -231,10 +233,10 @@ export function AdminCommandPalette({
         ) {
           list.push({
             id: `bld-${b.code}`,
-            group: "Buildings",
+            group: "Tòa nhà",
             label: b.displayName,
             detail: `${district} · (${b.posX.toFixed(1)}, ${b.posZ.toFixed(1)})`,
-            badge: `${b.entrances.length} door`,
+            badge: `${b.entrances.length} cửa vào`,
             icon: "building",
             onSelect: () => {
               onInspectBuilding(b.code);
@@ -358,7 +360,7 @@ export function AdminCommandPalette({
                 options[safeIndex].onSelect();
               }
             }}
-            placeholder="Search modules, users, roles, buildings, or commands..."
+            placeholder="Tìm module, người dùng, vai trò, tòa nhà hoặc lệnh..."
             className="h-8 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
           />
           <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
@@ -369,7 +371,7 @@ export function AdminCommandPalette({
         <div className="max-h-80 overflow-y-auto p-1.5">
           {options.length === 0 ? (
             <div className="px-4 py-8 text-center text-xs text-muted-foreground">
-              No results for &ldquo;{query}&rdquo;.
+              Không tìm thấy kết quả cho &ldquo;{query}&rdquo;.
             </div>
           ) : (
             options.map((item, idx) => {

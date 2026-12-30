@@ -133,7 +133,7 @@ export function AdminTopbar({
           </h1>
           {navItem.status === "planned" && (
             <Badge variant="outline" className="ml-1 text-[11px]">
-              Roadmap
+              Lộ trình
             </Badge>
           )}
         </nav>
@@ -146,11 +146,11 @@ export function AdminTopbar({
           size="sm"
           onClick={onOpenCommandPalette}
           className="h-8 w-8 justify-center px-0 text-muted-foreground sm:w-56 sm:justify-between sm:px-2.5"
-          aria-label="Open command palette"
+          aria-label="Mở bảng tìm kiếm nhanh"
         >
           <span className="flex items-center gap-2">
             <Search className="size-3.5" aria-hidden="true" />
-            <span className="hidden text-xs sm:inline">Search portal...</span>
+            <span className="hidden text-xs sm:inline">Tìm nhanh...</span>
           </span>
           <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline">
             Ctrl K
@@ -170,7 +170,7 @@ export function AdminTopbar({
                   variant="ghost"
                   size="icon-sm"
                   className="relative"
-                  aria-label="Open session activity log"
+                  aria-label="Mở nhật ký hoạt động phiên"
                 >
                   <Bell />
                   {unreadCount > 0 && (
@@ -182,12 +182,12 @@ export function AdminTopbar({
                 </Button>
               </PopoverTrigger>
             </TooltipTrigger>
-            <TooltipContent>Session activity</TooltipContent>
+            <TooltipContent>Hoạt động phiên</TooltipContent>
           </Tooltip>
           <PopoverContent align="end" className="w-80 p-0">
             <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
               <span className="text-xs font-semibold text-foreground">
-                Session activity
+                Hoạt động phiên
               </span>
               {activities.length > 0 && (
                 <Button
@@ -196,14 +196,14 @@ export function AdminTopbar({
                   onClick={onClearActivities}
                   className="text-muted-foreground"
                 >
-                  Clear
+                  Xóa
                 </Button>
               )}
             </div>
             <div className="max-h-72 overflow-y-auto">
               {activities.length === 0 ? (
                 <div className="px-4 py-8 text-center text-xs text-muted-foreground">
-                  No admin mutations recorded in this session yet.
+                  Chưa có thao tác quản trị nào trong phiên này.
                 </div>
               ) : (
                 <ul className="divide-y divide-border">
@@ -258,15 +258,15 @@ export function AdminTopbar({
               onClick={onToggleTheme}
               aria-label={
                 theme === "dark"
-                  ? "Switch to light mode"
-                  : "Switch to dark mode"
+                  ? "Chuyển sang giao diện sáng"
+                  : "Chuyển sang giao diện tối"
               }
             >
               {theme === "dark" ? <Sun /> : <Moon />}
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            {theme === "dark" ? "Light mode" : "Dark mode"}
+            {theme === "dark" ? "Chế độ sáng" : "Chế độ tối"}
           </TooltipContent>
         </Tooltip>
 
@@ -278,12 +278,12 @@ export function AdminTopbar({
               size="icon-sm"
               disabled={isFetching}
               onClick={onRefresh}
-              aria-label="Refresh admin data"
+              aria-label="Làm mới dữ liệu quản trị"
             >
               <RefreshCw className={isFetching ? "animate-spin" : undefined} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Refresh data (R)</TooltipContent>
+          <TooltipContent>Làm mới dữ liệu (R)</TooltipContent>
         </Tooltip>
 
         {/* User Profile Dropdown */}
@@ -293,7 +293,7 @@ export function AdminTopbar({
               variant="ghost"
               size="sm"
               className="h-8 gap-2 px-1.5"
-              aria-label="Open administrator menu"
+              aria-label="Mở menu quản trị viên"
             >
               <Avatar className="size-6">
                 <AvatarFallback className="bg-primary/15 text-[11px] font-semibold text-primary">
@@ -325,18 +325,18 @@ export function AdminTopbar({
             <DropdownMenuGroup>
               <DropdownMenuItem onSelect={onEnterWorld}>
                 <Compass />
-                Enter 3D World
+                Vào Thế giới 3D
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={onOpenShortcuts}>
                 <Keyboard />
-                Keyboard shortcuts
+                Phím tắt
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem variant="destructive" onSelect={onLogout}>
                 <LogOut />
-                Sign out
+                Đăng xuất
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

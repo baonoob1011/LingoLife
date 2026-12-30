@@ -64,6 +64,12 @@ function statusBadgeVariant(
   return "outline";
 }
 
+function statusLabel(status: UserStatus): string {
+  if (status === "ACTIVE") return "Hoạt động";
+  if (status === "SUSPENDED") return "Tạm khóa";
+  return "Không hoạt động";
+}
+
 function AdminUsersTabComponent({
   users,
   roles,
@@ -133,7 +139,7 @@ function AdminUsersTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Account
+            Tài khoản
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -150,11 +156,11 @@ function AdminUsersTabComponent({
               <div className="flex min-w-0 flex-col">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-xs font-semibold text-foreground">
-                    {user.displayName ?? "Unnamed learner"}
+                    {user.displayName ?? "Chưa đặt tên"}
                   </span>
                   {isSelf && (
                     <Badge variant="outline" className="h-4 px-1 text-[10px]">
-                      You
+                      Bạn
                     </Badge>
                   )}
                 </div>
@@ -168,7 +174,7 @@ function AdminUsersTabComponent({
       },
       {
         id: "roles",
-        header: "Roles & Cognito groups",
+        header: "Vai trò & nhóm Cognito",
         enableSorting: false,
         cell: ({ row }) => {
           const user = row.original;
@@ -186,8 +192,8 @@ function AdminUsersTabComponent({
                     disabled={isBusy}
                     title={
                       assigned
-                        ? `Remove ${role.code} role and Cognito group`
-                        : `Assign ${role.code} role and Cognito group`
+                        ? `Gỡ vai trò ${role.code} và nhóm Cognito`
+                        : `Gán vai trò ${role.code} và nhóm Cognito`
                     }
                     onClick={() => void onToggleRole(user, role.code)}
                   >
@@ -213,13 +219,13 @@ function AdminUsersTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Status
+            Trạng thái
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
         cell: ({ row }) => (
           <Badge variant={statusBadgeVariant(row.original.status)}>
-            {row.original.status}
+            {statusLabel(row.original.status)}
           </Badge>
         ),
       },
@@ -232,7 +238,7 @@ function AdminUsersTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Last sign-in
+            Đăng nhập gần nhất
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -244,7 +250,7 @@ function AdminUsersTabComponent({
       },
       {
         id: "access",
-        header: "Access",
+        header: "Quyền truy cập",
         enableSorting: false,
         enableHiding: false,
         cell: ({ row }) => {
@@ -260,20 +266,20 @@ function AdminUsersTabComponent({
                   <Switch
                     checked={isActive}
                     disabled={isBusy || isSelf}
-                    aria-label={`Toggle account access for ${user.email}`}
+                    aria-label={`Bật/tắt quyền truy cập cho ${user.email}`}
                     onCheckedChange={() => void onToggleStatus(user)}
                   />
                   <span className="text-xs text-muted-foreground">
-                    {isActive ? "Active" : "Suspended"}
+                    {isActive ? "Hoạt động" : "Tạm khóa"}
                   </span>
                 </div>
               </TooltipTrigger>
               <TooltipContent>
                 {isSelf
-                  ? "You cannot suspend your own active admin account"
+                  ? "Không thể tự khóa tài khoản quản trị đang đăng nhập"
                   : isActive
-                    ? "Suspend account access"
-                    : "Restore account access"}
+                    ? "Tạm khóa quyền truy cập tài khoản"
+                    : "Khôi phục quyền truy cập tài khoản"}
               </TooltipContent>
             </Tooltip>
           );
@@ -295,11 +301,11 @@ function AdminUsersTabComponent({
       <Card className="border-border bg-card shadow-xs ring-0">
         <CardHeader className="border-b border-border">
           <CardTitle className="text-sm font-semibold">
-            Account directory
+            Danh sách tài khoản
           </CardTitle>
           <CardDescription className="text-xs">
-            Search, filter, toggle status, or manage Cognito Group assignments
-            across registered LifeLingo accounts.
+            Tìm kiếm, lọc, bật/tắt trạng thái hoặc quản lý phân nhóm Cognito cho
+            tất cả tài khoản LifeLingo đã đăng ký.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -307,35 +313,35 @@ function AdminUsersTabComponent({
             data={preFilteredUsers}
             columns={columns}
             getRowId={(row) => String(row.id)}
-            searchPlaceholder="Search email, name, or role..."
+            searchPlaceholder="Tìm theo email, tên hoặc vai trò..."
             searchFilter={searchFilter}
             enableRowSelection
             loading={loading}
             error={error}
             onRetry={onRetry}
-            emptyTitle="No accounts found"
-            emptyDescription="Adjust your status or role filters to view other accounts."
+            emptyTitle="Không tìm thấy tài khoản nào"
+            emptyDescription="Thử thay đổi bộ lọc trạng thái hoặc vai trò để xem các tài khoản khác."
             columnLabels={{
               id: "ID",
-              roles: "Roles & Cognito groups",
-              status: "Status",
-              lastLoginAt: "Last sign-in",
+              roles: "Vai trò & nhóm Cognito",
+              status: "Trạng thái",
+              lastLoginAt: "Đăng nhập gần nhất",
             }}
             filterSlot={
               <>
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger
                     className="h-8 w-36 text-xs"
-                    aria-label="Filter by status"
+                    aria-label="Lọc theo trạng thái"
                   >
-                    <SelectValue placeholder="All statuses" />
+                    <SelectValue placeholder="Tất cả trạng thái" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="ALL">All statuses</SelectItem>
-                      <SelectItem value="ACTIVE">Active</SelectItem>
-                      <SelectItem value="SUSPENDED">Suspended</SelectItem>
-                      <SelectItem value="INACTIVE">Inactive</SelectItem>
+                      <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
+                      <SelectItem value="ACTIVE">Hoạt động</SelectItem>
+                      <SelectItem value="SUSPENDED">Tạm khóa</SelectItem>
+                      <SelectItem value="INACTIVE">Không hoạt động</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -343,13 +349,13 @@ function AdminUsersTabComponent({
                 <Select value={roleFilter} onValueChange={setRoleFilter}>
                   <SelectTrigger
                     className="h-8 w-36 text-xs"
-                    aria-label="Filter by role"
+                    aria-label="Lọc theo vai trò"
                   >
-                    <SelectValue placeholder="All roles" />
+                    <SelectValue placeholder="Tất cả vai trò" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="ALL">All roles</SelectItem>
+                      <SelectItem value="ALL">Tất cả vai trò</SelectItem>
                       {roles.map((r) => (
                         <SelectItem key={r.code} value={r.code}>
                           {r.code}
@@ -376,7 +382,7 @@ function AdminUsersTabComponent({
                     }}
                   >
                     <UserCheck data-icon="inline-start" />
-                    Activate ({manageable.length})
+                    Kích hoạt ({manageable.length})
                   </Button>
                   <Button
                     variant="destructive"
@@ -388,7 +394,7 @@ function AdminUsersTabComponent({
                     }}
                   >
                     <ShieldBan data-icon="inline-start" />
-                    Suspend ({manageable.length})
+                    Tạm khóa ({manageable.length})
                   </Button>
                 </>
               );

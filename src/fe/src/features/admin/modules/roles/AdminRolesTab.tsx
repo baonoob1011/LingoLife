@@ -100,7 +100,7 @@ function AdminRolesTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Group / Code
+            Nhóm / Mã
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -119,7 +119,7 @@ function AdminRolesTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Name
+            Tên vai trò
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -138,21 +138,21 @@ function AdminRolesTabComponent({
       },
       {
         accessorKey: "systemRole",
-        header: "Type",
+        header: "Loại",
         cell: ({ row }) => (
           <Badge variant={row.original.systemRole ? "default" : "secondary"}>
-            {row.original.systemRole ? "System" : "Custom"}
+            {row.original.systemRole ? "Hệ thống" : "Tùy chỉnh"}
           </Badge>
         ),
       },
       {
         id: "permissions",
-        header: "Permissions",
+        header: "Quyền hạn",
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex max-w-md flex-wrap gap-1">
             {row.original.permissions.length === 0 ? (
-              <span className="text-xs text-muted-foreground">None</span>
+              <span className="text-xs text-muted-foreground">Chưa có</span>
             ) : (
               row.original.permissions.map((perm) => (
                 <Badge
@@ -169,16 +169,16 @@ function AdminRolesTabComponent({
       },
       {
         accessorKey: "active",
-        header: "Status",
+        header: "Trạng thái",
         cell: ({ row }) => (
           <Badge variant={row.original.active ? "secondary" : "destructive"}>
-            {row.original.active ? "Active" : "Inactive"}
+            {row.original.active ? "Hoạt động" : "Ngưng hoạt động"}
           </Badge>
         ),
       },
       {
         id: "actions",
-        header: () => <span className="block text-right">Actions</span>,
+        header: () => <span className="block text-right">Thao tác</span>,
         enableSorting: false,
         enableHiding: false,
         cell: ({ row }) => {
@@ -191,7 +191,7 @@ function AdminRolesTabComponent({
                 onClick={() => openEditDialog(role)}
               >
                 <Pencil data-icon="inline-start" />
-                Edit
+                Sửa
               </Button>
               <Button
                 variant="destructive"
@@ -199,13 +199,13 @@ function AdminRolesTabComponent({
                 disabled={role.systemRole || busyRoleId === role.id}
                 title={
                   role.systemRole
-                    ? "System roles cannot be deleted"
-                    : "Delete custom role and Cognito group"
+                    ? "Không thể xóa vai trò hệ thống"
+                    : "Xóa vai trò tùy chỉnh và nhóm Cognito"
                 }
                 onClick={() => setDeletingRole(role)}
               >
                 <Trash2 data-icon="inline-start" />
-                Delete
+                Xóa
               </Button>
             </div>
           );
@@ -220,16 +220,16 @@ function AdminRolesTabComponent({
       <Card className="border-border bg-card shadow-xs ring-0">
         <CardHeader className="border-b border-border">
           <CardTitle className="text-sm font-semibold">
-            Roles and Cognito groups
+            Vai trò và nhóm Cognito
           </CardTitle>
           <CardDescription className="text-xs">
-            Create, update, and bind granular RBAC permissions synced directly
-            with AWS Cognito User Pool Groups.
+            Tạo mới, cập nhật và gán quyền RBAC chi tiết, đồng bộ trực tiếp với
+            AWS Cognito User Pool Groups.
           </CardDescription>
           <CardAction>
             <Button size="sm" onClick={openCreateDialog}>
               <Plus data-icon="inline-start" />
-              Create role
+              Tạo vai trò
             </Button>
           </CardAction>
         </CardHeader>
@@ -239,18 +239,18 @@ function AdminRolesTabComponent({
             data={roles}
             columns={columns}
             getRowId={(row) => String(row.id)}
-            searchPlaceholder="Search roles or permissions..."
+            searchPlaceholder="Tìm kiếm vai trò hoặc quyền hạn..."
             searchFilter={searchFilter}
             loading={loading}
             error={error}
             onRetry={onRetry}
-            emptyTitle="No roles found"
-            emptyDescription="Create a custom role to define fine-grained access control."
+            emptyTitle="Chưa có vai trò nào"
+            emptyDescription="Tạo vai trò tùy chỉnh để thiết lập phân quyền chi tiết."
             columnLabels={{
-              name: "Name",
-              systemRole: "Type",
-              permissions: "Permissions",
-              active: "Status",
+              name: "Tên vai trò",
+              systemRole: "Loại",
+              permissions: "Quyền hạn",
+              active: "Trạng thái",
             }}
           />
         </CardContent>

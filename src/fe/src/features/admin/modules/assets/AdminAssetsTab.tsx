@@ -25,20 +25,20 @@ export interface AdminAssetsTabProps {
 
 const PLANNED_ASSET_DOMAINS = [
   {
-    name: "GLB / GLTF Props",
-    desc: "Building exteriors, shop interiors, and polygon/texture budgets",
+    name: "Đạo cụ GLB / GLTF",
+    desc: "Ngoại thất tòa nhà, nội thất cửa hàng và ngân sách đa giác/texture",
   },
   {
-    name: "Textures & Materials",
-    desc: "PBR albedo/normal/roughness maps and resolution validation",
+    name: "Texture & Vật liệu",
+    desc: "Bản đồ PBR albedo/normal/roughness và kiểm tra độ phân giải",
   },
   {
-    name: "Audio & TTS Clips",
-    desc: "NPC dialogue audio, ambient shop tracks, and pronunciation packs",
+    name: "Âm thanh & Giọng đọc TTS",
+    desc: "Âm thanh hội thoại NPC, nhạc nền cửa hàng và gói phát âm",
   },
   {
-    name: "Rig Animations",
-    desc: "Character gestures, NPC idle loops, and lazy 3D preview drawer",
+    name: "Hoạt ảnh Rig",
+    desc: "Cử chỉ nhân vật, vòng lặp chờ NPC và khung xem trước 3D tải chậm",
   },
 ] as const;
 
@@ -88,7 +88,7 @@ function AdminAssetsTabComponent({
             className="-ml-2"
             onClick={() => column.toggleSorting()}
           >
-            Avatar model
+            Mô hình Avatar
             <ArrowUpDown data-icon="inline-end" />
           </Button>
         ),
@@ -105,7 +105,7 @@ function AdminAssetsTabComponent({
       },
       {
         accessorKey: "description",
-        header: "Description",
+        header: "Mô tả",
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
             {row.original.description || "—"}
@@ -114,7 +114,7 @@ function AdminAssetsTabComponent({
       },
       {
         accessorKey: "modelUrl",
-        header: "GLB / Model path",
+        header: "Đường dẫn GLB / Mô hình",
         cell: ({ row }) => (
           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
             {row.original.modelUrl}
@@ -123,7 +123,7 @@ function AdminAssetsTabComponent({
       },
       {
         id: "format",
-        header: "Type",
+        header: "Định dạng",
         enableSorting: false,
         cell: ({ row }) => {
           const ext = row.original.modelUrl.split(".").pop()?.toUpperCase();
@@ -145,16 +145,15 @@ function AdminAssetsTabComponent({
           <div className="flex items-center gap-2">
             <Box className="size-4 text-primary" aria-hidden="true" />
             <CardTitle className="text-sm font-semibold">
-              3D Avatar asset registry
+              Danh mục tài sản Avatar 3D
             </CardTitle>
             <Badge variant="secondary" className="text-[10px]">
-              Live API
+              API trực tiếp
             </Badge>
           </div>
           <CardDescription className="text-xs">
-            Live character assets loaded from <code>GET /api/avatars</code>. No
-            Three.js runtime is loaded on this page to keep admin performance
-            fast.
+            Tài sản nhân vật trực tiếp tải từ <code>GET /api/avatars</code>.
+            Trang này không tải Three.js để giữ hiệu năng quản trị mượt mà.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -162,18 +161,18 @@ function AdminAssetsTabComponent({
             data={avatars}
             columns={columns}
             getRowId={(row) => String(row.id)}
-            searchPlaceholder="Search avatar code, name, or GLB path..."
+            searchPlaceholder="Tìm mã avatar, tên hoặc đường dẫn GLB..."
             searchFilter={searchFilter}
             loading={loading}
             error={error}
             onRetry={onRetry}
-            emptyTitle="No avatar assets registered"
-            emptyDescription="Avatar records are seeded via AvatarBootstrapRunner."
+            emptyTitle="Chưa có tài sản avatar nào"
+            emptyDescription="Dữ liệu avatar được khởi tạo tự động qua AvatarBootstrapRunner."
             columnLabels={{
               id: "ID",
-              description: "Description",
-              modelUrl: "Model path",
-              format: "Type",
+              description: "Mô tả",
+              modelUrl: "Đường dẫn mô hình",
+              format: "Định dạng",
             }}
           />
         </CardContent>
@@ -187,12 +186,12 @@ function AdminAssetsTabComponent({
               aria-hidden="true"
             />
             <CardTitle className="text-sm font-semibold">
-              Expanded asset pipeline (planned)
+              Hệ thống quản lý tài sản mở rộng (dự kiến)
             </CardTitle>
           </div>
           <CardDescription className="text-xs">
-            Additional asset categories scheduled once storage upload &amp;
-            metadata endpoints are implemented on the backend.
+            Các nhóm tài sản bổ sung sẽ được kích hoạt khi endpoint tải lên lưu
+            trữ và metadata hoàn thiện trên backend.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -207,7 +206,7 @@ function AdminAssetsTabComponent({
                     {item.name}
                   </span>
                   <Badge variant="outline" className="text-[10px]">
-                    Planned
+                    Dự kiến
                   </Badge>
                 </div>
                 <p className="text-[11px] leading-relaxed text-muted-foreground">

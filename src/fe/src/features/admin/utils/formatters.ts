@@ -10,25 +10,27 @@ export function getInitials(name: string | null, email: string): string {
 }
 
 export function formatDateTime(value: string | null): string {
-  if (!value) return "Never";
+  if (!value) return "Chưa đăng nhập";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime())
+    ? value
+    : parsed.toLocaleString("vi-VN");
 }
 
 export function formatRelativeTime(value: string | null): string {
-  if (!value) return "Never signed in";
+  if (!value) return "Chưa đăng nhập";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
   const diffMs = Date.now() - parsed.getTime();
-  if (diffMs < 60_000) return "Just now";
-  if (diffMs < 3_600_000) return `${Math.floor(diffMs / 60_000)}m ago`;
-  if (diffMs < 86_400_000) return `${Math.floor(diffMs / 3_600_000)}h ago`;
-  return parsed.toLocaleDateString();
+  if (diffMs < 60_000) return "Vừa xong";
+  if (diffMs < 3_600_000) return `${Math.floor(diffMs / 60_000)} phút trước`;
+  if (diffMs < 86_400_000) return `${Math.floor(diffMs / 3_600_000)} giờ trước`;
+  return parsed.toLocaleDateString("vi-VN");
 }
 
 export function formatStatusLabel(status: UserStatus): string {
-  if (status === "ACTIVE") return "Active";
-  if (status === "SUSPENDED") return "Suspended";
-  if (status === "INACTIVE") return "Inactive";
-  return "Deleted";
+  if (status === "ACTIVE") return "Hoạt động";
+  if (status === "SUSPENDED") return "Tạm khóa";
+  if (status === "INACTIVE") return "Không hoạt động";
+  return "Đã xóa";
 }

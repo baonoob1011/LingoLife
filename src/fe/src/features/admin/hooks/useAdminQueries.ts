@@ -29,7 +29,7 @@ export function formatAdminError(err: unknown): string {
     }
     return err.message;
   }
-  return err instanceof Error ? err.message : "Failed to load admin data.";
+  return err instanceof Error ? err.message : "Không thể tải dữ liệu quản trị.";
 }
 
 export function useAdminDashboardData() {

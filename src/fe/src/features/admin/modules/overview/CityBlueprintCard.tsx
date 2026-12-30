@@ -107,11 +107,11 @@ export function CityBlueprintCard({
     <Card className="border-border bg-card shadow-xs ring-0">
       <CardHeader className="border-b border-border">
         <CardTitle className="text-sm font-semibold">
-          Maple City spatial directory
+          Bản đồ không gian Maple City
         </CardTitle>
         <CardDescription className="text-xs">
-          Showing {visibleCount} of {totalBuildings} mapped venues. Hover or
-          select any parcel to inspect coordinates.
+          Đang hiển thị {visibleCount} / {totalBuildings} địa điểm đã ánh xạ. Di
+          chuột hoặc chọn từng ô để xem tọa độ.
         </CardDescription>
         <CardAction>
           <Button
@@ -119,7 +119,7 @@ export function CityBlueprintCard({
             size="xs"
             onClick={() => onSelectSection("buildings")}
           >
-            Open catalog
+            Mở danh mục
           </Button>
         </CardAction>
       </CardHeader>
@@ -128,7 +128,7 @@ export function CityBlueprintCard({
         <div
           className="flex flex-wrap gap-1.5"
           role="tablist"
-          aria-label="Filter city districts"
+          aria-label="Lọc khu vực thành phố"
         >
           <button
             type="button"
@@ -141,7 +141,7 @@ export function CityBlueprintCard({
                 : "border-border bg-background text-muted-foreground hover:text-foreground"
             }`}
           >
-            All districts
+            Tất cả khu vực
             <span className="font-mono text-[11px] tabular-nums opacity-75">
               {buildings.length}
             </span>
@@ -359,7 +359,7 @@ export function CityBlueprintCard({
             <div className="flex items-center gap-4">
               <div className="flex flex-col text-right">
                 <span className="text-[11px] text-muted-foreground">
-                  Entrances
+                  Cửa vào
                 </span>
                 <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
                   {activeBuilding.entrances.length}
@@ -367,7 +367,7 @@ export function CityBlueprintCard({
               </div>
               <div className="flex flex-col text-right">
                 <span className="text-[11px] text-muted-foreground">
-                  Coordinates
+                  Tọa độ
                 </span>
                 <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
                   {activeBuilding.posX.toFixed(1)},{" "}
@@ -379,7 +379,7 @@ export function CityBlueprintCard({
                 size="xs"
                 onClick={() => onInspectBuilding(activeBuilding.code)}
               >
-                Inspect
+                Chi tiết
               </Button>
             </div>
           </div>

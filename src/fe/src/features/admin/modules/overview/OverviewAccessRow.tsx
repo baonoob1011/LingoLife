@@ -62,10 +62,10 @@ export function OverviewAccessRow({
       <Card className="border-border bg-card shadow-xs ring-0">
         <CardHeader className="border-b border-border">
           <CardTitle className="text-sm font-semibold">
-            Roles and permission coverage
+            Vai trò & độ phủ quyền hạn
           </CardTitle>
           <CardDescription className="text-xs">
-            Synced between PostgreSQL RBAC and AWS Cognito Groups
+            Đồng bộ giữa PostgreSQL RBAC và AWS Cognito Groups
           </CardDescription>
           <CardAction>
             <Button
@@ -73,14 +73,14 @@ export function OverviewAccessRow({
               size="xs"
               onClick={() => onSelectSection("roles")}
             >
-              Manage roles
+              Quản lý vai trò
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           {roleSummaries.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              {loading ? "Loading roles..." : "No roles configured."}
+              {loading ? "Đang tải vai trò..." : "Chưa cấu hình vai trò nào."}
             </p>
           ) : (
             <div className="flex flex-col gap-3.5">
@@ -100,7 +100,7 @@ export function OverviewAccessRow({
                       </Badge>
                     </div>
                     <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                      {role.permissions.length}/{permissions.length} perms
+                      {role.permissions.length}/{permissions.length} quyền
                     </span>
                   </div>
                   <div
@@ -114,11 +114,10 @@ export function OverviewAccessRow({
                   </div>
                   <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                     <span className="truncate">
-                      {role.description || "Custom access group"}
+                      {role.description || "Nhóm quyền tùy chỉnh"}
                     </span>
                     <span className="shrink-0 tabular-nums">
-                      {role.members}{" "}
-                      {role.members === 1 ? "account" : "accounts"}
+                      {role.members} tài khoản
                     </span>
                   </div>
                 </div>
@@ -131,10 +130,10 @@ export function OverviewAccessRow({
       <Card className="border-border bg-card shadow-xs ring-0">
         <CardHeader className="border-b border-border">
           <CardTitle className="text-sm font-semibold">
-            Recent accounts
+            Tài khoản gần đây
           </CardTitle>
           <CardDescription className="text-xs">
-            Latest learner and administrator sign-ins
+            Các lượt đăng nhập mới nhất của người học và quản trị viên
           </CardDescription>
           <CardAction>
             <Button
@@ -142,14 +141,16 @@ export function OverviewAccessRow({
               size="xs"
               onClick={() => onSelectSection("users")}
             >
-              All accounts
+              Tất cả tài khoản
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           {recentUsers.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              {loading ? "Loading accounts..." : "No accounts registered yet."}
+              {loading
+                ? "Đang tải tài khoản..."
+                : "Chưa có tài khoản nào đăng ký."}
             </p>
           ) : (
             <ul className="flex flex-col gap-3">

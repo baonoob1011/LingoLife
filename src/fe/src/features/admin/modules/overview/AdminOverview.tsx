@@ -94,44 +94,44 @@ function AdminOverviewComponent({
 
   const kpiCells = [
     {
-      label: "Total accounts",
+      label: "Tổng tài khoản",
       value: totalUsers,
-      note: "Registered learners",
+      note: "Người học đã đăng ký",
       section: "users" as AdminSectionId,
       accent: "text-foreground",
     },
     {
-      label: "Active accounts",
+      label: "Đang hoạt động",
       value: activeUsers,
-      note: `${activeRate}% standing`,
+      note: `${activeRate}% ổn định`,
       section: "users" as AdminSectionId,
       accent: "text-emerald-500",
     },
     {
-      label: "Suspended",
+      label: "Bị tạm khóa",
       value: suspendedUsers,
-      note: suspendedUsers === 0 ? "None restricted" : "Needs review",
+      note: suspendedUsers === 0 ? "Không có tài khoản khóa" : "Cần kiểm tra",
       section: "users" as AdminSectionId,
       accent: suspendedUsers > 0 ? "text-destructive" : "text-foreground",
     },
     {
-      label: "Active admins",
+      label: "Quản trị viên",
       value: adminUsers,
-      note: `${roles.length} roles, ${permissions.length} perms`,
+      note: `${roles.length} vai trò, ${permissions.length} quyền`,
       section: "roles" as AdminSectionId,
       accent: "text-primary",
     },
     {
-      label: "World buildings",
+      label: "Tòa nhà 3D",
       value: totalBuildings,
-      note: `${districts.length} zones, ${totalEntrances} doors`,
+      note: `${districts.length} khu vực, ${totalEntrances} cửa vào`,
       section: "buildings" as AdminSectionId,
       accent: "text-sky-500",
     },
     {
-      label: "3D avatars",
+      label: "Nhân vật 3D",
       value: totalAvatars,
-      note: "Active asset roster",
+      note: "Danh sách đang kích hoạt",
       section: "assets" as AdminSectionId,
       accent: "text-foreground",
     },
@@ -142,11 +142,11 @@ function AdminOverviewComponent({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Maple City operations
+            Vận hành Maple City
           </h2>
           <p className="text-xs text-muted-foreground">
-            Signed in as {adminName}. Live platform counters from PostgreSQL,
-            AWS Cognito Groups, and the Maple City world catalog.
+            Đăng nhập với {adminName}. Dữ liệu trực tiếp từ PostgreSQL, AWS
+            Cognito Groups và danh mục thế giới Maple City.
           </p>
         </div>
         <div className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground">
@@ -156,8 +156,8 @@ function AdminOverviewComponent({
           />
           <span className="font-mono tabular-nums">
             {lastSyncedAt
-              ? `Synced ${lastSyncedAt.toLocaleTimeString()}`
-              : "Syncing live data"}
+              ? `Đồng bộ lúc ${lastSyncedAt.toLocaleTimeString()}`
+              : "Đang đồng bộ dữ liệu..."}
           </span>
         </div>
       </div>

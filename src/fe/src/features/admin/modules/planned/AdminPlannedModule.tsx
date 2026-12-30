@@ -38,7 +38,7 @@ function AdminPlannedModuleComponent({
                 {spec.title}
               </CardTitle>
               <Badge variant="outline" className="text-[11px]">
-                Backend API Pending
+                Đang phát triển API
               </Badge>
             </div>
             <Button
@@ -46,7 +46,7 @@ function AdminPlannedModuleComponent({
               size="xs"
               onClick={() => onBackToOverview("overview")}
             >
-              Return to Overview
+              Quay lại Tổng quan
             </Button>
           </div>
           <CardDescription className="text-xs">{spec.subtitle}</CardDescription>
@@ -55,7 +55,7 @@ function AdminPlannedModuleComponent({
         <CardContent className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="flex flex-col gap-2.5">
             <h3 className="text-xs font-semibold text-foreground">
-              Planned admin capabilities
+              Tính năng quản trị dự kiến
             </h3>
             <ul className="flex flex-col gap-2 text-xs text-muted-foreground">
               {spec.capabilities.map((cap) => (
@@ -76,7 +76,7 @@ function AdminPlannedModuleComponent({
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <h3 className="text-xs font-semibold text-foreground">
-                Verified existing backend contracts
+                Contract backend đã sẵn sàng
               </h3>
               <ul className="flex flex-col gap-1.5 text-xs">
                 {spec.existingBackendContracts.map((contract) => (
@@ -96,7 +96,7 @@ function AdminPlannedModuleComponent({
 
             <div className="flex flex-col gap-2">
               <h3 className="text-xs font-semibold text-foreground">
-                Required backend endpoints to activate module
+                Endpoint backend cần bổ sung để kích hoạt
               </h3>
               <ul className="flex flex-col gap-1.5 text-xs">
                 {spec.requiredBackendApis.map((api) => (

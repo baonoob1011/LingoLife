@@ -57,24 +57,24 @@ export function BuildingInspectorSheet({
                     className="size-3.5 text-primary"
                     aria-hidden="true"
                   />
-                  Spatial transform &amp; footprint
+                  Tọa độ không gian &amp; diện tích
                 </h4>
                 <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-muted/35 p-3 text-xs">
                   <div>
-                    <span className="text-muted-foreground">District</span>
+                    <span className="text-muted-foreground">Khu vực</span>
                     <p className="font-medium text-foreground">
                       {districtMeta?.label ?? building.zoneCode}
                     </p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Zone code</span>
+                    <span className="text-muted-foreground">Mã khu vực</span>
                     <p className="font-mono text-foreground">
                       {building.zoneCode}
                     </p>
                   </div>
                   <div>
                     <span className="text-muted-foreground">
-                      Position (X, Y, Z)
+                      Vị trí (X, Y, Z)
                     </span>
                     <p className="font-mono tabular-nums text-foreground">
                       {building.posX.toFixed(1)}, {building.posY.toFixed(1)},{" "}
@@ -83,7 +83,7 @@ export function BuildingInspectorSheet({
                   </div>
                   <div>
                     <span className="text-muted-foreground">
-                      Footprint (W × D)
+                      Kích thước (R × D)
                     </span>
                     <p className="font-mono tabular-nums text-foreground">
                       {building.width.toFixed(1)}m × {building.depth.toFixed(1)}
@@ -91,17 +91,17 @@ export function BuildingInspectorSheet({
                     </p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Rotation Y</span>
+                    <span className="text-muted-foreground">Góc xoay Y</span>
                     <p className="font-mono tabular-nums text-foreground">
                       {building.rotY.toFixed(2)} rad
                     </p>
                   </div>
                   <div>
                     <span className="text-muted-foreground">
-                      Exterior asset ID
+                      Mã tài sản ngoại thất
                     </span>
                     <p className="font-mono text-foreground">
-                      {building.exteriorAssetId ?? "Procedural / City"}
+                      {building.exteriorAssetId ?? "Dựng tự động / Thành phố"}
                     </p>
                   </div>
                 </div>
@@ -115,11 +115,11 @@ export function BuildingInspectorSheet({
                     className="size-3.5 text-primary"
                     aria-hidden="true"
                   />
-                  Entrances &amp; scene portals ({building.entrances.length})
+                  Cửa vào &amp; cổng nội thất ({building.entrances.length})
                 </h4>
                 {building.entrances.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    No entrances configured for this building.
+                    Chưa cấu hình cửa vào cho tòa nhà này.
                   </p>
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -134,7 +134,7 @@ export function BuildingInspectorSheet({
                           </span>
                           {ent.primary && (
                             <Badge variant="default" className="text-[10px]">
-                              Primary
+                              Cửa chính
                             </Badge>
                           )}
                         </div>
@@ -143,26 +143,26 @@ export function BuildingInspectorSheet({
                         </code>
                         <div className="mt-1 grid grid-cols-2 gap-1.5 text-[11px]">
                           <span className="text-muted-foreground">
-                            Coords:{" "}
+                            Tọa độ:{" "}
                             <strong className="font-mono text-foreground">
                               {ent.posX.toFixed(1)}, {ent.posZ.toFixed(1)}
                             </strong>
                           </span>
                           <span className="text-muted-foreground">
-                            Radius:{" "}
+                            Bán kính:{" "}
                             <strong className="font-mono text-foreground">
                               {ent.triggerRadius.toFixed(1)}m
                             </strong>
                           </span>
                           <span className="col-span-2 text-muted-foreground">
-                            Target scene:{" "}
+                            Cảnh đích:{" "}
                             <strong className="font-mono text-foreground">
-                              {ent.targetSceneCode ?? "Exterior only"}
+                              {ent.targetSceneCode ?? "Chỉ ngoại thất"}
                             </strong>
                           </span>
                           {ent.targetSpawnPointCode && (
                             <span className="col-span-2 text-muted-foreground">
-                              Spawn point:{" "}
+                              Điểm xuất hiện:{" "}
                               <strong className="font-mono text-foreground">
                                 {ent.targetSpawnPointCode}
                               </strong>

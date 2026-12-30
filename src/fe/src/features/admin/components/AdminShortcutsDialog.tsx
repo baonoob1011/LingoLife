@@ -7,15 +7,15 @@ import {
 } from "@/components/ui/dialog";
 
 const SHORTCUT_ROWS = [
-  { keys: "Ctrl + K", desc: "Open global command palette" },
-  { keys: "Ctrl + B", desc: "Collapse or expand sidebar" },
-  { keys: "G then O", desc: "Go to Overview" },
-  { keys: "G then U", desc: "Go to Users" },
-  { keys: "G then R", desc: "Go to Roles & Permissions" },
-  { keys: "G then B", desc: "Go to World & Buildings" },
-  { keys: "G then A", desc: "Go to Assets & Avatars" },
-  { keys: "R", desc: "Refresh all live data" },
-  { keys: "?", desc: "Toggle shortcuts help" },
+  { keys: "Ctrl + K", desc: "Mở bảng tìm kiếm nhanh" },
+  { keys: "Ctrl + B", desc: "Thu gọn hoặc mở rộng thanh bên" },
+  { keys: "G rồi O", desc: "Đi tới Tổng quan" },
+  { keys: "G rồi U", desc: "Đi tới Người dùng" },
+  { keys: "G rồi R", desc: "Đi tới Vai trò & Quyền hạn" },
+  { keys: "G rồi B", desc: "Đi tới Thế giới & Tòa nhà" },
+  { keys: "G rồi A", desc: "Đi tới Tài nguyên & Nhân vật" },
+  { keys: "R", desc: "Làm mới toàn bộ dữ liệu" },
+  { keys: "?", desc: "Bật / tắt hướng dẫn phím tắt" },
 ] as const;
 
 export function AdminShortcutsDialog({
@@ -29,10 +29,9 @@ export function AdminShortcutsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogTitle>Phím tắt điều hướng</DialogTitle>
           <DialogDescription>
-            Navigate LifeLingo Admin Portal quickly without leaving the
-            keyboard.
+            Thao tác nhanh trên Cổng Quản Trị LifeLingo bằng bàn phím.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2 text-xs">

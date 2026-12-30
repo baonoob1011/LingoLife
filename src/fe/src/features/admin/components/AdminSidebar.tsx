@@ -137,7 +137,7 @@ function SidebarNavContent({
                           variant="outline"
                           className="h-5 px-1.5 text-[10px] font-medium text-muted-foreground"
                         >
-                          Soon
+                          Sắp có
                         </Badge>
                       ) : badgeCount !== undefined ? (
                         <span
@@ -169,7 +169,7 @@ function SidebarNavContent({
                   >
                     <span>{item.label}</span>
                     {item.status === "planned" && (
-                      <span className="text-[10px] opacity-70">(Planned)</span>
+                      <span className="text-[10px] opacity-70">(Sắp có)</span>
                     )}
                   </TooltipContent>
                 </Tooltip>
@@ -218,7 +218,7 @@ export function AdminSidebar({
                 LifeLingo
               </span>
               <span className="truncate text-[11px] text-muted-foreground">
-                Admin Portal
+                Cổng Quản Trị
               </span>
             </div>
           )}
@@ -238,13 +238,15 @@ export function AdminSidebar({
                 variant="ghost"
                 size="sm"
                 onClick={onToggleCollapse}
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-label={
+                  collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"
+                }
                 className={cn(
                   "w-full text-muted-foreground hover:text-foreground",
                   collapsed ? "justify-center px-0" : "justify-between",
                 )}
               >
-                {!collapsed && <span className="text-xs">Collapse</span>}
+                {!collapsed && <span className="text-xs">Thu gọn</span>}
                 {collapsed ? (
                   <PanelLeftOpen className="size-4" aria-hidden="true" />
                 ) : (
@@ -254,8 +256,8 @@ export function AdminSidebar({
             </TooltipTrigger>
             <TooltipContent side="right">
               {collapsed
-                ? "Expand sidebar (Ctrl+B)"
-                : "Collapse sidebar (Ctrl+B)"}
+                ? "Mở rộng thanh bên (Ctrl+B)"
+                : "Thu gọn thanh bên (Ctrl+B)"}
             </TooltipContent>
           </Tooltip>
         </div>

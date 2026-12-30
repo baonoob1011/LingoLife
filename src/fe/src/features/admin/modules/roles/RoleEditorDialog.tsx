@@ -27,21 +27,18 @@ const roleFormSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(2, "Code must be at least 2 characters")
-    .max(40, "Code must be at most 40 characters")
+    .min(2, "Mã vai trò phải có ít nhất 2 ký tự")
+    .max(40, "Mã vai trò tối đa 40 ký tự")
     .regex(
       /^[A-Za-z0-9_-]+$/,
-      "Use letters, numbers, underscores, or hyphens only",
+      "Chỉ dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang",
     ),
   name: z
     .string()
     .trim()
-    .min(2, "Display name is required")
-    .max(80, "Display name must be at most 80 characters"),
-  description: z
-    .string()
-    .trim()
-    .max(255, "Description must be at most 255 characters"),
+    .min(2, "Tên hiển thị là bắt buộc")
+    .max(80, "Tên hiển thị tối đa 80 ký tự"),
+  description: z.string().trim().max(255, "Mô tả tối đa 255 ký tự"),
   active: z.boolean(),
   permissionCodes: z.array(z.string()),
 });
@@ -134,12 +131,12 @@ export function RoleEditorDialog({
         <DialogHeader>
           <DialogTitle>
             {editingRole === null
-              ? "Create role and Cognito group"
-              : `Edit role: ${editingRole.code}`}
+              ? "Tạo vai trò & nhóm Cognito"
+              : `Chỉnh sửa vai trò: ${editingRole.code}`}
           </DialogTitle>
           <DialogDescription>
-            Role codes map directly to AWS Cognito User Pool groups. Permission
-            changes take effect on the next request.
+            Mã vai trò ánh xạ trực tiếp tới nhóm AWS Cognito User Pool. Thay đổi
+            quyền hạn sẽ có hiệu lực ở lần gọi API kế tiếp.
           </DialogDescription>
         </DialogHeader>
 
@@ -149,7 +146,7 @@ export function RoleEditorDialog({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="role-code-input">Role code</Label>
+              <Label htmlFor="role-code-input">Mã vai trò</Label>
               <Input
                 id="role-code-input"
                 placeholder="MODERATOR"
@@ -169,10 +166,10 @@ export function RoleEditorDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="role-name-input">Display name</Label>
+              <Label htmlFor="role-name-input">Tên hiển thị</Label>
               <Input
                 id="role-name-input"
-                placeholder="Content Moderator"
+                placeholder="Kiểm duyệt viên nội dung"
                 aria-invalid={Boolean(form.formState.errors.name)}
                 {...form.register("name")}
               />
@@ -185,12 +182,10 @@ export function RoleEditorDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="role-desc-input">
-              Description (synced to Cognito)
-            </Label>
+            <Label htmlFor="role-desc-input">Mô tả (đồng bộ lên Cognito)</Label>
             <Input
               id="role-desc-input"
-              placeholder="Short summary of what this role manages"
+              placeholder="Mô tả ngắn gọn phạm vi quản trị của vai trò này"
               aria-invalid={Boolean(form.formState.errors.description)}
               {...form.register("description")}
             />
@@ -208,9 +203,11 @@ export function RoleEditorDialog({
               render={({ field }) => (
                 <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2.5">
                   <div className="flex flex-col gap-0.5">
-                    <Label htmlFor="role-active-switch">Active role</Label>
+                    <Label htmlFor="role-active-switch">
+                      Vai trò đang hoạt động
+                    </Label>
                     <span className="text-xs text-muted-foreground">
-                      Inactive roles cannot be newly assigned to accounts
+                      Vai trò ngưng hoạt động không thể gán mới cho tài khoản
                     </span>
                   </div>
                   <Switch
@@ -226,8 +223,8 @@ export function RoleEditorDialog({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <Label>
-                Permissions ({watchedPermissions.length} of {permissions.length}{" "}
-                selected)
+                Quyền hạn ({watchedPermissions.length} / {permissions.length} đã
+                chọn)
               </Label>
               <div className="flex items-center gap-1.5">
                 <Button
@@ -241,7 +238,7 @@ export function RoleEditorDialog({
                     )
                   }
                 >
-                  Select all
+                  Chọn tất cả
                 </Button>
                 <Button
                   type="button"
@@ -249,7 +246,7 @@ export function RoleEditorDialog({
                   size="xs"
                   onClick={() => form.setValue("permissionCodes", [])}
                 >
-                  Clear
+                  Bỏ chọn
                 </Button>
               </div>
             </div>
@@ -289,14 +286,14 @@ export function RoleEditorDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              Hủy
             </Button>
             <Button type="submit" disabled={savingRole}>
               {savingRole
-                ? "Syncing with Cognito..."
+                ? "Đang đồng bộ Cognito..."
                 : editingRole === null
-                  ? "Create role"
-                  : "Save changes"}
+                  ? "Tạo vai trò"
+                  : "Lưu thay đổi"}
             </Button>
           </DialogFooter>
         </form>
@@ -327,16 +324,17 @@ export function DeleteRoleDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldAlert className="size-4 text-destructive" />
-            Delete custom role
+            Xóa vai trò tùy chỉnh
           </DialogTitle>
           <DialogDescription>
-            This removes <strong>{role?.code}</strong> from both PostgreSQL and
-            AWS Cognito Groups. Roles still assigned to users cannot be deleted.
+            Thao tác này sẽ xóa <strong>{role?.code}</strong> khỏi cả PostgreSQL
+            và AWS Cognito Groups. Vai trò đang được gán cho tài khoản sẽ không
+            thể xóa.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            Hủy
           </Button>
           <Button
             type="button"
@@ -344,7 +342,7 @@ export function DeleteRoleDialog({
             disabled={busy}
             onClick={() => void onConfirm()}
           >
-            {busy ? "Deleting..." : "Delete role"}
+            {busy ? "Đang xóa..." : "Xóa vai trò"}
           </Button>
         </DialogFooter>
       </DialogContent>

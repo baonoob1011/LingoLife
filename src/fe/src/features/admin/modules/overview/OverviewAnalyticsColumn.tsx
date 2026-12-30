@@ -20,7 +20,7 @@ import type { OverviewDistrictGroup } from "./CityBlueprintCard";
 
 const districtChartConfig = {
   buildings: {
-    label: "Buildings",
+    label: "Tòa nhà",
     color: "var(--chart-1)",
   },
 } satisfies ChartConfig;
@@ -59,33 +59,33 @@ export function OverviewAnalyticsColumn({
     section: AdminSectionId;
   }[] = [
     {
-      name: "Accounts, Roles & Cognito Groups",
+      name: "Tài khoản, Vai trò & Cognito Groups",
       live: true,
-      detail: `${totalUsers} users, ${rolesCount} groups`,
+      detail: `${totalUsers} người dùng, ${rolesCount} nhóm`,
       section: "users",
     },
     {
-      name: "Maple City Buildings & Entrances",
+      name: "Tòa nhà & Cửa vào Maple City",
       live: true,
-      detail: `${totalBuildings} buildings`,
+      detail: `${totalBuildings} tòa nhà`,
       section: "buildings",
     },
     {
-      name: "3D Avatar Registry",
+      name: "Danh mục Nhân vật 3D",
       live: true,
-      detail: `${totalAvatars} models`,
+      detail: `${totalAvatars} mô hình`,
       section: "assets",
     },
     {
-      name: "NPC & Learning Admin APIs",
-      live: false,
-      detail: "Planned",
+      name: "Quản lý NPC & Kiến thức nghiệp vụ",
+      live: true,
+      detail: "Đang hoạt động",
       section: "npcs",
     },
     {
-      name: "Multiplayer & Audit Telemetry",
+      name: "Giám sát Multiplayer & Nhật ký kiểm toán",
       live: false,
-      detail: "Planned",
+      detail: "Sắp ra mắt",
       section: "system",
     },
   ];
@@ -95,10 +95,10 @@ export function OverviewAnalyticsColumn({
       <Card className="border-border bg-card shadow-xs ring-0">
         <CardHeader className="border-b border-border">
           <CardTitle className="text-sm font-semibold">
-            District building distribution
+            Phân bổ tòa nhà theo khu vực
           </CardTitle>
           <CardDescription className="text-xs">
-            Mapped venues across Maple City zones
+            Số lượng địa điểm đã ánh xạ trên các khu của Maple City
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -147,10 +147,10 @@ export function OverviewAnalyticsColumn({
       <Card className="border-border bg-card shadow-xs ring-0">
         <CardHeader className="border-b border-border">
           <CardTitle className="text-sm font-semibold">
-            Backend integration status
+            Trạng thái tích hợp Backend
           </CardTitle>
           <CardDescription className="text-xs">
-            Live API modules vs planned admin domains
+            Các module API đang hoạt động và sắp ra mắt
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2.5 text-xs">
