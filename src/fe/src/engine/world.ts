@@ -9,6 +9,14 @@ export const spawn = markers.find(
   (m) => m.objectId === "SPAWN_PLAYER",
 )!.position;
 export const words = markers.filter((m) => m.englishName);
+export const WORLD_CELL_STEP = 8;
+
+export function quantizeWorldCell(x: number, z: number): string {
+  const cellX = Math.round(x / WORLD_CELL_STEP) * WORLD_CELL_STEP;
+  const cellZ = Math.round(z / WORLD_CELL_STEP) * WORLD_CELL_STEP;
+  return `${cellX},${cellZ}`;
+}
+
 export function clear(x: number, z: number) {
   const r = 0.28;
   return (

@@ -74,7 +74,7 @@ const DevPerfOverlay = lazy(() =>
 );
 import { StreetTalk } from "./StreetTalk";
 import { NpcResidents } from "./engine/NpcResidents";
-import { chunks, spawn } from "./engine/world";
+import { chunks, quantizeWorldCell, spawn } from "./engine/world";
 import { Walk } from "./engine/Walk";
 import { Traffic } from "./engine/Vehicles";
 import { TaxiPanel, send } from "./features/taxi";
@@ -220,7 +220,6 @@ const WORLD_LOAD_TIMEOUT_MS = 25_000;
 const WARMUP_ASSET_CAP_MS = 6_000;
 const WARMUP_HARD_CAP_MS = 8_500;
 const WARMUP_MIN_IDLE_FRAMES = 4;
-const WORLD_CELL_STEP = 8;
 
 function SuspenseMountSignal({ onMounted }: { onMounted: () => void }) {
   useEffect(() => {
@@ -354,10 +353,6 @@ function WorldEntryWarmup({
 
   return null;
 }
-const quantizeCell = (vx: number, vz: number) =>
-  Math.round(vx / WORLD_CELL_STEP) * WORLD_CELL_STEP +
-  "," +
-  Math.round(vz / WORLD_CELL_STEP) * WORLD_CELL_STEP;
 const REQUIRED_WORLD_GLBS = [
   "/assets/3d/city/Streets.glb",
   "/assets/3d/resident.glb",
@@ -531,11 +526,11 @@ export default function WorldApp({
   const initialZ = Number.isFinite(worldEnter.positionZ)
     ? worldEnter.positionZ
     : spawn[2];
-  const [cell, setCell] = useState(() => quantizeCell(initialX, initialZ));
+  const [cell, setCell] = useState(() => quantizeWorldCell(initialX, initialZ));
   const [x, z] = cell.split(",").map(Number);
 
   const handlePlayerMove = useCallback((mx: number, mz: number) => {
-    const next = quantizeCell(mx, mz);
+    const next = quantizeWorldCell(mx, mz);
     setCell((prev) => (prev === next ? prev : next));
   }, []);
 

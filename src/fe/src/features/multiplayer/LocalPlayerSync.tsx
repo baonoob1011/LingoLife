@@ -22,6 +22,7 @@ import { useAuthStore, type WorldEnterDto } from "../auth";
 import { OUTDOOR_SCENE_CODE } from "../../engine/sceneCodes";
 
 const INPUT_SEND_INTERVAL_MS = 50; // 20 Hz
+const MAX_AVATAR_DELTA_SECONDS = 1 / 30;
 const SHARED_MODEL_URL = "/assets/3d/resident.glb";
 
 function isWalkableOutdoor(x: number, z: number): boolean {
@@ -66,6 +67,7 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
   const lastSceneCode = useRef(worldEnter.sceneCode);
   const initializedPos = useRef(false);
   const walkPhase = useRef(0);
+  const walkBlend = useRef(0);
   const thirdPersonRef = useRef(false);
 
   // Local player's own 3D human body (visible when third-person camera is toggled with V)
@@ -260,7 +262,7 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
   }, []);
 
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.04);
+    const dt = Math.min(delta, MAX_AVATAR_DELTA_SECONDS);
 
     // Third-person local human avatar positioned at true character anchor
     const { seated } = usePortal.getState();
@@ -271,6 +273,9 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
       const moving = localPlayerRuntime.moving;
       const isSprinting = localPlayerRuntime.sprinting;
       const isJumping = localPlayerRuntime.jumping;
+      const walkTarget = moving && !isJumping ? 1 : 0;
+      walkBlend.current +=
+        (walkTarget - walkBlend.current) * (1 - Math.exp(-14 * dt));
 
       if (moving && !isJumping) {
         walkPhase.current += dt * (isSprinting ? 12.5 : 8.2);
@@ -295,11 +300,10 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
       }
 
       const walkBob =
-        moving && !isJumping
-          ? (1 - Math.cos(walkPhase.current * 2)) *
-            0.5 *
-            (isSprinting ? 0.022 : 0.012)
-          : 0;
+        (1 - Math.cos(walkPhase.current * 2)) *
+        0.5 *
+        (isSprinting ? 0.022 : 0.012) *
+        walkBlend.current;
       selfRig.scene.position.set(
         localPlayerRuntime.avatarX,
         localPlayerRuntime.avatarY + walkBob,
@@ -309,9 +313,9 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
 
       const swing = isJumping
         ? 0.35
-        : moving
-          ? Math.sin(walkPhase.current) * (isSprinting ? 0.85 : 0.55)
-          : 0;
+        : Math.sin(walkPhase.current) *
+          (isSprinting ? 0.85 : 0.55) *
+          walkBlend.current;
       selfRig.legs.forEach(([arm, thigh, knee], i) => {
         const stride = i ? swing : -swing;
         const damp = (a: number, b: number) => MathUtils.damp(a, b, 14, dt);

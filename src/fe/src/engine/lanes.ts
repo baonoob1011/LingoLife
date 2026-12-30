@@ -349,6 +349,7 @@ export function advance(
   bikes: readonly RoadBody[] = [],
   context?: RouteContext,
   traffic: readonly RoadBody[] = [],
+  recoverySpeedLimit?: number,
 ): number {
   if (car.dwell > 0) {
     car.dwell -= dt;
@@ -362,12 +363,13 @@ export function advance(
   car.turn = Math.max(-0.48, Math.min(0.48, angle * 2));
   const service = car.kind === "bus" || car.kind === "van";
   if (car.plan.length === 1 && service) gap = Math.min(gap, d);
-  const speed = Math.min(
-    car.kind === "bicycle" ? 3.6 : d < 5 && car.plan.length > 1 ? 3.9 : 6.8,
-    Math.sqrt(7 * gap),
-  );
+  const speedLimit =
+    car.kind === "bicycle" ? 3.6 : d < 5 && car.plan.length > 1 ? 3.9 : 6.8;
+  const speed = Math.min(speedLimit, Math.sqrt(7 * gap));
   car.brake = speed < car.speed || gap < 0.1;
   car.speed += Math.max(-dt * 5, Math.min(dt * 2.6, speed - car.speed));
+  if (recoverySpeedLimit !== undefined)
+    car.speed = Math.min(car.speed, recoverySpeedLimit);
   const move = Math.min(gap, d, car.speed * dt);
   const nextYaw = car.yaw + angle * Math.min(1, dt * 10);
   _probeBody.kind = car.kind;
@@ -417,6 +419,7 @@ type Vehicle = Point & {
   kind?: string;
   speed?: number;
   blockedFor?: number;
+  plan?: readonly Point[];
 };
 
 export function exitBlockerIndex(
@@ -426,16 +429,17 @@ export function exitBlockerIndex(
 ): number {
   const dx = Math.sign(lane.b.x - lane.a.x),
     dz = Math.sign(lane.b.z - lane.a.z);
-  const requiredClearance = stopLine + vehicleHalfLength(car.kind) * 2 + 1.2;
+  const requiredClearance = stopLine + vehicleHalfLength(car.kind) * 2 + 0.5;
   return fleet.findIndex((other) => {
     if (car === other) return false;
     const x = other.x - lane.a.x,
       z = other.z - lane.a.z;
     const along = x * dx + z * dz;
     return (
-      along > -0.5 &&
+      (other.speed ?? 0) < 1.0 &&
+      along > 0 &&
       along < requiredClearance &&
-      Math.abs(z * dx - x * dz - grid.radius / 2) < 2.1
+      Math.abs(z * dx - x * dz - grid.radius / 2) < 1.55
     );
   });
 }
@@ -556,6 +560,32 @@ function intersectionConflictIndex(
   const cross = ax * bz - az * bx;
   const isLeftOrUTurn = dot < -0.5 || (Math.abs(dot) < 0.5 && cross < 0);
   const node = incoming.b;
+  const carIndex = fleet.indexOf(car);
+  const carWait = car.blockedFor ?? 0;
+
+  const isLeftTurn = (approach: { incoming: Lane; outgoing: Lane }) => {
+    const approachX = Math.sign(approach.incoming.b.x - approach.incoming.a.x);
+    const approachZ = Math.sign(approach.incoming.b.z - approach.incoming.a.z);
+    const exitX = Math.sign(approach.outgoing.b.x - approach.outgoing.a.x);
+    const exitZ = Math.sign(approach.outgoing.b.z - approach.outgoing.a.z);
+    const turnDot = approachX * exitX + approachZ * exitZ;
+    const turnCross = approachX * exitZ - approachZ * exitX;
+    return turnDot < -0.5 || (Math.abs(turnDot) < 0.5 && turnCross < 0);
+  };
+
+  const shouldYieldByTieBreak = (
+    other: Vehicle,
+    otherIndex: number,
+    carDistance: number,
+    otherDistance: number,
+  ) => {
+    if (carDistance < otherDistance - 0.15) return false;
+    if (otherDistance < carDistance - 0.15) return true;
+    const otherWait = other.blockedFor ?? 0;
+    if (carWait > otherWait + 0.01) return false;
+    if (otherWait > carWait + 0.01) return true;
+    return carIndex > otherIndex;
+  };
 
   for (let i = 0; i < fleet.length; i++) {
     const other = fleet[i];
@@ -568,10 +598,25 @@ function intersectionConflictIndex(
     const otherDirX = Math.cos(other.yaw);
     const otherDirZ = -Math.sin(other.yaw);
     const headingDot = ax * otherDirX + az * otherDirZ;
+    const movingAwayFromNode = ox * otherDirX + oz * otherDirZ > 0;
+    if (movingAwayFromNode && distToNode > grid.crossing * 0.85) continue;
+
+    const otherTurnPoint = other.plan?.find((point) => approaches.has(point));
+    const otherApproach = otherTurnPoint
+      ? approaches.get(otherTurnPoint)
+      : undefined;
+    const otherIsLeftOrUTurn =
+      otherApproach !== undefined && isLeftTurn(otherApproach);
+    const needsTieBreak =
+      (isLeftOrUTurn && otherIsLeftOrUTurn) || (other.speed ?? 0) < 0.35;
 
     // Yield to any vehicle already turning or crossing inside the intersection core
     if (distToNode < grid.crossing + 1.2 && Math.abs(headingDot) < 0.85) {
-      return i;
+      if (
+        !needsTieBreak ||
+        shouldYieldByTieBreak(other, i, distance(car, node), distToNode)
+      )
+        return i;
     }
 
     // Left-turning / U-turning vehicle yields to oncoming traffic entering or inside the box
@@ -581,7 +626,11 @@ function intersectionConflictIndex(
         oncomingAlong > -grid.crossing &&
         oncomingAlong < grid.crossing + 5.5
       ) {
-        return i;
+        if (
+          !needsTieBreak ||
+          shouldYieldByTieBreak(other, i, distance(car, node), distToNode)
+        )
+          return i;
       }
     }
   }
@@ -601,9 +650,17 @@ export function junctionGap(
   const approach = approaches.get(car.plan[0]);
   if (!approach) return Infinity;
   const { incoming, outgoing } = approach;
-  const left = distance(
-    car,
-    lanePoint(incoming, distance(incoming.a, incoming.b) - stopLine),
+  const stopPoint = lanePoint(
+    incoming,
+    distance(incoming.a, incoming.b) - stopLine,
+  );
+  const axisX = Math.sign(incoming.b.x - incoming.a.x);
+  const axisZ = Math.sign(incoming.b.z - incoming.a.z);
+  // Signed distance keeps a yielding car at the stop line. Euclidean distance
+  // grows again after it creeps past the line and lets both cars enter the box.
+  const left = Math.max(
+    0,
+    (stopPoint.x - car.x) * axisX + (stopPoint.z - car.z) * axisZ,
   );
   const forward = distance(car, incoming.b);
   if (forward < stopLine - 0.001 || left > 12) {

@@ -7,7 +7,7 @@ import { roomClear, outside } from "./buildings";
 import { memo, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils } from "three";
-import { clear, nearby, spawn, onMap } from "./world";
+import { clear, nearby, onMap, quantizeWorldCell, spawn } from "./world";
 import {
   europeanParkBridgeY,
   inSouthExtension,
@@ -30,6 +30,13 @@ const TPS_MIN_CAM_CLEARANCE = 0.45;
 const TPS_DEFAULT_PITCH = -0.26;
 const TPS_MIN_PITCH = -0.78;
 const TPS_MAX_PITCH = 0.35;
+const MAX_MOVEMENT_DELTA_SECONDS = 1 / 30;
+const CAMERA_ROTATION_ACTIVE_MS = 180;
+
+function markCameraRotating(): void {
+  localPlayerRuntime.cameraRotatingUntil =
+    performance.now() + CAMERA_ROTATION_ACTIVE_MS;
+}
 
 export const Walk = memo(function Walk({
   onReady,
@@ -61,7 +68,19 @@ export const Walk = memo(function Walk({
   });
   const lastRenderedCam = useRef({ x: spawn[0], y: EYE_HEIGHT, z: spawn[2] });
   const lastVisitId = useRef<string | undefined>(undefined);
-  const smoothDt = useRef(1 / 60);
+  const lastMoveCell = useRef(
+    quantizeWorldCell(localPlayerRuntime.avatarX, localPlayerRuntime.avatarZ),
+  );
+  const cameraCollision = useRef({
+    targetX: Number.NaN,
+    targetZ: Number.NaN,
+    yaw: Number.NaN,
+    pitch: Number.NaN,
+    desiredDist: Number.NaN,
+    visitId: undefined as string | undefined,
+    cinema: false,
+    allowedDist: TPS_DEFAULT_DIST,
+  });
   useEffect(() => {
     onReady(true);
     camera.rotation.order = "YXZ";
@@ -108,6 +127,7 @@ export const Walk = memo(function Walk({
       return dialogOpenCached;
     };
     const rotateBy = (dx: number, dy: number) => {
+      if (dx !== 0 || dy !== 0) markCameraRotating();
       const sens = localPlayerRuntime.mouseSensitivity || 1.0;
       if (localPlayerRuntime.thirdPerson) {
         orbit.current.yaw -= dx * 0.0042 * sens;
@@ -139,6 +159,7 @@ export const Walk = memo(function Walk({
         TPS_MIN_DIST,
         TPS_MAX_DIST,
       );
+      markCameraRotating();
       localPlayerRuntime.orbitDistance = orbit.current.dist;
     };
     const reset = () => {
@@ -239,12 +260,12 @@ export const Walk = memo(function Walk({
       localPlayerRuntime.actualMoveZ = 0;
       return;
     }
-    const rawDt = Math.min(delta, 0.04);
-    smoothDt.current += (rawDt - smoothDt.current) * 0.35;
-    const dt = smoothDt.current;
+    const dt = Math.min(delta, MAX_MOVEMENT_DELTA_SECONDS);
     const key = (code: string) => Number(held.current.has(code));
     if (seated) {
-      camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
+      const turnInput = key("ArrowLeft") - key("ArrowRight");
+      if (turnInput !== 0) markCameraRotating();
+      camera.rotation.y += turnInput * dt * 2;
       if (held.current.delete("Space")) {
         takeTableDrinkOnStandUp();
         camera.position.set(seated.standPos[0], EYE_HEIGHT, seated.standPos[1]);
@@ -264,11 +285,12 @@ export const Walk = memo(function Walk({
     if (cinema && posture === "SITTING") {
       motion.height = motion.speed = 0;
       camera.rotation.order = "YXZ";
+      const turnInput =
+        Number(held.current.has("ArrowLeft")) -
+        Number(held.current.has("ArrowRight"));
+      if (turnInput !== 0) markCameraRotating();
       camera.rotation.y +=
-        (Number(held.current.has("ArrowLeft")) -
-          Number(held.current.has("ArrowRight"))) *
-        dt *
-        1.5;
+        turnInput * dt * 1.5;
       camera.rotation.x = Math.max(
         -0.65,
         Math.min(
@@ -355,7 +377,11 @@ export const Walk = memo(function Walk({
         held.current.clear();
         vertical.current = { height: 0, speed: 0 };
         camSmooth.current.initialized = false;
-        onMove(logical.x, logical.z);
+        const moveCell = quantizeWorldCell(logical.x, logical.z);
+        if (moveCell !== lastMoveCell.current) {
+          lastMoveCell.current = moveCell;
+          onMove(logical.x, logical.z);
+        }
       } else if (
         (clear(logical.x, logical.z) ||
           southExtensionClear(logical.x, logical.z)) &&
@@ -374,9 +400,13 @@ export const Walk = memo(function Walk({
     if (motion.height === 0) motion.speed = 0;
 
     if (thirdPerson) {
-      orbit.current.yaw += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
+      const turnInput = key("ArrowLeft") - key("ArrowRight");
+      if (turnInput !== 0) markCameraRotating();
+      orbit.current.yaw += turnInput * dt * 2;
     } else {
-      camera.rotation.y += (key("ArrowLeft") - key("ArrowRight")) * dt * 2;
+      const turnInput = key("ArrowLeft") - key("ArrowRight");
+      if (turnInput !== 0) markCameraRotating();
+      camera.rotation.y += turnInput * dt * 2;
     }
 
     const lookYaw = thirdPerson ? orbit.current.yaw : camera.rotation.y;
@@ -464,23 +494,46 @@ export const Walk = memo(function Walk({
       const idealHorizDist = desiredDist * cosPitch;
 
       // Lightweight camera-wall pull-in so the camera never clips inside buildings
-      let allowedDist = desiredDist;
-      const steps = 14;
-      for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        const sx = targetX + horizDirX * idealHorizDist * t;
-        const sz = targetZ + horizDirZ * idealHorizDist * t;
-        const blocked =
-          visit && !cinema && visit.building.room
-            ? !roomClear(visit.building.room, sx, sz)
-            : !visit
-              ? !outside(sx, sz)
-              : false;
-        if (blocked) {
-          allowedDist = Math.max(0.95, desiredDist * Math.max(0.22, t - 0.08));
-          break;
+      const collisionCache = cameraCollision.current;
+      const needsCollisionCheck =
+        Math.abs(targetX - collisionCache.targetX) > 0.01 ||
+        Math.abs(targetZ - collisionCache.targetZ) > 0.01 ||
+        Math.abs(yaw - collisionCache.yaw) > 0.005 ||
+        Math.abs(pitch - collisionCache.pitch) > 0.005 ||
+        Math.abs(desiredDist - collisionCache.desiredDist) > 0.005 ||
+        visitId !== collisionCache.visitId ||
+        cinema !== collisionCache.cinema;
+      if (needsCollisionCheck) {
+        let allowedDist = desiredDist;
+        const steps = 14;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const sx = targetX + horizDirX * idealHorizDist * t;
+          const sz = targetZ + horizDirZ * idealHorizDist * t;
+          const blocked =
+            visit && !cinema && visit.building.room
+              ? !roomClear(visit.building.room, sx, sz)
+              : !visit
+                ? !outside(sx, sz)
+                : false;
+          if (blocked) {
+            allowedDist = Math.max(
+              0.95,
+              desiredDist * Math.max(0.22, t - 0.08),
+            );
+            break;
+          }
         }
+        collisionCache.targetX = targetX;
+        collisionCache.targetZ = targetZ;
+        collisionCache.yaw = yaw;
+        collisionCache.pitch = pitch;
+        collisionCache.desiredDist = desiredDist;
+        collisionCache.visitId = visitId;
+        collisionCache.cinema = cinema;
+        collisionCache.allowedDist = allowedDist;
       }
+      const allowedDist = collisionCache.allowedDist;
 
       const distLambda = allowedDist < orbit.current.currentDist ? 20 : 8;
       orbit.current.currentDist = MathUtils.damp(
@@ -521,7 +574,11 @@ export const Walk = memo(function Walk({
       playerPose.z = logical.z;
       playerPose.yaw = lookYaw;
       if (hasMoveInput) {
-        onMove(logical.x, logical.z);
+        const moveCell = quantizeWorldCell(logical.x, logical.z);
+        if (moveCell !== lastMoveCell.current) {
+          lastMoveCell.current = moveCell;
+          onMove(logical.x, logical.z);
+        }
         const word = nearby(logical.x, logical.z);
         if (last.current !== word) {
           onWord(word);

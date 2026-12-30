@@ -297,28 +297,38 @@ export function WorldStreamingManager({
       camFx * prevFrameCamRef.current.x + camFz * prevFrameCamRef.current.z;
     prevFrameCamRef.current.x = camFx;
     prevFrameCamRef.current.z = camFz;
-    const isRotating = frameCamDot < 0.9985;
+    const isRotating =
+      frameCamDot < 0.9985 || nowMs < localPlayerRuntime.cameraRotatingUntil;
+    const isMoving = localPlayerRuntime.moving;
+    assetPriorityQueue.setMaxConcurrent(
+      !worldEntered
+        ? cfg.maxConcurrentLoads
+        : isRotating || isMoving
+          ? 1
+          : Math.min(cfg.maxConcurrentLoads, 2),
+    );
 
     // Behind the opaque loading curtain (`!worldEntered`), drain queued mounts
     // and GPU shader warmups aggressively so every nearby building, grove, and
     // shader finishes BEFORE the player takes control. Once live, throttle to
     // smooth per-frame gameplay budgets and yield during camera turns/walking.
     if (!worldEntered) {
-      frameBudgetScheduler.tick(20, 0, 6);
+      frameBudgetScheduler.tick(20, 0, 6, { mode: "loading" });
       if (!visit && worldReady) {
         gpuWarmupManager.processOne(gl, scene, camera, 0, false);
       }
     } else {
-      if (dtMs <= 36 && !isRotating) {
-        frameBudgetScheduler.tick(
-          cfg.frameBudgetMs,
-          dtMs,
-          cfg.maxMountStepsPerFrame,
-        );
-      }
+      frameBudgetScheduler.tick(
+        cfg.frameBudgetMs,
+        dtMs,
+        cfg.maxMountStepsPerFrame,
+        {
+          mode: isMoving ? "moving" : "idle",
+          cameraRotating: isRotating,
+        },
+      );
       if (!visit && worldReady) {
-        const deferWarmup =
-          isRotating || (localPlayerRuntime.moving && dtMs > 14);
+        const deferWarmup = isRotating || isMoving || dtMs > 18;
         gpuWarmupManager.processOne(gl, scene, camera, dtMs, deferWarmup);
       }
     }

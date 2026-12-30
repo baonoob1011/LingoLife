@@ -184,6 +184,13 @@ test("300-second full-fleet simulation has zero overlaps, zero gridlocks > 15s, 
       // Verify no active pedestrian walks through any vehicle body
       for (const person of traffic.people) {
         if (person.riding || person.stationary) continue;
+        // Boarding and alighting intentionally move the passenger through the
+        // stopped bus doorway before the seated/riding state is committed.
+        if (
+          a.kind === "bus" &&
+          (person.busAction === "Boarding" || person.busAction === "Alighting")
+        )
+          continue;
         assert.equal(
           traffic.overlaps(a, person.x, person.z, 0.05),
           false,

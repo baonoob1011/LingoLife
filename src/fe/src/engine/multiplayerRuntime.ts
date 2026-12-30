@@ -125,6 +125,7 @@ export const localPlayerRuntime = {
   bodyYaw: Math.PI,
   orbitDistance: 4.6,
   moving: false,
+  cameraRotatingUntil: 0,
   sprinting: false,
   jumping: false,
   moveDirX: 0,

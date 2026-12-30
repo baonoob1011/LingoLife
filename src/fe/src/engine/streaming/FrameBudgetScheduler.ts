@@ -6,15 +6,25 @@ export interface BudgetTask {
   run: () => void;
 }
 
+export interface FrameBudgetOptions {
+  mode?: "loading" | "moving" | "idle";
+
+  cameraRotating?: boolean;
+}
+
 /**
  * Adaptive per-frame CPU budget scheduler for time-sliced background work
  * (texture generation, staged mounting, GPU warm-up).
- * Automatically throttles background work when main-thread frame time exceeds 16.67ms.
+ * Automatically defers background work when the main-thread frame time exceeds 18ms.
  */
 export class FrameBudgetScheduler {
   private readonly queue = new Map<string, BudgetTask>();
 
   private lastFrameMs = 16.67;
+
+  private frameNumber = 0;
+
+  private lastMovingTaskFrame = Number.NEGATIVE_INFINITY;
 
   enqueue(id: string, priority: number, run: () => void): void {
     const existing = this.queue.get(id);
@@ -39,25 +49,51 @@ export class FrameBudgetScheduler {
 
   /**
    * Executes queued tasks within the remaining frame CPU budget.
-   * Reduces budget automatically when previous frame time was > 16.67ms.
+   * Defers non-loading work when the previous frame exceeded the 18ms frame budget.
    */
-  tick(baseBudgetMs: number, previousFrameMs: number, maxTasks = 4): number {
+  tick(
+    baseBudgetMs: number,
+    previousFrameMs: number,
+    maxTasks = 4,
+    options: FrameBudgetOptions = {},
+  ): number {
+    this.frameNumber += 1;
     this.lastFrameMs = previousFrameMs;
     if (this.queue.size === 0) return 0;
 
-    // Back off background work when the main thread is busy
+    const mode = options.mode ?? "idle";
+    if (
+      mode !== "loading" &&
+      (options.cameraRotating || this.lastFrameMs > 18)
+    ) {
+      return 0;
+    }
+
+    if (
+      mode === "moving" &&
+      this.frameNumber - this.lastMovingTaskFrame < 3
+    ) {
+      return 0;
+    }
+
     const effectiveBudgetMs =
-      this.lastFrameMs > 34
-        ? 0.4
-        : this.lastFrameMs > 20
-          ? baseBudgetMs * 0.5
-          : baseBudgetMs;
+      mode === "loading"
+        ? baseBudgetMs
+        : mode === "moving"
+          ? Math.min(baseBudgetMs, 1.2)
+          : Math.max(2.5, Math.min(baseBudgetMs, 3));
+    const taskLimit =
+      mode === "loading"
+        ? maxTasks
+        : mode === "moving"
+          ? Math.min(maxTasks, 1)
+          : Math.min(maxTasks, 2);
 
     const start = performance.now();
     let executed = 0;
 
-    while (this.queue.size > 0 && executed < maxTasks) {
-      if (executed > 0 && performance.now() - start >= effectiveBudgetMs) {
+    while (this.queue.size > 0 && executed < taskLimit) {
+      if (performance.now() - start >= effectiveBudgetMs) {
         break;
       }
       let best: BudgetTask | null = null;
@@ -74,6 +110,7 @@ export class FrameBudgetScheduler {
         console.warn(`[Streaming] Budget task "${best.id}" failed:`, err);
       }
       executed += 1;
+      if (mode === "moving") this.lastMovingTaskFrame = this.frameNumber;
       if (performance.now() - start >= effectiveBudgetMs) {
         break;
       }

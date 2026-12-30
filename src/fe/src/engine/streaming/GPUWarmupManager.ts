@@ -20,8 +20,8 @@ interface WarmupJob {
   onComplete?: () => void;
 }
 
-const MAX_MATERIALS_PER_FRAME = 2;
-const HEAVY_FRAME_THRESHOLD_MS = 22;
+const MAX_MATERIALS_PER_FRAME = 1;
+const HEAVY_FRAME_THRESHOLD_MS = 18;
 
 /**
  * Controlled, material-deduplicated GPU shader warm-up manager.
