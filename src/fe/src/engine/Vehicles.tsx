@@ -47,6 +47,27 @@ function Vehicle({ index }: { index: number }) {
           if (mat.map) mat.map.anisotropy = 4;
           if (mat.emissiveMap) mat.emissiveMap.anisotropy = 4;
         }
+        if (isBus) {
+          const busGlass = (mat: MeshStandardMaterial) => {
+            if (!mat.name.startsWith("Glass")) return mat;
+            let clear = materials.get(mat);
+            if (!clear) {
+              clear = mat.clone();
+              clear.transparent = true;
+              clear.opacity = 0.34;
+              clear.depthWrite = false;
+              materials.set(mat, clear);
+            }
+            return clear;
+          };
+          if (Array.isArray(o.material)) {
+            o.material = o.material.map((mat) =>
+              mat instanceof MeshStandardMaterial ? busGlass(mat) : mat,
+            );
+          } else if (o.material instanceof MeshStandardMaterial) {
+            o.material = busGlass(o.material);
+          }
+        }
         if (isVf3) {
           const variant = getVf3ColorVariant(car.kind);
           const swapMat = (m: MeshStandardMaterial) => {
@@ -141,7 +162,7 @@ function Vehicle({ index }: { index: number }) {
       lod2Mesh: get("VF3_LOD2"),
       materials,
     };
-  }, [model, index, isTaxi, isVf3, car.kind]);
+  }, [model, isTaxi, isBus, isVf3, car.kind]);
   useEffect(() => () => rig.materials.forEach((m) => m.dispose()), [rig]);
   useFrame(({ clock, camera }) => {
     if (localPlayerRuntime.indoor) return;

@@ -64,7 +64,7 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                             .minX(-120.0)
                             .minY(-10.0)
                             .minZ(-120.0)
-                            .maxX(120.0)
+                            .maxX(140.0)
                             .maxY(40.0)
                             .maxZ(120.0)
                             .spawnX(-4.356)
@@ -73,6 +73,11 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                             .dayCycleDurationSeconds(300)
                             .dayCycleEpochMs(System.currentTimeMillis())
                             .build()));
+
+    if (mapleCity.getMaxX() < 140.0) {
+      mapleCity.setMaxX(140.0);
+      worldRepository.save(mapleCity);
+    }
 
     if (mapleCity.getDayCycleDurationSeconds() == null
         || mapleCity.getDayCycleDurationSeconds() <= 0
@@ -104,10 +109,15 @@ public class WorldBootstrapRunner implements ApplicationRunner {
                             .minX(-120.0)
                             .minY(-10.0)
                             .minZ(-120.0)
-                            .maxX(120.0)
+                            .maxX(140.0)
                             .maxY(40.0)
                             .maxZ(120.0)
                             .build()));
+
+    if (outdoor.getMaxX() < 140.0) {
+      outdoor.setMaxX(140.0);
+      sceneRepository.save(outdoor);
+    }
 
     SpawnPoint mainEntry =
         ensureSpawn(outdoor, "MAPLE_MAIN_ENTRY", SpawnType.PLAYER_ENTRY, -4.356, 0.0, -3.65, 0.0);

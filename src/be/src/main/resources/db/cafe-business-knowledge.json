@@ -18,7 +18,7 @@
       "topic": "CAFE_VERIFIED_CATALOG",
       "language": "en-US",
       "priority": 100,
-      "content": "Juniper Coffee's seeded catalog lists these products and base prices in USD: Espresso $3.25; Latte $4.75; Cappuccino $4.50; Americano $3.75; Mocha $5.25; Matcha latte $5.25; Black tea $3.25; Croissant $3.75; Chocolate muffin $3.95. Small, Medium, and Large variants are defined for the seven drinks; the two bakery items have no size variants in the seeded catalog. The frontend currently displays additional products and uses Tall, Grande, and Venti labels that are not reconciled with this catalog. Do not invent a mapping or quote a backend price for those additional display items. Treat the active catalog as the source of truth if a displayed price, product, or availability differs. These are simulated in-game prices, not a real payment offer."
+      "content": "Active Starbucks / Juniper Coffee menu (base Grande/Medium prices in USD): HOT COFFEE — Caffè Americano $3.75, Caffè Latte $4.75, Cappuccino $4.50, Caramel Macchiato $5.25, Flat White $4.95, Espresso $3.25, Mocha $5.25; COLD COFFEE — Iced Americano $3.95, Iced Caffè Latte $4.95, Cold Brew $4.25, Iced Caramel Macchiato $5.45; FRAPPUCCINO — Caramel Frappuccino $5.75, Mocha Frappuccino $5.75, Java Chip Frappuccino $5.95; TEA & REFRESHERS — Matcha Latte $5.25, Chai Tea Latte $4.95, Black Tea $3.25, Strawberry Açaí Refresher $4.75; FOOD & BAKERY — Butter Croissant $3.75, Chocolate Croissant $4.25, Blueberry Muffin $3.95, Chocolate Muffin $3.95, Sandwich $7.50, Cheesecake $5.75. All drinks come in Tall (Small, -$0.50), Grande (Medium, $0.00), and Venti (Large, +$0.75). Bakery items have a single standard size. These are simulated in-game prices."
     },
     {
       "topic": "CAFE_VERIFIED_MODIFIERS",
@@ -48,7 +48,7 @@
       "topic": "CAFE_FACTUAL_LIMITS",
       "language": "en-US",
       "priority": 100,
-      "content": "The seeded café data does not provide a verified allergen matrix, complete ingredient recipes, live stock counts, opening hours, accepted payment methods, refund rules, or a confirmed Wi-Fi password. Never describe an item as allergen-free or safe for a customer's allergy. For allergy or ingredient questions, explain that the data cannot confirm safety and direct the customer to café staff. For stock, hours, payment, or policy questions, do not guess; say the current data does not confirm the answer."
+      "content": "Verified café operational info: Opening hours are 07:00 to 22:00 daily. Free guest Wi-Fi is network 'StarbucksGuest' with password 'coffee2026'. Simulated in-game payment methods accepted at the counter are Cash, Credit/Debit Card, and Contactless tap-to-pay. Both dine-in ('for here') and takeaway ('to go') are available. Allergen notice: drinks may contain dairy or soy and bakery items may contain gluten, dairy, eggs, or nuts; never guarantee an item is 100% allergen-free."
     }
   ],
   "roleKnowledge": [

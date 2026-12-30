@@ -3,8 +3,11 @@ package com.lingolife.backend.multiplayer.ws;
 import com.lingolife.backend.multiplayer.config.MultiplayerProperties;
 import com.lingolife.backend.multiplayer.domain.PlayerInputCommand;
 import com.lingolife.backend.multiplayer.ws.WsTicketService.TicketPayload;
+import com.lingolife.backend.world.domain.VehicleMotion;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -67,6 +70,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         case "SCENE_TRANSITION_REQUEST" ->
             gameLoop.enqueueSceneTransition(playerId, root.path("targetSceneCode").asText(""));
         case "WORLD_TIME_SET" -> handleWorldTimeSet(playerId, root);
+        case "VEHICLE_STATE" -> handleVehicleState(playerId, root);
         case "PING" -> gameLoop.handlePing(playerId, root.path("clientTime").asLong(0L));
         case "WORLD_LEAVE" -> {
           gameLoop.enqueueLeave(playerId, true);
@@ -105,6 +109,39 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
       return;
     }
     gameLoop.enqueueWorldTimeSet(playerId, phase);
+  }
+
+  private void handleVehicleState(Long playerId, JsonNode root) {
+    JsonNode arr = root.path("vehicles");
+    if (!arr.isArray() || arr.isEmpty()) {
+      return;
+    }
+    List<VehicleMotion> list = new ArrayList<>(arr.size());
+    for (JsonNode item : arr) {
+      int index = item.path("index").asInt(-1);
+      double x = item.path("x").asDouble(Double.NaN);
+      double z = item.path("z").asDouble(Double.NaN);
+      double yaw = item.path("yaw").asDouble(Double.NaN);
+      if (index < 0 || !Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(yaw)) {
+        continue;
+      }
+      list.add(
+          new VehicleMotion(
+              index,
+              item.path("code").asText(""),
+              item.path("kind").asText(""),
+              x,
+              z,
+              yaw,
+              item.path("speed").asDouble(0.0),
+              item.path("brake").asBoolean(false),
+              item.path("turn").asDouble(0.0),
+              item.path("station").asBoolean(false),
+              item.path("doorOpen").asDouble(0.0)));
+    }
+    if (!list.isEmpty()) {
+      gameLoop.enqueueVehicleState(playerId, list);
+    }
   }
 
   private void handlePlayerInput(Long playerId, JsonNode root) {

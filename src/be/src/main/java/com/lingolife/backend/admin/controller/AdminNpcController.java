@@ -1,5 +1,6 @@
 package com.lingolife.backend.admin.controller;
 
+import com.lingolife.backend.admin.dto.response.AdminNpcKnowledgeResponse;
 import com.lingolife.backend.admin.dto.response.AdminNpcResponse;
 import com.lingolife.backend.admin.service.AdminNpcService;
 import com.lingolife.backend.common.controller.BaseController;
@@ -24,5 +25,11 @@ public class AdminNpcController extends BaseController {
   @PreAuthorize("hasAuthority('" + PermissionCodes.ADMIN_CONTENT_MANAGE + "')")
   public ResponseEntity<ApiResponse<List<AdminNpcResponse>>> listNpcs() {
     return ok(adminNpcService.listNpcs());
+  }
+
+  @GetMapping("/knowledge")
+  @PreAuthorize("hasAuthority('" + PermissionCodes.ADMIN_CONTENT_MANAGE + "')")
+  public ResponseEntity<ApiResponse<List<AdminNpcKnowledgeResponse>>> listKnowledge() {
+    return ok(adminNpcService.listKnowledge());
   }
 }

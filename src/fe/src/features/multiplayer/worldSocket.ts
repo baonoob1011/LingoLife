@@ -5,6 +5,12 @@ import {
   type NpcMotionSample,
 } from "../../engine/npcMotionRuntime";
 import {
+  acceptVehicleSnapshot,
+  registerVehiclePublisher,
+  resetVehicleSync,
+  type ServerVehicleMotion,
+} from "../../engine/vehicleSyncRuntime";
+import {
   useDayCycleStore,
   type ServerWorldTimeSync,
 } from "../../engine/dayCycle";
@@ -32,6 +38,10 @@ interface ServerMessage {
   sceneId?: number;
 
   npcs?: NpcMotionSample[];
+
+  authority?: boolean;
+
+  vehicles?: ServerVehicleMotion[];
 
   clientTime?: number;
 
@@ -93,6 +103,10 @@ class WorldSocketClient {
 
   private windowStartMs = performance.now();
 
+  constructor() {
+    registerVehiclePublisher((vehicles) => this.sendVehicleState(vehicles));
+  }
+
   connect(enter: WorldEnterDto): void {
     this.disconnect(false);
     this.manualClose = false;
@@ -122,6 +136,7 @@ class WorldSocketClient {
       if (this.ws !== socket) return;
       multiplayerMetrics.connected = false;
       resetNpcMotions(null);
+      resetVehicleSync();
       this.stopPingLoop();
       if (!this.manualClose) {
         this.scheduleReconnect();
@@ -210,6 +225,15 @@ class WorldSocketClient {
     });
   }
 
+  sendVehicleState(vehicles: ServerVehicleMotion[]): void {
+    if (!vehicles.length) return;
+    this.send({
+      v: 1,
+      type: "VEHICLE_STATE",
+      vehicles,
+    });
+  }
+
   getEstimatedServerTimeMs(): number {
     return Date.now() + this.serverTimeOffsetMs;
   }
@@ -263,6 +287,12 @@ class WorldSocketClient {
       case "WORLD_TIME_SYNC": {
         if (msg.worldTime) {
           useDayCycleStore.getState().syncServerWorldTime(msg.worldTime);
+        }
+        break;
+      }
+      case "VEHICLE_SNAPSHOT": {
+        if (msg.vehicles) {
+          acceptVehicleSnapshot(Boolean(msg.authority), msg.vehicles);
         }
         break;
       }

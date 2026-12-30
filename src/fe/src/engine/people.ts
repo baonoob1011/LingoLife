@@ -2,7 +2,8 @@ import { signalAt, canStep } from "./signals";
 import { spawn } from "./world";
 import { grid, footprints, cells, sites, distance, type Point } from "./city";
 import { clear } from "./world";
-import { BUS_BRAND } from "./busBrand";
+import { BUS_BRAND, BUS_STOPS } from "./busBrand";
+import { southExtensionClear } from "./southExtension";
 import { isVf3PassengerCar } from "./vf3Brand";
 
 type CarObstacle = Point & { yaw?: number; kind?: string };
@@ -87,6 +88,48 @@ for (const a of corners)
   }
 const nearest = (p: Point) =>
   walks.reduce((a, b) => (distance(a, p) < distance(b, p) ? a : b));
+
+const westSidewalk = nearest({ x: -19.04, z: grid.crossing });
+const westGateway = vertex(-19, 16.7);
+const southApproach = vertex(-18.5, 39.8);
+const cathedralStopNode = vertex(0, 39.8);
+const cathedralSouthGate = vertex(0, 37.6);
+const cathedralRest = vertex(0, 34);
+join(westSidewalk, westGateway);
+join(westGateway, southApproach);
+join(southApproach, cathedralStopNode);
+join(cathedralStopNode, cathedralSouthGate);
+join(cathedralSouthGate, cathedralRest);
+
+const eastSidewalk = nearest({ x: 19.04, z: grid.crossing });
+const eastGateway = vertex(19, 16.7);
+const cathedralEastApproach = vertex(19, 28.6);
+const cathedralEastSouthCorner = vertex(19, 39.8);
+const cathedralEastGate = vertex(17.4, 28.6);
+const cathedralEastRest = vertex(15, 28.6);
+join(eastSidewalk, eastGateway);
+join(eastGateway, cathedralEastApproach);
+join(cathedralStopNode, cathedralEastSouthCorner);
+join(cathedralEastSouthCorner, cathedralEastApproach);
+join(cathedralEastApproach, cathedralEastGate);
+join(cathedralEastGate, cathedralEastRest);
+
+const parkSidewalk = nearest({ x: 66.64, z: -grid.depth + grid.crossing });
+const parkCrosswalk = vertex(
+  parkSidewalk.x + grid.crossing * 2,
+  parkSidewalk.z,
+);
+const parkStopNode = vertex(75, -20);
+const parkWestGate = vertex(77.8, -14.8);
+const parkRest = vertex(83, -14.8);
+join(parkSidewalk, parkCrosswalk);
+join(parkCrosswalk, parkStopNode);
+join(parkStopNode, parkWestGate);
+join(parkWestGate, parkRest);
+
+const pedestrianClear = (x: number, z: number) =>
+  clear(x, z) || southExtensionClear(x, z);
+
 function path(a: Vertex, b: Vertex) {
   const paths = [[a]],
     seen = new Set([a]);
@@ -111,6 +154,40 @@ function path(a: Vertex, b: Vertex) {
 }
 const stop = sites.find((s) => s.id === "bus-stop")!,
   park = sites.find((s) => s.id === "public-park")!;
+const northBusStop = {
+  ...park,
+  curb: [...BUS_STOPS[1].curb],
+};
+const cathedralStop = {
+  ...stop,
+  id: BUS_STOPS[2].id,
+  curb: [...BUS_STOPS[2].curb],
+  exit: [0, 37.6],
+};
+const jardinStop = {
+  ...park,
+  id: BUS_STOPS[3].id,
+  curb: [...BUS_STOPS[3].curb],
+  exit: [77.8, -14.8],
+};
+const cathedralVisit = {
+  ...cathedralStop,
+  id: "cathedral-visit",
+  curb: [cathedralRest.x, cathedralRest.z],
+  exit: [cathedralRest.x, cathedralRest.z],
+};
+const cathedralEastVisit = {
+  ...cathedralStop,
+  id: "cathedral-east-visit",
+  curb: [cathedralEastRest.x, cathedralEastRest.z],
+  exit: [cathedralEastRest.x, cathedralEastRest.z],
+};
+const jardinVisit = {
+  ...jardinStop,
+  id: "jardin-visit",
+  curb: [parkRest.x, parkRest.z],
+  exit: [parkRest.x, parkRest.z],
+};
 const gate = (s: typeof stop) => nearest({ x: s.curb[0], z: s.curb[1] });
 const bench = cells
   .find((c) => c.id === park.cell)!
@@ -126,6 +203,23 @@ const roles = [
   "Commuter",
   "Designer",
 ];
+const residentCount = 12;
+const initialBusPassengerIds = Array.from(
+  { length: residentCount },
+  (_, id) => id,
+)
+  .filter(
+    (id) =>
+      id !== 0 &&
+      BUS_BRAND.passengers.roles.includes(
+        roles[id % roles.length] as (typeof BUS_BRAND.passengers.roles)[number],
+      ),
+  )
+  .slice(0, BUS_BRAND.passengers.count);
+
+const initialBusQueue = new Map(
+  initialBusPassengerIds.map((id, index) => [id, index]),
+);
 type State =
   | "Idle"
   | "Walking"
@@ -140,7 +234,7 @@ type State =
   | "BoardingBus"
   | "ReturningHome";
 const usedInitialHomes = new Set<Vertex>();
-export const people = Array.from({ length: 12 }, (_, i) => {
+export const people = Array.from({ length: residentCount }, (_, i) => {
   let homeIdx = (i * 17 + 3) % walks.length;
   while (
     usedInitialHomes.has(walks[homeIdx]) &&
@@ -153,11 +247,17 @@ export const people = Array.from({ length: 12 }, (_, i) => {
   const work = sites[(i * 7) % sites.length];
   const shop = sites[(i * 5 + 3) % sites.length];
   const schedule = [work, shop, park];
+  const queueIndex = initialBusQueue.get(i);
   const start =
-    i === 0
-      ? nearest({ x: spawn[0], z: spawn[2] })
-      : i === 6
-        ? gate(stop)
+    queueIndex !== undefined
+      ? {
+          x:
+            northBusStop.curb[0] -
+            queueIndex * BUS_BRAND.passengers.queueSpacing,
+          z: northBusStop.curb[1],
+        }
+      : i === 0
+        ? nearest({ x: spawn[0], z: spawn[2] })
         : home;
   return {
     id: i,
@@ -171,7 +271,7 @@ export const people = Array.from({ length: 12 }, (_, i) => {
     z: start.z,
     yaw: i === 0 ? -0.5 : Math.PI,
     phase: i,
-    wait: i === 0 ? 20 : i % 5,
+    wait: queueIndex !== undefined ? 0 : i === 0 ? 20 : i % 5,
     stage: 0,
     state: "Idle" as State,
     route: [] as Point[],
@@ -196,21 +296,21 @@ export const people = Array.from({ length: 12 }, (_, i) => {
 });
 
 for (const [index, person] of people
-  .filter(
-    (candidate) =>
-      candidate.id !== 0 &&
-      BUS_BRAND.passengers.roles.includes(
-        candidate.role as (typeof BUS_BRAND.passengers.roles)[number],
-      ),
-  )
-  .slice(0, BUS_BRAND.passengers.count)
+  .filter((candidate) => initialBusQueue.has(candidate.id))
   .entries()) {
   person.busPassenger = true;
   person.busQueueIndex = index;
   person.stationary = false;
   person.schedule = [
+    northBusStop,
+    index % 2 === 0 ? cathedralStop : jardinStop,
+    index % 2 === 0
+      ? index === 4
+        ? cathedralEastVisit
+        : cathedralVisit
+      : jardinVisit,
+    index % 2 === 0 ? cathedralStop : jardinStop,
     stop,
-    park,
     ...person.schedule.filter(
       (destination) => destination !== stop && destination !== park,
     ),
@@ -269,6 +369,7 @@ export function syncOutdoorNpcSnapshot(
   if (outdoorNpcs.length !== people.length) return false;
   outdoorNpcs.forEach((npc, index) => {
     const person = people[index];
+    if (person.busPassenger) return;
     person.x = npc.position.x;
     person.y = npc.position.y;
     person.z = npc.position.z;
@@ -308,13 +409,28 @@ function itinerary(p: Person) {
     return;
   }
   const entrance = gate(current);
-  const goal =
-    current === stop && p.busPassenger
-      ? {
-          x: entrance.x - p.busQueueIndex * BUS_BRAND.passengers.queueSpacing,
-          z: entrance.z,
-        }
-      : entrance;
+  const waitingForBus =
+    p.busPassenger && BUS_STOPS.some((busStop) => busStop.id === current.id);
+  const goal = waitingForBus
+    ? {
+        x:
+          current.id === jardinStop.id
+            ? entrance.x + 1.1
+            : current.id === northBusStop.id
+              ? current.curb[0] -
+                p.busQueueIndex * BUS_BRAND.passengers.queueSpacing
+              : entrance.x -
+                p.busQueueIndex * BUS_BRAND.passengers.queueSpacing,
+        z:
+          current.id === jardinStop.id
+            ? entrance.z + p.busQueueIndex * BUS_BRAND.passengers.queueSpacing
+            : current.id === cathedralStop.id
+              ? entrance.z - 1.1
+              : current.id === northBusStop.id
+                ? current.curb[1]
+                : entrance.z,
+      }
+    : entrance;
   if (p.seating) {
     p.seating = false;
     p.yaw = Math.PI;
@@ -330,7 +446,7 @@ function itinerary(p: Person) {
     p.state = "Walking";
     return;
   }
-  if (current === stop && p.busPassenger) {
+  if (waitingForBus) {
     p.state = "Waiting";
     p.busAction = "Waiting";
     return;
@@ -350,6 +466,16 @@ function itinerary(p: Person) {
     p.route = [seat];
     return;
   }
+  if (
+    current.id === cathedralVisit.id ||
+    current.id === cathedralEastVisit.id ||
+    current.id === jardinVisit.id
+  ) {
+    p.seating = true;
+    p.state = "Walking";
+    p.route = [{ x: current.exit[0], z: current.exit[1] }];
+    return;
+  }
   p.state = "EnteringBuilding";
   p.route = [{ x: current.exit[0], z: current.exit[1] }];
 }
@@ -358,7 +484,8 @@ function openSegment(a: Point, b: Point) {
   const steps = Math.ceil(distance(a, b) / 0.09);
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
-    if (!clear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+    if (!pedestrianClear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t))
+      return false;
   }
   return true;
 }
@@ -438,7 +565,12 @@ export function walk(
       continue;
     }
     if (p.stationary) continue;
-    if (p.busAction === "Waiting" || p.busAction === "Boarding" || p.busAction === "Alighting") continue;
+    if (
+      p.busAction === "Waiting" ||
+      p.busAction === "Boarding" ||
+      p.busAction === "Alighting"
+    )
+      continue;
     if (p.riding) {
       p.stuck = 0;
       continue;
@@ -504,7 +636,7 @@ export function walk(
           const x = p.x + (corner.x - p.x) * step,
             z = p.z + (corner.z - p.z) * step;
           if (
-            clear(x, z) &&
+            pedestrianClear(x, z) &&
             distance({ x, z }, player) > 0.72 &&
             !people.some(
               (q) => q !== p && !q.riding && distance(q, { x, z }) < 0.53,
@@ -559,7 +691,7 @@ export function walk(
       if (
         (!p.crossing &&
           (!canStep(p, x, p.z, time) || !canStep({ x, z: p.z }, x, z, time))) ||
-        !clear(x, z) ||
+        !pedestrianClear(x, z) ||
         blocked(player, 0.78) ||
         people.some((q) => q !== p && !q.riding && blocked(q, 0.54)) ||
         cars.some((c) => blockedByVehicle(c, p, x, z, 0.45))
@@ -599,7 +731,7 @@ export function walk(
         const nx = p.x + sx;
         const nz = p.z + sz;
         if (
-          clear(nx, nz) &&
+          pedestrianClear(nx, nz) &&
           (p.crossing ||
             (canStep(p, nx, p.z, time) &&
               canStep({ x: nx, z: p.z }, nx, nz, time))) &&

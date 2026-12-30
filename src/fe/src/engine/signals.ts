@@ -1,9 +1,10 @@
-import { bounds, grid, nodes, type Point } from "./city";
+import { bounds, grid, isPerimeterCornerNode, nodes, type Point } from "./city";
 import { onMap } from "./world";
 
 // Edge junctions straddle the barrier. Only place masts on playable corners.
 const offset = grid.radius + 0.3;
 export const signalCorners = nodes
+  .filter((n) => !isPerimeterCornerNode(n))
   .flatMap((n) =>
     [-1, 1].flatMap((sx) =>
       [-1, 1].map((sz) => ({
@@ -56,7 +57,15 @@ export function canStep(from: Point, x: number, z: number, time: number) {
   const vertical = from.z !== z;
   if (signalAt(time, vertical).walk) return true;
   for (const n of nodes) {
-    if (n.links.length <= 2 && n.z > bounds[3]) continue;
+    if (isPerimeterCornerNode(n)) continue;
+    // Never gate pedestrians walking on the outer East/West sidewalks past the
+    // end of East-West roads (e.g. Jardin Royal Park gates on East Avenue).
+    if (
+      vertical &&
+      (x > bounds[2] + grid.radius || x < bounds[0] - grid.radius)
+    ) {
+      continue;
+    }
     const along = vertical ? n.z : n.x;
     const across = Math.abs(vertical ? x - n.x : z - n.z);
     if (Math.abs(across - grid.crossing) > 1.25) continue;

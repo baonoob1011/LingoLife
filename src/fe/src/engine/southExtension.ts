@@ -29,6 +29,15 @@ export const WEST_SOUTH_GATE_BARRIER_BOX = {
 /** Centerline Z coordinate of the new 2-way South Cathedral Road connecting West & Middle South Avenues. */
 export const SOUTH_CATHEDRAL_ROAD_Z = 43.4;
 
+/** Centerline Z coordinate of the new 2-way North Park Perimeter Road north of Jardin Royal Park. */
+export const PARK_NORTH_ROAD_Z = -46.2;
+
+/** Centerline Z coordinate of the new 2-way South Park Perimeter Road south of Jardin Royal Park. */
+export const PARK_SOUTH_ROAD_Z = 13.8;
+
+/** Centerline X coordinate of the new 2-way East Park Perimeter Road east of Jardin Royal Park. */
+export const PARK_EAST_ROAD_X = 118.4;
+
 /**
  * Perfectly symmetric Grand Cathedral Precinct lot (`34.8m × 18.0m`, centered
  * at `x = 0, z = 28.6`) between West Avenue (`x = -18.4`) and Middle South
@@ -156,12 +165,12 @@ export const EUROPEAN_PARK_BOUNDS = {
   bridgePeakY: EUROPEAN_PARK_LOCAL_BOUNDS.bridgePeakY,
 } as const;
 
-/** Opened East Park District overlapping East Avenue (`x = 71.4`) cleanly into Jardin Royal Park, bounded tightly to seal off surrounding empty grass. */
+/** Opened East Park District covering East Avenue, Jardin Royal Park, and its full 2-way perimeter road loop. */
 export const EAST_PARK_DISTRICT_BOUNDS = {
-  minX: 70.6,
-  maxX: 112.6,
-  minZ: -40.4,
-  maxZ: 8.0,
+  minX: 68.0,
+  maxX: 124.2,
+  minZ: -52.0,
+  maxZ: 19.6,
 } as const;
 
 /** Gateway corridor bridging `z = 15.5..19.6` cleanly between Taxi Stand and Medical Clinic. */
@@ -315,6 +324,14 @@ export const SOUTH_EXTENSION_OBSTACLES: readonly Aabb2D[] = [
   // Low south perimeter fence along south sidewalk of South Cathedral Road (z = 49.2)
   [-29.5, 48.95, 29.5, 49.45],
 
+  // === Outer Perimeter Fences bounding the 2-way Jardin Royal Park Loop Road ===
+  // North outer fence along North Park Road sidewalk (z = -52.0, x = 68.0..124.2)
+  [67.8, -52.25, 124.45, -51.75],
+  // South outer fence along South Park Road sidewalk (z = 19.6, x = 68.0..124.2)
+  [67.8, 19.35, 124.45, 19.85],
+  // East outer fence along East Park Road sidewalk (x = 124.2, z = -52.0..19.6)
+  [123.95, -52.25, 124.45, 19.85],
+
   // === Remaining Roadside Hedges outside Cathedral & Expanded European Park ===
   [15.45, 61.05, 18.15, 67.35],
 
@@ -401,12 +418,28 @@ export function isTreeInsideChurchPrecinct(x: number, z: number): boolean {
 
 /**
  * Excludes all blocky placeholder `county.json` trees inside the East District
- * footprint of Jardin Royal Park (`x ∈ [76.5, 114.0], z ∈ [-44.5, 10.5]`) so
- * multi-branched European oaks, weeping willows, sakura blossoms & feathered
- * cypresses take over cleanly while the old South-East residential trees remain.
+ * footprint of Jardin Royal Park and its 2-way perimeter road loop
+ * (`x ∈ [76.5, 126.0], z ∈ [-53.0, 21.0]`).
  */
 export function isTreeInsideEuropeanPark(x: number, z: number): boolean {
-  return x >= 76.5 && x <= 114.0 && z >= -44.5 && z <= 10.5;
+  return x >= 76.5 && x <= 126.0 && z >= -53.0 && z <= 21.0;
+}
+
+/**
+ * Excludes blocky placeholder `county.json` trees inside the perimeter
+ * backdrop townhouse rows (`East Park` outer row and `South Cathedral` flanks)
+ * so trees never poke through building walls or roofs.
+ */
+export function isTreeInsidePerimeterBuildings(x: number, z: number): boolean {
+  const inEastParkBackdrop =
+    x >= 124.5 && x <= 152.0 && z >= -64.0 && z <= 36.0;
+  const inSouthCathedralFlanks =
+    z >= 52.0 &&
+    z <= 76.0 &&
+    ((x >= -29.0 && x <= -16.5) ||
+      (x >= 16.0 && x <= 29.0) ||
+      (x >= -10.0 && x <= 8.5 && z >= 64.5));
+  return inEastParkBackdrop || inSouthCathedralFlanks;
 }
 
 export function inSouthExtension(
@@ -618,10 +651,10 @@ export function isChurchLotHedgeTriangle(
 }
 
 /**
- * Strips the entire longitudinal center guardrail running down the middle of
- * East Avenue (`x ≈ 71.4`, `z ∈ [-48.3, 16.0]`) so East Avenue operates as an
- * unobstructed two-way road fronting Jardin Royal Park, while keeping the
- * transverse north (`z ≈ -48.55`) and south (`z ≈ 16.25`) end roadblocks intact.
+ * Strips the longitudinal center guardrail running down the middle of East
+ * Avenue (`x ≈ 71.4`, `z ∈ [-48.3, 16.0]`) AND the north (`z ≈ -48.55`) and
+ * south (`z ≈ 16.25`) end roadblocks so East Avenue connects cleanly into the
+ * 2-way Jardin Royal Park perimeter road loop.
  */
 export function isEastAvenueBarrierTriangle(
   x0: number,
@@ -638,13 +671,54 @@ export function isEastAvenueBarrierTriangle(
   if (peakY <= 0.08) return false;
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  return cx >= 71.1 && cx <= 71.9 && cz >= -48.3 && cz <= 16.0;
+  const isCenterGuardrail =
+    cx >= 71.1 && cx <= 71.9 && cz >= -48.3 && cz <= 16.0;
+  const isNorthRoadblock =
+    cx >= 67.5 && cx <= 75.2 && cz >= -49.2 && cz <= -46.8;
+  const isSouthRoadblock = cx >= 67.5 && cx <= 75.2 && cz >= 14.5 && cz <= 16.8;
+  return isCenterGuardrail || isNorthRoadblock || isSouthRoadblock;
+}
+
+/**
+ * Strips the old `County.glb` road/sidewalk/kerb/yellow-line flat strips
+ * (`y <= 0.05`) that collide with the new 2-way Jardin Royal Park loop:
+ * 1. Continuous East Avenue east sidewalk & kerb (`x ∈ [74.75, 76.85], z ∈ [-48.6, 16.3]`)
+ * 2. Old E-W cross-roads (`z ∈ [-38.0, -26.5]` and `z ∈ [-5.6, 5.6]`, `x ∈ [74.7, 126.0]`)
+ *    that cut across Jardin Royal Park and East Park Perimeter Road
+ * 3. Old N-S outer road & yellow line (`x ∈ [125.0, 133.0]`) behind the East fence
+ */
+export function isEastParkLoopSidewalkStripTriangle(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  x2: number,
+  y2: number,
+  z2: number,
+): boolean {
+  const maxY = Math.max(y0, y1, y2);
+  if (maxY > 0.05) return false;
+  const minX = Math.min(x0, x1, x2);
+  const maxX = Math.max(x0, x1, x2);
+  const minZ = Math.min(z0, z1, z2);
+  const maxZ = Math.max(z0, z1, z2);
+
+  const isEastAveSidewalk =
+    minX >= 74.75 && maxX <= 76.85 && minZ >= -48.6 && maxZ <= 16.3;
+  const isOldParkCrossRoad =
+    minX >= 74.7 &&
+    maxX <= 126.0 &&
+    ((minZ >= -38.0 && maxZ <= -26.5) || (minZ >= -5.6 && maxZ <= 5.6));
+  const isOldOuterEastRoad = minX >= 125.0 && maxX <= 133.0;
+  return isEastAveSidewalk || isOldParkCrossRoad || isOldOuterEastRoad;
 }
 
 /**
  * Strips above-ground `Extensions` props (East overpass bridge, old roadside
- * hedges, utility poles, overhead wires, and streetlamp posts) inside the new
- * East District Jardin Royal Park footprint (`x ∈ [76.5, 114.0], z ∈ [-44.5, 10.5]`)
+ * hedges, utility poles, overhead wires, and streetlamp posts) inside Jardin
+ * Royal Park and its 2-way perimeter road loop (`x ∈ [76.5, 126.0], z ∈ [-53.0, 21.0]`)
  * while preserving the ground plane (`y <= 0.08`).
  */
 export function isEastParkExtensionPropTriangle(
@@ -662,7 +736,7 @@ export function isEastParkExtensionPropTriangle(
   if (peakY <= 0.08) return false;
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  return cx >= 76.5 && cx <= 114.0 && cz >= -44.5 && cz <= 10.5;
+  return cx >= 76.5 && cx <= 126.0 && cz >= -53.0 && cz <= 21.0;
 }
 
 export function isChurchLotPlaceholderBuildingTriangle(
@@ -682,8 +756,9 @@ export function isChurchLotPlaceholderBuildingTriangle(
 }
 
 /**
- * Strips the three brown-roofed residential placeholder houses in `East blocks`
- * (`x ∈ [77.0, 122.0], z ∈ [-45.5, 14.0]`) where Jardin Royal Park now sits.
+ * Strips the brown-roofed residential placeholder houses in `East blocks`
+ * (`x ∈ [76.5, 126.0], z ∈ [-53.0, 21.0]`) where Jardin Royal Park and its
+ * 2-way perimeter road loop now sit.
  */
 export function isEastParkPlaceholderBuildingTriangle(
   x0: number,
@@ -698,7 +773,7 @@ export function isEastParkPlaceholderBuildingTriangle(
 ): boolean {
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  return cx >= 77.0 && cx <= 122.0 && cz >= -45.5 && cz <= 14.0;
+  return cx >= 76.5 && cx <= 126.0 && cz >= -53.0 && cz <= 21.0;
 }
 
 export function isSouthOverpassBridgeTriangle(
@@ -740,7 +815,7 @@ export function isSouthOverpassLanternTriangle(
   return cx >= 20.0 && cx <= 27.6 && cz >= 35.5 && cz <= 36.8;
 }
 
-/** Strips floating streetlamp bulbs in `Lanterns` inside the new East District park footprint. */
+/** Strips floating streetlamp bulbs in `Lanterns` inside Jardin Royal Park and its 2-way perimeter road loop. */
 export function isEastParkLanternTriangle(
   x0: number,
   y0: number,
@@ -756,7 +831,7 @@ export function isEastParkLanternTriangle(
   if (peakY <= 0.08) return false;
   const cx = (x0 + x1 + x2) / 3;
   const cz = (z0 + z1 + z2) / 3;
-  return cx >= 76.5 && cx <= 114.0 && cz >= -44.5 && cz <= 10.5;
+  return cx >= 76.5 && cx <= 126.0 && cz >= -53.0 && cz <= 21.0;
 }
 
 function filterGeometryTriangles(
@@ -873,6 +948,7 @@ export function createOpenedExtensionsGeometry(
       isSouthOverpassBridgeTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isChurchLotHedgeTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isEastAvenueBarrierTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
+      isEastParkLoopSidewalkStripTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2) ||
       isEastParkExtensionPropTriangle(x0, y0, z0, x1, y1, z1, x2, y2, z2),
   );
   trimSouthBorderSidewalkHedges(filtered);

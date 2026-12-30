@@ -7,6 +7,7 @@ import {
   drivers,
   advance,
   dynamicLaneEdgeCost,
+  findNearestLaneForPose,
   type Lane,
   type RouteContext,
   type RouteVehicleState,
@@ -18,7 +19,17 @@ import {
   patrolStreets,
 } from "./lanes";
 import { people, walk } from "./people";
-import { syncBusPassengerPositions, updateBusTransit } from "./busTransit";
+import {
+  busStopRuntime,
+  syncBusPassengerPositions,
+  updateBusTransit,
+} from "./busTransit";
+import {
+  publishVehicleStates,
+  registerInitialVehicleApplier,
+  vehicleSyncRuntime,
+  type ServerVehicleMotion,
+} from "./vehicleSyncRuntime";
 import { markers } from "./world";
 import { grid, nodes, distance, meters, road, sites, type Point } from "./city";
 const radius = grid.radius / 2,
@@ -374,7 +385,10 @@ function taxiIntersectionGap(
         const otherDirX = Math.cos(other.yaw);
         const otherDirZ = -Math.sin(other.yaw);
         const headingDot = dirX * otherDirX + dirZ * otherDirZ;
-        if (Math.abs(headingDot) < 0.85) {
+        if (
+          Math.abs(headingDot) < 0.85 ||
+          (headingDot < -0.7 && other.speed < 2.2)
+        ) {
           const stopDist = Math.max(0, along - stopLine);
           if (stopDist < gap) {
             gap = stopDist;
@@ -585,6 +599,54 @@ export function overlaps(
 export const free = (x: number, z: number) =>
   !fleet.some((c) => overlaps(c, x, z)) &&
   !people.some((p) => !p.riding && Math.hypot(x - p.x, z - p.z) < 0.57);
+const VEHICLE_SYNC_PUBLISH_INTERVAL_SECONDS = 0.2;
+let lastVehiclePublishTime = -Infinity;
+const vehiclePublishBuffer: ServerVehicleMotion[] = fleet.map((v, index) => ({
+  index,
+  code: "",
+  kind: v.kind,
+  x: v.x,
+  z: v.z,
+  yaw: v.yaw,
+  speed: v.speed,
+  brake: v.brake,
+  turn: v.turn,
+  station: "station" in v ? Boolean(v.station) : false,
+  doorOpen: 0,
+}));
+
+registerInitialVehicleApplier((vehicles) => {
+  for (const sample of vehicles) {
+    const targetVehicle = fleet[sample.index];
+    if (!targetVehicle) continue;
+    targetVehicle.x = sample.x;
+    targetVehicle.z = sample.z;
+    targetVehicle.yaw = sample.yaw;
+    targetVehicle.speed = sample.speed;
+    targetVehicle.brake = sample.brake;
+    targetVehicle.turn = sample.turn;
+    if ("station" in targetVehicle) {
+      targetVehicle.station = sample.station;
+    }
+    if (sample.index === 0) {
+      taxi.plan.length = 0;
+      taxi.goal = findNearestLaneForPose(sample.x, sample.z, sample.yaw);
+    } else {
+      const driver = drivers[sample.index - 1];
+      if (driver) {
+        driver.plan.length = 0;
+        driver.goal = findNearestLaneForPose(sample.x, sample.z, sample.yaw);
+        driver.blockedFor = 0;
+        driver.dwell = 0;
+      }
+    }
+    if (targetVehicle.kind === "bus") {
+      busStopRuntime.doorOpenProgress = sample.doorOpen;
+    }
+  }
+  syncBusPassengerPositions();
+});
+
 export function step(
   dt: number,
   time: number,
@@ -600,6 +662,51 @@ export function step(
   waitForVehicle.fill(-1);
   vehicleWaitCandidate.fill(0);
   walk(dt, time, player, fleet);
+
+  // Follower clients in multiplayer smoothly interpolate to server-authoritative
+  // vehicle snapshots so all players see the bus and traffic in sync.
+  if (
+    vehicleSyncRuntime.connected &&
+    !vehicleSyncRuntime.authority &&
+    !passenger &&
+    target === null &&
+    vehicleSyncRuntime.targets.size > 0
+  ) {
+    const alpha = Math.min(1, dt * 10);
+    for (let i = 0; i < fleet.length; i++) {
+      const sample = vehicleSyncRuntime.targets.get(i);
+      if (!sample) continue;
+      const vehicle = fleet[i];
+      const dx = sample.x - vehicle.x;
+      const dz = sample.z - vehicle.z;
+      if (dx * dx + dz * dz > 225) {
+        vehicle.x = sample.x;
+        vehicle.z = sample.z;
+        vehicle.yaw = sample.yaw;
+      } else {
+        vehicle.x += dx * alpha;
+        vehicle.z += dz * alpha;
+        const angleDiff = Math.atan2(
+          Math.sin(sample.yaw - vehicle.yaw),
+          Math.cos(sample.yaw - vehicle.yaw),
+        );
+        vehicle.yaw += angleDiff * alpha;
+      }
+      vehicle.speed = sample.speed;
+      vehicle.brake = sample.brake;
+      vehicle.turn = sample.turn;
+      if ("station" in vehicle) {
+        vehicle.station = sample.station;
+      }
+      if (vehicle.kind === "bus") {
+        busStopRuntime.doorOpenProgress +=
+          (sample.doorOpen - busStopRuntime.doorOpenProgress) * alpha;
+      }
+    }
+    syncBusPassengerPositions();
+    return red;
+  }
+
   updateBusTransit(dt, x, z);
 
   for (let driverIndex = 0; driverIndex < drivers.length; driverIndex++) {
@@ -644,10 +751,14 @@ export function step(
     let pedestrianBlocked = false;
     for (const pedestrian of people) {
       if (!pedestrian.riding) {
+        // When a crossing pedestrian has already stopped to yield beside the car,
+        // use the tight vehicle-body envelope so car and pedestrian never deadlock.
+        const pedHalfWidth =
+          pedestrian.crossing && pedestrian.moving ? 1.55 : 1.2;
         const pedestrianGap = vehicleYieldGap(
           driver,
           pedestrian,
-          pedestrian.crossing ? 2.25 : 1.5,
+          pedHalfWidth,
           2.9,
         );
         if (pedestrianGap < 0.25) pedestrianBlocked = true;
@@ -1048,7 +1159,53 @@ export function step(
   }
 
   syncBusPassengerPositions();
+  if (
+    vehicleSyncRuntime.connected &&
+    vehicleSyncRuntime.authority &&
+    time - lastVehiclePublishTime >= VEHICLE_SYNC_PUBLISH_INTERVAL_SECONDS
+  ) {
+    lastVehiclePublishTime = time;
+    for (let i = 0; i < fleet.length; i++) {
+      const v = fleet[i];
+      const out = vehiclePublishBuffer[i];
+      out.x = v.x;
+      out.z = v.z;
+      out.yaw = v.yaw;
+      out.speed = v.speed;
+      out.brake = v.brake;
+      out.turn = v.turn;
+      out.station = "station" in v ? Boolean(v.station) : false;
+      out.doorOpen = v.kind === "bus" ? busStopRuntime.doorOpenProgress : 0;
+    }
+    publishVehicleStates(vehiclePublishBuffer);
+  }
   return red;
+}
+
+export interface FleetCatalogEntry {
+  vehicleCode: string;
+
+  kind: string;
+
+  playerTaxi: boolean;
+}
+
+/**
+ * Hydrates the active 3D fleet vehicle types from the backend `world_vehicles`
+ * database table while preserving live simulation positions and route plans.
+ */
+export function hydrateFleetFromCatalog(
+  entries: readonly FleetCatalogEntry[],
+): void {
+  if (!entries.length) return;
+  const nonPlayer = entries.filter((entry) => !entry.playerTaxi);
+  for (let i = 0; i < drivers.length && i < nonPlayer.length; i++) {
+    const kind = nonPlayer[i].kind;
+    if (kind) {
+      drivers[i].kind = kind;
+      routeVehicles[i + 1].kind = kind;
+    }
+  }
 }
 
 export { people };

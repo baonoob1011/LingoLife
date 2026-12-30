@@ -9,7 +9,11 @@ import {
   useAuthStore,
   type WorldEnterDto,
 } from "./features/auth";
-import { loadWorldBuildings, WORLD_CODE } from "./features/world";
+import {
+  loadWorldBuildings,
+  loadWorldVehicles,
+  WORLD_CODE,
+} from "./features/world";
 import { ApiError } from "./infrastructure/apiClient";
 import { registerAssetCacheServiceWorker } from "./infrastructure/assetCacheSw";
 
@@ -89,6 +93,18 @@ function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
           worldEnter.worldId,
           buildingsResult.value,
         );
+        void Promise.all([
+          loadWorldVehicles(WORLD_CODE),
+          import("./engine/traffic"),
+        ])
+          .then(([vehicles, trafficMod]) => {
+            if (active && vehicles.length > 0) {
+              trafficMod.hydrateFleetFromCatalog(vehicles);
+            }
+          })
+          .catch(() => {
+            // Keep default local fleet if vehicle catalog endpoint is unavailable
+          });
         setState("ready");
       } catch (error) {
         setErrorDetail(

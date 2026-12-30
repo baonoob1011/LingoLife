@@ -637,7 +637,7 @@ export function FleetDriver({
     <group ref={root} visible={false} userData={{ mapExclude: true }}>
       <primitive object={rig.person} dispose={null} />
       <group ref={caption} position={[1.24, 2.38, -2.28]} visible={false}>
-        <sprite scale={[3.8, 0.6, 1]}>
+        <sprite scale={[3.8, 0.6, 1]} renderOrder={20}>
           <spriteMaterial
             ref={spriteMatRef}
             map={rig.askTex}

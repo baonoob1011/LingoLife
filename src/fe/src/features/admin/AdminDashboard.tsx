@@ -143,6 +143,9 @@ export function AdminDashboard() {
     npcs,
     npcLoading,
     npcError,
+    npcKnowledge,
+    npcKnowledgeLoading,
+    npcKnowledgeError,
     isLoading,
     isFetching,
     queryError,
@@ -505,8 +508,11 @@ export function AdminDashboard() {
             {section === "npcs" && (
               <AdminNpcsTab
                 npcs={npcs}
+                knowledge={npcKnowledge}
                 loading={npcLoading}
                 error={npcError}
+                knowledgeLoading={npcKnowledgeLoading}
+                knowledgeError={npcKnowledgeError}
                 onRetry={handleRefresh}
               />
             )}

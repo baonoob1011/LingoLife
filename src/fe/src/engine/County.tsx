@@ -9,11 +9,13 @@ import {
   useState,
 } from "react";
 import {
+  CanvasTexture,
   Color,
   InstancedMesh,
   Matrix4,
   Mesh,
   BackSide,
+  SRGBColorSpace,
   Vector3,
   type Group,
 } from "three";
@@ -22,6 +24,9 @@ import {
   CHURCH_PRECINCT_BOUNDS,
   EUROPEAN_PARK_BOUNDS,
   EUROPEAN_PARK_OFFSET,
+  PARK_EAST_ROAD_X,
+  PARK_NORTH_ROAD_Z,
+  PARK_SOUTH_ROAD_Z,
   SOUTH_CATHEDRAL_ROAD_Z,
   createClearedEastBlocksGeometry,
   createClearedLanternsGeometry,
@@ -29,6 +34,7 @@ import {
   createOpenedExtensionsGeometry,
   isTreeInsideChurchPrecinct,
   isTreeInsideEuropeanPark,
+  isTreeInsidePerimeterBuildings,
 } from "./southExtension";
 import type { CathedralTextureSet } from "./cathedralTextures";
 import type { ParkTextureSet } from "./parkTextures";
@@ -38,6 +44,8 @@ import {
   StreetLampLighting,
 } from "./StreetLampLighting";
 import { SaigonSkyline } from "./SaigonSkyline";
+import { BUS_STOPS } from "./busBrand";
+import { PerimeterBackdropBuildings } from "./PerimeterBackdropBuildings";
 import { localPlayerRuntime } from "./multiplayerRuntime";
 import {
   registerStaticWorldObject,
@@ -224,9 +232,9 @@ function EastAvenueTwoWayMarkings() {
   const centerX = 71.4;
   const lineOffsets = [-0.105, 0.105];
   const yellowSegments: readonly (readonly [number, number])[] = [
-    [-48.2, -38.23],
+    [-42.8, -38.23],
     [-26.43, -5.9],
-    [5.9, 15.95],
+    [5.9, 10.4],
   ];
   const crosswalkCentersZ = [-37.09, -27.57, -4.76, 4.76];
   const crosswalkStripeXs = [71.4, 72.12, 72.83, 73.55, 74.27];
@@ -471,6 +479,314 @@ function SouthCathedralLoopRoad() {
   );
 }
 
+function ParkPerimeterLoopRoad() {
+  const northZ = PARK_NORTH_ROAD_Z;
+  const southZ = PARK_SOUTH_ROAD_Z;
+  const eastX = PARK_EAST_ROAD_X;
+  const roadHalfW = 3.4;
+  const asphaltY = -0.025;
+  const paintY = -0.007;
+  const lineOffsets = [-0.105, 0.105];
+  const ewStripeOffsetsZ = [-2.7, -1.98, -1.26, -0.54, 0.18, 0.9, 1.62, 2.34];
+  const parkNorthFencePosts = Array.from({ length: 20 }, (_, i) =>
+    Math.min(124.2, 68.0 + i * 2.96),
+  );
+  const parkEastFencePosts = Array.from({ length: 25 }, (_, i) =>
+    Math.min(19.6, -52.0 + i * 2.98),
+  );
+
+  return (
+    <group>
+      {/* North 2-way asphalt road & NE corner box (x = 74.8..121.8, z = -49.6..-42.8) */}
+      <mesh
+        position={[98.3, asphaltY, northZ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[47.0, roadHalfW * 2]} />
+        <meshStandardMaterial color="#475462" roughness={0.95} />
+      </mesh>
+      {/* NW East Avenue asphalt cap (x = 68.0..74.8, z = -49.6..-48.495) */}
+      <mesh
+        position={[71.4, asphaltY, -49.0475]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[roadHalfW * 2, 1.105]} />
+        <meshStandardMaterial color="#475462" roughness={0.95} />
+      </mesh>
+
+      {/* South 2-way asphalt road & SE corner box (x = 74.8..121.8, z = 10.4..17.2) */}
+      <mesh
+        position={[98.3, asphaltY, southZ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[47.0, roadHalfW * 2]} />
+        <meshStandardMaterial color="#475462" roughness={0.95} />
+      </mesh>
+      {/* SW East Avenue asphalt cap (x = 68.0..74.8, z = 16.165..17.2) */}
+      <mesh
+        position={[71.4, asphaltY, 16.6825]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[roadHalfW * 2, 1.035]} />
+        <meshStandardMaterial color="#475462" roughness={0.95} />
+      </mesh>
+
+      {/* East 2-way asphalt road connecting North & South park roads (x = 115.0..121.8, z = -42.8..10.4) */}
+      <mesh
+        position={[eastX, asphaltY, -16.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[roadHalfW * 2, 53.2]} />
+        <meshStandardMaterial color="#475462" roughness={0.95} />
+      </mesh>
+
+      {/* Inner sidewalks & kerbs framing Jardin Royal Park (x = 77.8..112.6, z = -40.4..8.0) */}
+      {/* West inner sidewalk along East Avenue east side (x = 74.8..77.8, z = -42.8..10.4) */}
+      <mesh
+        position={[76.3, 0.0, -16.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[3.0, 53.2]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[74.87, 0.012, -16.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[0.14, 53.2]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* North inner sidewalk (x = 77.8..115.0, z = -42.8..-40.4) */}
+      <mesh
+        position={[96.4, 0.0, -41.6]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[37.2, 2.4]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[94.9, 0.012, -42.73]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[40.2, 0.14]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* South inner sidewalk (x = 77.8..115.0, z = 8.0..10.4) */}
+      <mesh
+        position={[96.4, 0.0, 9.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[37.2, 2.4]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[94.9, 0.012, 10.33]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[40.2, 0.14]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* East inner sidewalk (x = 112.6..115.0, z = -40.4..8.0) */}
+      <mesh
+        position={[113.8, 0.0, -16.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[2.4, 48.4]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[114.93, 0.012, -16.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[0.14, 53.2]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* Outer sidewalks & kerbs framing the outer perimeter of the park loop */}
+      {/* North outer sidewalk (x = 68.0..124.2, z = -52.0..-49.6) */}
+      <mesh
+        position={[96.1, 0.0, -50.8]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[56.2, 2.4]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[94.9, 0.012, -49.67]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[53.8, 0.14]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* South outer sidewalk (x = 68.0..124.2, z = 17.2..19.6) */}
+      <mesh
+        position={[96.1, 0.0, 18.4]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[56.2, 2.4]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[94.9, 0.012, 17.27]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[53.8, 0.14]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* East outer sidewalk (x = 121.8..124.2, z = -49.6..17.2) */}
+      <mesh
+        position={[123.0, 0.0, -16.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[2.4, 66.8]} />
+        <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+      </mesh>
+      <mesh
+        position={[121.87, 0.012, -16.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[0.14, 66.8]} />
+        <meshStandardMaterial color="#fff4d6" roughness={0.9} />
+      </mesh>
+
+      {/* Double yellow center lines along North, South, and East park perimeter roads */}
+      {[northZ, southZ].map((rz) =>
+        lineOffsets.map((dz) => (
+          <mesh
+            key={`park-ew-yellow-${rz}-${dz}`}
+            position={[96.2, paintY, rz + dz]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <planeGeometry args={[37.2, 0.085]} />
+            <meshStandardMaterial color="#ffbf31" roughness={0.95} />
+          </mesh>
+        )),
+      )}
+      {lineOffsets.map((dx) => (
+        <mesh
+          key={`park-east-yellow-${dx}`}
+          position={[eastX + dx, paintY, -16.2]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[0.085, 52.8]} />
+          <meshStandardMaterial color="#ffbf31" roughness={0.95} />
+        </mesh>
+      ))}
+
+      {/* Pedestrian crosswalks where East Avenue east sidewalk meets North & South park roads */}
+      {[northZ, southZ].map((rz) =>
+        ewStripeOffsetsZ.map((dz) => (
+          <mesh
+            key={`park-xwalk-${rz}-${dz}`}
+            position={[76.16, paintY, rz + dz]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+          >
+            <planeGeometry args={[1.55, 0.36]} />
+            <meshStandardMaterial color="#e5e7eb" roughness={0.95} />
+          </mesh>
+        )),
+      )}
+
+      {/* Low steel outer perimeter fences along North (z = -52.0), South (z = 19.6), and East (x = 124.2) edges */}
+      {[-52.0, 19.6].map((fz) => (
+        <group key={`park-ew-fence-${fz}`} position={[96.1, 0, fz]}>
+          <mesh position={[0, 0.98, 0]} castShadow receiveShadow>
+            <boxGeometry args={[56.2, 0.08, 0.08]} />
+            <meshStandardMaterial
+              color="#263238"
+              roughness={0.5}
+              metalness={0.35}
+            />
+          </mesh>
+          <mesh position={[0, 0.54, 0]} castShadow receiveShadow>
+            <boxGeometry args={[56.2, 0.06, 0.06]} />
+            <meshStandardMaterial
+              color="#37474f"
+              roughness={0.55}
+              metalness={0.3}
+            />
+          </mesh>
+          {parkNorthFencePosts.map((px) => (
+            <mesh
+              key={`park-ew-post-${fz}-${px}`}
+              position={[px - 96.1, 0.56, 0]}
+              castShadow
+              receiveShadow
+            >
+              <boxGeometry args={[0.1, 1.12, 0.1]} />
+              <meshStandardMaterial
+                color="#263238"
+                roughness={0.5}
+                metalness={0.35}
+              />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <group position={[124.2, 0, -16.2]}>
+        <mesh position={[0, 0.98, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.08, 0.08, 71.6]} />
+          <meshStandardMaterial
+            color="#263238"
+            roughness={0.5}
+            metalness={0.35}
+          />
+        </mesh>
+        <mesh position={[0, 0.54, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.06, 0.06, 71.6]} />
+          <meshStandardMaterial
+            color="#37474f"
+            roughness={0.55}
+            metalness={0.3}
+          />
+        </mesh>
+        {parkEastFencePosts.map((pz) => (
+          <mesh
+            key={`park-east-post-${pz}`}
+            position={[0, 0.56, pz + 16.2]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[0.1, 1.12, 0.1]} />
+            <meshStandardMaterial
+              color="#263238"
+              roughness={0.5}
+              metalness={0.35}
+            />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 function SouthResidentialFences() {
   const eastPosts = [
     17.0, 19.4, 21.8, 24.2, 26.6, 29.0, 31.4, 33.8, 36.2, 38.6, 41.0, 43.4,
@@ -683,6 +999,90 @@ function isMovingTowardAabb(
     towardX * localPlayerRuntime.actualMoveX +
       towardZ * localPlayerRuntime.actualMoveZ >
     0.15
+  );
+}
+
+const BUS_STOP_ROAD_BAYS: readonly {
+  id: string;
+  x: number;
+  z: number;
+  rotY: number;
+}[] = [
+  { id: BUS_STOPS[0].id, x: 60.92, z: -2.33, rotY: 0 },
+  { id: BUS_STOPS[1].id, x: 42.28, z: -34.66, rotY: 0 },
+  { id: BUS_STOPS[2].id, x: 0, z: 41.07, rotY: 0 },
+  { id: BUS_STOPS[3].id, x: 73.73, z: -20, rotY: Math.PI / 2 },
+];
+
+function createBusStopZigzagTexture(): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#facc15";
+    ctx.fillStyle = "#facc15";
+    ctx.lineWidth = 8;
+    ctx.lineJoin = "miter";
+
+    // Outer dashed/solid yellow bus bay border
+    ctx.strokeRect(10, 10, 492, 108);
+
+    // Classic M / zigzag yellow bus-stop road marking across the bay
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    const segments = 8;
+    const startX = 16;
+    const endX = 496;
+    const stepX = (endX - startX) / segments;
+    ctx.moveTo(startX, 110);
+    for (let i = 1; i <= segments; i++) {
+      const px = startX + i * stepX;
+      const py = i % 2 === 1 ? 18 : 110;
+      ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Bold "BUS" label in the center
+    ctx.font = "900 44px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(71, 84, 98, 0.85)";
+    ctx.fillRect(198, 36, 116, 56);
+    ctx.fillStyle = "#facc15";
+    ctx.fillText("BUS", 256, 66);
+  }
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function BusStopRoadMarkings() {
+  const texture = useMemo(() => createBusStopZigzagTexture(), []);
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  return (
+    <group>
+      {BUS_STOP_ROAD_BAYS.map((bay) => (
+        <mesh
+          key={`bus-bay-${bay.id}`}
+          position={[bay.x, -0.005, bay.z]}
+          rotation={[-Math.PI / 2, 0, bay.rotY]}
+          receiveShadow
+        >
+          <planeGeometry args={[8.0, 2.05]} />
+          <meshStandardMaterial
+            map={texture}
+            transparent
+            roughness={0.92}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
@@ -1045,7 +1445,8 @@ const CountyScene = memo(
       for (const tree of belt.trees) {
         if (
           isTreeInsideChurchPrecinct(tree[0], tree[1]) ||
-          isTreeInsideEuropeanPark(tree[0], tree[1])
+          isTreeInsideEuropeanPark(tree[0], tree[1]) ||
+          isTreeInsidePerimeterBuildings(tree[0], tree[1])
         ) {
           continue;
         }
@@ -1101,9 +1502,12 @@ const CountyScene = memo(
           ) : null,
         )}
         <SaigonSkyline night={night} />
+        <BusStopRoadMarkings />
         <EastAvenueTwoWayMarkings />
         <WestAvenueTwoWayMarkings />
         <SouthCathedralLoopRoad />
+        <ParkPerimeterLoopRoad />
+        <PerimeterBackdropBuildings night={night} />
         <SouthResidentialFences />
         {cathedralStage >= 2 && cathedralTextures && (
           <group visible={showCathedral}>

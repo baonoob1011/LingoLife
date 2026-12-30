@@ -71,7 +71,7 @@ export class FrameBudgetScheduler {
 
     if (
       mode === "moving" &&
-      this.frameNumber - this.lastMovingTaskFrame < 3
+      this.frameNumber - this.lastMovingTaskFrame < 30
     ) {
       return 0;
     }
@@ -80,13 +80,13 @@ export class FrameBudgetScheduler {
       mode === "loading"
         ? baseBudgetMs
         : mode === "moving"
-          ? Math.min(baseBudgetMs, 1.2)
-          : Math.max(2.5, Math.min(baseBudgetMs, 3));
+          ? Math.min(baseBudgetMs, 0.8)
+          : Math.max(2.0, Math.min(baseBudgetMs, 2.5));
     const taskLimit =
       mode === "loading"
         ? maxTasks
         : mode === "moving"
-          ? Math.min(maxTasks, 1)
+          ? 1
           : Math.min(maxTasks, 2);
 
     const start = performance.now();

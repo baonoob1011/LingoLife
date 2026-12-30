@@ -1,8 +1,8 @@
 # Software Requirements Specification (SRS) — Juniper Coffee Vertical Slice
 
 - **Project**: LingoLife 3D (`Maple Street — Juniper Coffee`)
-- **Document Version**: `v2.16`
-- **Last Updated**: `2026-12-29`
+- **Document Version**: `v2.17`
+- **Last Updated**: `2026-12-30`
 - **Scope**: Complete English-learning American coffee shop vertical slice (`DEPTH BEFORE BREADTH`).
 
 ---
@@ -71,7 +71,7 @@ Seed grounded Juniper Coffee employee knowledge into the existing V6.2 `npc_know
 | **AC-BIZ-02** | **Done** | H2 verifies the exact `JUNIPER_CAFE_BARISTA` and `JUNIPER_CAFE_SERVER` assignments for Leo and Maya; local PostgreSQL verifies two assignment rows. |
 | **AC-BIZ-03** | **Done** | H2 bootstrap rerun creates no duplicate roles, knowledge, or assignments and preserves an operator-edited knowledge row; the local PostgreSQL integration verifies stable counts after rerun. |
 | **AC-BIZ-04** | **Done** | Knowledge explicitly withholds unsupported allergen, inventory, opening-hours, payment, Wi-Fi credential, and policy claims. |
-| **AC-BIZ-05** | **Blocked** | Backend catalog (9 products; Small/Medium/Large) and the visible frontend menu (20 products; Tall/Grande/Venti) disagree. Reconcile the catalog before enabling runtime NPC menu answers. |
+| **AC-BIZ-05** | **Done (v2.17)** | Reconciled `cafe-business-knowledge.json` with all 20 active frontend menu items (`CAFE_BRAND.menu`), `Tall`/`Grande`/`Venti` (mapped to `Small`/`Medium`/`Large`) size deltas, and verified operational facts (hours `07:00–22:00`, guest Wi-Fi `StarbucksGuest`, simulated Cash/Card/Contactless payments, allergen disclaimer). Runtime `POST /npcs/{npcCode}/dialogue` endpoint implemented with DB-grounded fallback and optional Gemini Flash. |
 
 
 ---

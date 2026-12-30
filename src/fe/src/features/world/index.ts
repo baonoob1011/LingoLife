@@ -12,3 +12,5 @@ export type {
 } from "./buildingService";
 
 export { loadInteriorLayout } from "./interiorService";
+export { loadWorldVehicles } from "./vehicleService";
+export type { WorldVehicleDto } from "./vehicleService";

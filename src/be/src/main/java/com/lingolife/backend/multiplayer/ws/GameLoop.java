@@ -14,6 +14,8 @@ import com.lingolife.backend.multiplayer.spatial.SpatialHashGrid;
 import com.lingolife.backend.multiplayer.ws.WsTicketService.TicketPayload;
 import com.lingolife.backend.npc.domain.NpcMotion;
 import com.lingolife.backend.npc.service.NpcSimulationService;
+import com.lingolife.backend.world.config.WorldBootstrapRunner;
+import com.lingolife.backend.world.domain.VehicleMotion;
 import com.lingolife.backend.world.dto.response.SceneResponse;
 import com.lingolife.backend.world.dto.response.SpawnPointResponse;
 import com.lingolife.backend.world.dto.response.WorldTimeResponse;
@@ -22,6 +24,7 @@ import com.lingolife.backend.world.enums.SceneType;
 import com.lingolife.backend.world.repository.SceneTransitionRepository;
 import com.lingolife.backend.world.service.WorldCatalogService;
 import com.lingolife.backend.world.service.WorldTimeService;
+import com.lingolife.backend.world.service.WorldVehicleSyncService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
@@ -59,6 +62,8 @@ public class GameLoop {
 
   private static final double SPAWN_OFFSET_RADIUS = 1.1;
 
+  private static final long VEHICLE_DB_FLUSH_INTERVAL_MS = 5_000L;
+
   private final MultiplayerProperties properties;
 
   private final PlayerSessionManager sessionManager;
@@ -66,6 +71,8 @@ public class GameLoop {
   private final WorldCatalogService worldCatalogService;
 
   private final WorldTimeService worldTimeService;
+
+  private final WorldVehicleSyncService worldVehicleSyncService;
 
   private final SceneTransitionRepository sceneTransitionRepository;
 
@@ -96,6 +103,8 @@ public class GameLoop {
   private volatile int lastAoiCandidateCount;
 
   private long lastSnapshotNanos;
+
+  private long lastVehicleFlushMs;
 
   private long snapshotIntervalNanos;
 
@@ -145,6 +154,17 @@ public class GameLoop {
 
   public void enqueueWorldTimeSet(Long playerId, double phase) {
     controlQueue.add(() -> handleWorldTimeSet(playerId, phase));
+  }
+
+  public void enqueueVehicleState(Long playerId, List<VehicleMotion> vehicles) {
+    controlQueue.add(
+        () -> {
+          Long authority = resolveTrafficAuthorityPlayerId();
+          if (authority != null && !authority.equals(playerId)) {
+            return;
+          }
+          worldVehicleSyncService.updateStates(WorldBootstrapRunner.DEFAULT_WORLD_CODE, vehicles);
+        });
   }
 
   public void enqueueLeave(Long playerId, boolean saveCheckpoint) {
@@ -271,6 +291,11 @@ public class GameLoop {
       publishAoiAndSnapshots(tick, nowMs);
     }
 
+    if (nowMs - lastVehicleFlushMs >= VEHICLE_DB_FLUSH_INTERVAL_MS) {
+      lastVehicleFlushMs = nowMs;
+      worldVehicleSyncService.flushDirtyToDb();
+    }
+
     lastTickDurationMs = (System.nanoTime() - startNanos) / 1_000_000.0;
   }
 
@@ -326,6 +351,7 @@ public class GameLoop {
     joinedMsg.put("worldTime", toWorldTimeDto(worldTimeService.getWorldTime(state.getWorldId())));
     sessionManager.sendJson(playerId, joinedMsg);
     sendNpcSnapshot(playerId, state.getSceneId(), serverTick.get(), nowMs);
+    sendVehicleSnapshot(playerId, state.getSceneCode(), serverTick.get(), nowMs);
 
     for (Long otherId : aoi.visible()) {
       PlayerRuntimeState other = players.get(otherId);
@@ -460,6 +486,7 @@ public class GameLoop {
     changedMsg.put("players", newScenePlayers);
     sessionManager.sendJson(playerId, changedMsg);
     sendNpcSnapshot(playerId, state.getSceneId(), serverTick.get(), System.currentTimeMillis());
+    sendVehicleSnapshot(playerId, state.getSceneCode(), serverTick.get(), System.currentTimeMillis());
 
     for (Long otherId : newAoi.visible()) {
       PlayerRuntimeState other = players.get(otherId);
@@ -493,6 +520,9 @@ public class GameLoop {
     Set<Long> viewers = aoiManager.removeTargetFromAllViewers(playerId);
     for (Long viewerId : viewers) {
       sendDespawn(viewerId, playerId);
+    }
+    if (resolveTrafficAuthorityPlayerId() == null) {
+      worldVehicleSyncService.flushDirtyToDb();
     }
   }
 
@@ -529,8 +559,42 @@ public class GameLoop {
       snapshotMsg.put("players", visibleSnapshots);
       sessionManager.sendJson(viewer.getPlayerId(), snapshotMsg);
       sendNpcSnapshot(viewer.getPlayerId(), viewer.getSceneId(), tick, nowMs);
+      sendVehicleSnapshot(viewer.getPlayerId(), viewer.getSceneCode(), tick, nowMs);
     }
     lastAoiCandidateCount = totalCandidates;
+  }
+
+  private Long resolveTrafficAuthorityPlayerId() {
+    Long authority = null;
+    for (PlayerRuntimeState player : players.values()) {
+      if (!WorldBootstrapRunner.DEFAULT_OUTDOOR_SCENE_CODE.equals(player.getSceneCode())) {
+        continue;
+      }
+      if (authority == null || player.getPlayerId() < authority) {
+        authority = player.getPlayerId();
+      }
+    }
+    return authority;
+  }
+
+  private void sendVehicleSnapshot(Long playerId, String sceneCode, long tick, long nowMs) {
+    if (!WorldBootstrapRunner.DEFAULT_OUTDOOR_SCENE_CODE.equals(sceneCode)) {
+      return;
+    }
+    List<VehicleMotion> vehicles =
+        worldVehicleSyncService.snapshot(WorldBootstrapRunner.DEFAULT_WORLD_CODE);
+    if (vehicles.isEmpty()) {
+      return;
+    }
+    Long authorityId = resolveTrafficAuthorityPlayerId();
+    Map<String, Object> message = new LinkedHashMap<>();
+    message.put("v", PROTOCOL_VERSION);
+    message.put("type", "VEHICLE_SNAPSHOT");
+    message.put("serverTick", tick);
+    message.put("serverTime", nowMs);
+    message.put("authority", playerId.equals(authorityId));
+    message.put("vehicles", vehicles);
+    sessionManager.sendJson(playerId, message);
   }
 
   private void sendNpcSnapshot(Long playerId, Long sceneId, long tick, long nowMs) {
@@ -659,6 +723,7 @@ public class GameLoop {
         checkpointPersistence.saveSyncBestEffort(state);
       }
     }
+    worldVehicleSyncService.flushDirtyToDb();
     players.clear();
   }
 }

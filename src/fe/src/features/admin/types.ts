@@ -101,3 +101,27 @@ export interface UpdateRolePayload {
 
   permissionCodes: string[];
 }
+
+export interface AdminNpcKnowledgeDto {
+  id: number;
+
+  topic: string;
+
+  content: string;
+
+  language: string;
+
+  priority: number;
+
+  active: boolean;
+
+  buildingCode: string | null;
+
+  buildingName: string | null;
+
+  roleCode: string | null;
+
+  npcCode: string | null;
+
+  npcName: string | null;
+}

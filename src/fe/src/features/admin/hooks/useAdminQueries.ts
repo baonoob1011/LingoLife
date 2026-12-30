@@ -15,6 +15,7 @@ export const adminQueryKeys = {
   dashboard: () => [...adminQueryKeys.all, "dashboard"] as const,
   users: () => [...adminQueryKeys.all, "users"] as const,
   npcs: () => [...adminQueryKeys.all, "npcs"] as const,
+  npcKnowledge: () => [...adminQueryKeys.all, "npcKnowledge"] as const,
   roles: () => [...adminQueryKeys.all, "roles"] as const,
   permissions: () => [...adminQueryKeys.all, "permissions"] as const,
   buildings: () => ["world", "buildings"] as const,
@@ -47,6 +48,11 @@ export function useAdminDashboardData() {
   const npcsQuery = useQuery({
     queryKey: adminQueryKeys.npcs(),
     queryFn: () => adminService.listNpcs(),
+  });
+
+  const npcKnowledgeQuery = useQuery({
+    queryKey: adminQueryKeys.npcKnowledge(),
+    queryFn: () => adminService.listNpcKnowledge(),
   });
 
   const rolesQuery = useQuery({
@@ -88,6 +94,7 @@ export function useAdminDashboardData() {
     dashboardQuery.isFetching ||
     usersQuery.isFetching ||
     npcsQuery.isFetching ||
+    npcKnowledgeQuery.isFetching ||
     rolesQuery.isFetching ||
     permissionsQuery.isFetching ||
     buildingsQuery.isFetching ||
@@ -108,6 +115,7 @@ export function useAdminDashboardData() {
     buildingsQuery.dataUpdatedAt,
     avatarsQuery.dataUpdatedAt,
     npcsQuery.dataUpdatedAt,
+    npcKnowledgeQuery.dataUpdatedAt,
   );
 
   const lastSyncedAt = useMemo(
@@ -121,6 +129,11 @@ export function useAdminDashboardData() {
     npcs: npcsQuery.data ?? [],
     npcLoading: npcsQuery.isLoading,
     npcError: npcsQuery.error ? formatAdminError(npcsQuery.error) : "",
+    npcKnowledge: npcKnowledgeQuery.data ?? [],
+    npcKnowledgeLoading: npcKnowledgeQuery.isLoading,
+    npcKnowledgeError: npcKnowledgeQuery.error
+      ? formatAdminError(npcKnowledgeQuery.error)
+      : "",
     roles: rolesQuery.data ?? [],
     permissions: permissionsQuery.data ?? [],
     buildings: buildingsQuery.data ?? [],

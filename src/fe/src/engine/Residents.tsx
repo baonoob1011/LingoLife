@@ -224,13 +224,14 @@ export function Resident({
     if (!scene.visible) return;
     mesh.castShadow = rider || d < 18;
     const talk = conversation.person === p;
-    const sitting = rider || p.state === "Sitting";
+    const sitting =
+      rider || p.state === "Sitting" || (p.riding && p.busAction === "Seated");
     const t = clock.elapsedTime + p.id;
     if (!rider) {
       scene.position.set(
         p.x,
         p.y +
-          (sitting && !p.riding ? -0.37 : 0) +
+          (sitting ? -0.37 : 0) +
           (p.moving
             ? 0.042 * Math.abs(Math.sin(p.phase))
             : 0.006 * Math.sin(t * 3)),

@@ -98,6 +98,7 @@ export const SaigonSkyline = memo(function SaigonSkyline({
         <mesh
           position={[0, dayCenterY, 0]}
           visible={showDay}
+          renderOrder={-10}
           frustumCulled={false}
         >
           <cylinderGeometry
@@ -119,6 +120,7 @@ export const SaigonSkyline = memo(function SaigonSkyline({
         <mesh
           position={[0, nightCenterY, 0]}
           visible={showNight}
+          renderOrder={-10}
           frustumCulled={false}
         >
           <cylinderGeometry

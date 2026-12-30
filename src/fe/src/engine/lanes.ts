@@ -1,7 +1,14 @@
-import { bikeBlocked, intersectsBike, type RoadBody } from "./bikeCollision";
+import { intersectsBike, type RoadBody } from "./bikeCollision";
 import { redAt, stopLine } from "./signals";
-import { grid, nodes, sites, distance, bounds, type Point } from "./city";
+import {
+  grid,
+  isPerimeterCornerNode,
+  nodes,
+  distance,
+  type Point,
+} from "./city";
 import { isVf3PassengerCar } from "./vf3Brand";
+import { BUS_STOPS } from "./busBrand";
 
 export function vehicleHalfLength(kind?: string): number {
   if (!kind || kind === "bicycle") return 0.96;
@@ -162,25 +169,33 @@ export function dynamicLaneEdgeCost(
   return lane ? laneCost(lane, context, owner) : distance(from, to);
 }
 const streets = lanes.filter((l) => l.a.z === l.b.z);
-const busStopLanes = streets.filter(
-  (lane) =>
-    (Math.abs(lane.a.z) < 0.001 &&
-      Math.abs(lane.a.x - bounds[2]) < 0.001 &&
-      lane.b.x < lane.a.x) ||
-    (Math.abs(lane.a.z + grid.depth) < 0.001 &&
-      Math.abs(lane.a.x - (bounds[2] - grid.width)) < 0.001 &&
-      lane.b.x > lane.a.x),
-);
-const kinds = ["sedan", "suv", "bus", "hatchback", "estate", "taxi", "taxi"];
-export const drivers = kinds.map((kind, i) => {
-  const lane = streets[i % streets.length];
-  const spawnDistance = kind === "taxi" ? 8 : 12;
-  const start = lanePoint(
-    lane,
-    spawnDistance + Math.floor(i / streets.length) * 24,
-  );
+const INITIAL_DRIVER_SPECS: readonly {
+  kind: string;
+  fromId: string;
+  toId: string;
+  distance: number;
+}[] = [
+  // VinBus starts near North Public Park stop where initial bus passengers queue
+  {
+    kind: "bus",
+    fromId: BUS_STOPS[1].from,
+    toId: BUS_STOPS[1].to,
+    distance: 22.9,
+  },
+  // Sedan starts in Garden / East street heading east
+  { kind: "sedan", fromId: "0:0", toId: "1:0", distance: 14 },
+  // SUV starts on South Cathedral Loop heading east
+  { kind: "suv", fromId: "-1:1", toId: "0:1", distance: 14 },
+  // Hatchback starts on Jardin Royal Park North Loop heading east
+  { kind: "hatchback", fromId: "1:-2", toId: "2:-2", distance: 20 },
+];
+export const drivers = INITIAL_DRIVER_SPECS.map((spec, i) => {
+  const lane =
+    lanes.find((l) => l.a.id === spec.fromId && l.b.id === spec.toId) ??
+    streets[i % streets.length];
+  const start = lanePoint(lane, spec.distance);
   return {
-    kind,
+    kind: spec.kind,
     ...start,
     yaw: lane.b.x > lane.a.x ? 0 : Math.PI,
     goal: lane,
@@ -190,7 +205,7 @@ export const drivers = kinds.map((kind, i) => {
     waitForIndex: -1,
     laneRoute: [] as Lane[],
     plan: [] as Point[],
-    trip: kind === "taxi" ? i + 3 : i,
+    trip: spec.kind === "bus" ? 1 : i,
     turn: 0,
     dwell: 0,
     station: false,
@@ -202,6 +217,35 @@ export const drivers = kinds.map((kind, i) => {
     offset: 0,
   };
 });
+
+export function findNearestLaneForPose(
+  x: number,
+  z: number,
+  yaw: number,
+): Lane {
+  const dirX = Math.cos(yaw);
+  const dirZ = -Math.sin(yaw);
+  let best = streets[0];
+  let bestScore = Infinity;
+  for (const lane of lanes) {
+    const len = distance(lane.a, lane.b);
+    if (len < 1) continue;
+    const dx = (lane.b.x - lane.a.x) / len;
+    const dz = (lane.b.z - lane.a.z) / len;
+    const relX = x - lane.a.x;
+    const relZ = z - lane.a.z;
+    const along = Math.max(0, Math.min(len, relX * dx + relZ * dz));
+    const pt = lanePoint(lane, along);
+    const dist = Math.hypot(x - pt.x, z - pt.z);
+    const dot = dirX * dx + dirZ * dz;
+    const score = dist + (1 - dot) * 4;
+    if (score < bestScore) {
+      bestScore = score;
+      best = lane;
+    }
+  }
+  return best;
+}
 export type Driver = (typeof drivers)[number];
 export type RoutableVehicle = Pick<
   Driver,
@@ -214,14 +258,18 @@ export type RoutableVehicle = Pick<
 
 export function plan(car: Driver, context?: RouteContext) {
   const start = car.goal;
-  let goal: Lane;
-  if (car.kind === "bus" && busStopLanes.length === 2) {
-    goal = busStopLanes.find((lane) => lane !== start) ?? busStopLanes[0];
+  if (car.kind === "bus") {
+    const nextStop = BUS_STOPS[car.trip % BUS_STOPS.length];
+    const goal = lanes.find(
+      (lane) => lane.a.id === nextStop.from && lane.b.id === nextStop.to,
+    );
+    if (!goal) throw new Error(`Missing bus stop lane: ${nextStop.id}`);
     car.trip++;
     car.goal = goal;
     trace(car, findLaneRoute(start, goal, context, car));
     return;
   }
+  let goal: Lane;
   do {
     car.trip++;
     goal = streets[(car.trip * 7) % streets.length];
@@ -294,26 +342,19 @@ function trace(
     car.plan.push(b);
   }
   const goalLength = distance(goal.a, goal.b);
-  car.plan.push(lanePoint(goal, service ? 6 : goalLength / 2));
+  if (car.kind !== "bus" || route.length > 1)
+    car.plan.push(lanePoint(goal, service ? 6 : goalLength / 2));
   if (service) {
     let stopOffset = goalLength / 2;
     if (car.kind === "bus") {
-      const isBusStopLane =
-        Math.abs(goal.a.z) < 0.001 &&
-        Math.abs(goal.a.x - bounds[2]) < 0.001 &&
-        goal.b.x < goal.a.x;
-      const isParkLane =
-        Math.abs(goal.a.z + grid.depth) < 0.001 &&
-        Math.abs(goal.a.x - (bounds[2] - grid.width)) < 0.001 &&
-        goal.b.x > goal.a.x;
-      if (isBusStopLane) {
-        stopOffset = Math.abs(
-          goal.a.x - sites.find((s) => s.id === "bus-stop")!.curb[0],
-        );
-      } else if (isParkLane) {
-        stopOffset = Math.abs(
-          goal.a.x - sites.find((s) => s.id === "public-park")!.curb[0],
-        );
+      const busStop = BUS_STOPS.find(
+        (stop) => goal.a.id === stop.from && goal.b.id === stop.to,
+      );
+      if (busStop) {
+        stopOffset =
+          Math.abs(goal.a.x - goal.b.x) > 0.001
+            ? Math.abs(goal.a.x - busStop.curb[0])
+            : Math.abs(goal.a.z - busStop.curb[1]);
       }
     }
     const clampedStop = Math.max(8, Math.min(goalLength - 8, stopOffset));
@@ -330,7 +371,7 @@ export function signalDistance(car: Point & { yaw: number }, time: number) {
     return Infinity;
   let gap = Infinity;
   for (const n of nodes) {
-    if (n.links.length <= 2 && n.z > bounds[3]) continue;
+    if (isPerimeterCornerNode(n)) continue;
     const dx = n.x - car.x,
       dz = n.z - car.z;
     const d = vertical
@@ -376,32 +417,79 @@ export function advance(
   _probeBody.x = car.x + move * Math.cos(yaw);
   _probeBody.z = car.z - move * Math.sin(yaw);
   _probeBody.yaw = nextYaw;
-  if (bikes.length && bikeBlocked(_probeBody, bikes)) {
-    car.speed = 0;
-    car.brake = true;
-    return -2;
-  }
-  const trafficBlocker = traffic.findIndex((other) => {
-    if (other === car || !intersectsBike(_probeBody, other)) return false;
-    // If already touching/overlapping (e.g. rear-end after a turn), allow the
-    // lead car to pull away instead of permanently locking both vehicles.
-    if (intersectsBike(car, other)) {
-      const currDistSq = (car.x - other.x) ** 2 + (car.z - other.z) ** 2;
-      const nextDistSq =
-        (_probeBody.x - other.x) ** 2 + (_probeBody.z - other.z) ** 2;
-      if (nextDistSq > currDistSq + 1e-6) return false;
+  if (recoverySpeedLimit === undefined && bikes.length) {
+    const blockedByBike = bikes.some((bike) => {
+      if (!intersectsBike(_probeBody, bike)) return false;
+      if (intersectsBike(car, bike)) {
+        const currDistSq = (car.x - bike.x) ** 2 + (car.z - bike.z) ** 2;
+        const nextDistSq =
+          (_probeBody.x - bike.x) ** 2 + (_probeBody.z - bike.z) ** 2;
+        if (nextDistSq > currDistSq + 1e-6) return false;
+      }
+      return true;
+    });
+    if (blockedByBike) {
+      car.speed = 0;
+      car.brake = true;
+      return -2;
     }
-    return true;
-  });
+  }
+  const findTrafficBlocker = () =>
+    traffic.findIndex((other) => {
+      if (other === car || !intersectsBike(_probeBody, other)) return false;
+      // If already touching/overlapping (e.g. rear-end after a turn), allow the
+      // lead car to pull away instead of permanently locking both vehicles.
+      if (intersectsBike(car, other)) {
+        const currDistSq = (car.x - other.x) ** 2 + (car.z - other.z) ** 2;
+        const nextDistSq =
+          (_probeBody.x - other.x) ** 2 + (_probeBody.z - other.z) ** 2;
+        if (nextDistSq > currDistSq + 1e-6) return false;
+      }
+      return true;
+    });
+
+  let appliedYaw = nextYaw;
+  let trafficBlocker = findTrafficBlocker();
+  if (trafficBlocker >= 0) {
+    // If rotating the rear bumper during a tight turn clips a trailing car,
+    // keep the current heading while translating toward the waypoint so the
+    // car clears the gap cleanly without swinging its tail into the blocker.
+    const blocker = traffic[trafficBlocker];
+    const currDistSq = (car.x - blocker.x) ** 2 + (car.z - blocker.z) ** 2;
+    const nextDistSq =
+      (_probeBody.x - blocker.x) ** 2 + (_probeBody.z - blocker.z) ** 2;
+    if (nextDistSq > currDistSq + 1e-6) {
+      _probeBody.yaw = car.yaw;
+      if (findTrafficBlocker() < 0) {
+        trafficBlocker = -1;
+        appliedYaw = car.yaw;
+      }
+    }
+    // If still nose-to-nose in a deadlock recovery window, smoothly steer
+    // slightly right to pass around the blocker without overlapping or teleporting.
+    if (trafficBlocker >= 0 && recoverySpeedLimit !== undefined && move > 0) {
+      for (const steer of [-0.45, -0.85, 0.45]) {
+        const evadeYaw = car.yaw + steer;
+        _probeBody.x = car.x + move * Math.cos(evadeYaw);
+        _probeBody.z = car.z - move * Math.sin(evadeYaw);
+        _probeBody.yaw = car.yaw + steer * Math.min(1, dt * 4);
+        if (findTrafficBlocker() < 0) {
+          trafficBlocker = -1;
+          appliedYaw = _probeBody.yaw;
+          break;
+        }
+      }
+    }
+  }
   if (trafficBlocker >= 0) {
     car.speed = 0;
     car.brake = true;
     return trafficBlocker;
   }
-  car.x += move * Math.cos(yaw);
-  car.z -= move * Math.sin(yaw);
+  car.x = _probeBody.x;
+  car.z = _probeBody.z;
   car.travel += move;
-  car.yaw = nextYaw;
+  car.yaw = appliedYaw;
   if (d - move < 0.00001) {
     car.plan.shift();
     if (!car.plan.length && service) {
@@ -516,9 +604,10 @@ export function rerouteAtJunction(
   car.plan.length = 0;
   for (let i = 0; i < prefix.length; i++) car.plan.push(prefix[i]);
   trace(car, candidate);
-  if (car.blockedFor !== undefined) car.blockedFor = 0;
+  if (prefix.length === 0 && car.blockedFor !== undefined) car.blockedFor = 0;
   if (car.rerouteCooldown !== undefined) car.rerouteCooldown = 3.5;
-  if (car.junctionWaitSince !== undefined) car.junctionWaitSince = Infinity;
+  if (prefix.length === 0 && car.junctionWaitSince !== undefined)
+    car.junctionWaitSince = Infinity;
   return true;
 }
 
@@ -593,7 +682,7 @@ function intersectionConflictIndex(
     const ox = other.x - node.x;
     const oz = other.z - node.z;
     const distToNode = Math.hypot(ox, oz);
-    if (distToNode > grid.crossing + 5.5) continue;
+    if (distToNode > grid.crossing + 10.5) continue;
 
     const otherDirX = Math.cos(other.yaw);
     const otherDirZ = -Math.sin(other.yaw);
@@ -610,8 +699,11 @@ function intersectionConflictIndex(
     const needsTieBreak =
       (isLeftOrUTurn && otherIsLeftOrUTurn) || (other.speed ?? 0) < 0.35;
 
-    // Yield to any vehicle already turning or crossing inside the intersection core
-    if (distToNode < grid.crossing + 1.2 && Math.abs(headingDot) < 0.85) {
+    // Yield to any vehicle already turning, crossing, or committed to a left turn inside the box
+    if (
+      distToNode < grid.crossing + 1.5 &&
+      (Math.abs(headingDot) < 0.85 || (otherIsLeftOrUTurn && headingDot < -0.7))
+    ) {
       if (
         !needsTieBreak ||
         shouldYieldByTieBreak(other, i, distance(car, node), distToNode)
@@ -619,12 +711,12 @@ function intersectionConflictIndex(
         return i;
     }
 
-    // Left-turning / U-turning vehicle yields to oncoming traffic entering or inside the box
+    // Left-turning / U-turning vehicle yields to oncoming traffic approaching or inside the box
     if (isLeftOrUTurn && headingDot < -0.7) {
       const oncomingAlong = ox * ax + oz * az;
       if (
         oncomingAlong > -grid.crossing &&
-        oncomingAlong < grid.crossing + 5.5
+        oncomingAlong < grid.crossing + 10.5
       ) {
         if (
           !needsTieBreak ||

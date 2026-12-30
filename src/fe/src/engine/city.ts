@@ -1,5 +1,10 @@
 import data from "../../public/assets/3d/city/index.json";
-import { SOUTH_CATHEDRAL_ROAD_Z } from "./southExtension";
+import {
+  PARK_EAST_ROAD_X,
+  PARK_NORTH_ROAD_Z,
+  PARK_SOUTH_ROAD_Z,
+  SOUTH_CATHEDRAL_ROAD_Z,
+} from "./southExtension";
 
 export const { cells, sites, bounds, grid, footprints } = data;
 export const nodes = [
@@ -9,6 +14,12 @@ export const nodes = [
     }
     if (node.id === "0:0") {
       return { ...node, links: [...node.links, "0:1"] };
+    }
+    if (node.id === "1:-1") {
+      return { ...node, links: [...node.links, "1:-2"] };
+    }
+    if (node.id === "1:0") {
+      return { ...node, links: [...node.links, "1:1"] };
     }
     return node;
   }),
@@ -24,7 +35,45 @@ export const nodes = [
     z: SOUTH_CATHEDRAL_ROAD_Z,
     links: ["0:0", "-1:1"],
   },
+  {
+    id: "1:-2",
+    x: bounds[2],
+    z: PARK_NORTH_ROAD_Z,
+    links: ["1:-1", "2:-2"],
+  },
+  {
+    id: "2:-2",
+    x: PARK_EAST_ROAD_X,
+    z: PARK_NORTH_ROAD_Z,
+    links: ["1:-2", "2:1"],
+  },
+  {
+    id: "2:1",
+    x: PARK_EAST_ROAD_X,
+    z: PARK_SOUTH_ROAD_Z,
+    links: ["2:-2", "1:1"],
+  },
+  {
+    id: "1:1",
+    x: bounds[2],
+    z: PARK_SOUTH_ROAD_Z,
+    links: ["1:0", "2:1"],
+  },
 ];
+
+export function isPerimeterCornerNode(node: {
+  x: number;
+  z: number;
+  links: readonly string[];
+}): boolean {
+  return (
+    node.links.length <= 2 &&
+    (node.z > bounds[3] ||
+      node.x > bounds[2] ||
+      node.z < bounds[1] ||
+      (node.x === bounds[2] && (node.z < -40 || node.z > 8)))
+  );
+}
 export type Site = (typeof sites)[number];
 export const kit: Record<string, { triangles: number; url: string }> = {
   ...data.kit,

@@ -142,6 +142,7 @@ test("300-second full-fleet simulation has zero overlaps, zero gridlocks > 15s, 
   const totalSeconds = 300;
   const steps = Math.round(totalSeconds / dt);
   let maxBlocked = 0;
+  let visitedParkLoop = false;
 
   // Verify initial spawn has zero vehicle-to-vehicle overlaps
   for (let i = 0; i < traffic.fleet.length; i++) {
@@ -166,11 +167,9 @@ test("300-second full-fleet simulation has zero overlaps, zero gridlocks > 15s, 
         a.blockedFor <= 15,
         `fleet[${i}] (${a.kind}) gridlocked for ${a.blockedFor.toFixed(1)}s at t=${time.toFixed(1)}s`,
       );
+      if (a.x > 80) visitedParkLoop = true;
       assert.ok(
-        a.x >= bounds[0] - 8 &&
-          a.x <= bounds[2] + 6 &&
-          a.z >= bounds[1] - 4 &&
-          a.z <= 52,
+        a.x >= bounds[0] - 8 && a.x <= 124.2 && a.z >= -52 && a.z <= 52,
         `fleet[${i}] (${a.kind}) left road bounds at (${a.x.toFixed(2)}, ${a.z.toFixed(2)})`,
       );
       for (let j = i + 1; j < traffic.fleet.length; j++) {
@@ -208,4 +207,8 @@ test("300-second full-fleet simulation has zero overlaps, zero gridlocks > 15s, 
     );
   }
   assert.ok(maxBlocked <= 15);
+  assert.ok(
+    visitedParkLoop,
+    "expected fleet vehicles to use the new 2-way park perimeter road loop",
+  );
 });

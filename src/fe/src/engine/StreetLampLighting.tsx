@@ -75,9 +75,18 @@ export const UNLIT_ZONE_STREETLAMPS: readonly StreetLampSpot[] = [
     z,
     includePole: true,
   })),
-  // Park-side lamps stay clear of the west gates at z=-34.4..-28.4,
-  // z=-17.4..-13, and z=-2.6..1.6.
-  ...[-44, -23, -8, 11].map((z) => ({ x: 77.6, z, includePole: true })),
+  // Park-side lamps along East Avenue stay clear of the west gates
+  // (z=-34.4..-28.4, -17.4..-13, -2.6..1.6) and the North/South park road junctions.
+  ...[-41.6, -23, -8, 9.2].map((z) => ({ x: 77.2, z, includePole: true })),
+  // North Park Perimeter Road (z = -46.2): inner (z = -42.2) & outer (z = -50.2) sidewalks
+  ...[84, 96, 108].map((x) => ({ x, z: -42.2, includePole: true })),
+  ...[78, 90, 102, 114].map((x) => ({ x, z: -50.2, includePole: true })),
+  // South Park Perimeter Road (z = 13.8): inner (z = 9.8) & outer (z = 17.8) sidewalks
+  ...[84, 96, 108].map((x) => ({ x, z: 9.8, includePole: true })),
+  ...[78, 90, 102, 114].map((x) => ({ x, z: 17.8, includePole: true })),
+  // East Park Perimeter Road (x = 118.4): inner (x = 114.4) & outer (x = 122.4) sidewalks
+  ...[-36, -22, -8, 6].map((z) => ({ x: 114.4, z, includePole: true })),
+  ...[-44, -30, -16, -2, 12].map((z) => ({ x: 122.4, z, includePole: true })),
 ];
 
 export const SOUTH_BOULEVARD_STREETLAMPS: readonly StreetLampSpot[] = [

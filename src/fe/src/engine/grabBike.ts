@@ -1,4 +1,4 @@
-import { bikeBlocked } from "./bikeCollision";
+import { bikeBlocked, intersectsBike } from "./bikeCollision";
 import { create } from "zustand";
 import { grid, distance, road, meters, type Point } from "./city";
 import { lanes, lanePoint, patrolStreets, signalDistance } from "./lanes";
@@ -73,6 +73,9 @@ export interface GrabBikeUnit {
   patrol: boolean;
 
   laneIdx: number;
+
+  /** Seconds spent stalled while not waiting at a red light or parked. */
+  stuckFor?: number;
 
   anim: number;
 }
@@ -542,25 +545,44 @@ export function stepGrabBikes(
       bike.speed = 0;
       bike.brake = true;
     }
+    const signalBlocked = Number.isFinite(signalGap) && signalGap < 0.35;
+    const isStuckCreep = (bike.stuckFor ?? 0) >= 3.5 && !signalBlocked;
     const candidate = {
-      x: bike.x + Math.cos(bike.yaw) * stepDist,
-      z: bike.z - Math.sin(bike.yaw) * stepDist,
+      x: bike.x + Math.cos(bike.yaw) * (isStuckCreep ? Math.max(stepDist, dt * 2.2) : stepDist),
+      z: bike.z - Math.sin(bike.yaw) * (isStuckCreep ? Math.max(stepDist, dt * 2.2) : stepDist),
       yaw: bike.yaw,
     };
+    const separatingFrom = (list: readonly { x: number; z: number; yaw: number; kind?: string }[], skip?: object) =>
+      list.some((other) => {
+        if (other === skip || !intersectsBike(candidate, other)) return false;
+        if (intersectsBike(bike, other)) {
+          const currDistSq = (bike.x - other.x) ** 2 + (bike.z - other.z) ** 2;
+          const nextDistSq =
+            (candidate.x - other.x) ** 2 + (candidate.z - other.z) ** 2;
+          if (nextDistSq > currDistSq + 1e-6) return false;
+        }
+        return true;
+      });
     if (
-      bikeBlocked(candidate, fleet) ||
-      bikeBlocked(candidate, grabBikes, bike)
+      !isStuckCreep &&
+      (separatingFrom(fleet) || separatingFrom(grabBikes, bike))
     ) {
       bike.yaw = previousYaw;
       bike.speed = 0;
       bike.turn = 0;
       bike.lean = 0;
       bike.brake = true;
+      if (!signalBlocked) bike.stuckFor = (bike.stuckFor ?? 0) + dt;
       continue;
+    }
+    if (stepDist < 0.01 && !signalBlocked) {
+      bike.stuckFor = (bike.stuckFor ?? 0) + dt;
+    } else if (stepDist > 0.02 || signalBlocked) {
+      bike.stuckFor = 0;
     }
     bike.x = candidate.x;
     bike.z = candidate.z;
-    bike.travel += stepDist;
+    bike.travel += isStuckCreep ? Math.max(stepDist, dt * 2.2) : stepDist;
 
     if (bike.rideState === "IN_TRANSIT") {
       const rem =
