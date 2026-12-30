@@ -87,6 +87,7 @@ export const taxi = {
   node: taxiStart,
   speed: 0,
   travel: 0,
+  reverseTravel: 0,
   offset: 0,
   brake: false,
   kind: "taxi",
@@ -187,6 +188,116 @@ function vehicleObbBlockerIndex(pose: RoadBody, self: RoadBody): number {
     if (other !== self && intersectsBike(pose, other)) return index;
   }
   return -1;
+}
+
+// Reverse along a cubic with tangents matching the initial and final headings.
+type ReverseTurn = {
+  lane: Lane;
+  x: number;
+  z: number;
+  heading: number;
+  slope: number;
+  width: number;
+  length: number;
+  progress: number;
+  speed: number;
+};
+
+const laneReturns = new Map<(typeof drivers)[number], ReverseTurn>();
+const opposingWait = new Float64Array(fleet.length);
+const returnProbe = { x: 0, z: 0, yaw: 0, kind: "" };
+const REVERSE_SPEED = 1.8;
+const REVERSE_ACCELERATION = 1.4;
+
+function returnToLane(
+  driver: (typeof drivers)[number],
+  fleetIndex: number,
+  dt: number,
+  player: Point,
+  bikes: readonly RoadBody[],
+) {
+  let turn = laneReturns.get(driver);
+  if (!turn) {
+    if (
+      opposingWait[fleetIndex] < DEADLOCK_WAIT_SECONDS ||
+      !isNearIntersection(driver)
+    )
+      return false;
+    const lane = findNearestLaneForPose(driver.x, driver.z, driver.yaw);
+    const heading = Math.atan2(lane.a.z - lane.b.z, lane.b.x - lane.a.x);
+    if (Math.cos(driver.yaw - heading) < 0.98) return false;
+    const side =
+      (driver.x - lane.a.x) * Math.sin(heading) +
+      (driver.z - lane.a.z) * Math.cos(heading);
+    if (side >= 0 || side < -grid.radius) return false;
+    const angle = Math.atan2(
+      Math.sin(driver.yaw - heading),
+      Math.cos(driver.yaw - heading),
+    );
+    const width = radius - side;
+    const length = Math.sqrt(6 * width * (driver.kind === "bus" ? 5 : 3.5));
+    turn = {
+      lane,
+      x: driver.x,
+      z: driver.z,
+      heading: driver.yaw - angle,
+      slope: Math.tan(angle),
+      width,
+      length,
+      progress: 0,
+      speed: 0,
+    };
+    laneReturns.set(driver, turn);
+  }
+  const { lane, width, length, slope, progress } = turn;
+  const dx = Math.sign(lane.b.x - lane.a.x);
+  const dz = Math.sign(lane.b.z - lane.a.z);
+  const remaining = (1 - progress) * length;
+  const speed = Math.min(
+    REVERSE_SPEED,
+    turn.speed + REVERSE_ACCELERATION * dt,
+    Math.sqrt(2 * REVERSE_ACCELERATION * remaining),
+  );
+  const t = Math.min(1, progress + (speed * dt) / length);
+  const lateral =
+    width * t * t * (3 - 2 * t) + slope * length * t * (1 - t) ** 2;
+  const tangent =
+    (6 * width * t * (1 - t)) / length + slope * (1 - t) * (1 - 3 * t);
+  returnProbe.kind = driver.kind;
+  returnProbe.yaw = turn.heading + Math.atan(tangent);
+  returnProbe.x = turn.x - dx * length * t - dz * lateral;
+  returnProbe.z = turn.z - dz * length * t + dx * lateral;
+  driver.speed = 0;
+  driver.brake = true;
+  if (
+    vehicleObbBlockerIndex(returnProbe, driver) >= 0 ||
+    bikes.some((bike) => intersectsBike(returnProbe, bike)) ||
+    overlaps(returnProbe, player.x, player.z, 0.5) ||
+    people.some((p) => !p.riding && overlaps(returnProbe, p.x, p.z, 0.5))
+  ) {
+    turn.speed = 0;
+    return true;
+  }
+  const moved = distance(driver, returnProbe);
+  const wheelbase = driver.kind === "bus" ? 3.2 : 2.1;
+  const steer = Math.atan2((driver.yaw - returnProbe.yaw) * wheelbase, moved);
+  driver.turn = Math.max(-0.48, Math.min(0.48, steer));
+  driver.travel += moved;
+  driver.reverseTravel += moved;
+  driver.yaw = returnProbe.yaw;
+  turn.progress = t;
+  turn.speed = speed;
+  driver.x = returnProbe.x;
+  driver.z = returnProbe.z;
+  if (t === 1) {
+    driver.turn = 0;
+    laneReturns.delete(driver);
+    driver.goal = lane;
+    driver.plan.length = 0;
+    if (driver.kind === "bus" && driver.trip > 0) driver.trip--;
+    driver.blockedFor = 0;
+  }
+  return true;
 }
 
 function recordVehicleObbStall(
@@ -589,8 +700,14 @@ export function overlaps(
     s = Math.sin(car.yaw),
     dx = x - car.x,
     dz = z - car.z;
-  const halfLen = isVf3PassengerCar(car.kind) ? 1.62 : 2.1;
-  const halfWid = isVf3PassengerCar(car.kind) ? 0.86 : 0.99;
+  const halfLen =
+    car.kind === "bus"
+      ? vehicleHalfLength(car.kind)
+      : isVf3PassengerCar(car.kind)
+        ? 1.62
+        : 2.1;
+  const halfWid =
+    car.kind === "bus" ? 1.2 : isVf3PassengerCar(car.kind) ? 0.86 : 0.99;
   return (
     Math.abs(dx * c - dz * s) < halfLen + margin &&
     Math.abs(dx * s + dz * c) < halfWid + margin
@@ -616,6 +733,8 @@ const vehiclePublishBuffer: ServerVehicleMotion[] = fleet.map((v, index) => ({
 }));
 
 registerInitialVehicleApplier((vehicles) => {
+  laneReturns.clear();
+  opposingWait.fill(0);
   for (const sample of vehicles) {
     const targetVehicle = fleet[sample.index];
     if (!targetVehicle) continue;
@@ -684,6 +803,13 @@ export function step(
         vehicle.z = sample.z;
         vehicle.yaw = sample.yaw;
       } else {
+        if (vehicle !== taxi) {
+          const forward =
+            dx * Math.cos(vehicle.yaw) - dz * Math.sin(vehicle.yaw);
+          const rolled = Math.abs(forward) * alpha;
+          vehicle.travel += rolled;
+          if (forward < 0) vehicle.reverseTravel += rolled;
+        }
         vehicle.x += dx * alpha;
         vehicle.z += dz * alpha;
         const angleDiff = Math.atan2(
@@ -767,9 +893,20 @@ export function step(
     }
 
     const driverHalf = vehicleHalfLength(driver.kind);
+    let facingStoppedVehicle = false;
     for (let otherIndex = 0; otherIndex < fleet.length; otherIndex++) {
       const other = fleet[otherIndex];
       if (other === driver) continue;
+      // Priority and rerouting can clear blockerIndex without releasing
+      // the physical obstruction. Observe it before applying either override.
+      const spacing = driverHalf + vehicleHalfLength(other.kind) + 0.9;
+      if (
+        driver.speed < 0.2 &&
+        other.speed < 0.2 &&
+        Math.cos(driver.yaw - other.yaw) < -0.95 &&
+        fleetVehicleYieldGap(driver, other, spacing) < 0.25
+      )
+        facingStoppedVehicle = true;
       if (recoveryActive && otherIndex === recoveryBlocker) continue;
       // When granted deadlock right-of-way to clear a mutual intersection lock,
       // skip the conservative yield cone against non-aligned blockers while
@@ -781,7 +918,6 @@ export function step(
       ) {
         continue;
       }
-      const spacing = driverHalf + vehicleHalfLength(other.kind) + 0.9;
       const otherGap = fleetVehicleYieldGap(driver, other, spacing);
       if (otherGap < gap) {
         gap = otherGap;
@@ -830,15 +966,26 @@ export function step(
       driver.junctionWaitSince = Infinity;
     }
 
-    const collisionBlocker = advance(
-      driver,
-      dt,
-      gap,
-      bikes,
-      routeContext,
-      fleet,
-      recoveryActive ? OBB_RECOVERY_SPEED_LIMIT : undefined,
-    );
+    opposingWait[fleetIndex] =
+      facingStoppedVehicle && !encountering && !driver.station
+        ? opposingWait[fleetIndex] + dt
+        : 0;
+    const returning =
+      !encountering &&
+      !driver.station &&
+      driver.dwell <= 0 &&
+      returnToLane(driver, fleetIndex, dt, player, bikes);
+    const collisionBlocker = returning
+      ? -1
+      : advance(
+          driver,
+          dt,
+          gap,
+          bikes,
+          routeContext,
+          fleet,
+          recoveryActive ? OBB_RECOVERY_SPEED_LIMIT : undefined,
+        );
     if (collisionBlocker >= 0 && waitForVehicle[driverIndex + 1] < 0) {
       waitForVehicle[driverIndex + 1] = collisionBlocker;
     }

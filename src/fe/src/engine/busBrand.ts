@@ -49,6 +49,7 @@ export const BUS_STOPS = [
     from: "1:0",
     to: "0:0",
     curb: [60.92, -4.27],
+    queueFacing: [0, 1],
   },
   {
     id: "public-park",
@@ -56,6 +57,7 @@ export const BUS_STOPS = [
     from: "1:-1",
     to: "0:-1",
     curb: [42.28, -36.6],
+    queueFacing: [0, 1],
   },
   {
     id: "cathedral-south",
@@ -63,6 +65,7 @@ export const BUS_STOPS = [
     from: "0:1",
     to: "-1:1",
     curb: [0, 39.8],
+    queueFacing: [0, 1],
   },
   {
     id: "jardin-royal",
@@ -70,5 +73,6 @@ export const BUS_STOPS = [
     from: "1:0",
     to: "1:-1",
     curb: [75, -20],
+    queueFacing: [-1, 0],
   },
 ] as const;

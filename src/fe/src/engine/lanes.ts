@@ -210,6 +210,7 @@ export const drivers = INITIAL_DRIVER_SPECS.map((spec, i) => {
     dwell: 0,
     station: false,
     travel: 0,
+    reverseTravel: 0,
     speed: 0,
     brake: false,
     node: 0,
@@ -259,23 +260,49 @@ export type RoutableVehicle = Pick<
 export function plan(car: Driver, context?: RouteContext) {
   const start = car.goal;
   if (car.kind === "bus") {
-    const nextStop = BUS_STOPS[car.trip % BUS_STOPS.length];
+    let nextStop = BUS_STOPS[car.trip % BUS_STOPS.length];
+    // A restored bus may already have passed the berth on its current lane.
+    if (
+      start.a.id === nextStop.from &&
+      start.b.id === nextStop.to &&
+      (nextStop.curb[0] - car.x) * Math.sign(start.b.x - start.a.x) +
+        (nextStop.curb[1] - car.z) * Math.sign(start.b.z - start.a.z) <=
+        0
+    ) {
+      car.trip++;
+      nextStop = BUS_STOPS[car.trip % BUS_STOPS.length];
+    }
     const goal = lanes.find(
       (lane) => lane.a.id === nextStop.from && lane.b.id === nextStop.to,
     );
     if (!goal) throw new Error(`Missing bus stop lane: ${nextStop.id}`);
     car.trip++;
     car.goal = goal;
-    trace(car, findLaneRoute(start, goal, context, car));
-    return;
+  } else {
+    do {
+      car.trip++;
+      car.goal = streets[(car.trip * 7) % streets.length];
+    } while (car.goal === start);
   }
-  let goal: Lane;
-  do {
-    car.trip++;
-    goal = streets[(car.trip * 7) % streets.length];
-  } while (goal === start);
-  car.goal = goal;
-  trace(car, findLaneRoute(start, goal, context, car));
+  trace(car, findLaneRoute(start, car.goal, context, car));
+  // On handoff inside a junction the approach and first turn samples can
+  // already be behind the vehicle. Keep the exit and subsequent legs intact.
+  const dx = Math.sign(start.b.x - start.a.x);
+  const dz = Math.sign(start.b.z - start.a.z);
+  while (
+    car.plan.length > 1 &&
+    approaches.get(car.plan[0])?.incoming === start
+  ) {
+    const approach = car.plan[0];
+    if ((approach.x - car.x) * dx + (approach.z - car.z) * dz >= 0) break;
+    car.plan.shift();
+    while (
+      car.plan.length > 1 &&
+      distance(car.plan[0], start.b) < 5 &&
+      (car.plan[0].x - car.x) * dx + (car.plan[0].z - car.z) * dz < 0
+    )
+      car.plan.shift();
+  }
 }
 const approaches = new WeakMap<Point, { incoming: Lane; outgoing: Lane }>();
 export function patrolStreets(
@@ -490,7 +517,7 @@ export function advance(
   car.z = _probeBody.z;
   car.travel += move;
   car.yaw = appliedYaw;
-  if (d - move < 0.00001) {
+  if (distance(car, point) < 0.00001) {
     car.plan.shift();
     if (!car.plan.length && service) {
       car.dwell = 4;

@@ -201,8 +201,14 @@ function Vehicle({ index }: { index: number }) {
     scene.rotation.y = car.yaw;
     const turn = isTaxi && car.speed <= 0.3 ? 0 : car.turn;
     const wheelRadius = isBus ? 0.4 : isVf3 ? VF3_BRAND.wheelRadius : 0.34;
+    const wheelTravel = car.travel - 2 * car.reverseTravel;
     wheels.forEach((wheel, i) =>
-      wheel.rotation.set(0, i < 2 ? turn : 0, -car.travel / wheelRadius, "YXZ"),
+      wheel.rotation.set(
+        0,
+        i < 2 ? turn : 0,
+        -wheelTravel / wheelRadius,
+        "YXZ",
+      ),
     );
     steer.rotation.x = turn * 2;
     const encounter = encounters[index];

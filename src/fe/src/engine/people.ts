@@ -565,12 +565,13 @@ export function walk(
       continue;
     }
     if (p.stationary) continue;
-    if (
-      p.busAction === "Waiting" ||
-      p.busAction === "Boarding" ||
-      p.busAction === "Alighting"
-    )
+    if (p.busAction === "Waiting") {
+      const current = p.schedule[p.stage];
+      const stop = BUS_STOPS.find((busStop) => busStop.id === current?.id);
+      if (stop) p.yaw = Math.atan2(stop.queueFacing[0], stop.queueFacing[1]);
       continue;
+    }
+    if (p.busAction === "Boarding" || p.busAction === "Alighting") continue;
     if (p.riding) {
       p.stuck = 0;
       continue;
