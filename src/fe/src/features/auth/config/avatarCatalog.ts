@@ -18,14 +18,14 @@ export interface AvatarVisualSpec {
 export const AVATAR_VISUALS: Record<string, AvatarVisualSpec> = {
   EXPLORER_CLASSIC: {
     code: "EXPLORER_CLASSIC",
-    gender: "male",
-    genderLabel: "Nam",
-    hairStyle: "short",
-    shirtColor: "#ef7141",
-    pantsColor: "#26344a",
-    hairColor: "#2b211b",
-    skinColor: "#f0be96",
-    accentColor: "#f59e0b",
+    gender: "female",
+    genderLabel: "Nữ",
+    hairStyle: "bob",
+    shirtColor: "#3c5884",
+    pantsColor: "#d8c9a8",
+    hairColor: "#6d482f",
+    skinColor: "#fce2cc",
+    accentColor: "#f6d448",
   },
   MAPLE_BARISTA: {
     code: "MAPLE_BARISTA",

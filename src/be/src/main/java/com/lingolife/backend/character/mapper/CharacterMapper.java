@@ -1,5 +1,7 @@
 package com.lingolife.backend.character.mapper;
 
+import com.lingolife.backend.avatar.entity.Avatar;
+import com.lingolife.backend.avatar.mapper.AvatarMapper;
 import com.lingolife.backend.character.dto.response.CharacterEquipmentResponse;
 import com.lingolife.backend.character.dto.response.CosmeticItemResponse;
 import com.lingolife.backend.character.dto.response.PlayerCharacterResponse;
@@ -11,7 +13,7 @@ import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = AvatarMapper.class)
 public interface CharacterMapper {
 
   CosmeticItemResponse toCosmeticResponse(CosmeticItem item);
@@ -28,9 +30,11 @@ public interface CharacterMapper {
   @Mapping(target = "modelKey", source = "character.modelKey")
   @Mapping(target = "skinColor", source = "appearance.skinColor")
   @Mapping(target = "eyeColor", source = "appearance.eyeColor")
+  @Mapping(target = "avatar", source = "avatar")
   @Mapping(target = "equipment", source = "equipment")
   PlayerCharacterResponse toCharacterResponse(
       PlayerCharacter character,
       CharacterAppearance appearance,
+      Avatar avatar,
       List<CharacterEquipment> equipment);
 }

@@ -77,6 +77,7 @@ function defaultCodeForSlot(
 
 export function CharacterSetupView() {
   const bootstrap = useAuthStore((s) => s.bootstrap);
+  const avatars = useAuthStore((s) => s.avatars);
   const character = useAuthStore((s) => s.character);
   const cosmetics = useAuthStore((s) => s.cosmetics);
   const saveCharacter = useAuthStore((s) => s.saveCharacter);
@@ -86,11 +87,28 @@ export function CharacterSetupView() {
   const logoutStatus = useAuthStore((s) => s.logoutStatus);
   const logoutError = useAuthStore((s) => s.logoutError);
 
+  const [selectedAvatarId, setSelectedAvatarId] = useState<number | null>(
+    () =>
+      character?.avatar?.id ??
+      bootstrap?.profile.avatar?.id ??
+      avatars[0]?.id ??
+      null,
+  );
+  const selectedAvatar =
+    avatars.find((av) => av.id === selectedAvatarId) ??
+    character?.avatar ??
+    bootstrap?.profile.avatar ??
+    avatars[0] ??
+    null;
+
   const [displayName, setDisplayName] = useState(
     character?.displayName || bootstrap?.profile.characterName || "",
   );
   const [modelKey, setModelKey] = useState<"MALE" | "FEMALE">(
-    character?.modelKey === "FEMALE" ? "FEMALE" : "MALE",
+    character?.modelKey === "FEMALE" ||
+      selectedAvatar?.description?.toLowerCase().startsWith("female")
+      ? "FEMALE"
+      : "MALE",
   );
   const [skinColor, setSkinColor] = useState(character?.skinColor || "#E0AC69");
   const [eyeColor, setEyeColor] = useState(character?.eyeColor || "#634E34");
@@ -160,6 +178,7 @@ export function CharacterSetupView() {
       skinColor,
       eyeColor,
       equipmentCodes,
+      avatarId: selectedAvatar?.id ?? selectedAvatarId,
     };
   }
 
@@ -249,9 +268,57 @@ export function CharacterSetupView() {
         </Alert>
       )}
 
+      {avatars.length > 0 && (
+        <div
+          className="grid grid-cols-4 gap-2"
+          role="radiogroup"
+          aria-label="Chọn nhân vật 3D"
+        >
+          {avatars.map((av) => {
+            const active = av.id === (selectedAvatar?.id ?? selectedAvatarId);
+            const label = av.name.split("·")[0]?.trim() || av.name;
+            return (
+              <button
+                key={av.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  setSelectedAvatarId(av.id);
+                  if (av.description?.toLowerCase().startsWith("female")) {
+                    setModelKey("FEMALE");
+                  } else if (av.description?.toLowerCase().startsWith("male")) {
+                    setModelKey("MALE");
+                  }
+                }}
+                className={cn(
+                  "flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-2 text-center transition-colors",
+                  active
+                    ? "border-primary bg-primary/10"
+                    : "border-border bg-card/60 hover:bg-muted/60",
+                )}
+              >
+                <AvatarPortrait
+                  code={av.code}
+                  thumbnailUrl={av.thumbnailUrl}
+                  alt={av.name}
+                  size={40}
+                />
+                <span className="line-clamp-1 text-[11px] font-medium text-foreground">
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Live Preview + Gender Selector */}
       <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-3.5">
         <AvatarPortrait
+          code={selectedAvatar?.code}
+          thumbnailUrl={selectedAvatar?.thumbnailUrl}
+          alt={selectedAvatar?.name}
           gender={modelKey === "FEMALE" ? "female" : "male"}
           hairStyle={
             hairParsed.style || (modelKey === "FEMALE" ? "long" : "short")

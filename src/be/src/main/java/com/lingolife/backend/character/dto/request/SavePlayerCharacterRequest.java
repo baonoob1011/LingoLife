@@ -14,4 +14,5 @@ public record SavePlayerCharacterRequest(
         String skinColor,
     @NotBlank @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "eyeColor must use #RRGGBB format")
         String eyeColor,
-    Map<CosmeticSlot, String> equipmentCodes) {}
+    Map<CosmeticSlot, String> equipmentCodes,
+    Long avatarId) {}

@@ -1,5 +1,8 @@
 package com.lingolife.backend.character.service.impl;
 
+import com.lingolife.backend.avatar.entity.Avatar;
+import com.lingolife.backend.avatar.mapper.AvatarMapper;
+import com.lingolife.backend.avatar.repository.AvatarRepository;
 import com.lingolife.backend.character.dto.request.SavePlayerCharacterRequest;
 import com.lingolife.backend.character.dto.response.CosmeticItemResponse;
 import com.lingolife.backend.character.dto.response.PlayerCharacterResponse;
@@ -18,11 +21,13 @@ import com.lingolife.backend.character.repository.PlayerCharacterRepository;
 import com.lingolife.backend.character.service.CharacterCustomizationService;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.AppException;
+import com.lingolife.backend.profile.entity.PlayerProfile;
 import com.lingolife.backend.profile.repository.PlayerProfileRepository;
 import com.lingolife.backend.user.entity.User;
 import com.lingolife.backend.user.service.CurrentUserService;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,19 +36,33 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CharacterCustomizationServiceImpl implements CharacterCustomizationService {
 
-  private static final String DEFAULT_MODEL_KEY = "MALE";
-  private static final String DEFAULT_SKIN_COLOR = "#E0AC69";
+  private static final String DEFAULT_MODEL_KEY = "FEMALE";
+
+  private static final String DEFAULT_SKIN_COLOR = "#FDE2CC";
+
   private static final String DEFAULT_EYE_COLOR = "#634E34";
 
   private final CurrentUserService currentUserService;
+
   private final PlayerCharacterRepository playerCharacterRepository;
+
   private final CharacterAppearanceRepository characterAppearanceRepository;
+
   private final CosmeticItemRepository cosmeticItemRepository;
+
   private final CharacterEquipmentRepository characterEquipmentRepository;
+
   private final PlayerProfileRepository playerProfileRepository;
+
+  private final AvatarRepository avatarRepository;
+
   private final CharacterAppearanceHelper appearanceHelper;
+
   private final CharacterEquipmentHelper equipmentHelper;
+
   private final CharacterMapper characterMapper;
+
+  private final AvatarMapper avatarMapper;
 
   @Override
   @Transactional(readOnly = true)
@@ -56,6 +75,7 @@ public class CharacterCustomizationServiceImpl implements CharacterCustomization
   @Transactional(readOnly = true)
   public PlayerCharacterResponse getOwnCharacter() {
     User user = currentUserService.requireCurrentUser();
+    Optional<PlayerProfile> profileOpt = playerProfileRepository.findByUserId(user.getId());
     return playerCharacterRepository
         .findByUserId(user.getId())
         .map(
@@ -75,17 +95,22 @@ public class CharacterCustomizationServiceImpl implements CharacterCustomization
                       ? List.of()
                       : characterEquipmentRepository.findAllByAppearanceIdOrderBySlotAsc(
                           appearance.getId());
-              return characterMapper.toCharacterResponse(character, appearance, equipment);
+              Avatar resolvedAvatar = resolveEffectiveAvatar(character.getAvatar(), profileOpt);
+              return characterMapper.toCharacterResponse(
+                  character, appearance, resolvedAvatar, equipment);
             })
         .orElseGet(
-            () ->
-                new PlayerCharacterResponse(
-                    null,
-                    user.getDisplayName() != null ? user.getDisplayName() : "Player",
-                    DEFAULT_MODEL_KEY,
-                    DEFAULT_SKIN_COLOR,
-                    DEFAULT_EYE_COLOR,
-                    List.of()));
+            () -> {
+              Avatar resolvedAvatar = resolveEffectiveAvatar(null, profileOpt);
+              return new PlayerCharacterResponse(
+                  null,
+                  user.getDisplayName() != null ? user.getDisplayName() : "Player",
+                  DEFAULT_MODEL_KEY,
+                  DEFAULT_SKIN_COLOR,
+                  DEFAULT_EYE_COLOR,
+                  resolvedAvatar != null ? avatarMapper.toResponse(resolvedAvatar) : null,
+                  List.of());
+            });
   }
 
   @Override
@@ -94,14 +119,25 @@ public class CharacterCustomizationServiceImpl implements CharacterCustomization
     User user = currentUserService.requireCurrentUser();
     String displayName = request.displayName().trim();
     String modelKey = request.modelKey().trim().toUpperCase();
+    Optional<PlayerProfile> profileOpt = playerProfileRepository.findByUserId(user.getId());
+    Optional<PlayerCharacter> existingCharacterOpt =
+        playerCharacterRepository.findByUserId(user.getId());
+
+    Avatar selectedAvatar =
+        resolveSelectedAvatar(
+            request.avatarId(),
+            existingCharacterOpt.map(PlayerCharacter::getAvatar).orElse(null),
+            profileOpt);
 
     PlayerCharacter character =
-        playerCharacterRepository
-            .findByUserId(user.getId())
+        existingCharacterOpt
             .map(
                 existing -> {
                   existing.setDisplayName(displayName);
                   existing.setModelKey(modelKey);
+                  if (selectedAvatar != null) {
+                    existing.setAvatar(selectedAvatar);
+                  }
                   return playerCharacterRepository.save(existing);
                 })
             .orElseGet(
@@ -111,6 +147,7 @@ public class CharacterCustomizationServiceImpl implements CharacterCustomization
                             .user(user)
                             .displayName(displayName)
                             .modelKey(modelKey)
+                            .avatar(selectedAvatar)
                             .build()));
 
     CharacterAppearance appearance =
@@ -151,17 +188,41 @@ public class CharacterCustomizationServiceImpl implements CharacterCustomization
       }
     }
 
-    playerProfileRepository
-        .findByUserId(user.getId())
-        .ifPresent(
-            profile -> {
-              profile.setCharacterName(displayName);
-              profile.setCharacterConfigured(true);
-              playerProfileRepository.save(profile);
-            });
+    profileOpt.ifPresent(
+        profile -> {
+          profile.setCharacterName(displayName);
+          if (selectedAvatar != null) {
+            profile.setAvatar(selectedAvatar);
+          }
+          profile.setCharacterConfigured(true);
+          playerProfileRepository.save(profile);
+        });
 
     List<CharacterEquipment> savedEquipment =
         characterEquipmentRepository.findAllByAppearanceIdOrderBySlotAsc(savedAppearance.getId());
-    return characterMapper.toCharacterResponse(character, savedAppearance, savedEquipment);
+    return characterMapper.toCharacterResponse(
+        character, savedAppearance, selectedAvatar, savedEquipment);
+  }
+
+  private Avatar resolveSelectedAvatar(
+      Long requestedAvatarId, Avatar currentCharacterAvatar, Optional<PlayerProfile> profileOpt) {
+    if (requestedAvatarId != null) {
+      return avatarRepository
+          .findByIdAndActiveTrue(requestedAvatarId)
+          .orElseThrow(() -> new AppException(ErrorCode.AVATAR_NOT_FOUND));
+    }
+    return resolveEffectiveAvatar(currentCharacterAvatar, profileOpt);
+  }
+
+  private Avatar resolveEffectiveAvatar(
+      Avatar currentCharacterAvatar, Optional<PlayerProfile> profileOpt) {
+    if (currentCharacterAvatar != null) {
+      return currentCharacterAvatar;
+    }
+    if (profileOpt.isPresent() && profileOpt.get().getAvatar() != null) {
+      return profileOpt.get().getAvatar();
+    }
+    List<Avatar> activeAvatars = avatarRepository.findAllByActiveTrueOrderByIdAsc();
+    return activeAvatars.isEmpty() ? null : activeAvatars.getFirst();
   }
 }

@@ -1,9 +1,10 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { MathUtils, Object3D, SkinnedMesh } from "three";
-import { applyAvatarAppearance } from "../../engine/avatarAppearance";
+import {
+  prepareAvatarRig,
+  resolveAvatarModelUrl,
+} from "../../engine/avatarRig";
 import { usePortal } from "../../engine/Portals";
 import { cab } from "../../engine/ride";
 import { isRidingGrabBike } from "../../engine/grabBike";
@@ -23,7 +24,6 @@ import { OUTDOOR_SCENE_CODE } from "../../engine/sceneCodes";
 
 const INPUT_SEND_INTERVAL_MS = 50; // 20 Hz
 const MAX_AVATAR_DELTA_SECONDS = 1 / 30;
-const SHARED_MODEL_URL = "/assets/3d/resident.glb";
 
 function isWalkableOutdoor(x: number, z: number): boolean {
   return (
@@ -61,7 +61,11 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
   const camera = useThree((s) => s.camera);
   const visit = usePortal((s) => s.visit);
   const character = useAuthStore((s) => s.character);
-  const model = useLoader(GLTFLoader, SHARED_MODEL_URL);
+  const modelUrl = resolveAvatarModelUrl(
+    character?.avatar?.modelUrl ?? worldEnter.avatarModelUrl,
+  );
+  const avatarCode = character?.avatar?.code ?? worldEnter.avatarCode;
+  const model = useLoader(GLTFLoader, modelUrl);
 
   const keysRef = useRef(new Set<string>());
   const lastSceneCode = useRef(worldEnter.sceneCode);
@@ -72,42 +76,20 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
 
   // Local player's own 3D human body (visible when third-person camera is toggled with V)
   const selfRig = useMemo(() => {
-    const scene = clone(model.scene);
-    const mesh = scene.getObjectByProperty(
-      "isSkinnedMesh",
-      true,
-    ) as SkinnedMesh;
-    mesh.castShadow = true;
-    mesh.frustumCulled = false;
-    mesh.geometry = mesh.geometry.clone();
-    const appearance = applyAvatarAppearance(
-      scene,
-      mesh,
-      worldEnter.avatarCode,
-      character,
-    );
-    const bone = (n: string): Object3D | undefined =>
-      scene.getObjectByName(n) ?? undefined;
+    const rig = prepareAvatarRig(model, modelUrl, avatarCode, character);
     const displayName =
-      worldEnter.characterName?.trim() || `Player ${worldEnter.playerId}`;
+      character?.displayName?.trim() ||
+      worldEnter.characterName?.trim() ||
+      `Player ${worldEnter.playerId}`;
     const nameplate = createNameplateSprite(displayName);
-    scene.add(nameplate.sprite);
-    scene.visible = false;
-    return {
-      scene,
-      mesh,
-      appearance,
-      nameplate,
-      legs: [
-        [bone("ArmL"), bone("ThighL"), bone("KneeL")],
-        [bone("ArmR"), bone("ThighR"), bone("KneeR")],
-      ] as Array<
-        [Object3D | undefined, Object3D | undefined, Object3D | undefined]
-      >,
-    };
+    nameplate.sprite.position.set(0, rig.nameplateHeight, 0);
+    rig.scene.add(nameplate.sprite);
+    rig.scene.visible = false;
+    return { rig, nameplate };
   }, [
     model,
-    worldEnter.avatarCode,
+    modelUrl,
+    avatarCode,
     worldEnter.characterName,
     worldEnter.playerId,
     character,
@@ -115,10 +97,8 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
 
   useEffect(
     () => () => {
-      selfRig.appearance.dispose();
       selfRig.nameplate.dispose();
-      selfRig.mesh.geometry.dispose();
-      selfRig.mesh.skeleton.dispose();
+      selfRig.rig.dispose();
     },
     [selfRig],
   );
@@ -227,7 +207,7 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
         moveX,
         moveZ,
         sprint,
-        keysRef.current.has("Space"),
+        localPlayerRuntime.jumping || keysRef.current.has("Space"),
         localPlayerRuntime.lookYaw,
         localPlayerRuntime.avatarX,
         localPlayerRuntime.avatarY,
@@ -261,14 +241,14 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
     };
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, MAX_AVATAR_DELTA_SECONDS);
 
     // Third-person local human avatar positioned at true character anchor
     const { seated } = usePortal.getState();
     const showBody =
       thirdPersonRef.current && !seated && !cab.inside && !isRidingGrabBike();
-    selfRig.scene.visible = showBody;
+    selfRig.rig.scene.visible = showBody;
     if (showBody) {
       const moving = localPlayerRuntime.moving;
       const isSprinting = localPlayerRuntime.sprinting;
@@ -299,41 +279,37 @@ export const LocalPlayerSync = memo(function LocalPlayerSync({
           turnDelta * (1 - Math.exp(-12 * Math.max(dt, 0.001)));
       }
 
-      const walkBob =
-        (1 - Math.cos(walkPhase.current * 2)) *
-        0.5 *
-        (isSprinting ? 0.022 : 0.012) *
-        walkBlend.current;
-      selfRig.scene.position.set(
+      const walkBob = selfRig.rig.hasClipLocomotion
+        ? 0
+        : (1 - Math.cos(walkPhase.current * 2)) *
+          0.5 *
+          (isSprinting ? 0.022 : 0.012) *
+          walkBlend.current;
+      selfRig.rig.scene.position.set(
         localPlayerRuntime.avatarX,
         localPlayerRuntime.avatarY + walkBob,
         localPlayerRuntime.avatarZ,
       );
-      selfRig.scene.rotation.y = localPlayerRuntime.bodyYaw;
+      selfRig.rig.scene.rotation.y = localPlayerRuntime.bodyYaw;
 
-      const swing = isJumping
-        ? 0.35
-        : Math.sin(walkPhase.current) *
-          (isSprinting ? 0.85 : 0.55) *
-          walkBlend.current;
-      selfRig.legs.forEach(([arm, thigh, knee], i) => {
-        const stride = i ? swing : -swing;
-        const damp = (a: number, b: number) => MathUtils.damp(a, b, 14, dt);
-        if (arm)
-          arm.rotation.x = damp(arm.rotation.x, isJumping ? -0.45 : stride);
-        if (thigh) thigh.rotation.x = damp(thigh.rotation.x, -stride);
-        if (knee)
-          knee.rotation.x = damp(
-            knee.rotation.x,
-            isJumping ? 0.55 : moving ? Math.max(0, stride) * 0.7 : 0,
-          );
-      });
+      selfRig.rig.updateLocomotion(
+        {
+          moving,
+          running: isSprinting,
+          jumping: isJumping,
+          walkPhase: walkPhase.current,
+          walkBlend: walkBlend.current,
+          idleSeed: worldEnter.playerId,
+        },
+        dt,
+        clock.elapsedTime,
+      );
     }
   }, -1);
 
   return (
     <group userData={{ mapExclude: true }}>
-      <primitive object={selfRig.scene} dispose={null} />
+      <primitive object={selfRig.rig.scene} dispose={null} />
     </group>
   );
 });

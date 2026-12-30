@@ -1,61 +1,48 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { Group, SkinnedMesh } from "three";
-import { applyAvatarAppearance } from "../../engine/avatarAppearance";
+import { Group } from "three";
+import {
+  prepareAvatarRig,
+  resolveAvatarModelUrl,
+} from "../../engine/avatarRig";
 import type { PlayerCharacterDto } from "../auth/types";
-
-const SHARED_MODEL_URL = "/assets/3d/resident.glb";
 
 function CharacterTurntable({
   character,
+  modelUrl,
+  avatarCode,
   yawOffset,
 }: {
   character: PlayerCharacterDto;
+  modelUrl: string;
+  avatarCode: string;
   yawOffset: number;
 }) {
-  const model = useLoader(GLTFLoader, SHARED_MODEL_URL);
+  const model = useLoader(GLTFLoader, modelUrl);
   const groupRef = useRef<Group>(null);
 
-  const rig = useMemo(() => {
-    const scene = clone(model.scene);
-    const mesh = scene.getObjectByProperty(
-      "isSkinnedMesh",
-      true,
-    ) as SkinnedMesh;
-    mesh.castShadow = true;
-    mesh.frustumCulled = false;
-    mesh.geometry = mesh.geometry.clone();
-    const appearance = applyAvatarAppearance(
-      scene,
-      mesh,
-      "EXPLORER_CLASSIC",
-      character,
-    );
-    return { scene, mesh, appearance };
-  }, [model, character]);
-
-  useEffect(
-    () => () => {
-      rig.appearance.dispose();
-      rig.mesh.geometry.dispose();
-      rig.mesh.skeleton.dispose();
-    },
-    [rig],
+  const rig = useMemo(
+    () => prepareAvatarRig(model, modelUrl, avatarCode, character),
+    [model, modelUrl, avatarCode, character],
   );
 
-  useFrame(({ clock }) => {
+  useEffect(() => () => rig.dispose(), [rig]);
+
+  useFrame(({ clock }, delta) => {
     if (!groupRef.current) return;
     const t = clock.getElapsedTime();
+    rig.playStudioPreview(delta);
     // Gentle turntable sway + user drag rotation
-    groupRef.current.rotation.y = yawOffset + Math.sin(t * 0.55) * 0.16;
-    groupRef.current.position.y = -0.78 + Math.sin(t * 2.1) * 0.012;
+    groupRef.current.rotation.y = yawOffset + Math.sin(t * 0.55) * 0.14;
+    groupRef.current.position.y = rig.isCustomModel
+      ? -0.79
+      : -0.78 + Math.sin(t * 2.1) * 0.012;
   });
 
   return (
-    <group ref={groupRef} position={[0, -0.78, 0]}>
-      <primitive object={rig.scene} />
+    <group ref={groupRef} position={[0, -0.79, 0]}>
+      <primitive object={rig.scene} dispose={null} />
     </group>
   );
 }
@@ -81,12 +68,23 @@ function StudioPedestal() {
 
 export function CharacterPreview3D({
   character,
+  modelUrl,
+  avatarCode,
+  avatarLabel,
 }: {
   character: PlayerCharacterDto;
+  modelUrl?: string | null;
+  avatarCode?: string | null;
+  avatarLabel?: string | null;
 }) {
-  const [yaw, setYaw] = useState(0.28);
+  const [yaw, setYaw] = useState(0.18);
   const draggingRef = useRef(false);
   const lastXRef = useRef(0);
+  const resolvedUrl = resolveAvatarModelUrl(
+    modelUrl ?? character.avatar?.modelUrl,
+  );
+  const resolvedCode =
+    avatarCode ?? character.avatar?.code ?? "EXPLORER_CLASSIC";
 
   return (
     <div
@@ -114,12 +112,12 @@ export function CharacterPreview3D({
         shadows
         dpr={[1, 2]}
         style={{ width: "100%", height: "100%", display: "block" }}
-        camera={{ position: [0, 0.08, 3.25], fov: 35 }}
+        camera={{ position: [0, 0.02, 3.15], fov: 35 }}
       >
-        <ambientLight intensity={0.75} />
+        <ambientLight intensity={0.85} />
         <directionalLight
           position={[2.5, 4.5, 3.5]}
-          intensity={1.45}
+          intensity={1.35}
           castShadow
         />
         <directionalLight
@@ -129,12 +127,18 @@ export function CharacterPreview3D({
         />
         <StudioPedestal />
         <Suspense fallback={null}>
-          <CharacterTurntable character={character} yawOffset={yaw} />
+          <CharacterTurntable
+            key={resolvedUrl}
+            character={character}
+            modelUrl={resolvedUrl}
+            avatarCode={resolvedCode}
+            yawOffset={yaw}
+          />
         </Suspense>
       </Canvas>
       <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex items-center justify-between text-[11px] text-slate-300/85">
         <span className="rounded-full bg-slate-950/65 px-2.5 py-1 backdrop-blur-sm">
-          {character.modelKey === "FEMALE" ? "Nữ" : "Nam"} ·{" "}
+          {avatarLabel || (character.modelKey === "FEMALE" ? "Nữ" : "Nam")} ·{" "}
           {character.displayName || "Player"}
         </span>
         <span className="rounded-full bg-slate-950/65 px-2.5 py-1 backdrop-blur-sm">

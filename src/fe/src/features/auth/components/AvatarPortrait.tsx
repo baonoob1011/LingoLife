@@ -1,7 +1,10 @@
+import { cn } from "@/lib/utils";
 import { getAvatarVisual, type AvatarHairStyle } from "../config/avatarCatalog";
 
 export interface CharacterPortraitProps {
   code?: string | null;
+  thumbnailUrl?: string | null;
+  alt?: string;
   gender?: "male" | "female";
   hairStyle?: AvatarHairStyle | string;
   hairColor?: string;
@@ -15,11 +18,13 @@ export interface CharacterPortraitProps {
 }
 
 /**
- * Engine-free stylized SVG portrait reflecting exact character gender, skin tone,
- * eye color, hairstyle, shirt color, and face accessories.
+ * Engine-free portrait that renders an authored circular WebP UI Avatar when
+ * provided by the database, falling back to a stylized SVG portrait.
  */
 export function AvatarPortrait({
   code,
+  thumbnailUrl,
+  alt,
   gender,
   hairStyle,
   hairColor,
@@ -31,6 +36,20 @@ export function AvatarPortrait({
   size = 64,
   className,
 }: CharacterPortraitProps) {
+  if (thumbnailUrl) {
+    return (
+      <img
+        src={thumbnailUrl}
+        alt={alt ?? "Character UI avatar"}
+        width={size}
+        height={size}
+        decoding="async"
+        className={cn("shrink-0 rounded-full object-cover", className)}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+
   const base = getAvatarVisual(code);
   const resolvedGender = gender ?? base.gender;
   const isFemale = resolvedGender === "female";

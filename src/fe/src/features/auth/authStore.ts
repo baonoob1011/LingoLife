@@ -393,8 +393,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             profile: {
               ...state.bootstrap.profile,
               characterName: saved.displayName,
+              avatar: saved.avatar ?? state.bootstrap.profile.avatar,
               characterConfigured: true,
             },
+          }
+        : null,
+      worldEnter: state.worldEnter
+        ? {
+            ...state.worldEnter,
+            characterName: saved.displayName,
+            avatarCode: saved.avatar?.code ?? state.worldEnter.avatarCode,
+            avatarModelUrl:
+              saved.avatar?.modelUrl ?? state.worldEnter.avatarModelUrl,
           }
         : null,
     }));

@@ -1,19 +1,18 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
   CanvasTexture,
   Frustum,
-  MathUtils,
   Matrix4,
-  Object3D,
-  SkinnedMesh,
   Sprite,
   SpriteMaterial,
   Vector3,
 } from "three";
-import { applyAvatarAppearance } from "../../engine/avatarAppearance";
+import {
+  prepareAvatarRig,
+  resolveAvatarModelUrl,
+} from "../../engine/avatarRig";
 import {
   INTERPOLATION_DELAY_MS,
   interpolateRemotePlayer,
@@ -24,7 +23,6 @@ import {
 } from "../../engine/multiplayerRuntime";
 import { worldSocket } from "./worldSocket";
 
-const SHARED_MODEL_URL = "/assets/3d/resident.glb";
 const _projScreenMatrix = new Matrix4();
 const _frustum = new Frustum();
 const _tempPos = new Vector3();
@@ -87,63 +85,32 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
 }: {
   playerId: number;
 }) {
-  const model = useLoader(GLTFLoader, SHARED_MODEL_URL);
   const initial = remotePlayers.get(playerId);
   const avatarCode = initial?.avatarCode ?? "EXPLORER_CLASSIC";
+  const modelUrl = resolveAvatarModelUrl(initial?.avatarModelUrl);
   const displayName = initial?.characterName ?? `Player ${playerId}`;
+  const model = useLoader(GLTFLoader, modelUrl);
 
-  const rig = useMemo(() => {
-    const scene = clone(model.scene);
-    const mesh = scene.getObjectByProperty(
-      "isSkinnedMesh",
-      true,
-    ) as SkinnedMesh;
-    mesh.castShadow = true;
-    mesh.geometry = mesh.geometry.clone();
-    const appearance = applyAvatarAppearance(scene, mesh, avatarCode);
-
-    const bone = (name: string): Object3D | undefined =>
-      scene.getObjectByName(name) ?? undefined;
-    const head = bone("Head");
-    const armL = bone("ArmL");
-    const armR = bone("ArmR");
-    const thighL = bone("ThighL");
-    const kneeL = bone("KneeL");
-    const thighR = bone("ThighR");
-    const kneeR = bone("KneeR");
-
+  const rigBundle = useMemo(() => {
+    const rig = prepareAvatarRig(model, modelUrl, avatarCode);
     const nameplate = createNameplateSprite(displayName);
-    scene.add(nameplate.sprite);
-
-    return {
-      scene,
-      mesh,
-      appearance,
-      head,
-      legs: [
-        [armL, thighL, kneeL],
-        [armR, thighR, kneeR],
-      ] as Array<
-        [Object3D | undefined, Object3D | undefined, Object3D | undefined]
-      >,
-      nameplate,
-    };
-  }, [model, avatarCode, displayName]);
+    nameplate.sprite.position.set(0, rig.nameplateHeight, 0);
+    rig.scene.add(nameplate.sprite);
+    return { rig, nameplate };
+  }, [model, modelUrl, avatarCode, displayName]);
 
   useEffect(
     () => () => {
-      rig.appearance.dispose();
-      rig.nameplate.dispose();
-      rig.mesh.geometry.dispose();
-      rig.mesh.skeleton.dispose();
+      rigBundle.nameplate.dispose();
+      rigBundle.rig.dispose();
     },
-    [rig],
+    [rigBundle],
   );
 
   useFrame(({ camera, clock }, dt) => {
     const player: RemotePlayerRuntime | undefined = remotePlayers.get(playerId);
     if (!player) {
-      rig.scene.visible = false;
+      rigBundle.rig.scene.visible = false;
       return;
     }
 
@@ -157,7 +124,7 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
 
     player.lodLevel = updateLodWithHysteresis(player.lodLevel, dist);
     if (player.lodLevel === 3) {
-      rig.scene.visible = false;
+      rigBundle.rig.scene.visible = false;
       return;
     }
 
@@ -169,12 +136,12 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
     _frustum.setFromProjectionMatrix(_projScreenMatrix);
     _tempPos.set(player.renderX, player.renderY + 1.0, player.renderZ);
     const inFrustum = dist < 4.0 || _frustum.containsPoint(_tempPos);
-    rig.scene.visible = inFrustum;
+    rigBundle.rig.scene.visible = inFrustum;
     if (!inFrustum) return;
 
-    // Shadow optimization: cast shadows only at LOD0
-    rig.mesh.castShadow = player.lodLevel === 0;
-    rig.nameplate.sprite.visible = player.lodLevel <= 1;
+    // Shadow optimization: cast shadows only at LOD0 (never on outline hulls)
+    rigBundle.rig.setCastShadow(player.lodLevel === 0);
+    rigBundle.nameplate.sprite.visible = player.lodLevel <= 1;
 
     const moving = player.anim === "WALKING" || player.anim === "RUNNING";
     const running = player.anim === "RUNNING";
@@ -184,15 +151,17 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
       player.walkPhase += dt * (running ? 11.5 : 7.5);
     }
 
-    const bob = moving
-      ? 0.042 * Math.abs(Math.sin(player.walkPhase))
-      : 0.006 * Math.sin(clock.elapsedTime * 3 + playerId);
-    rig.scene.position.set(
+    const bob = rigBundle.rig.hasClipLocomotion
+      ? 0
+      : moving
+        ? 0.042 * Math.abs(Math.sin(player.walkPhase))
+        : 0.006 * Math.sin(clock.elapsedTime * 3 + playerId);
+    rigBundle.rig.scene.position.set(
       player.renderX,
       player.renderY + bob,
       player.renderZ,
     );
-    rig.scene.rotation.y = player.renderRotY + Math.PI;
+    rigBundle.rig.scene.rotation.y = player.renderRotY + Math.PI;
 
     // Animation throttling by LOD: LOD0 every frame, LOD1 20Hz, LOD2 8Hz
     const nowMs = performance.now();
@@ -201,35 +170,21 @@ const RemoteHumanCharacter = memo(function RemoteHumanCharacter({
     if (nowMs - player.lastAnimUpdateMs < minInterval) return;
     player.lastAnimUpdateMs = nowMs;
 
-    if (rig.head) {
-      rig.head.rotation.x = Math.sin(clock.elapsedTime * 3 + playerId) * 0.035;
-    }
-    const swing = moving
-      ? Math.sin(player.walkPhase) * (running ? 0.85 : 0.55)
-      : 0;
-
-    rig.legs.forEach(([arm, thigh, knee], i) => {
-      const stride = i ? swing : -swing;
-      const damp = (cur: number, target: number) =>
-        MathUtils.damp(cur, target, 14, Math.max(dt, 0.016));
-      if (arm) {
-        arm.rotation.x = damp(arm.rotation.x, jumping ? -0.9 : stride);
-      }
-      if (thigh) {
-        thigh.rotation.x = damp(thigh.rotation.x, jumping ? -0.35 : -stride);
-      }
-      if (knee) {
-        const targetKnee = jumping
-          ? 0.6
-          : moving
-            ? Math.max(0, stride) * 0.7
-            : 0;
-        knee.rotation.x = damp(knee.rotation.x, targetKnee);
-      }
-    });
+    rigBundle.rig.updateLocomotion(
+      {
+        moving,
+        running,
+        jumping,
+        walkPhase: player.walkPhase,
+        walkBlend: moving ? 1 : 0,
+        idleSeed: playerId,
+      },
+      dt,
+      clock.elapsedTime,
+    );
   });
 
-  return <primitive object={rig.scene} dispose={null} />;
+  return <primitive object={rigBundle.rig.scene} dispose={null} />;
 });
 
 export function RemotePlayers() {

@@ -133,6 +133,8 @@ export interface PlayerCharacterDto {
 
   eyeColor: string;
 
+  avatar?: AvatarDto | null;
+
   equipment: CharacterEquipmentDto[];
 }
 
@@ -146,6 +148,8 @@ export interface SavePlayerCharacterPayload {
   eyeColor: string;
 
   equipmentCodes: Partial<Record<CosmeticSlot, string>>;
+
+  avatarId?: number | null;
 }
 
 export type { WorldEnterDto } from "../../contracts/world";

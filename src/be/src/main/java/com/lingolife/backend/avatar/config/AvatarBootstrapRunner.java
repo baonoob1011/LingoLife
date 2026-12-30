@@ -21,6 +21,8 @@ public class AvatarBootstrapRunner implements ApplicationRunner {
 
   private static final Logger LOG = LoggerFactory.getLogger(AvatarBootstrapRunner.class);
 
+  private static final String LEGACY_PLACEHOLDER_MODEL_URL = "/assets/3d/resident.glb";
+
   private final AvatarRepository avatarRepository;
 
   @Override
@@ -30,10 +32,10 @@ public class AvatarBootstrapRunner implements ApplicationRunner {
         List.of(
             new AvatarSeed(
                 "EXPLORER_CLASSIC",
-                "Liam · Maple Explorer",
-                "Male · Warm terracotta streetwear jacket for strolling down Maple Street.",
-                "/assets/3d/resident.glb",
-                null),
+                "Emma · Curious Learner",
+                "Female · Curious learner with chestnut bob, gold star clip, navy vest, pleated skirt & leather satchel.",
+                "/assets/3d/avatars/emma.glb",
+                "/assets/avatars/emma.webp"),
             new AvatarSeed(
                 "MAPLE_BARISTA",
                 "Noah · Juniper Barista",
@@ -80,7 +82,16 @@ public class AvatarBootstrapRunner implements ApplicationRunner {
     for (AvatarSeed seed : defaults) {
       avatarRepository
           .findByCode(seed.code())
-          .orElseGet(
+          .ifPresentOrElse(
+              existing -> {
+                if (shouldUpgradeLegacySeed(existing, seed)) {
+                  existing.setName(seed.name());
+                  existing.setDescription(seed.description());
+                  existing.setModelUrl(seed.modelUrl());
+                  existing.setThumbnailUrl(seed.thumbnailUrl());
+                  avatarRepository.save(existing);
+                }
+              },
               () ->
                   avatarRepository.save(
                       Avatar.builder()
@@ -93,6 +104,12 @@ public class AvatarBootstrapRunner implements ApplicationRunner {
     }
 
     LOG.info("Verified default 3D avatars bootstrap data (8 Male & Female characters)");
+  }
+
+  private boolean shouldUpgradeLegacySeed(Avatar existing, AvatarSeed seed) {
+    return seed.thumbnailUrl() != null
+        && LEGACY_PLACEHOLDER_MODEL_URL.equals(existing.getModelUrl())
+        && existing.getThumbnailUrl() == null;
   }
 
   private record AvatarSeed(

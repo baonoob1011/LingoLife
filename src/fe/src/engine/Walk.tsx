@@ -85,22 +85,6 @@ export const Walk = memo(function Walk({
     onReady(true);
     camera.rotation.order = "YXZ";
     const keys = held.current;
-    const down = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLSelectElement
-      )
-        return;
-      if (
-        e.code === "Space" &&
-        (e.repeat || e.target instanceof HTMLButtonElement)
-      )
-        return;
-      keys.add(e.code);
-    };
-    const up = (e: KeyboardEvent) => {
-      if (e.code !== "Space") keys.delete(e.code);
-    };
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
@@ -125,6 +109,26 @@ export const Walk = memo(function Walk({
         }
       }
       return dialogOpenCached;
+    };
+    const down = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return;
+      if (e.code === "Space") {
+        if (isBlocked(true)) return;
+        if (e.target instanceof HTMLButtonElement) {
+          e.target.blur();
+        }
+        e.preventDefault();
+        if (e.repeat) return;
+      }
+      keys.add(e.code);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space") keys.delete(e.code);
     };
     const rotateBy = (dx: number, dy: number) => {
       if (dx !== 0 || dy !== 0) markCameraRotating();
@@ -173,6 +177,9 @@ export const Walk = memo(function Walk({
         isBlocked()
       )
         return;
+      if (document.activeElement instanceof HTMLButtonElement) {
+        document.activeElement.blur();
+      }
       dragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
@@ -289,8 +296,7 @@ export const Walk = memo(function Walk({
         Number(held.current.has("ArrowLeft")) -
         Number(held.current.has("ArrowRight"));
       if (turnInput !== 0) markCameraRotating();
-      camera.rotation.y +=
-        turnInput * dt * 1.5;
+      camera.rotation.y += turnInput * dt * 1.5;
       camera.rotation.x = Math.max(
         -0.65,
         Math.min(
@@ -394,7 +400,7 @@ export const Walk = memo(function Walk({
     }
 
     if (held.current.delete("Space") && motion.height === 0)
-      motion.speed = 3.65;
+      motion.speed = 4.25;
     motion.speed -= 9.81 * dt;
     motion.height = Math.max(0, motion.height + motion.speed * dt);
     if (motion.height === 0) motion.speed = 0;
@@ -557,7 +563,13 @@ export const Walk = memo(function Walk({
         camSmooth.current.y = camY;
         camSmooth.current.initialized = true;
       } else {
-        camSmooth.current.y = MathUtils.damp(camSmooth.current.y, camY, 18, dt);
+        const camYLambda = motion.height > 0.04 ? 7 : 18;
+        camSmooth.current.y = MathUtils.damp(
+          camSmooth.current.y,
+          camY,
+          camYLambda,
+          dt,
+        );
       }
 
       camera.position.set(camX, camSmooth.current.y, camZ);

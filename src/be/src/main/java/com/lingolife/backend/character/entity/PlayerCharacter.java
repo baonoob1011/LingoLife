@@ -1,11 +1,13 @@
 package com.lingolife.backend.character.entity;
 
+import com.lingolife.backend.avatar.entity.Avatar;
 import com.lingolife.backend.common.entity.BaseEntity;
 import com.lingolife.backend.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -37,4 +39,8 @@ public class PlayerCharacter extends BaseEntity {
 
   @Column(name = "model_key", nullable = false, length = 100)
   private String modelKey;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "avatar_id")
+  private Avatar avatar;
 }

@@ -125,6 +125,8 @@ export function ProfileModal({
           <div className="profile-identity">
             <AvatarPortrait
               code={bootstrap.profile.avatar?.code}
+              thumbnailUrl={bootstrap.profile.avatar?.thumbnailUrl}
+              alt={bootstrap.profile.avatar?.name}
               gender={character?.modelKey === "FEMALE" ? "female" : "male"}
               hairStyle={hair.style}
               hairColor={hair.color}

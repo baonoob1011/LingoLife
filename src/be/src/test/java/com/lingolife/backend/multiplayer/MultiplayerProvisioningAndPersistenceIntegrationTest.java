@@ -173,7 +173,8 @@ class MultiplayerProvisioningAndPersistenceIntegrationTest {
     assertFalse(first.roles().contains(RbacBootstrapRunner.ROLE_ADMIN));
     assertTrue(first.permissions().contains(PermissionCodes.WORLD_ENTER));
     assertNotNull(first.profile().avatar());
-    assertEquals("/assets/3d/resident.glb", first.profile().avatar().modelUrl());
+    assertEquals("/assets/3d/avatars/emma.glb", first.profile().avatar().modelUrl());
+    assertEquals("/assets/avatars/emma.webp", first.profile().avatar().thumbnailUrl());
     assertNotNull(first.settings());
     assertEquals(100, first.settings().masterVolume());
     assertNotNull(first.checkpoint());

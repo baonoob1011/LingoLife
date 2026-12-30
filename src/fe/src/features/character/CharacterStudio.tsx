@@ -17,11 +17,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { authService, isAdminUser, useAuthStore } from "../auth";
+import { AvatarPortrait } from "../auth/components/AvatarPortrait";
 import type {
+  AvatarDto,
   CosmeticItemDto,
   CosmeticSlot,
   PlayerCharacterDto,
 } from "../auth/types";
+import { isCustomAvatarModelUrl } from "../../engine/avatarRig";
+import { AvatarModelSelector } from "./AvatarModelSelector";
 import { CharacterPreview3D } from "./CharacterPreview3D";
 
 const SKIN_SWATCHES = [
@@ -248,6 +252,7 @@ function defaultCodeForSlot(
 export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
   const isModal = typeof onClose === "function";
   const bootstrap = useAuthStore((s) => s.bootstrap);
+  const avatars = useAuthStore((s) => s.avatars);
   const character = useAuthStore((s) => s.character);
   const storeCosmetics = useAuthStore((s) => s.cosmetics);
   const saveCharacter = useAuthStore((s) => s.saveCharacter);
@@ -256,9 +261,26 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
   const logout = useAuthStore((s) => s.logout);
   const logoutStatus = useAuthStore((s) => s.logoutStatus);
 
+  const [fetchedAvatars, setFetchedAvatars] = useState<AvatarDto[]>([]);
   const [fetchedCosmetics, setFetchedCosmetics] = useState<CosmeticItemDto[]>(
     [],
   );
+
+  useEffect(() => {
+    if (avatars.length > 0) return;
+    let active = true;
+    authService
+      .getAvatars()
+      .then((list) => {
+        if (active && list.length > 0) setFetchedAvatars(list);
+      })
+      .catch(() => {
+        // Ignore transient fetch errors while backend starts
+      });
+    return () => {
+      active = false;
+    };
+  }, [avatars.length]);
 
   useEffect(() => {
     if (storeCosmetics.length > 0) return;
@@ -276,6 +298,8 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
     };
   }, [storeCosmetics.length]);
 
+  const availableAvatars = avatars.length > 0 ? avatars : fetchedAvatars;
+
   const cosmetics =
     storeCosmetics.length > 0
       ? storeCosmetics
@@ -283,11 +307,54 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
         ? fetchedCosmetics
         : FALLBACK_COSMETICS;
 
+  const [selectedAvatarId, setSelectedAvatarId] = useState<number | null>(
+    () =>
+      character?.avatar?.id ??
+      bootstrap?.profile.avatar?.id ??
+      availableAvatars[0]?.id ??
+      null,
+  );
+
+  useEffect(() => {
+    if (selectedAvatarId == null && availableAvatars.length > 0) {
+      setSelectedAvatarId(
+        character?.avatar?.id ??
+          bootstrap?.profile.avatar?.id ??
+          availableAvatars[0].id,
+      );
+    }
+  }, [
+    selectedAvatarId,
+    availableAvatars,
+    character?.avatar?.id,
+    bootstrap?.profile.avatar?.id,
+  ]);
+
+  const selectedAvatar = useMemo(
+    () =>
+      availableAvatars.find((av) => av.id === selectedAvatarId) ??
+      character?.avatar ??
+      bootstrap?.profile.avatar ??
+      availableAvatars[0] ??
+      null,
+    [
+      availableAvatars,
+      selectedAvatarId,
+      character?.avatar,
+      bootstrap?.profile.avatar,
+    ],
+  );
+
+  const isCustomAvatar = isCustomAvatarModelUrl(selectedAvatar?.modelUrl);
+
   const [displayName, setDisplayName] = useState(
     character?.displayName || bootstrap?.profile.characterName || "",
   );
   const [modelKey, setModelKey] = useState<"MALE" | "FEMALE">(
-    character?.modelKey === "FEMALE" ? "FEMALE" : "MALE",
+    character?.modelKey === "FEMALE" ||
+      selectedAvatar?.description?.toLowerCase().startsWith("female")
+      ? "FEMALE"
+      : "MALE",
   );
   const [skinColor, setSkinColor] = useState(character?.skinColor || "#E0AC69");
   const [eyeColor, setEyeColor] = useState(character?.eyeColor || "#634E34");
@@ -339,6 +406,7 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
       modelKey,
       skinColor,
       eyeColor,
+      avatar: selectedAvatar,
       equipment,
     };
   }, [
@@ -348,6 +416,7 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
     modelKey,
     skinColor,
     eyeColor,
+    selectedAvatar,
     equipmentCodes,
     cosmeticByCode,
   ]);
@@ -364,6 +433,15 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
   }, [isModal, onClose, saving, entering]);
 
   if (!bootstrap) return null;
+
+  function handleSelectAvatar(avatar: AvatarDto) {
+    setSelectedAvatarId(avatar.id);
+    if (avatar.description?.toLowerCase().startsWith("female")) {
+      setModelKey("FEMALE");
+    } else if (avatar.description?.toLowerCase().startsWith("male")) {
+      setModelKey("MALE");
+    }
+  }
 
   function handleSelectGender(next: "MALE" | "FEMALE") {
     setModelKey(next);
@@ -382,6 +460,7 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
       skinColor,
       eyeColor,
       equipmentCodes,
+      avatarId: selectedAvatar?.id ?? selectedAvatarId,
     };
   }
 
@@ -439,16 +518,36 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-stretch gap-6 px-4 py-8 lg:grid-cols-12 lg:px-8">
         {/* Left: Live 3D Character Preview */}
         <section className="flex lg:col-span-5">
-          <CharacterPreview3D character={previewCharacter} />
+          <CharacterPreview3D
+            character={previewCharacter}
+            modelUrl={selectedAvatar?.modelUrl}
+            avatarCode={selectedAvatar?.code}
+            avatarLabel={selectedAvatar?.name.split("·")[0]?.trim()}
+          />
         </section>
 
         {/* Right: Customization Controls */}
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card/80 p-5 shadow-xl backdrop-blur-md lg:col-span-7 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                Thiết kế nhân vật 3D
-              </h1>
+            <div className="flex items-center gap-3">
+              {selectedAvatar && (
+                <AvatarPortrait
+                  code={selectedAvatar.code}
+                  thumbnailUrl={selectedAvatar.thumbnailUrl}
+                  alt={selectedAvatar.name}
+                  size={44}
+                />
+              )}
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  Thiết kế nhân vật 3D
+                </h1>
+                {selectedAvatar && (
+                  <p className="text-xs text-muted-foreground">
+                    {selectedAvatar.name}
+                  </p>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
               <Badge variant="secondary" className="font-mono text-xs">
@@ -473,9 +572,18 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
             </Alert>
           )}
 
+          {/* 3D Character Catalog Selector (DB-driven) */}
+          <AvatarModelSelector
+            avatars={availableAvatars}
+            selectedAvatarId={selectedAvatar?.id ?? selectedAvatarId}
+            onSelect={handleSelectAvatar}
+          />
+
           {/* Name & Gender */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-            <div className="sm:col-span-7">
+            <div
+              className={isCustomAvatar ? "sm:col-span-12" : "sm:col-span-7"}
+            >
               <Label
                 htmlFor="studio-character-name"
                 className="text-xs font-medium text-muted-foreground"
@@ -493,171 +601,210 @@ export function CharacterStudio({ onClose }: { onClose?: () => void } = {}) {
                 className="mt-1 h-10 rounded-xl"
               />
             </div>
-            <div className="sm:col-span-5">
-              <span className="text-xs font-medium text-muted-foreground">
-                Giới tính
-              </span>
-              <div
-                className="mt-1 grid grid-cols-2 rounded-xl border border-border bg-muted/40 p-1"
-                role="radiogroup"
-                aria-label="Character gender"
-              >
-                {(
-                  [
-                    { id: "MALE", label: "Nam" },
-                    { id: "FEMALE", label: "Nữ" },
-                  ] as const
-                ).map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={modelKey === g.id}
-                    onClick={() => handleSelectGender(g.id)}
-                    className={cn(
-                      "h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors",
-                      modelKey === g.id
-                        ? "bg-primary text-primary-foreground shadow-2xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Skin & Eye Colors */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-2 rounded-xl border border-border bg-background/50 p-3">
-              <span className="text-xs font-semibold text-foreground/90">
-                Màu da
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {SKIN_SWATCHES.map((s) => {
-                  const active =
-                    skinColor.toLowerCase() === s.hex.toLowerCase();
-                  return (
-                    <button
-                      key={s.hex}
-                      type="button"
-                      title={s.label}
-                      aria-label={`Skin ${s.label}`}
-                      onClick={() => setSkinColor(s.hex)}
-                      className={cn(
-                        "flex size-7 cursor-pointer items-center justify-center rounded-full border-2 transition-transform hover:scale-105",
-                        active
-                          ? "border-primary ring-2 ring-primary/40"
-                          : "border-border",
-                      )}
-                      style={{ backgroundColor: s.hex }}
-                    >
-                      {active && <Check className="size-3.5 text-zinc-900" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2 rounded-xl border border-border bg-background/50 p-3">
-              <span className="text-xs font-semibold text-foreground/90">
-                Màu mắt
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {EYE_SWATCHES.map((e) => {
-                  const active = eyeColor.toLowerCase() === e.hex.toLowerCase();
-                  return (
-                    <button
-                      key={e.hex}
-                      type="button"
-                      title={e.label}
-                      aria-label={`Eyes ${e.label}`}
-                      onClick={() => setEyeColor(e.hex)}
-                      className={cn(
-                        "flex size-7 cursor-pointer items-center justify-center rounded-full border-2 transition-transform hover:scale-105",
-                        active
-                          ? "border-primary ring-2 ring-primary/40"
-                          : "border-border",
-                      )}
-                      style={{ backgroundColor: e.hex }}
-                    >
-                      {active && <Check className="size-3.5 text-white" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Cosmetic Slots */}
-          <div className="flex flex-col gap-2.5">
-            <div
-              className="flex flex-wrap gap-1 rounded-xl border border-border bg-muted/40 p-1"
-              role="tablist"
-              aria-label="Customization category"
-            >
-              {SLOT_TABS.map((t) => (
-                <button
-                  key={t.slot}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeSlot === t.slot}
-                  onClick={() => setActiveSlot(t.slot)}
-                  className={cn(
-                    "flex-1 cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
-                    activeSlot === t.slot
-                      ? "bg-primary text-primary-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
+            {!isCustomAvatar && (
+              <div className="sm:col-span-5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Giới tính
+                </span>
+                <div
+                  className="mt-1 grid grid-cols-2 rounded-xl border border-border bg-muted/40 p-1"
+                  role="radiogroup"
+                  aria-label="Character gender"
                 >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div
-              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-              role="radiogroup"
-              aria-label={`Choose ${activeSlot}`}
-            >
-              {slotItems.map((item) => {
-                const selected = equipmentCodes[activeSlot] === item.code;
-                const swatch = parseAssetColor(item.assetKey);
-                return (
-                  <button
-                    key={item.code}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() =>
-                      setEquipmentCodes((prev) => ({
-                        ...prev,
-                        [activeSlot]: item.code,
-                      }))
-                    }
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      selected
-                        ? "border-primary bg-primary/10 shadow-2xs"
-                        : "border-border bg-background/60 hover:bg-muted/60",
-                    )}
-                  >
-                    <span
-                      className="flex size-6 shrink-0 items-center justify-center rounded-full border border-white/20"
-                      style={{ backgroundColor: swatch }}
-                      aria-hidden="true"
+                  {(
+                    [
+                      { id: "MALE", label: "Nam" },
+                      { id: "FEMALE", label: "Nữ" },
+                    ] as const
+                  ).map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={modelKey === g.id}
+                      onClick={() => handleSelectGender(g.id)}
+                      className={cn(
+                        "h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors",
+                        modelKey === g.id
+                          ? "bg-primary text-primary-foreground shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
                     >
-                      {selected && <Check className="size-3 text-white" />}
-                    </span>
-                    <span className="line-clamp-2 text-xs font-medium text-foreground">
-                      {item.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
+
+          {isCustomAvatar ? (
+            <div className="flex items-start gap-3.5 rounded-xl border border-primary/25 bg-primary/8 p-4">
+              {selectedAvatar && (
+                <AvatarPortrait
+                  code={selectedAvatar.code}
+                  thumbnailUrl={selectedAvatar.thumbnailUrl}
+                  alt={selectedAvatar.name}
+                  size={60}
+                />
+              )}
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground">
+                    {selectedAvatar?.name}
+                  </span>
+                  <Badge variant="secondary" className="text-[11px]">
+                    Nhân vật 3D hoàn chỉnh
+                  </Badge>
+                </div>
+                {selectedAvatar?.description && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {selectedAvatar.description}
+                  </p>
+                )}
+                <p className="text-[11px] text-muted-foreground/85">
+                  Hỗ trợ đầy đủ chuyển động đi bộ, chạy và vẫy tay trong Maple
+                  Street (nhấn phím V khi vào map để xem góc nhìn thứ 3).
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Skin & Eye Colors */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-2 rounded-xl border border-border bg-background/50 p-3">
+                  <span className="text-xs font-semibold text-foreground/90">
+                    Màu da
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {SKIN_SWATCHES.map((s) => {
+                      const active =
+                        skinColor.toLowerCase() === s.hex.toLowerCase();
+                      return (
+                        <button
+                          key={s.hex}
+                          type="button"
+                          title={s.label}
+                          aria-label={`Skin ${s.label}`}
+                          onClick={() => setSkinColor(s.hex)}
+                          className={cn(
+                            "flex size-7 cursor-pointer items-center justify-center rounded-full border-2 transition-transform hover:scale-105",
+                            active
+                              ? "border-primary ring-2 ring-primary/40"
+                              : "border-border",
+                          )}
+                          style={{ backgroundColor: s.hex }}
+                        >
+                          {active && (
+                            <Check className="size-3.5 text-zinc-900" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 rounded-xl border border-border bg-background/50 p-3">
+                  <span className="text-xs font-semibold text-foreground/90">
+                    Màu mắt
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {EYE_SWATCHES.map((e) => {
+                      const active =
+                        eyeColor.toLowerCase() === e.hex.toLowerCase();
+                      return (
+                        <button
+                          key={e.hex}
+                          type="button"
+                          title={e.label}
+                          aria-label={`Eyes ${e.label}`}
+                          onClick={() => setEyeColor(e.hex)}
+                          className={cn(
+                            "flex size-7 cursor-pointer items-center justify-center rounded-full border-2 transition-transform hover:scale-105",
+                            active
+                              ? "border-primary ring-2 ring-primary/40"
+                              : "border-border",
+                          )}
+                          style={{ backgroundColor: e.hex }}
+                        >
+                          {active && <Check className="size-3.5 text-white" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Cosmetic Slots */}
+              <div className="flex flex-col gap-2.5">
+                <div
+                  className="flex flex-wrap gap-1 rounded-xl border border-border bg-muted/40 p-1"
+                  role="tablist"
+                  aria-label="Customization category"
+                >
+                  {SLOT_TABS.map((t) => (
+                    <button
+                      key={t.slot}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeSlot === t.slot}
+                      onClick={() => setActiveSlot(t.slot)}
+                      className={cn(
+                        "flex-1 cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
+                        activeSlot === t.slot
+                          ? "bg-primary text-primary-foreground shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                  role="radiogroup"
+                  aria-label={`Choose ${activeSlot}`}
+                >
+                  {slotItems.map((item) => {
+                    const selected = equipmentCodes[activeSlot] === item.code;
+                    const swatch = parseAssetColor(item.assetKey);
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() =>
+                          setEquipmentCodes((prev) => ({
+                            ...prev,
+                            [activeSlot]: item.code,
+                          }))
+                        }
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          selected
+                            ? "border-primary bg-primary/10 shadow-2xs"
+                            : "border-border bg-background/60 hover:bg-muted/60",
+                        )}
+                      >
+                        <span
+                          className="flex size-6 shrink-0 items-center justify-center rounded-full border border-white/20"
+                          style={{ backgroundColor: swatch }}
+                          aria-hidden="true"
+                        >
+                          {selected && <Check className="size-3 text-white" />}
+                        </span>
+                        <span className="line-clamp-2 text-xs font-medium text-foreground">
+                          {item.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
 
           <Separator />
 
