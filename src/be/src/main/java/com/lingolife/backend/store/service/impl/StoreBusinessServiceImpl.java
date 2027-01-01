@@ -3,8 +3,10 @@ package com.lingolife.backend.store.service.impl;
 import com.lingolife.backend.common.enums.ErrorCode;
 import com.lingolife.backend.common.exception.AppException;
 import com.lingolife.backend.multiplayer.service.WorldPresenceService;
+import com.lingolife.backend.npc.dto.response.NpcDialogueScriptResponse;
 import com.lingolife.backend.npc.repository.NpcJobAssignmentRepository;
 import com.lingolife.backend.npc.repository.NpcRoutineRepository;
+import com.lingolife.backend.npc.service.NpcCatalogService;
 import com.lingolife.backend.permission.constant.PermissionCodes;
 import com.lingolife.backend.store.dto.request.AssignWorkRequest;
 import com.lingolife.backend.store.dto.request.BookingRequest;
@@ -22,14 +24,21 @@ import com.lingolife.backend.store.dto.response.OrderQuoteResponse;
 import com.lingolife.backend.store.dto.response.OrderResponse;
 import com.lingolife.backend.store.dto.response.PaymentResponse;
 import com.lingolife.backend.store.dto.response.RestockResponse;
+import com.lingolife.backend.store.dto.response.StoreCatalogIngredientResponse;
+import com.lingolife.backend.store.dto.response.StoreCatalogItemResponse;
+import com.lingolife.backend.store.dto.response.StoreCatalogModifierGroupResponse;
+import com.lingolife.backend.store.dto.response.StoreCatalogResponse;
 import com.lingolife.backend.store.dto.response.StorePageResponse;
 import com.lingolife.backend.store.dto.response.WorkResponse;
 import com.lingolife.backend.store.entity.CatalogItemVariant;
 import com.lingolife.backend.store.entity.GameWallet;
+import com.lingolife.backend.store.entity.IngredientTranslation;
 import com.lingolife.backend.store.entity.InventoryMovement;
 import com.lingolife.backend.store.entity.NpcWorkExecution;
+import com.lingolife.backend.store.entity.ProductIngredient;
 import com.lingolife.backend.store.entity.ProductModifier;
 import com.lingolife.backend.store.entity.ProductModifierGroup;
+import com.lingolife.backend.store.entity.ProductTranslation;
 import com.lingolife.backend.store.entity.ServiceBooking;
 import com.lingolife.backend.store.entity.ShopCatalogItem;
 import com.lingolife.backend.store.entity.Store;
@@ -43,14 +52,19 @@ import com.lingolife.backend.store.enums.InventoryMovementKind;
 import com.lingolife.backend.store.enums.NpcWorkStatus;
 import com.lingolife.backend.store.enums.ProductStatus;
 import com.lingolife.backend.store.enums.StoreOrderStatus;
+import com.lingolife.backend.store.enums.StorePaymentMethod;
 import com.lingolife.backend.store.enums.StorePaymentStatus;
+import com.lingolife.backend.store.mapper.StoreCatalogMapper;
 import com.lingolife.backend.store.mapper.StoreMapper;
 import com.lingolife.backend.store.repository.CatalogItemVariantRepository;
 import com.lingolife.backend.store.repository.GameWalletRepository;
+import com.lingolife.backend.store.repository.IngredientTranslationRepository;
 import com.lingolife.backend.store.repository.InventoryMovementRepository;
 import com.lingolife.backend.store.repository.NpcWorkExecutionRepository;
+import com.lingolife.backend.store.repository.ProductIngredientRepository;
 import com.lingolife.backend.store.repository.ProductModifierGroupRepository;
 import com.lingolife.backend.store.repository.ProductModifierRepository;
+import com.lingolife.backend.store.repository.ProductTranslationRepository;
 import com.lingolife.backend.store.repository.ServiceBookingRepository;
 import com.lingolife.backend.store.repository.ServiceResourceRepository;
 import com.lingolife.backend.store.repository.ShopCatalogItemRepository;
@@ -77,8 +91,10 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -111,11 +127,204 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
   private final NpcWorkExecutionRepository work;
   private final NpcJobAssignmentRepository assignments;
   private final NpcRoutineRepository routines;
+
+  private final NpcCatalogService npcCatalogService;
   private final ServiceResourceRepository resources;
   private final ServiceBookingRepository bookings;
   private final CurrentUserService currentUser;
   private final WorldPresenceService worldPresence;
   private final StoreMapper mapper;
+  private final StoreCatalogMapper catalogMapper;
+  private final ProductTranslationRepository productTranslations;
+  private final IngredientTranslationRepository ingredientTranslations;
+  private final ProductIngredientRepository productIngredients;
+
+  @Override
+  @Transactional(readOnly = true)
+  public StoreCatalogResponse catalogByCode(String storeCode, String catalogCode, String locale) {
+    if (storeCode == null || storeCode.isBlank() || catalogCode == null || catalogCode.isBlank()) {
+      throw invalid("Store and catalog codes are required");
+    }
+    Store store = stores.findByCodeAndActiveTrue(storeCode).orElseThrow(this::missing);
+    requireWorld(store, currentUser.requireCurrentUserId());
+    var catalog =
+        catalogs.findByStoreIdAndActiveTrueOrderByCodeAsc(store.getId()).stream()
+            .filter(item -> item.getCode().equals(catalogCode))
+            .findFirst()
+            .orElseThrow(this::missing);
+
+    String requestedLocale = normalizeCatalogLocale(locale);
+    List<NpcDialogueScriptResponse> dialogueScripts =
+        npcCatalogService.findDialogueScriptsByBuilding(
+            store.getBuilding().getId(), requestedLocale);
+    var page =
+        catalogItems.findCatalogPage(
+            catalog.getId(), ProductStatus.ACTIVE, PageRequest.of(0, MAX_PAGE_SIZE));
+    List<ShopCatalogItem> items = page.getContent();
+    List<Long> itemIds = items.stream().map(ShopCatalogItem::getId).toList();
+    List<Long> productIds =
+        items.stream().map(item -> item.getProduct().getId()).distinct().toList();
+    if (items.isEmpty()) {
+      return catalogMapper.catalog(
+          store.getId(),
+          store.getCode(),
+          store.getName(),
+          catalog.getCode(),
+          requestedLocale,
+          catalog.getCurrency(),
+          List.of(),
+          dialogueScripts);
+    }
+
+    Map<Long, ProductTranslation> productText =
+        preferredTranslations(
+            productTranslations.findByProductIdInAndLocaleIn(
+                productIds, List.of(requestedLocale, "en-US")),
+            requestedLocale);
+    List<CatalogItemVariant> itemVariants = variants.findByCatalogItemIdInAndAvailableTrue(itemIds);
+    List<ProductModifierGroup> itemGroups =
+        groups.findByCatalogItemIdInOrderByDisplayOrderAsc(itemIds);
+    List<Long> groupIds = itemGroups.stream().map(ProductModifierGroup::getId).toList();
+    List<ProductModifier> itemModifiers =
+        groupIds.isEmpty()
+            ? List.of()
+            : modifiers.findByGroupIdInAndAvailableTrueOrderByDisplayOrderAsc(groupIds);
+    List<ProductIngredient> ingredientRelations =
+        productIds.isEmpty()
+            ? List.of()
+            : productIngredients.findByProductIdInWithIngredient(productIds);
+    List<Long> ingredientIds =
+        ingredientRelations.stream()
+            .map(relation -> relation.getIngredient().getId())
+            .distinct()
+            .toList();
+    Map<Long, IngredientTranslation> ingredientText =
+        ingredientIds.isEmpty()
+            ? Map.of()
+            : preferredIngredientTranslations(
+                ingredientTranslations.findByIngredientIdInAndLocaleIn(
+                    ingredientIds, List.of(requestedLocale, "en-US")),
+                requestedLocale);
+
+    Map<Long, List<CatalogItemVariant>> variantsByItem =
+        itemVariants.stream().collect(Collectors.groupingBy(v -> v.getCatalogItem().getId()));
+    Map<Long, List<ProductModifierGroup>> groupsByItem =
+        itemGroups.stream().collect(Collectors.groupingBy(g -> g.getCatalogItem().getId()));
+    Map<Long, List<ProductModifier>> modifiersByGroup =
+        itemModifiers.stream().collect(Collectors.groupingBy(m -> m.getGroup().getId()));
+    Map<Long, List<ProductIngredient>> ingredientsByProduct =
+        ingredientRelations.stream().collect(Collectors.groupingBy(r -> r.getProduct().getId()));
+
+    List<StoreCatalogItemResponse> responseItems =
+        items.stream()
+            .map(
+                item -> {
+                  List<StoreCatalogModifierGroupResponse> responseGroups =
+                      groupsByItem.getOrDefault(item.getId(), List.of()).stream()
+                          .map(
+                              group ->
+                                  catalogMapper.modifierGroup(
+                                      group,
+                                      modifiersByGroup
+                                          .getOrDefault(group.getId(), List.of())
+                                          .stream()
+                                          .map(catalogMapper::modifier)
+                                          .toList()))
+                          .toList();
+                  List<StoreCatalogIngredientResponse> responseIngredients =
+                      ingredientsByProduct
+                          .getOrDefault(item.getProduct().getId(), List.of())
+                          .stream()
+                          .map(
+                              relation ->
+                                  catalogMapper.ingredient(
+                                      relation,
+                                      ingredientText.get(relation.getIngredient().getId())))
+                          .toList();
+                  return catalogMapper.item(
+                      item,
+                      productText.get(item.getProduct().getId()),
+                      variantsByItem.getOrDefault(item.getId(), List.of()).stream()
+                          .map(catalogMapper::variant)
+                          .toList(),
+                      responseGroups,
+                      responseIngredients);
+                })
+            .toList();
+    return catalogMapper.catalog(
+        store.getId(),
+        store.getCode(),
+        store.getName(),
+        catalog.getCode(),
+        requestedLocale,
+        catalog.getCurrency(),
+        responseItems,
+        dialogueScripts);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<StoreCatalogResponse> catalogByBuildingId(Long buildingId, String locale) {
+    if (buildingId == null) {
+      return Optional.empty();
+    }
+    Optional<Store> store = stores.findByBuildingIdAndActiveTrue(buildingId);
+    if (store.isEmpty()) {
+      return Optional.empty();
+    }
+    return catalogs.findByStoreIdAndActiveTrueOrderByCodeAsc(store.get().getId()).stream()
+        .findFirst()
+        .map(catalog -> catalogByCode(store.get().getCode(), catalog.getCode(), locale));
+  }
+
+  private String normalizeCatalogLocale(String locale) {
+    if (locale == null || locale.isBlank()) {
+      return "en-US";
+    }
+    Locale parsed = Locale.forLanguageTag(locale.trim());
+    String normalized =
+        parsed.getCountry().isBlank()
+            ? switch (parsed.getLanguage().toLowerCase(Locale.ROOT)) {
+              case "en" -> "en-US";
+              case "vi" -> "vi-VN";
+              case "ja" -> "ja-JP";
+              case "zh" -> "zh-CN";
+              default -> parsed.toLanguageTag();
+            }
+            : parsed.toLanguageTag();
+    if (normalized.equals("und") || normalized.length() > 35) {
+      throw invalid("Invalid catalog locale");
+    }
+    return normalized;
+  }
+
+  private Map<Long, ProductTranslation> preferredTranslations(
+      List<ProductTranslation> translations, String locale) {
+    Map<Long, ProductTranslation> selected = new HashMap<>();
+    for (ProductTranslation translation : translations) {
+      Long productId = translation.getProduct().getId();
+      if (translation.getLocale().equalsIgnoreCase(locale)) {
+        selected.put(productId, translation);
+      } else {
+        selected.putIfAbsent(productId, translation);
+      }
+    }
+    return selected;
+  }
+
+  private Map<Long, IngredientTranslation> preferredIngredientTranslations(
+      List<IngredientTranslation> translations, String locale) {
+    Map<Long, IngredientTranslation> selected = new HashMap<>();
+    for (IngredientTranslation translation : translations) {
+      Long ingredientId = translation.getIngredient().getId();
+      if (translation.getLocale().equalsIgnoreCase(locale)) {
+        selected.put(ingredientId, translation);
+      } else {
+        selected.putIfAbsent(ingredientId, translation);
+      }
+    }
+    return selected;
+  }
 
   @Override
   @Transactional(readOnly = true)
@@ -288,14 +497,17 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
       throw invalid("Payment confirmation is required");
     }
     requireKey(request.requestKey());
+    StorePaymentMethod paymentMethod =
+        request.paymentMethod() == null ? StorePaymentMethod.GAME_WALLET : request.paymentMethod();
     Long playerId = currentUser.requireCurrentUserId();
     StoreOrder order = orders.lockOwned(orderId, playerId).orElseThrow(this::missing);
     requireWorld(order.getStore(), playerId);
     var existing = payments.findByOrderId(orderId);
     if (existing.isPresent()) {
       StorePayment payment = existing.get();
-      if (!payment.getRequestKey().equals(request.requestKey())) {
-        throw conflict("Order already has a payment");
+      if (!payment.getRequestKey().equals(request.requestKey())
+          || payment.getPaymentMethod() != paymentMethod) {
+        throw conflict("Order already has a different payment");
       }
       return mapper.payment(payment);
     }
@@ -305,28 +517,30 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
     if (payments.findByRequestKey(request.requestKey()).isPresent()) {
       throw conflict("Payment request key is already used");
     }
-    Map<Long, StockChange> changes = lockOrderStock(order);
-    for (StockChange change : changes.values()) {
-      if (change.stock().getQuantity() < change.quantity()) {
-        throw conflict("Insufficient stock");
+    if (paymentMethod == StorePaymentMethod.GAME_WALLET) {
+      Map<Long, StockChange> changes = lockOrderStock(order);
+      for (StockChange change : changes.values()) {
+        if (change.stock().getQuantity() < change.quantity()) {
+          throw conflict("Insufficient stock");
+        }
       }
+      GameWallet wallet =
+          wallets.lockWallet(playerId, order.getCurrency()).orElseThrow(this::missing);
+      if (wallet.getBalance().compareTo(order.getTotal()) < 0) {
+        throw conflict("Insufficient wallet balance");
+      }
+      for (StockChange change : changes.values()) {
+        change.stock().setQuantity(change.stock().getQuantity() - change.quantity());
+        movements.save(
+            InventoryMovement.builder()
+                .inventory(change.stock())
+                .order(order)
+                .delta(-change.quantity())
+                .kind(InventoryMovementKind.SALE)
+                .build());
+      }
+      wallet.setBalance(amount(wallet.getBalance().subtract(order.getTotal())));
     }
-    GameWallet wallet =
-        wallets.lockWallet(playerId, order.getCurrency()).orElseThrow(this::missing);
-    if (wallet.getBalance().compareTo(order.getTotal()) < 0) {
-      throw conflict("Insufficient wallet balance");
-    }
-    for (StockChange change : changes.values()) {
-      change.stock().setQuantity(change.stock().getQuantity() - change.quantity());
-      movements.save(
-          InventoryMovement.builder()
-              .inventory(change.stock())
-              .order(order)
-              .delta(-change.quantity())
-              .kind(InventoryMovementKind.SALE)
-              .build());
-    }
-    wallet.setBalance(amount(wallet.getBalance().subtract(order.getTotal())));
     StorePayment payment =
         payments.save(
             StorePayment.builder()
@@ -334,6 +548,7 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
                 .requestKey(request.requestKey())
                 .amount(order.getTotal())
                 .currency(order.getCurrency())
+                .paymentMethod(paymentMethod)
                 .status(StorePaymentStatus.PAID)
                 .paidAt(Instant.now())
                 .build());
@@ -390,7 +605,9 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
       throw conflict("Only confirmed orders can be cancelled");
     }
     var payment = payments.findByOrderId(orderId);
-    if (payment.isPresent() && payment.get().getStatus() == StorePaymentStatus.PAID) {
+    if (payment.isPresent()
+        && payment.get().getStatus() == StorePaymentStatus.PAID
+        && payment.get().getPaymentMethod() == StorePaymentMethod.GAME_WALLET) {
       var sales =
           movements.findByOrderIdAndKind(orderId, InventoryMovementKind.SALE).stream()
               .sorted(
@@ -425,6 +642,9 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
       wallet.setBalance(amount(wallet.getBalance().add(payment.get().getAmount())));
       payment.get().setStatus(StorePaymentStatus.REFUNDED);
       payment.get().setRefundedAt(Instant.now());
+    } else if (payment.isPresent() && payment.get().getStatus() == StorePaymentStatus.PAID) {
+      payment.get().setStatus(StorePaymentStatus.REFUNDED);
+      payment.get().setRefundedAt(Instant.now());
     }
     work.findByOrderId(orderId).ifPresent(w -> w.setStatus(NpcWorkStatus.CANCELLED));
     order.setStatus(StoreOrderStatus.CANCELLED);
@@ -455,7 +675,10 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
     if (order.getStatus() != StoreOrderStatus.CONFIRMED
         || payments
             .findByOrderId(orderId)
-            .filter(p -> p.getStatus() == StorePaymentStatus.PAID)
+            .filter(
+                p ->
+                    p.getStatus() == StorePaymentStatus.PAID
+                        && p.getPaymentMethod() == StorePaymentMethod.GAME_WALLET)
             .isEmpty()) {
       throw conflict("Only paid confirmed orders can be assigned");
     }

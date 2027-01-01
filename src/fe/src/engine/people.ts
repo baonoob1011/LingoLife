@@ -204,22 +204,6 @@ const roles = [
   "Designer",
 ];
 const residentCount = 12;
-const initialBusPassengerIds = Array.from(
-  { length: residentCount },
-  (_, id) => id,
-)
-  .filter(
-    (id) =>
-      id !== 0 &&
-      BUS_BRAND.passengers.roles.includes(
-        roles[id % roles.length] as (typeof BUS_BRAND.passengers.roles)[number],
-      ),
-  )
-  .slice(0, BUS_BRAND.passengers.count);
-
-const initialBusQueue = new Map(
-  initialBusPassengerIds.map((id, index) => [id, index]),
-);
 type State =
   | "Idle"
   | "Walking"
@@ -247,18 +231,7 @@ export const people = Array.from({ length: residentCount }, (_, i) => {
   const work = sites[(i * 7) % sites.length];
   const shop = sites[(i * 5 + 3) % sites.length];
   const schedule = [work, shop, park];
-  const queueIndex = initialBusQueue.get(i);
-  const start =
-    queueIndex !== undefined
-      ? {
-          x:
-            northBusStop.curb[0] -
-            queueIndex * BUS_BRAND.passengers.queueSpacing,
-          z: northBusStop.curb[1],
-        }
-      : i === 0
-        ? nearest({ x: spawn[0], z: spawn[2] })
-        : home;
+  const start = i === 0 ? nearest({ x: spawn[0], z: spawn[2] }) : home;
   return {
     id: i,
     name: "",
@@ -271,7 +244,7 @@ export const people = Array.from({ length: residentCount }, (_, i) => {
     z: start.z,
     yaw: i === 0 ? -0.5 : Math.PI,
     phase: i,
-    wait: queueIndex !== undefined ? 0 : i === 0 ? 20 : i % 5,
+    wait: i === 0 ? 20 : i % 5,
     stage: 0,
     state: "Idle" as State,
     route: [] as Point[],
@@ -295,26 +268,94 @@ export const people = Array.from({ length: residentCount }, (_, i) => {
   };
 });
 
-for (const [index, person] of people
-  .filter((candidate) => initialBusQueue.has(candidate.id))
-  .entries()) {
-  person.busPassenger = true;
-  person.busQueueIndex = index;
-  person.stationary = false;
-  person.schedule = [
-    northBusStop,
-    index % 2 === 0 ? cathedralStop : jardinStop,
-    index % 2 === 0
-      ? index === 4
-        ? cathedralEastVisit
-        : cathedralVisit
-      : jardinVisit,
-    index % 2 === 0 ? cathedralStop : jardinStop,
-    stop,
-    ...person.schedule.filter(
-      (destination) => destination !== stop && destination !== park,
-    ),
-  ];
+const initialPersonState = new Map(
+  people.map(
+    (person) =>
+      [
+        person.id,
+        {
+          x: person.x,
+          y: person.y,
+          z: person.z,
+          yaw: person.yaw,
+          wait: person.wait,
+          schedule: [...person.schedule],
+        },
+      ] as const,
+  ),
+);
+
+export function configureBusPassengerCount(count: number) {
+  for (const person of people) {
+    if (!person.busPassenger) continue;
+    const initial = initialPersonState.get(person.id);
+    if (!initial) continue;
+
+    person.busPassenger = false;
+    person.busQueueIndex = -1;
+    person.busAction = "None";
+    person.riding = false;
+    person.seatIndex = -1;
+    person.busMotion = 0;
+    person.busStartX = 0;
+    person.busStartZ = 0;
+    person.stationary = true;
+    person.x = initial.x;
+    person.y = initial.y;
+    person.z = initial.z;
+    person.yaw = initial.yaw;
+    person.wait = initial.wait;
+    person.state = "Idle";
+    person.route = [];
+    person.schedule = [...initial.schedule];
+    person.seating = false;
+    person.moving = false;
+    person.crossing = false;
+    person.returning = false;
+    person.stuck = 0;
+    person.target = null;
+    person.best = Infinity;
+    person.bypass = null;
+  }
+
+  const passengerLimit = Number.isFinite(count)
+    ? Math.max(0, Math.floor(count))
+    : 0;
+  const passengers = people
+    .filter(
+      (person) =>
+        person.id !== 0 &&
+        BUS_BRAND.passengers.roles.includes(
+          person.role as (typeof BUS_BRAND.passengers.roles)[number],
+        ),
+    )
+    .slice(0, passengerLimit);
+
+  for (const [index, person] of passengers.entries()) {
+    person.busPassenger = true;
+    person.busQueueIndex = index;
+    person.stationary = false;
+    person.x = northBusStop.curb[0] - index * BUS_BRAND.passengers.queueSpacing;
+    person.z = northBusStop.curb[1];
+    person.yaw = Math.PI;
+    person.wait = 0;
+    person.state = "Idle";
+    person.route = [];
+    person.schedule = [
+      northBusStop,
+      index % 2 === 0 ? cathedralStop : jardinStop,
+      index % 2 === 0
+        ? index === 4
+          ? cathedralEastVisit
+          : cathedralVisit
+        : jardinVisit,
+      index % 2 === 0 ? cathedralStop : jardinStop,
+      stop,
+      ...person.schedule.filter(
+        (destination) => destination !== stop && destination !== park,
+      ),
+    ];
+  }
 }
 
 const PEDESTRIAN_SPAWN_CLEARANCE = 0.72;

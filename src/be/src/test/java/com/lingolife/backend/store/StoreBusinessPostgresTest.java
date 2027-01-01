@@ -16,6 +16,7 @@ import com.lingolife.backend.store.dto.request.RestockRequest;
 import com.lingolife.backend.store.dto.request.StoreOrderLineRequest;
 import com.lingolife.backend.store.entity.GameWallet;
 import com.lingolife.backend.store.enums.NpcWorkStatus;
+import com.lingolife.backend.store.enums.StorePaymentMethod;
 import com.lingolife.backend.store.repository.GameWalletRepository;
 import com.lingolife.backend.store.service.StoreBusinessService;
 import com.lingolife.backend.user.entity.User;
@@ -507,6 +508,57 @@ class StoreBusinessPostgresTest {
     service.updateWork(order.id(), NpcWorkStatus.IN_PROGRESS);
     service.updateWork(order.id(), NpcWorkStatus.COMPLETED);
     assertEquals("COMPLETED", service.collect(order.id()).status().name());
+  }
+
+  @Test
+  void learningPaymentPersistsPracticeWithoutWalletOrStockMutation() {
+    User owner = actor.get();
+    jdbc.update(
+        "update game_wallets set balance=0 where player_id=? and currency='VND'", owner.getId());
+    var order =
+        service.createOrder(
+            cafe,
+            new CreateStoreOrderRequest(
+                key(), true, List.of(new StoreOrderLineRequest(latte, null, List.of(large), 1))));
+    var paymentRequest = new PaymentRequest(key(), true, StorePaymentMethod.LEARNING_SIMULATION);
+
+    var payment = service.pay(order.id(), paymentRequest);
+
+    assertEquals(StorePaymentMethod.LEARNING_SIMULATION, payment.paymentMethod());
+    assertEquals(payment.id(), service.pay(order.id(), paymentRequest).id());
+    assertEquals(
+        "LEARNING_SIMULATION",
+        jdbc.queryForObject(
+            "select payment_method from store_payments where order_id=?",
+            String.class,
+            order.id()));
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+                "select balance from game_wallets where player_id=? and currency='VND'",
+                BigDecimal.class,
+                owner.getId())
+            .compareTo(BigDecimal.ZERO));
+    assertEquals(
+        0,
+        count(
+            "select count(*) from inventory_movements where order_id="
+                + order.id()
+                + " and kind='SALE'"));
+
+    service.cancel(order.id());
+
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+                "select balance from game_wallets where player_id=? and currency='VND'",
+                BigDecimal.class,
+                owner.getId())
+            .compareTo(BigDecimal.ZERO));
+    assertEquals(
+        "REFUNDED",
+        jdbc.queryForObject(
+            "select status from store_payments where order_id=?", String.class, order.id()));
   }
 
   private Callable<Boolean> payment(User user, Long order, CyclicBarrier barrier) {

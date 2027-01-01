@@ -44,52 +44,7 @@ export type LiveCaption = {
   sourcePos: [number, number];
 };
 
-export const NPC_ORDERS = [
-  {
-    customer: "Emma",
-    drink: "Iced Oat Latte",
-    drinkColor: "#bc8f65",
-    isIced: true,
-    orderEn: "Hi! Could I get an iced oat latte for here, please?",
-    orderVi:
-      "Chào bạn! Cho mình một ly latte sữa yến mạch đá uống tại quán nhé.",
-    confirmEn: "Sure thing! One iced oat latte—I'll make it right now.",
-    confirmVi: "Được ngay! Một ly latte sữa yến mạch đá — mình pha liền đây.",
-    calloutEn: "Iced oat latte for Emma! Ready at the pickup counter.",
-    calloutVi:
-      "Latte sữa yến mạch đá của Emma xong rồi! Mời ra quầy nhận đồ nhé.",
-    thanksEn: "Awesome, thank you so much!",
-    thanksVi: "Tuyệt quá, cảm ơn bạn nhiều nhé!",
-  },
-  {
-    customer: "Chloe",
-    drink: "Hot Mocha",
-    drinkColor: "#5b3522",
-    isIced: false,
-    orderEn: "Hello! Can I have a medium hot mocha, please?",
-    orderVi: "Xin chào! Cho mình một ly mocha nóng size vừa nhé.",
-    confirmEn: "You got it! One medium hot mocha coming right up.",
-    confirmVi: "Có ngay! Một ly mocha nóng size vừa pha liền đây.",
-    calloutEn: "Hot mocha for Chloe! Right here at the pickup counter.",
-    calloutVi: "Mocha nóng của Chloe xong rồi! Ngay tại quầy nhận đồ nhé.",
-    thanksEn: "Smells amazing, thanks!",
-    thanksVi: "Thơm quá, cảm ơn bạn nhé!",
-  },
-  {
-    customer: "Hannah",
-    drink: "Jasmine Tea",
-    drinkColor: "#c6a346",
-    isIced: false,
-    orderEn: "Hi there! I'd like a cup of jasmine tea for here, please.",
-    orderVi: "Chào bạn! Mình muốn gọi một tách trà hoa nhài dùng tại quán.",
-    confirmEn: "Of course! Give me just a moment to brew that for you.",
-    confirmVi: "Tất nhiên rồi! Chờ mình một lát để pha cho bạn nhé.",
-    calloutEn: "Jasmine tea for Hannah! Ready at pickup.",
-    calloutVi: "Trà hoa nhài của Hannah xong rồi! Ra quầy nhận đồ nhé.",
-    thanksEn: "Lovely, thank you!",
-    thanksVi: "Tuyệt lắm, cảm ơn bạn!",
-  },
-];
+export const NPC_CUSTOMERS = ["Emma", "Chloe", "Hannah"] as const;
 
 export type CafeSimState = {
   // Autonomous live customer ("Emma" / "Chloe" / "Hannah")
@@ -192,7 +147,10 @@ export function showCafeNotice(text: string, durationMs = 4500) {
   }, durationMs);
 }
 
-export function placePlayerOrder(drinkName: string) {
+export function placePlayerOrder(
+  drinkName: string,
+  readyDialogue?: { en: string; vi: string },
+) {
   window.clearTimeout(brewTimer);
   const isIced = /\b(iced|cold)\b/i.test(drinkName);
   const drinkColor = /\bmatcha\b/i.test(drinkName)
@@ -218,13 +176,15 @@ export function placePlayerOrder(drinkName: string) {
       playerOrderPhase: "READY_AT_PICKUP",
       baristaTask: "SERVING",
     });
-    emitLiveCaption(
-      "Leo (Barista)",
-      `Your ${drinkName} is ready at the pickup counter!`,
-      `Ly ${drinkName} của bạn xong rồi! Lại quầy PICK UP bấm E để lấy nhé.`,
-      "male",
-      [0, -7.8],
-    );
+    if (readyDialogue && (readyDialogue.en || readyDialogue.vi)) {
+      emitLiveCaption(
+        "Leo (Barista)",
+        readyDialogue.en,
+        readyDialogue.vi,
+        "male",
+        [0, -7.8],
+      );
+    }
     showCafeNotice(
       `✨ ${drinkName} ready! Walk to PICK UP counter and press E.`,
       7000,

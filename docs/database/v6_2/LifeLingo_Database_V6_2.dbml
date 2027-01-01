@@ -433,6 +433,7 @@ Table "store_payments" {
   "request_key" varchar(100) [not null]
   "amount" numeric(12,2) [not null]
   "currency" char(3) [not null]
+  "payment_method" varchar(32) [not null, default: 'GAME_WALLET']
   "status" varchar(24) [not null]
   "paid_at" timestamptz [not null]
   "refunded_at" timestamptz
@@ -444,6 +445,7 @@ Table "store_payments" {
 
   Checks {
     `amount >= 0 AND amount < 'Infinity'::numeric AND currency ~ '^[A-Z]{3}$'`
+    `payment_method IN ('GAME_WALLET', 'LEARNING_SIMULATION')`
     `status IN ('PAID', 'REFUNDED')`
   }
 }

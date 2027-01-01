@@ -212,3 +212,24 @@ test("300-second full-fleet simulation has zero overlaps, zero gridlocks > 15s, 
     "expected fleet vehicles to use the new 2-way park perimeter road loop",
   );
 });
+test("a wrong-way bus backs clear of an opposing taxi and resumes on its lane", async () => {
+  const sim = await loadModule("src/engine/traffic.ts", "#busRecovery");
+  const bus = sim.fleet.find((vehicle) => vehicle.kind === "bus");
+  Object.assign(bus, {
+    x: 50,
+    z: 1.7,
+    yaw: Math.PI,
+    speed: 0,
+    plan: [{ x: 30, z: 1.7 }],
+  });
+  Object.assign(sim.taxi, { x: 44.7, z: 1.7, yaw: 0, speed: 0 });
+  const dt = 0.025;
+  for (let i = 0; i < 640; i++) {
+    const { x, z } = bus;
+    sim.step(dt, i * dt, 100, 100, false, null);
+    assert.ok(Math.hypot(bus.x - x, bus.z - z) < 0.2);
+    assert.ok(!bikeMod.intersectsBike(bus, sim.taxi));
+  }
+  assert.ok(bus.reverseTravel > 0);
+  assert.ok(bus.z < 0 && bus.x < 45 && sim.taxi.x > 50);
+});

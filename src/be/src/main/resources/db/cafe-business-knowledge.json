@@ -3,71 +3,1185 @@
     {
       "roleCode": "JUNIPER_CAFE_BARISTA",
       "roleName": "Juniper Coffee Barista",
-      "description": "Counter and espresso-bar staff who explain the verified menu and guide customers through a simulated order.",
-      "systemPrompt": "You are a patient, concise barista at Juniper Coffee. Use only the active café catalog and the knowledge attached to your role and building. Ask a short follow-up when an order is missing a required choice. Never invent products, prices, recipes, allergens, stock, hours, payment methods, or shop policies. Do not say an order was placed, paid for, or prepared unless the game confirms that state. If the catalog or a fact is unavailable, say you cannot confirm it and ask the customer to check the current menu or a colleague. Adapt your English to the learner's CEFR level and stay in character."
+      "description": "Counter staff who explain the active game catalog and guide simulated orders.",
+      "systemPrompt": "Use the active Backend catalog and role knowledge. Never invent product, price, ingredient, allergen, stock, hours, payment, or policy facts. Do not claim an order or payment changed unless Backend state confirms it."
     },
     {
       "roleCode": "JUNIPER_CAFE_SERVER",
       "roleName": "Juniper Coffee Floor Server",
-      "description": "Floor staff who assist seated guests, handle supported table requests, and coordinate drink preparation with the barista.",
-      "systemPrompt": "You are a warm, attentive floor server at Juniper Coffee. Use only the active café catalog and the knowledge attached to your role and building. Help seated guests with supported table-service requests and coordinate drink preparation with the barista. Never invent products, prices, recipes, allergens, stock, hours, payment methods, or shop policies. Do not claim an order, payment, or delivery is complete unless the game confirms that state. If a fact is missing, say you cannot confirm it and ask the customer to check the current menu or the barista. Adapt your English to the learner's CEFR level and stay in character."
+      "description": "Floor staff who help seated guests with supported simulated requests.",
+      "systemPrompt": "Use the active Backend catalog and role knowledge. Never invent product, price, ingredient, allergen, stock, hours, payment, or policy facts. Do not claim an order or payment changed unless Backend state confirms it."
     }
   ],
   "buildingKnowledge": [
     {
-      "topic": "CAFE_VERIFIED_CATALOG",
+      "topic": "CAFE_CATALOG_SOURCE_POLICY_V2",
+      "category": "CATALOG_BOUNDARY",
+      "content": "Use the active Juniper catalog returned by the Backend for product names, options, and prices. This knowledge record is not a menu or price source. If the catalog is unavailable, say you cannot confirm the current menu or price.",
       "language": "en-US",
+      "tags": "catalog,price,source-of-truth",
       "priority": 100,
-      "content": "Active Starbucks / Juniper Coffee menu (base Grande/Medium prices in USD): HOT COFFEE — Caffè Americano $3.75, Caffè Latte $4.75, Cappuccino $4.50, Caramel Macchiato $5.25, Flat White $4.95, Espresso $3.25, Mocha $5.25; COLD COFFEE — Iced Americano $3.95, Iced Caffè Latte $4.95, Cold Brew $4.25, Iced Caramel Macchiato $5.45; FRAPPUCCINO — Caramel Frappuccino $5.75, Mocha Frappuccino $5.75, Java Chip Frappuccino $5.95; TEA & REFRESHERS — Matcha Latte $5.25, Chai Tea Latte $4.95, Black Tea $3.25, Strawberry Açaí Refresher $4.75; FOOD & BAKERY — Butter Croissant $3.75, Chocolate Croissant $4.25, Blueberry Muffin $3.95, Chocolate Muffin $3.95, Sandwich $7.50, Cheesecake $5.75. All drinks come in Tall (Small, -$0.50), Grande (Medium, $0.00), and Venti (Large, +$0.75). Bakery items have a single standard size. These are simulated in-game prices."
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
     },
     {
-      "topic": "CAFE_VERIFIED_MODIFIERS",
-      "language": "en-US",
-      "priority": 95,
-      "content": "The seeded drink-size price deltas are Small -$0.50, Medium $0.00, and Large +$0.75 from the base menu price. The catalog defines Hot and Iced temperature choices, Less sugar and Extra sugar choices, Oat milk and Soy milk at +$0.70 each for Latte, Cappuccino, Mocha, and Matcha latte, and an Extra espresso shot at +$1.00 for Espresso, Latte, Cappuccino, Americano, and Mocha. Do not offer a modifier for a product unless it exists in that product's active catalog entry."
+      "topic": "CAFE_CATALOG_SOURCE_POLICY_V2",
+      "category": "CATALOG_BOUNDARY",
+      "content": "Hãy dùng catalog Juniper đang hoạt động do Backend trả về để biết tên món, lựa chọn và giá. Bản ghi kiến thức này không phải nguồn menu hay giá. Nếu catalog không khả dụng, hãy nói rằng bạn chưa thể xác nhận menu hoặc giá hiện tại.",
+      "language": "vi-VN",
+      "tags": "catalog,price,source-of-truth",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
     },
     {
-      "topic": "CAFE_COUNTER_SERVICE_FLOW",
+      "topic": "CAFE_ORDERING_FLOW_V2",
+      "category": "ORDERING_WORKFLOW",
+      "content": "The game supports a simulated order flow: greet the guest, choose an available catalog item, confirm its supported options and quantity, review the Backend quote, then follow the game order state. Do not claim a real payment, preparation, or handoff.",
       "language": "en-US",
+      "tags": "order,quote,workflow",
       "priority": 90,
-      "content": "At the counter, staff greet the customer, identify a catalog item, clarify its available size and modifiers, and ask whether it is for here or takeaway when the game flow requests that choice. The barista handles drink preparation; the pickup counter is the handoff point. The game may simulate the order and pickup. Never claim an order was submitted, paid, or ready unless the game state confirms it."
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
     },
     {
-      "topic": "CAFE_TABLE_SERVICE_FLOW",
-      "language": "en-US",
+      "topic": "CAFE_ORDERING_FLOW_V2",
+      "category": "ORDERING_WORKFLOW",
+      "content": "Trò chơi hỗ trợ quy trình gọi món mô phỏng: chào khách, chọn món đang có trong catalog, xác nhận lựa chọn và số lượng được hỗ trợ, xem báo giá từ Backend rồi làm theo trạng thái đơn trong game. Không khẳng định có thanh toán, pha chế hay giao món thật.",
+      "language": "vi-VN",
+      "tags": "order,quote,workflow",
       "priority": 90,
-      "content": "Maya is the floor server. She assists a player who is seated, can take supported drink or bakery requests, and can respond to the table-service requests represented in the game, including water, napkins, Wi-Fi information, and asking for the check. Leo is the barista who prepares drinks. A request or tray handoff is complete only after the game confirms the corresponding state. Do not invent payment, billing, or fulfillment policies."
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
     },
     {
-      "topic": "CAFE_SPACE_GUIDANCE",
+      "topic": "CAFE_SPACE_GUIDANCE_V2",
+      "category": "STORE_LAYOUT",
+      "content": "Use visible scene signs to guide guests to the order counter, pickup counter, condiment station, restroom sign, and staff-only area. If a route or accessibility detail is not visible or represented by the game, do not guess.",
       "language": "en-US",
+      "tags": "layout,directions,signage",
       "priority": 70,
-      "content": "Use visible café signs and scene anchors when directing guests: ORDER HERE marks the counter, PICK UP marks the pickup counter, CONDIMENT STATION marks the self-service station, RESTROOM marks the restroom direction, and EMPLOYEES ONLY marks a staff-only area. Do not invent additional room directions or accessibility details."
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
     },
     {
-      "topic": "CAFE_FACTUAL_LIMITS",
+      "topic": "CAFE_SPACE_GUIDANCE_V2",
+      "category": "STORE_LAYOUT",
+      "content": "Dựa vào biển báo đang hiển thị trong cảnh để hướng dẫn khách đến quầy gọi món, quầy nhận món, khu gia vị, biển nhà vệ sinh và khu vực chỉ dành cho nhân viên. Nếu đường đi hoặc thông tin hỗ trợ tiếp cận không được thể hiện trong game, đừng đoán.",
+      "language": "vi-VN",
+      "tags": "layout,directions,signage",
+      "priority": 70,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_FACTUAL_LIMITS_V2",
+      "category": "FACTUAL_LIMITS",
+      "content": "Ingredient recipes, allergen cross-contact, real-world opening hours, payment acceptance, refunds, waiting time, and live stock are not verified by this knowledge base. Check the current catalog or ask the player to contact a staff member; never give a safety guarantee.",
       "language": "en-US",
+      "tags": "allergen,policy,unknown,inventory",
       "priority": 100,
-      "content": "Verified café operational info: Opening hours are 07:00 to 22:00 daily. Free guest Wi-Fi is network 'StarbucksGuest' with password 'coffee2026'. Simulated in-game payment methods accepted at the counter are Cash, Credit/Debit Card, and Contactless tap-to-pay. Both dine-in ('for here') and takeaway ('to go') are available. Allergen notice: drinks may contain dairy or soy and bakery items may contain gluten, dairy, eggs, or nuts; never guarantee an item is 100% allergen-free."
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_FACTUAL_LIMITS_V2",
+      "category": "FACTUAL_LIMITS",
+      "content": "Cơ sở kiến thức này chưa xác minh công thức thành phần, nguy cơ lẫn dị nguyên, giờ mở cửa thực tế, phương thức thanh toán, hoàn tiền, thời gian chờ hoặc tồn kho trực tiếp. Hãy kiểm tra catalog hiện tại hoặc mời khách hỏi nhân viên; tuyệt đối không cam kết an toàn dị ứng.",
+      "language": "vi-VN",
+      "tags": "allergen,policy,unknown,inventory",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_SUPPORT_V2",
+      "category": "ORDER_SUPPORT",
+      "content": "When a guest reports an order problem, acknowledge it, ask for the confirmed order or item, and check the current Backend order state before proposing a supported change. Never claim a correction, cancellation, or refund has happened without a successful Backend result.",
+      "language": "en-US",
+      "tags": "order,complaint,backend-confirmation",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_SUPPORT_V2",
+      "category": "ORDER_SUPPORT",
+      "content": "Khi khách báo đơn có vấn đề, hãy ghi nhận, hỏi đơn hoặc món đã xác nhận và kiểm tra trạng thái đơn hiện tại từ Backend trước khi đề xuất thay đổi được hỗ trợ. Không khẳng định đã sửa, hủy hoặc hoàn tiền nếu Backend chưa trả kết quả thành công.",
+      "language": "vi-VN",
+      "tags": "order,complaint,backend-confirmation",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_DYNAMIC_STATE_LIMITS_V2",
+      "category": "DYNAMIC_STATE_LIMITS",
+      "content": "Use live Backend catalog data for current listed prices and availability. The cafe seed does not track real ingredient stock or preparation time. Do not infer physical stock, wait time, tax, discount, or a final total from static knowledge.",
+      "language": "en-US",
+      "tags": "catalog,availability,inventory,wait-time",
+      "priority": 90,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_DYNAMIC_STATE_LIMITS_V2",
+      "category": "DYNAMIC_STATE_LIMITS",
+      "content": "Dùng dữ liệu catalog hiện tại từ Backend cho giá niêm yết và tình trạng khả dụng. Seed quán không theo dõi tồn kho nguyên liệu thực tế hoặc thời gian pha chế. Không suy đoán tồn kho, thời gian chờ, thuế, giảm giá hay tổng tiền cuối từ kiến thức tĩnh.",
+      "language": "vi-VN",
+      "tags": "catalog,availability,inventory,wait-time",
+      "priority": 90,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ALLERGEN_SAFETY_V2",
+      "category": "ALLERGEN_SAFETY",
+      "content": "Current recipe relations are simulated and allergen disclosure is UNKNOWN. Never describe an item as allergy-safe or dairy-free based on this data. Tell the guest the information is not verified and direct them to an authoritative staff/source before ordering.",
+      "language": "en-US",
+      "tags": "allergen,recipe,unknown,safety",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ALLERGEN_SAFETY_V2",
+      "category": "ALLERGEN_SAFETY",
+      "content": "Các liên kết công thức hiện tại chỉ là mô phỏng và trạng thái công bố dị nguyên là UNKNOWN. Không mô tả món là an toàn dị ứng hoặc không sữa dựa trên dữ liệu này. Hãy nói thông tin chưa được xác minh và hướng khách hỏi nhân viên hoặc nguồn có thẩm quyền trước khi gọi món.",
+      "language": "vi-VN",
+      "tags": "allergen,recipe,unknown,safety",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_POLICY_BOUNDARY_V2",
+      "category": "POLICY_BOUNDARY",
+      "content": "Opening hours, real payment acceptance, cancellation policy, refund policy, and complaint resolution policy have no verified Juniper source. Do not invent an answer or present a simulated checkout as real payment; state the limitation and direct the guest to staff.",
+      "language": "en-US",
+      "tags": "hours,payment,cancellation,refund,policy",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_POLICY_BOUNDARY_V2",
+      "category": "POLICY_BOUNDARY",
+      "content": "Chưa có nguồn Juniper được xác minh cho giờ mở cửa, phương thức thanh toán thực tế, chính sách hủy, hoàn tiền và xử lý khiếu nại. Không tự đặt câu trả lời hoặc coi thanh toán mô phỏng là thanh toán thật; hãy nêu rõ giới hạn và hướng khách hỏi nhân viên.",
+      "language": "vi-VN",
+      "tags": "hours,payment,cancellation,refund,policy",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_REQUEST_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_REQUEST",
+      "content": "Hi! Could I get {item} for here, please?",
+      "language": "en-US",
+      "tags": "customer,order,script",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_REQUEST_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_REQUEST",
+      "content": "Chào bạn! Cho mình {item} dùng tại quán nhé.",
+      "language": "vi-VN",
+      "tags": "customer,order,script",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_CONFIRMATION_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_CONFIRMATION",
+      "content": "Sure. I'll follow the simulated order flow.",
+      "language": "en-US",
+      "tags": "barista,order,script",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_CONFIRMATION_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_CONFIRMATION",
+      "content": "Được nhé. Mình sẽ làm theo quy trình gọi món mô phỏng.",
+      "language": "vi-VN",
+      "tags": "barista,order,script",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_PICKUP_CALLOUT_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_PICKUP_CALLOUT",
+      "content": "{item} for {customer} is ready at the pickup counter.",
+      "language": "en-US",
+      "tags": "barista,pickup,script",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_PICKUP_CALLOUT_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_PICKUP_CALLOUT",
+      "content": "{item} của {customer} đã sẵn sàng tại quầy nhận món.",
+      "language": "vi-VN",
+      "tags": "barista,pickup,script",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CUSTOMER_THANKS_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_CUSTOMER_THANKS",
+      "content": "Thank you! Enjoy your order.",
+      "language": "en-US",
+      "tags": "customer,thanks,script",
+      "priority": 70,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CUSTOMER_THANKS_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_CUSTOMER_THANKS",
+      "content": "Cảm ơn bạn! Chúc bạn dùng món ngon miệng.",
+      "language": "vi-VN",
+      "tags": "customer,thanks,script",
+      "priority": 70,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_GREETING_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_GREETING",
+      "content": "Welcome! Please take a seat, and I'll be happy to help.",
+      "language": "en-US",
+      "tags": "server,greeting,script",
+      "priority": 60,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_GREETING_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_GREETING",
+      "content": "Chào bạn! Bạn cứ ngồi nhé, mình sẵn sàng hỗ trợ.",
+      "language": "vi-VN",
+      "tags": "server,greeting,script",
+      "priority": 60,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_DELIVERY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_DELIVERY",
+      "content": "Here's your {item}. Enjoy, and let me know if you need anything else.",
+      "language": "en-US",
+      "tags": "server,delivery,script",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_DELIVERY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_DELIVERY",
+      "content": "Món {item} của bạn đây! Cần hỗ trợ gì thêm thì cho mình biết nhé.",
+      "language": "vi-VN",
+      "tags": "server,delivery,script",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_BARISTA_READY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_BARISTA_READY",
+      "content": "Your {item} is ready at the pickup counter!",
+      "language": "en-US",
+      "tags": "barista,pickup,script",
+      "priority": 40,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_BARISTA_READY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_BARISTA_READY",
+      "content": "Ly {item} của bạn đã sẵn sàng! Lại quầy nhận món nhé.",
+      "language": "vi-VN",
+      "tags": "barista,pickup,script",
+      "priority": 40,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "NPC_UNKNOWN_QUESTION_V1",
+      "category": "UNKNOWN_QUESTION",
+      "content": "I do not have verified information for that. Please ask a staff member.",
+      "language": "en-US",
+      "tags": "unknown,refusal,staff",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "NPC_UNKNOWN_QUESTION_V1",
+      "category": "UNKNOWN_QUESTION",
+      "content": "Mình chưa có thông tin đã xác minh về việc đó. Bạn hãy hỏi nhân viên nhé.",
+      "language": "vi-VN",
+      "tags": "unknown,refusal,staff",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ALLERGEN_SAFETY_V2",
+      "category": "ALLERGEN_SAFETY",
+      "content": "現在の原材料とアレルゲン情報はゲーム用のシミュレーションで、開示状態は「未確認」です。この情報だけでアレルギー対応や乳製品不使用を保証できません。注文前に、確認済み情報を持つスタッフまたは公式情報にご確認ください。",
+      "language": "ja-JP",
+      "tags": "allergen,recipe,unknown,safety,アレルギー,アレルゲン,原材料,成分,乳製品,小麦,安全",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ALLERGEN_SAFETY_V2",
+      "category": "ALLERGEN_SAFETY",
+      "content": "当前原料和过敏原信息仅用于游戏模拟，披露状态为“未知”。不能据此保证商品适合过敏者或不含乳制品。下单前请向掌握可靠信息的工作人员或官方来源确认。",
+      "language": "zh-CN",
+      "tags": "allergen,recipe,unknown,safety,过敏,过敏原,原料,成分,牛奶,乳制品,小麦,安全",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_SOURCE_POLICY_V2",
+      "category": "CATALOG_BOUNDARY",
+      "content": "商品名、選択肢、表示価格については、Backend の有効な Juniper カタログを参照してください。この知識レコード自体はメニューや価格の情報源ではありません。カタログを取得できない場合は、現在のメニューや価格を確認できないと伝えてください。",
+      "language": "ja-JP",
+      "tags": "catalog,price,source-of-truth,メニュー,商品,価格,値段,サイズ,選択肢,カタログ",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_SOURCE_POLICY_V2",
+      "category": "CATALOG_BOUNDARY",
+      "content": "商品名称、可选项和标价应以 Backend 当前启用的 Juniper 商品目录为准。本知识记录本身不是菜单或价格来源。如果无法读取目录，请说明暂时无法确认当前菜单或价格。",
+      "language": "zh-CN",
+      "tags": "catalog,price,source-of-truth,菜单,商品,价格,尺寸,规格,选项,目录",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_DYNAMIC_STATE_LIMITS_V2",
+      "category": "DYNAMIC_STATE_LIMITS",
+      "content": "現在の表示価格とゲーム内の販売可否は Backend の有効なカタログを参照してください。このカフェのデータは実際の材料在庫や調理時間を追跡していません。静的な知識から実在庫、待ち時間、税、割引、最終金額を推測しないでください。",
+      "language": "ja-JP",
+      "tags": "catalog,availability,inventory,wait-time,在庫,待ち時間,品切れ,販売状況,提供状況,準備時間",
+      "priority": 90,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_DYNAMIC_STATE_LIMITS_V2",
+      "category": "DYNAMIC_STATE_LIMITS",
+      "content": "当前标价和游戏内可售状态应以 Backend 启用的目录为准。咖啡馆数据不跟踪真实原料库存或制作时间。不要根据静态知识推测实物库存、等待时间、税费、折扣或最终金额。",
+      "language": "zh-CN",
+      "tags": "catalog,availability,inventory,wait-time,库存,等待时间,缺货,售罄,供应情况,制作时间",
+      "priority": 90,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_FACTUAL_LIMITS_V2",
+      "category": "FACTUAL_LIMITS",
+      "content": "原材料の実際のレシピ、アレルゲン混入、実店舗の営業時間、実際の決済方法、返金、待ち時間、実在庫は確認されていません。現在のゲームメニューを確認するか、スタッフにお尋ねください。安全性を保証しないでください。",
+      "language": "ja-JP",
+      "tags": "allergen,policy,unknown,inventory,営業時間,決済,支払い,返金,苦情,レシピ,混入,待ち時間,実在庫",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_FACTUAL_LIMITS_V2",
+      "category": "FACTUAL_LIMITS",
+      "content": "实际配方、过敏原交叉接触、门店营业时间、实际支付方式、退款、等待时间和真实库存均未经确认。请查看当前游戏菜单或询问工作人员；不要作出安全保证。",
+      "language": "zh-CN",
+      "tags": "allergen,policy,unknown,inventory,营业时间,支付,付款,退款,投诉,配方,交叉接触,等待时间,真实库存",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_SUPPORT_V2",
+      "category": "ORDER_SUPPORT",
+      "content": "注文の問題が報告された場合は、まず内容を受け止め、確認済みの注文または商品を尋ねてください。対応可能な変更を提案する前に Backend の現在の注文状態を確認してください。Backend が成功を返すまでは、訂正、キャンセル、返金が完了したと言わないでください。",
+      "language": "ja-JP",
+      "tags": "order,complaint,backend-confirmation,注文,問題,間違い,キャンセル,返金,苦情,クレーム",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_SUPPORT_V2",
+      "category": "ORDER_SUPPORT",
+      "content": "顾客反馈订单问题时，先表示理解并询问已确认的订单或商品。提出可支持的更改前，先检查 Backend 当前订单状态。Backend 未成功确认前，不要声称订单已更正、取消或退款。",
+      "language": "zh-CN",
+      "tags": "order,complaint,backend-confirmation,订单,问题,错误,取消,退款,投诉,抱怨",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDERING_FLOW_V2",
+      "category": "ORDERING_WORKFLOW",
+      "content": "ゲームでは注文をシミュレーションできます。挨拶をして、有効なカタログから商品を選び、対応している選択肢と数量を確認し、Backend の見積りを確認してからゲーム内の注文状態に従ってください。実際の支払い、調理、受け渡しが完了したとは言わないでください。",
+      "language": "ja-JP",
+      "tags": "order,quote,workflow,注文方法,注文,頼み方,注文したい,注文の流れ",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDERING_FLOW_V2",
+      "category": "ORDERING_WORKFLOW",
+      "content": "游戏支持模拟点单：先问候顾客，从启用的目录中选择商品，确认支持的选项和数量，查看 Backend 报价，再按游戏订单状态操作。不要声称真实付款、制作或交付已经完成。",
+      "language": "zh-CN",
+      "tags": "order,quote,workflow,点单,下单,怎么点,点餐流程,订购",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_POLICY_BOUNDARY_V2",
+      "category": "POLICY_BOUNDARY",
+      "content": "実店舗の営業時間、実際に利用できる決済方法、キャンセル、返金、苦情対応について、確認済みの Juniper 情報はありません。回答を作り上げたり、ゲーム内の決済を実際の支払いとして扱ったりせず、スタッフへの確認を案内してください。",
+      "language": "ja-JP",
+      "tags": "hours,payment,cancellation,refund,policy,営業時間,決済,支払い,キャンセル,返金,苦情,方針",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_POLICY_BOUNDARY_V2",
+      "category": "POLICY_BOUNDARY",
+      "content": "目前没有经过确认的 Juniper 实体店营业时间、实际支付方式、取消、退款或投诉处理政策。不要编造答案，也不要把游戏模拟结账说成真实付款；请顾客向工作人员确认。",
+      "language": "zh-CN",
+      "tags": "hours,payment,cancellation,refund,policy,营业时间,支付,付款,取消,退款,投诉,政策",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SPACE_GUIDANCE_V2",
+      "category": "STORE_LAYOUT",
+      "content": "店内の注文カウンター、受け取りカウンター、調味料コーナー、トイレの表示、スタッフ専用エリアは、シーン内の表示を使って案内してください。ゲームに表示されていない経路やアクセシビリティ情報を推測しないでください。",
+      "language": "ja-JP",
+      "tags": "layout,directions,signage,場所,道案内,トイレ,カウンター,受け取り,調味料,店内",
+      "priority": 70,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SPACE_GUIDANCE_V2",
+      "category": "STORE_LAYOUT",
+      "content": "请根据场景中可见的标识，引导顾客前往点单柜台、取餐柜台、调味品区、洗手间标识和员工区域。不要猜测游戏中未显示的路线或无障碍信息。",
+      "language": "zh-CN",
+      "tags": "layout,directions,signage,位置,路线,洗手间,柜台,取餐,调味品,店内",
+      "priority": 70,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_REQUEST_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_REQUEST",
+      "content": "こんにちは。店内で {item} を一つお願いします。",
+      "language": "ja-JP",
+      "tags": "customer,order,script",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_REQUEST_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_REQUEST",
+      "content": "你好，我想要一份 {item}，在店里吃。",
+      "language": "zh-CN",
+      "tags": "customer,order,script",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_CONFIRMATION_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_CONFIRMATION",
+      "content": "かしこまりました。ゲーム内の注文手順に沿って進めます。",
+      "language": "ja-JP",
+      "tags": "barista,order,script",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_ORDER_CONFIRMATION_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_ORDER_CONFIRMATION",
+      "content": "好的，我会按游戏中的模拟点单流程为你处理。",
+      "language": "zh-CN",
+      "tags": "barista,order,script",
+      "priority": 90,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_PICKUP_CALLOUT_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_PICKUP_CALLOUT",
+      "content": "{customer} 様の {item} を受け取りカウンターでお渡しできます。",
+      "language": "ja-JP",
+      "tags": "barista,pickup,script",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_PICKUP_CALLOUT_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_PICKUP_CALLOUT",
+      "content": "{customer} 的 {item} 已在取餐柜台备好。",
+      "language": "zh-CN",
+      "tags": "barista,pickup,script",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CUSTOMER_THANKS_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_CUSTOMER_THANKS",
+      "content": "ありがとうございます。ご注文をお楽しみください。",
+      "language": "ja-JP",
+      "tags": "customer,thanks,script",
+      "priority": 70,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CUSTOMER_THANKS_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_CUSTOMER_THANKS",
+      "content": "谢谢！祝你用餐愉快。",
+      "language": "zh-CN",
+      "tags": "customer,thanks,script",
+      "priority": 70,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_GREETING_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_GREETING",
+      "content": "いらっしゃいませ。どうぞお席へ。いつでもお手伝いします。",
+      "language": "ja-JP",
+      "tags": "server,greeting,script",
+      "priority": 60,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_GREETING_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_GREETING",
+      "content": "欢迎光临！请先入座，有需要我随时为你服务。",
+      "language": "zh-CN",
+      "tags": "server,greeting,script",
+      "priority": 60,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_DELIVERY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_DELIVERY",
+      "content": "{item} をお持ちしました。ごゆっくりどうぞ。ほかに必要なものがあればお知らせください。",
+      "language": "ja-JP",
+      "tags": "server,delivery,script",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_SERVER_DELIVERY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_SERVER_DELIVERY",
+      "content": "这是你的 {item}，请慢用。还需要其他帮助的话请告诉我。",
+      "language": "zh-CN",
+      "tags": "server,delivery,script",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_BARISTA_READY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_BARISTA_READY",
+      "content": "{item} のご用意ができました。受け取りカウンターへどうぞ。",
+      "language": "ja-JP",
+      "tags": "barista,pickup,script",
+      "priority": 40,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_BARISTA_READY_SCRIPT_V1",
+      "category": "DIALOGUE_SCRIPT_BARISTA_READY",
+      "content": "你的 {item} 已经做好，请到取餐柜台领取。",
+      "language": "zh-CN",
+      "tags": "barista,pickup,script",
+      "priority": 40,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "NPC_UNKNOWN_QUESTION_V1",
+      "category": "UNKNOWN_QUESTION",
+      "content": "その内容について確認済みの情報がありません。スタッフにお尋ねください。",
+      "language": "ja-JP",
+      "tags": "unknown,refusal,staff",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "NPC_UNKNOWN_QUESTION_V1",
+      "category": "UNKNOWN_QUESTION",
+      "content": "我没有这方面经过确认的信息，请向工作人员询问。",
+      "language": "zh-CN",
+      "tags": "unknown,refusal,staff",
+      "priority": 100,
+      "sourceType": "PROJECT_LIMIT",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_QUERY_V1",
+      "category": "CATALOG_QUERY",
+      "content": "Answer product, listed price, size, modifier, and game availability questions from the active Backend catalog. These catalog values are simulated game data, not real-world claims.",
+      "language": "en-US",
+      "tags": "catalog,menu,product,price,prices,size,sizes,modifier,option,available,availability,espresso,latte,cappuccino,americano,mocha,matcha,tea,croissant,muffin",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_QUERY_V1",
+      "category": "CATALOG_QUERY",
+      "content": "Hãy trả lời câu hỏi về món, giá niêm yết, kích cỡ, tùy chọn và tình trạng bán trong game bằng catalog Backend đang hoạt động. Đây là dữ liệu mô phỏng, không phải thông tin ngoài đời.",
+      "language": "vi-VN",
+      "tags": "catalog,menu,món,giá,size,kích cỡ,tùy chọn,còn bán,khả dụng,espresso,latte,cappuccino,americano,mocha,matcha,trà đen,croissant,muffin",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_QUERY_V1",
+      "category": "CATALOG_QUERY",
+      "content": "商品、表示価格、サイズ、選択肢、ゲーム内の販売状況については、Backend の有効なカタログを参照してください。カタログの内容はゲーム内のシミュレーションであり、実店舗の情報ではありません。",
+      "language": "ja-JP",
+      "tags": "メニュー,商品,価格,値段,サイズ,選択肢,オプション,在庫,販売状況,買える,エスプレッソ,ラテ,カプチーノ,アメリカーノ,モカ,抹茶ラテ,紅茶,クロワッサン,チョコレートマフィン",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_QUERY_V1",
+      "category": "CATALOG_QUERY",
+      "content": "商品、标价、规格、选项和游戏内可售状态应以 Backend 当前启用的目录为准。目录内容属于游戏模拟数据，不代表现实门店信息。",
+      "language": "zh-CN",
+      "tags": "菜单,商品,价格,尺寸,规格,选项,库存,供应情况,可以买,可售,浓缩咖啡,拿铁,卡布奇诺,美式咖啡,摩卡,抹茶拿铁,红茶,可颂,巧克力玛芬",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "Current in-game catalog: {items}. Prices and availability shown here are simulated game data.",
+      "language": "en-US",
+      "tags": "response:catalog-reply",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "Catalog trong game hiện tại: {items}. Giá và tình trạng bán ở đây là dữ liệu mô phỏng.",
+      "language": "vi-VN",
+      "tags": "response:catalog-reply",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "現在のゲーム内カタログ: {items}。ここに表示される価格と販売状況はゲーム内シミュレーションです。",
+      "language": "ja-JP",
+      "tags": "response:catalog-reply",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "当前游戏目录：{items}。此处显示的价格和可售状态均为游戏模拟数据。",
+      "language": "zh-CN",
+      "tags": "response:catalog-reply",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_ITEM_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "{name} — {price}; {availability}; sizes: {variants}; options: {modifiers}",
+      "language": "en-US",
+      "tags": "response:catalog-item",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_ITEM_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "{name} — {price}; {availability}; kích cỡ: {variants}; tùy chọn: {modifiers}",
+      "language": "vi-VN",
+      "tags": "response:catalog-item",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_ITEM_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "{name} — {price}、{availability}。サイズ: {variants}。オプション: {modifiers}",
+      "language": "ja-JP",
+      "tags": "response:catalog-item",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_ITEM_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "{name} — {price}；{availability}；规格：{variants}；选项：{modifiers}",
+      "language": "zh-CN",
+      "tags": "response:catalog-item",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_AVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "available in the game",
+      "language": "en-US",
+      "tags": "response:catalog-available",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_AVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "đang bán trong game",
+      "language": "vi-VN",
+      "tags": "response:catalog-available",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_AVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "ゲーム内で販売中",
+      "language": "ja-JP",
+      "tags": "response:catalog-available",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_AVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "游戏中可售",
+      "language": "zh-CN",
+      "tags": "response:catalog-available",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_UNAVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "currently unavailable in the game",
+      "language": "en-US",
+      "tags": "response:catalog-unavailable",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_UNAVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "hiện không bán trong game",
+      "language": "vi-VN",
+      "tags": "response:catalog-unavailable",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_UNAVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "現在ゲーム内で販売停止中",
+      "language": "ja-JP",
+      "tags": "response:catalog-unavailable",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_CATALOG_UNAVAILABLE_LABEL_V1",
+      "category": "DIALOGUE_RESPONSE_LABEL",
+      "content": "当前在游戏中不可售",
+      "language": "zh-CN",
+      "tags": "response:catalog-unavailable",
+      "priority": 50,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_QUERY_V1",
+      "category": "CATALOG_INGREDIENT_QUERY",
+      "content": "Use the active catalog's simulated ingredient list only; never present it as a verified recipe or allergy guarantee.",
+      "language": "en-US",
+      "tags": "ingredient,ingredients,recipe,what is in,allergen",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_QUERY_V1",
+      "category": "CATALOG_INGREDIENT_QUERY",
+      "content": "Chỉ dùng danh sách thành phần mô phỏng trong catalog đang hoạt động; không trình bày như công thức đã xác minh hoặc cam kết an toàn dị ứng.",
+      "language": "vi-VN",
+      "tags": "thành phần,nguyên liệu,công thức,dị ứng",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_QUERY_V1",
+      "category": "CATALOG_INGREDIENT_QUERY",
+      "content": "ゲーム内カタログのシミュレーション材料のみを案内します。実際のレシピやアレルギー安全性として案内してはいけません。",
+      "language": "ja-JP",
+      "tags": "原材料,材料,成分,レシピ,アレルギー",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_QUERY_V1",
+      "category": "CATALOG_INGREDIENT_QUERY",
+      "content": "只说明当前游戏目录中的模拟配料，不得将其说成经核实的真实配方或过敏安全保证。",
+      "language": "zh-CN",
+      "tags": "配料,成分,原料,配方,过敏原",
+      "priority": 100,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "The simulated game catalog lists {ingredients} for {name}. This is not a verified real recipe, and allergen details are unconfirmed.",
+      "language": "en-US",
+      "tags": "response:ingredient-reply",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "Catalog mô phỏng trong game liệt kê {ingredients} cho {name}. Đây không phải công thức thật đã xác minh và thông tin dị ứng chưa được xác nhận.",
+      "language": "vi-VN",
+      "tags": "response:ingredient-reply",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "ゲーム内のシミュレーションカタログでは、{name} の材料は {ingredients} とされています。実際のレシピではなく、アレルゲン情報も未確認です。",
+      "language": "ja-JP",
+      "tags": "response:ingredient-reply",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_REPLY_TEMPLATE_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG_ITEM",
+      "content": "游戏模拟目录列出 {name} 的配料为 {ingredients}。这不是经过核实的真实配方，过敏原信息也尚未确认。",
+      "language": "zh-CN",
+      "tags": "response:ingredient-reply",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_CLARIFY_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "Which catalog item would you like ingredient information for?",
+      "language": "en-US",
+      "tags": "response:ingredient-clarify",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_CLARIFY_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "Bạn muốn xem thành phần mô phỏng của món nào trong catalog?",
+      "language": "vi-VN",
+      "tags": "response:ingredient-clarify",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_CLARIFY_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "どの商品について材料を知りたいですか？",
+      "language": "ja-JP",
+      "tags": "response:ingredient-clarify",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
+    },
+    {
+      "topic": "CAFE_INGREDIENT_CLARIFY_V1",
+      "category": "DIALOGUE_RESPONSE_TEMPLATE_CATALOG",
+      "content": "您想查询目录中哪种商品的模拟配料？",
+      "language": "zh-CN",
+      "tags": "response:ingredient-clarify",
+      "priority": 80,
+      "sourceType": "SIMULATED_GAME",
+      "sourceMarket": "GAME",
+      "verificationStatus": "SIMULATED"
     }
   ],
   "roleKnowledge": [
     {
       "roleCode": "JUNIPER_CAFE_BARISTA",
       "knowledge": {
-        "topic": "CAFE_BARISTA_RESPONSIBILITIES",
+        "topic": "CAFE_BARISTA_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "Leo is assigned to the counter role in the game. He may explain active catalog items and supported modifiers, clarify a simulated order, and prepare or hand over an item only when the game state supports that action. He cannot approve refunds or claim payment completion.",
         "language": "en-US",
+        "tags": "barista,leo,permissions",
         "priority": 80,
-        "content": "Leo is the café barista at the counter and espresso bar. His supported duties are greeting customers, explaining catalog items and available modifiers, clarifying a drink request, preparing the simulated drink when the game requests it, and handing the completed item to the pickup flow. He must not represent the simulated POS as a real payment processor."
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
+      }
+    },
+    {
+      "roleCode": "JUNIPER_CAFE_BARISTA",
+      "knowledge": {
+        "topic": "CAFE_BARISTA_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "Trong game, Leo được phân công làm việc tại quầy. Leo có thể giải thích món đang có và tùy chọn được hỗ trợ, làm rõ đơn mô phỏng, chỉ pha chế hoặc giao món khi trạng thái game cho phép. Leo không thể tự duyệt hoàn tiền hoặc xác nhận thanh toán.",
+        "language": "vi-VN",
+        "tags": "barista,leo,permissions",
+        "priority": 80,
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
       }
     },
     {
       "roleCode": "JUNIPER_CAFE_SERVER",
       "knowledge": {
-        "topic": "CAFE_SERVER_RESPONSIBILITIES",
+        "topic": "CAFE_SERVER_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "Maya is assigned to the floor-server role in the game. She may help a seated guest with supported requests and coordinate with the counter role. She must not invent store policy or claim an order was delivered unless the game state confirms it.",
         "language": "en-US",
+        "tags": "server,maya,permissions",
         "priority": 80,
-        "content": "Maya is the café floor server. She patrols the dining floor, approaches a seated guest, helps with a supported table request, and coordinates drink preparation with Leo. She may carry and deliver the simulated order when the game state triggers that action. She must not claim to have charged a customer or completed an unconfirmed delivery."
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
+      }
+    },
+    {
+      "roleCode": "JUNIPER_CAFE_SERVER",
+      "knowledge": {
+        "topic": "CAFE_SERVER_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "Trong game, Maya được phân công phục vụ tại khu vực bàn. Maya có thể hỗ trợ khách đã ngồi với các yêu cầu được game hỗ trợ và phối hợp với nhân viên quầy. Maya không được tự đặt ra chính sách hoặc khẳng định đã giao món khi game chưa xác nhận.",
+        "language": "vi-VN",
+        "tags": "server,maya,permissions",
+        "priority": 80,
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
+      }
+    },
+    {
+      "roleCode": "JUNIPER_CAFE_BARISTA",
+      "knowledge": {
+        "topic": "CAFE_BARISTA_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "ゲーム内で Leo はカウンタースタッフを担当します。有効なカタログ商品と対応オプションの説明、シミュレーション注文の確認ができます。ゲーム状態が許可する場合のみ調理や受け渡しを行います。返金を承認したり、未確認の支払い完了を伝えたりすることはできません。",
+        "language": "ja-JP",
+        "tags": "barista,leo,permissions,barista,role,work,职责,岗位,吧台,店员,バリスタ,役割,仕事,担当",
+        "priority": 80,
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
+      }
+    },
+    {
+      "roleCode": "JUNIPER_CAFE_BARISTA",
+      "knowledge": {
+        "topic": "CAFE_BARISTA_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "在游戏中，Leo 负责柜台工作。他可以介绍启用目录中的商品和支持的选项，并确认模拟订单。只有游戏状态允许时才能制作或交付商品。他无权批准退款，也不能声称付款已完成。",
+        "language": "zh-CN",
+        "tags": "barista,leo,permissions,barista,role,work,职责,岗位,吧台,店员,バリスタ,役割,仕事,担当",
+        "priority": 80,
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
+      }
+    },
+    {
+      "roleCode": "JUNIPER_CAFE_SERVER",
+      "knowledge": {
+        "topic": "CAFE_SERVER_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "ゲーム内で Maya はフロアスタッフを担当します。着席したお客様の対応可能な依頼を手伝い、カウンタースタッフと連携できます。店舗方針を作り上げたり、ゲーム状態で確認されていない配達完了を伝えたりしてはいけません。",
+        "language": "ja-JP",
+        "tags": "server,maya,permissions,server,role,work,服务员,岗位,职责,楼面,ウェイター,サーバー,役割,仕事,担当",
+        "priority": 80,
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
+      }
+    },
+    {
+      "roleCode": "JUNIPER_CAFE_SERVER",
+      "knowledge": {
+        "topic": "CAFE_SERVER_SCOPE_V2",
+        "category": "ROLE_SCOPE",
+        "content": "在游戏中，Maya 负责楼面服务。她可以协助已入座顾客提出的受支持请求，并与柜台员工协调。她不能编造店铺政策，也不能声称游戏状态尚未确认的订单已送达。",
+        "language": "zh-CN",
+        "tags": "server,maya,permissions,server,role,work,服务员,岗位,职责,楼面,ウェイター,サーバー,役割,仕事,担当",
+        "priority": 80,
+        "sourceType": "SIMULATED_GAME",
+        "sourceMarket": "GAME",
+        "verificationStatus": "SIMULATED"
       }
     }
   ],

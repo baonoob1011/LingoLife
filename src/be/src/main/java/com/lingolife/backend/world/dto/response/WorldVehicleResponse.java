@@ -9,4 +9,5 @@ public record WorldVehicleResponse(
     double spawnZ,
     double spawnYaw,
     int sortOrder,
+    int scheduledPassengerCount,
     boolean active) {}

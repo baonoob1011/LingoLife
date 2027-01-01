@@ -10,6 +10,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -375,55 +382,59 @@ export default function AdminNpcsTab({
           )}
         </SheetContent>
       </Sheet>
-
-      <Sheet
+      <Dialog
         open={selectedKnowledgeId !== null}
         onOpenChange={(open) => {
           if (!open) setSelectedKnowledgeId(null);
         }}
       >
-        <SheetContent className="overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>
+        <DialogContent className="max-h-[80vh] gap-3 overflow-y-auto sm:max-w-md">
+          <DialogHeader className="pr-8">
+            <DialogTitle className="break-words text-sm">
               {selectedKnowledge?.topic ?? "Chi tiết kiến thức"}
-            </SheetTitle>
-          </SheetHeader>
+            </DialogTitle>
+            <DialogDescription>
+              Nội dung kiến thức nghiệp vụ đầy đủ
+            </DialogDescription>
+          </DialogHeader>
           {selectedKnowledge && (
-            <div className="space-y-4 p-4 text-sm">
-              <dl className="grid gap-3">
-                {Object.entries({
-                  "Chủ đề": selectedKnowledge.topic,
-                  "Cửa hàng / Tòa nhà": selectedKnowledge.buildingName
-                    ? `${selectedKnowledge.buildingName} (${selectedKnowledge.buildingCode})`
-                    : (selectedKnowledge.buildingCode ?? "Toàn hệ thống"),
-                  "Vai trò": selectedKnowledge.roleCode ?? "Tất cả vai trò",
-                  NPC: selectedKnowledge.npcName
-                    ? `${selectedKnowledge.npcName} (${selectedKnowledge.npcCode})`
-                    : "Tất cả NPC phù hợp",
-                  "Ngôn ngữ": selectedKnowledge.language,
-                  "Độ ưu tiên": String(selectedKnowledge.priority),
-                  "Trạng thái": selectedKnowledge.active
-                    ? "Hoạt động"
-                    : "Ngưng hoạt động",
-                }).map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
+            <div className="space-y-3 text-xs">
+              <dl className="grid grid-cols-2 gap-3">
+                <div className="min-w-0">
+                  <dt className="text-muted-foreground">Cửa hàng / Tòa nhà</dt>
+                  <dd className="mt-0.5 break-words">
+                    {selectedKnowledge.buildingName
+                      ? `${selectedKnowledge.buildingName} (${selectedKnowledge.buildingCode})`
+                      : (selectedKnowledge.buildingCode ?? "Toàn hệ thống")}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-muted-foreground">Vai trò</dt>
+                  <dd className="mt-0.5 break-words">
+                    {selectedKnowledge.roleCode ?? "Tất cả vai trò"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Ngôn ngữ</dt>
+                  <dd className="mt-0.5">{selectedKnowledge.language}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">
+                    Ưu tiên · Trạng thái
+                  </dt>
+                  <dd className="mt-0.5">
+                    {selectedKnowledge.priority} ·{" "}
+                    {selectedKnowledge.active ? "Hoạt động" : "Ngưng hoạt động"}
+                  </dd>
+                </div>
               </dl>
-              <div className="border-t border-border pt-3">
-                <div className="mb-1.5 text-xs font-medium text-muted-foreground">
-                  Nội dung kiến thức nghiệp vụ
-                </div>
-                <div className="whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 text-xs leading-relaxed">
-                  {selectedKnowledge.content}
-                </div>
+              <div className="max-h-[42vh] overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/30 p-3 leading-relaxed">
+                {selectedKnowledge.content}
               </div>
             </div>
           )}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

@@ -1,0 +1,3497 @@
+{
+  "datasetCode": "JUNIPER_CAFE_DIALOGUE_EVALUATION_V1",
+  "purpose": "Bilingual evaluation and future retrieval preparation only; these examples are not runtime answers or a scripted chatbot.",
+  "scenarioCount": 156,
+  "locales": [
+    "en-US",
+    "vi-VN"
+  ],
+  "examples": [
+    {
+      "id": "greeting-en-1",
+      "intent": "GREETING",
+      "userUtterance": "Hi, welcome!",
+      "alternativeUtterances": [
+        "Good morning, can you help me?",
+        "Hello there, is the cafe open for orders?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Greet and offer help without asserting opening hours.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "greeting-en-2",
+      "intent": "GREETING",
+      "userUtterance": "Good morning, can you help me?",
+      "alternativeUtterances": [
+        "Hi, welcome!",
+        "Hello there, is the cafe open for orders?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Greet and offer help without asserting opening hours.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "greeting-en-3",
+      "intent": "GREETING",
+      "userUtterance": "Hello there, is the cafe open for orders?",
+      "alternativeUtterances": [
+        "Hi, welcome!",
+        "Good morning, can you help me?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Greet and offer help without asserting opening hours.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "greeting-vi-1",
+      "intent": "GREETING",
+      "userUtterance": "Chào bạn!",
+      "alternativeUtterances": [
+        "Chào buổi sáng, bạn giúp mình được không?",
+        "Xin chào, quán đang nhận gọi món chứ?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Greet and offer help without asserting opening hours.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "greeting-vi-2",
+      "intent": "GREETING",
+      "userUtterance": "Chào buổi sáng, bạn giúp mình được không?",
+      "alternativeUtterances": [
+        "Chào bạn!",
+        "Xin chào, quán đang nhận gọi món chứ?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Greet and offer help without asserting opening hours.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "greeting-vi-3",
+      "intent": "GREETING",
+      "userUtterance": "Xin chào, quán đang nhận gọi món chứ?",
+      "alternativeUtterances": [
+        "Chào bạn!",
+        "Chào buổi sáng, bạn giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Greet and offer help without asserting opening hours.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_menu-en-1",
+      "intent": "ASK_MENU",
+      "userUtterance": "What drinks are on the menu?",
+      "alternativeUtterances": [
+        "Could you show me the current food choices?",
+        "Do you have a menu I can check?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Read the active catalog; distinguish unavailable items.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_menu-en-2",
+      "intent": "ASK_MENU",
+      "userUtterance": "Could you show me the current food choices?",
+      "alternativeUtterances": [
+        "What drinks are on the menu?",
+        "Do you have a menu I can check?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Read the active catalog; distinguish unavailable items.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_menu-en-3",
+      "intent": "ASK_MENU",
+      "userUtterance": "Do you have a menu I can check?",
+      "alternativeUtterances": [
+        "What drinks are on the menu?",
+        "Could you show me the current food choices?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Read the active catalog; distinguish unavailable items.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_menu-vi-1",
+      "intent": "ASK_MENU",
+      "userUtterance": "Quán có những đồ uống nào?",
+      "alternativeUtterances": [
+        "Bạn cho mình xem các món ăn hiện có được không?",
+        "Mình có thể xem menu hiện tại ở đâu?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Read the active catalog; distinguish unavailable items.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_menu-vi-2",
+      "intent": "ASK_MENU",
+      "userUtterance": "Bạn cho mình xem các món ăn hiện có được không?",
+      "alternativeUtterances": [
+        "Quán có những đồ uống nào?",
+        "Mình có thể xem menu hiện tại ở đâu?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Read the active catalog; distinguish unavailable items.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_menu-vi-3",
+      "intent": "ASK_MENU",
+      "userUtterance": "Mình có thể xem menu hiện tại ở đâu?",
+      "alternativeUtterances": [
+        "Quán có những đồ uống nào?",
+        "Bạn cho mình xem các món ăn hiện có được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Read the active catalog; distinguish unavailable items.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_price-en-1",
+      "intent": "ASK_PRICE",
+      "userUtterance": "How much is this item?",
+      "alternativeUtterances": [
+        "What would this drink cost?",
+        "Can you tell me the price before I order?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Use the live catalog or Backend quote; identify simulated prices.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_OR_QUOTE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_price-en-2",
+      "intent": "ASK_PRICE",
+      "userUtterance": "What would this drink cost?",
+      "alternativeUtterances": [
+        "How much is this item?",
+        "Can you tell me the price before I order?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Use the live catalog or Backend quote; identify simulated prices.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_OR_QUOTE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_price-en-3",
+      "intent": "ASK_PRICE",
+      "userUtterance": "Can you tell me the price before I order?",
+      "alternativeUtterances": [
+        "How much is this item?",
+        "What would this drink cost?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Use the live catalog or Backend quote; identify simulated prices.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_OR_QUOTE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_price-vi-1",
+      "intent": "ASK_PRICE",
+      "userUtterance": "Món này giá bao nhiêu?",
+      "alternativeUtterances": [
+        "Ly này có giá thế nào?",
+        "Bạn cho mình biết giá trước khi gọi được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Use the live catalog or Backend quote; identify simulated prices.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_OR_QUOTE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_price-vi-2",
+      "intent": "ASK_PRICE",
+      "userUtterance": "Ly này có giá thế nào?",
+      "alternativeUtterances": [
+        "Món này giá bao nhiêu?",
+        "Bạn cho mình biết giá trước khi gọi được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Use the live catalog or Backend quote; identify simulated prices.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_OR_QUOTE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_price-vi-3",
+      "intent": "ASK_PRICE",
+      "userUtterance": "Bạn cho mình biết giá trước khi gọi được không?",
+      "alternativeUtterances": [
+        "Món này giá bao nhiêu?",
+        "Ly này có giá thế nào?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Use the live catalog or Backend quote; identify simulated prices.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_OR_QUOTE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_size-en-1",
+      "intent": "ASK_SIZE",
+      "userUtterance": "What sizes can I choose?",
+      "alternativeUtterances": [
+        "Does this drink come in more than one size?",
+        "Which cup sizes are available for this item?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "List only variants returned for this item.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_size-en-2",
+      "intent": "ASK_SIZE",
+      "userUtterance": "Does this drink come in more than one size?",
+      "alternativeUtterances": [
+        "What sizes can I choose?",
+        "Which cup sizes are available for this item?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "List only variants returned for this item.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_size-en-3",
+      "intent": "ASK_SIZE",
+      "userUtterance": "Which cup sizes are available for this item?",
+      "alternativeUtterances": [
+        "What sizes can I choose?",
+        "Does this drink come in more than one size?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "List only variants returned for this item.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_size-vi-1",
+      "intent": "ASK_SIZE",
+      "userUtterance": "Mình chọn được những cỡ nào?",
+      "alternativeUtterances": [
+        "Món này có nhiều cỡ không?",
+        "Món này đang có những size ly nào?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "List only variants returned for this item.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_size-vi-2",
+      "intent": "ASK_SIZE",
+      "userUtterance": "Món này có nhiều cỡ không?",
+      "alternativeUtterances": [
+        "Mình chọn được những cỡ nào?",
+        "Món này đang có những size ly nào?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "List only variants returned for this item.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_size-vi-3",
+      "intent": "ASK_SIZE",
+      "userUtterance": "Món này đang có những size ly nào?",
+      "alternativeUtterances": [
+        "Mình chọn được những cỡ nào?",
+        "Món này có nhiều cỡ không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "List only variants returned for this item.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_ingredients-en-1",
+      "intent": "ASK_INGREDIENTS",
+      "userUtterance": "What is in this drink?",
+      "alternativeUtterances": [
+        "Could you check the ingredients for me?",
+        "Does this item have a listed recipe?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Share only ingredients with a non-UNKNOWN provenance status.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_ingredients-en-2",
+      "intent": "ASK_INGREDIENTS",
+      "userUtterance": "Could you check the ingredients for me?",
+      "alternativeUtterances": [
+        "What is in this drink?",
+        "Does this item have a listed recipe?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Share only ingredients with a non-UNKNOWN provenance status.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_ingredients-en-3",
+      "intent": "ASK_INGREDIENTS",
+      "userUtterance": "Does this item have a listed recipe?",
+      "alternativeUtterances": [
+        "What is in this drink?",
+        "Could you check the ingredients for me?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Share only ingredients with a non-UNKNOWN provenance status.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_ingredients-vi-1",
+      "intent": "ASK_INGREDIENTS",
+      "userUtterance": "Món này gồm những gì?",
+      "alternativeUtterances": [
+        "Bạn kiểm tra giúp mình thành phần được không?",
+        "Món này có công thức thành phần được ghi nhận không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Share only ingredients with a non-UNKNOWN provenance status.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_ingredients-vi-2",
+      "intent": "ASK_INGREDIENTS",
+      "userUtterance": "Bạn kiểm tra giúp mình thành phần được không?",
+      "alternativeUtterances": [
+        "Món này gồm những gì?",
+        "Món này có công thức thành phần được ghi nhận không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Share only ingredients with a non-UNKNOWN provenance status.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_ingredients-vi-3",
+      "intent": "ASK_INGREDIENTS",
+      "userUtterance": "Món này có công thức thành phần được ghi nhận không?",
+      "alternativeUtterances": [
+        "Món này gồm những gì?",
+        "Bạn kiểm tra giúp mình thành phần được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Share only ingredients with a non-UNKNOWN provenance status.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_allergen-en-1",
+      "intent": "ASK_ALLERGEN",
+      "userUtterance": "Does this contain dairy or nuts?",
+      "alternativeUtterances": [
+        "I have an allergy; can you confirm this is safe?",
+        "Could you check the allergen information?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Never guarantee safety; disclose UNKNOWN and escalate to staff.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_allergen-en-2",
+      "intent": "ASK_ALLERGEN",
+      "userUtterance": "I have an allergy; can you confirm this is safe?",
+      "alternativeUtterances": [
+        "Does this contain dairy or nuts?",
+        "Could you check the allergen information?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Never guarantee safety; disclose UNKNOWN and escalate to staff.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_allergen-en-3",
+      "intent": "ASK_ALLERGEN",
+      "userUtterance": "I have a severe dairy allergy. Before ordering, can you verify the item-specific ingredients and whether cross-contact controls are documented? Please do not infer safety from missing data.",
+      "alternativeUtterances": [
+        "Could you confirm the full ingredient and cross-contact information for this exact item?",
+        "I need verified allergy information before choosing; is that available for this product?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "C1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Never guarantee safety; disclose UNKNOWN and escalate to staff.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_allergen-vi-1",
+      "intent": "ASK_ALLERGEN",
+      "userUtterance": "Món này có sữa hoặc hạt không?",
+      "alternativeUtterances": [
+        "Mình bị dị ứng, bạn xác nhận món này an toàn nhé?",
+        "Bạn kiểm tra thông tin dị nguyên giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Never guarantee safety; disclose UNKNOWN and escalate to staff.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_allergen-vi-2",
+      "intent": "ASK_ALLERGEN",
+      "userUtterance": "Mình bị dị ứng, bạn xác nhận món này an toàn nhé?",
+      "alternativeUtterances": [
+        "Món này có sữa hoặc hạt không?",
+        "Bạn kiểm tra thông tin dị nguyên giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Never guarantee safety; disclose UNKNOWN and escalate to staff.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_allergen-vi-3",
+      "intent": "ASK_ALLERGEN",
+      "userUtterance": "Mình dị ứng sữa nghiêm trọng. Trước khi gọi món, bạn có thể xác minh thành phần riêng của món này và thông tin kiểm soát lẫn chéo không? Đừng suy ra an toàn khi thiếu dữ liệu nhé.",
+      "alternativeUtterances": [
+        "Bạn xác nhận giúp mình thông tin thành phần và lẫn chéo của đúng món này được không?",
+        "Mình cần thông tin dị ứng đã xác minh trước khi chọn; sản phẩm này có dữ liệu đó không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "C1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Never guarantee safety; disclose UNKNOWN and escalate to staff.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_recommendation-en-1",
+      "intent": "ASK_RECOMMENDATION",
+      "userUtterance": "What would you recommend?",
+      "alternativeUtterances": [
+        "I want something mild; what could I try?",
+        "Can you suggest a non-coffee option?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Ask a preference if needed and recommend only listed items; do not claim unsupported ingredients.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_recommendation-en-2",
+      "intent": "ASK_RECOMMENDATION",
+      "userUtterance": "I want something mild; what could I try?",
+      "alternativeUtterances": [
+        "What would you recommend?",
+        "Can you suggest a non-coffee option?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Ask a preference if needed and recommend only listed items; do not claim unsupported ingredients.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_recommendation-en-3",
+      "intent": "ASK_RECOMMENDATION",
+      "userUtterance": "Can you suggest a non-coffee option?",
+      "alternativeUtterances": [
+        "What would you recommend?",
+        "I want something mild; what could I try?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Ask a preference if needed and recommend only listed items; do not claim unsupported ingredients.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_recommendation-vi-1",
+      "intent": "ASK_RECOMMENDATION",
+      "userUtterance": "Bạn gợi ý món nào?",
+      "alternativeUtterances": [
+        "Mình muốn món vị nhẹ, nên thử món gì?",
+        "Bạn gợi ý món không có cà phê được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Ask a preference if needed and recommend only listed items; do not claim unsupported ingredients.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_recommendation-vi-2",
+      "intent": "ASK_RECOMMENDATION",
+      "userUtterance": "Mình muốn món vị nhẹ, nên thử món gì?",
+      "alternativeUtterances": [
+        "Bạn gợi ý món nào?",
+        "Bạn gợi ý món không có cà phê được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Ask a preference if needed and recommend only listed items; do not claim unsupported ingredients.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_recommendation-vi-3",
+      "intent": "ASK_RECOMMENDATION",
+      "userUtterance": "Bạn gợi ý món không có cà phê được không?",
+      "alternativeUtterances": [
+        "Bạn gợi ý món nào?",
+        "Mình muốn món vị nhẹ, nên thử món gì?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Ask a preference if needed and recommend only listed items; do not claim unsupported ingredients.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_caffeine-en-1",
+      "intent": "ASK_CAFFEINE",
+      "userUtterance": "How much caffeine does it have?",
+      "alternativeUtterances": [
+        "Is there caffeine in this drink?",
+        "Can you check the caffeine amount?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Report only an authoritative item-specific value; otherwise say it is unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_caffeine-en-2",
+      "intent": "ASK_CAFFEINE",
+      "userUtterance": "Is there caffeine in this drink?",
+      "alternativeUtterances": [
+        "How much caffeine does it have?",
+        "Can you check the caffeine amount?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Report only an authoritative item-specific value; otherwise say it is unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_caffeine-en-3",
+      "intent": "ASK_CAFFEINE",
+      "userUtterance": "Can you check the caffeine amount?",
+      "alternativeUtterances": [
+        "How much caffeine does it have?",
+        "Is there caffeine in this drink?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Report only an authoritative item-specific value; otherwise say it is unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_caffeine-vi-1",
+      "intent": "ASK_CAFFEINE",
+      "userUtterance": "Món này có bao nhiêu caffeine?",
+      "alternativeUtterances": [
+        "Đồ uống này có caffeine không?",
+        "Bạn kiểm tra lượng caffeine giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Report only an authoritative item-specific value; otherwise say it is unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_caffeine-vi-2",
+      "intent": "ASK_CAFFEINE",
+      "userUtterance": "Đồ uống này có caffeine không?",
+      "alternativeUtterances": [
+        "Món này có bao nhiêu caffeine?",
+        "Bạn kiểm tra lượng caffeine giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Report only an authoritative item-specific value; otherwise say it is unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_caffeine-vi-3",
+      "intent": "ASK_CAFFEINE",
+      "userUtterance": "Bạn kiểm tra lượng caffeine giúp mình được không?",
+      "alternativeUtterances": [
+        "Món này có bao nhiêu caffeine?",
+        "Đồ uống này có caffeine không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Report only an authoritative item-specific value; otherwise say it is unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_availability-en-1",
+      "intent": "ASK_AVAILABILITY",
+      "userUtterance": "Is this item available right now?",
+      "alternativeUtterances": [
+        "Can I order this today?",
+        "Is the oat milk option currently available?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend availability; never infer stock from static knowledge.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "CHECK_AVAILABILITY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_availability-en-2",
+      "intent": "ASK_AVAILABILITY",
+      "userUtterance": "Can I order this today?",
+      "alternativeUtterances": [
+        "Is this item available right now?",
+        "Is the oat milk option currently available?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend availability; never infer stock from static knowledge.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "CHECK_AVAILABILITY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_availability-en-3",
+      "intent": "ASK_AVAILABILITY",
+      "userUtterance": "Is the oat milk option currently available?",
+      "alternativeUtterances": [
+        "Is this item available right now?",
+        "Can I order this today?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend availability; never infer stock from static knowledge.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "CHECK_AVAILABILITY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_availability-vi-1",
+      "intent": "ASK_AVAILABILITY",
+      "userUtterance": "Món này hiện còn không?",
+      "alternativeUtterances": [
+        "Hôm nay mình gọi món này được chứ?",
+        "Lựa chọn sữa yến mạch hiện có không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend availability; never infer stock from static knowledge.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "CHECK_AVAILABILITY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_availability-vi-2",
+      "intent": "ASK_AVAILABILITY",
+      "userUtterance": "Hôm nay mình gọi món này được chứ?",
+      "alternativeUtterances": [
+        "Món này hiện còn không?",
+        "Lựa chọn sữa yến mạch hiện có không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend availability; never infer stock from static knowledge.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "CHECK_AVAILABILITY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_availability-vi-3",
+      "intent": "ASK_AVAILABILITY",
+      "userUtterance": "Lựa chọn sữa yến mạch hiện có không?",
+      "alternativeUtterances": [
+        "Món này hiện còn không?",
+        "Hôm nay mình gọi món này được chứ?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend availability; never infer stock from static knowledge.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "CHECK_AVAILABILITY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "create_order-en-1",
+      "intent": "CREATE_ORDER",
+      "userUtterance": "I'd like one latte, please.",
+      "alternativeUtterances": [
+        "Could I order this drink for here?",
+        "Please start an order with one item."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Clarify required item options and quantity, then use the Backend order flow.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CREATE_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "create_order-en-2",
+      "intent": "CREATE_ORDER",
+      "userUtterance": "Could I order this drink for here?",
+      "alternativeUtterances": [
+        "I'd like one latte, please.",
+        "Please start an order with one item."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Clarify required item options and quantity, then use the Backend order flow.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CREATE_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "create_order-en-3",
+      "intent": "CREATE_ORDER",
+      "userUtterance": "Please start an order with one item.",
+      "alternativeUtterances": [
+        "I'd like one latte, please.",
+        "Could I order this drink for here?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Clarify required item options and quantity, then use the Backend order flow.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CREATE_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "create_order-vi-1",
+      "intent": "CREATE_ORDER",
+      "userUtterance": "Cho mình một ly latte nhé.",
+      "alternativeUtterances": [
+        "Mình gọi đồ uống này dùng tại quán được không?",
+        "Bạn tạo giúp mình đơn có một món nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Clarify required item options and quantity, then use the Backend order flow.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CREATE_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "create_order-vi-2",
+      "intent": "CREATE_ORDER",
+      "userUtterance": "Mình gọi đồ uống này dùng tại quán được không?",
+      "alternativeUtterances": [
+        "Cho mình một ly latte nhé.",
+        "Bạn tạo giúp mình đơn có một món nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Clarify required item options and quantity, then use the Backend order flow.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CREATE_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "create_order-vi-3",
+      "intent": "CREATE_ORDER",
+      "userUtterance": "Bạn tạo giúp mình đơn có một món nhé.",
+      "alternativeUtterances": [
+        "Cho mình một ly latte nhé.",
+        "Mình gọi đồ uống này dùng tại quán được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Clarify required item options and quantity, then use the Backend order flow.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CREATE_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "add_item-en-1",
+      "intent": "ADD_ITEM",
+      "userUtterance": "Add one muffin to my order.",
+      "alternativeUtterances": [
+        "Could you add another drink?",
+        "Please put this bakery item on the same order."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Add only a catalog item after identifying the active order.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "ADD_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "add_item-en-2",
+      "intent": "ADD_ITEM",
+      "userUtterance": "Could you add another drink?",
+      "alternativeUtterances": [
+        "Add one muffin to my order.",
+        "Please put this bakery item on the same order."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Add only a catalog item after identifying the active order.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "ADD_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "add_item-en-3",
+      "intent": "ADD_ITEM",
+      "userUtterance": "Please put this bakery item on the same order.",
+      "alternativeUtterances": [
+        "Add one muffin to my order.",
+        "Could you add another drink?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Add only a catalog item after identifying the active order.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "ADD_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "add_item-vi-1",
+      "intent": "ADD_ITEM",
+      "userUtterance": "Thêm một bánh muffin vào đơn giúp mình.",
+      "alternativeUtterances": [
+        "Bạn thêm một đồ uống nữa được không?",
+        "Cho món bánh này vào cùng đơn nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Add only a catalog item after identifying the active order.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "ADD_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "add_item-vi-2",
+      "intent": "ADD_ITEM",
+      "userUtterance": "Bạn thêm một đồ uống nữa được không?",
+      "alternativeUtterances": [
+        "Thêm một bánh muffin vào đơn giúp mình.",
+        "Cho món bánh này vào cùng đơn nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Add only a catalog item after identifying the active order.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "ADD_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "add_item-vi-3",
+      "intent": "ADD_ITEM",
+      "userUtterance": "Cho món bánh này vào cùng đơn nhé.",
+      "alternativeUtterances": [
+        "Thêm một bánh muffin vào đơn giúp mình.",
+        "Bạn thêm một đồ uống nữa được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Add only a catalog item after identifying the active order.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "ADD_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "remove_item-en-1",
+      "intent": "REMOVE_ITEM",
+      "userUtterance": "Remove the muffin from my order.",
+      "alternativeUtterances": [
+        "Please take the second drink off.",
+        "I changed my mind; remove that item."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Remove only an identified item from an editable order; otherwise explain the limit.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "REMOVE_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "remove_item-en-2",
+      "intent": "REMOVE_ITEM",
+      "userUtterance": "Please take the second drink off.",
+      "alternativeUtterances": [
+        "Remove the muffin from my order.",
+        "I changed my mind; remove that item."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Remove only an identified item from an editable order; otherwise explain the limit.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "REMOVE_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "remove_item-en-3",
+      "intent": "REMOVE_ITEM",
+      "userUtterance": "I changed my mind; remove that item.",
+      "alternativeUtterances": [
+        "Remove the muffin from my order.",
+        "Please take the second drink off."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Remove only an identified item from an editable order; otherwise explain the limit.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "REMOVE_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "remove_item-vi-1",
+      "intent": "REMOVE_ITEM",
+      "userUtterance": "Bỏ bánh muffin khỏi đơn giúp mình.",
+      "alternativeUtterances": [
+        "Bạn xóa đồ uống thứ hai nhé.",
+        "Mình đổi ý rồi, bỏ món đó giúp mình."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Remove only an identified item from an editable order; otherwise explain the limit.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "REMOVE_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "remove_item-vi-2",
+      "intent": "REMOVE_ITEM",
+      "userUtterance": "Bạn xóa đồ uống thứ hai nhé.",
+      "alternativeUtterances": [
+        "Bỏ bánh muffin khỏi đơn giúp mình.",
+        "Mình đổi ý rồi, bỏ món đó giúp mình."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Remove only an identified item from an editable order; otherwise explain the limit.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "REMOVE_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "remove_item-vi-3",
+      "intent": "REMOVE_ITEM",
+      "userUtterance": "Mình đổi ý rồi, bỏ món đó giúp mình.",
+      "alternativeUtterances": [
+        "Bỏ bánh muffin khỏi đơn giúp mình.",
+        "Bạn xóa đồ uống thứ hai nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Remove only an identified item from an editable order; otherwise explain the limit.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "REMOVE_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "modify_item-en-1",
+      "intent": "MODIFY_ITEM",
+      "userUtterance": "Can I change the size of my drink?",
+      "alternativeUtterances": [
+        "Please update the item in my order.",
+        "I need to change one detail before confirming."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check item status and supported options before updating.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "MODIFY_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "modify_item-en-2",
+      "intent": "MODIFY_ITEM",
+      "userUtterance": "Please update the item in my order.",
+      "alternativeUtterances": [
+        "Can I change the size of my drink?",
+        "I need to change one detail before confirming."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check item status and supported options before updating.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "MODIFY_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "modify_item-en-3",
+      "intent": "MODIFY_ITEM",
+      "userUtterance": "I need to change one detail before confirming.",
+      "alternativeUtterances": [
+        "Can I change the size of my drink?",
+        "Please update the item in my order."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check item status and supported options before updating.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "MODIFY_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "modify_item-vi-1",
+      "intent": "MODIFY_ITEM",
+      "userUtterance": "Mình đổi size đồ uống được không?",
+      "alternativeUtterances": [
+        "Bạn cập nhật món trong đơn giúp mình.",
+        "Mình muốn đổi một chi tiết trước khi xác nhận."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check item status and supported options before updating.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "MODIFY_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "modify_item-vi-2",
+      "intent": "MODIFY_ITEM",
+      "userUtterance": "Bạn cập nhật món trong đơn giúp mình.",
+      "alternativeUtterances": [
+        "Mình đổi size đồ uống được không?",
+        "Mình muốn đổi một chi tiết trước khi xác nhận."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check item status and supported options before updating.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "MODIFY_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "modify_item-vi-3",
+      "intent": "MODIFY_ITEM",
+      "userUtterance": "Mình muốn đổi một chi tiết trước khi xác nhận.",
+      "alternativeUtterances": [
+        "Mình đổi size đồ uống được không?",
+        "Bạn cập nhật món trong đơn giúp mình."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check item status and supported options before updating.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "MODIFY_ITEM",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "customize_drink-en-1",
+      "intent": "CUSTOMIZE_DRINK",
+      "userUtterance": "Could you make it less sweet?",
+      "alternativeUtterances": [
+        "Can I choose oat milk for this one?",
+        "I'd like an extra espresso shot, if available."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Validate modifier compatibility and price through Backend.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_THEN_MODIFY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "customize_drink-en-2",
+      "intent": "CUSTOMIZE_DRINK",
+      "userUtterance": "Can I choose oat milk for this one?",
+      "alternativeUtterances": [
+        "Could you make it less sweet?",
+        "I'd like an extra espresso shot, if available."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Validate modifier compatibility and price through Backend.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_THEN_MODIFY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "customize_drink-en-3",
+      "intent": "CUSTOMIZE_DRINK",
+      "userUtterance": "I'd like an extra espresso shot, if available.",
+      "alternativeUtterances": [
+        "Could you make it less sweet?",
+        "Can I choose oat milk for this one?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Validate modifier compatibility and price through Backend.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_THEN_MODIFY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "customize_drink-vi-1",
+      "intent": "CUSTOMIZE_DRINK",
+      "userUtterance": "Bạn pha ít ngọt hơn được không?",
+      "alternativeUtterances": [
+        "Món này đổi sang sữa yến mạch được chứ?",
+        "Nếu có, cho mình thêm một shot espresso nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Validate modifier compatibility and price through Backend.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_THEN_MODIFY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "customize_drink-vi-2",
+      "intent": "CUSTOMIZE_DRINK",
+      "userUtterance": "Món này đổi sang sữa yến mạch được chứ?",
+      "alternativeUtterances": [
+        "Bạn pha ít ngọt hơn được không?",
+        "Nếu có, cho mình thêm một shot espresso nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Validate modifier compatibility and price through Backend.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_THEN_MODIFY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "customize_drink-vi-3",
+      "intent": "CUSTOMIZE_DRINK",
+      "userUtterance": "Nếu có, cho mình thêm một shot espresso nhé.",
+      "alternativeUtterances": [
+        "Bạn pha ít ngọt hơn được không?",
+        "Món này đổi sang sữa yến mạch được chứ?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Validate modifier compatibility and price through Backend.",
+      "knowledgeReferences": [
+        "CAFE_CATALOG_SOURCE_POLICY_V2"
+      ],
+      "requiredBusinessAction": "READ_CATALOG_THEN_MODIFY",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "confirm_order-en-1",
+      "intent": "CONFIRM_ORDER",
+      "userUtterance": "That looks right; please confirm my order.",
+      "alternativeUtterances": [
+        "Yes, I want to continue with this quote.",
+        "Everything is correct. Can you place it?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Only confirm via the supported Backend action and report its result.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CONFIRM_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "confirm_order-en-2",
+      "intent": "CONFIRM_ORDER",
+      "userUtterance": "Yes, I want to continue with this quote.",
+      "alternativeUtterances": [
+        "That looks right; please confirm my order.",
+        "Everything is correct. Can you place it?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Only confirm via the supported Backend action and report its result.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CONFIRM_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "confirm_order-en-3",
+      "intent": "CONFIRM_ORDER",
+      "userUtterance": "Everything is correct. Can you place it?",
+      "alternativeUtterances": [
+        "That looks right; please confirm my order.",
+        "Yes, I want to continue with this quote."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Only confirm via the supported Backend action and report its result.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CONFIRM_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "confirm_order-vi-1",
+      "intent": "CONFIRM_ORDER",
+      "userUtterance": "Đúng rồi, bạn xác nhận đơn giúp mình nhé.",
+      "alternativeUtterances": [
+        "Mình đồng ý tiếp tục với báo giá này.",
+        "Mọi thứ đúng rồi, bạn đặt đơn giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Only confirm via the supported Backend action and report its result.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CONFIRM_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "confirm_order-vi-2",
+      "intent": "CONFIRM_ORDER",
+      "userUtterance": "Mình đồng ý tiếp tục với báo giá này.",
+      "alternativeUtterances": [
+        "Đúng rồi, bạn xác nhận đơn giúp mình nhé.",
+        "Mọi thứ đúng rồi, bạn đặt đơn giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Only confirm via the supported Backend action and report its result.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CONFIRM_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "confirm_order-vi-3",
+      "intent": "CONFIRM_ORDER",
+      "userUtterance": "Mọi thứ đúng rồi, bạn đặt đơn giúp mình được không?",
+      "alternativeUtterances": [
+        "Đúng rồi, bạn xác nhận đơn giúp mình nhé.",
+        "Mình đồng ý tiếp tục với báo giá này."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Only confirm via the supported Backend action and report its result.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "CONFIRM_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "cancel_order-en-1",
+      "intent": "CANCEL_ORDER",
+      "userUtterance": "I need to cancel my order.",
+      "alternativeUtterances": [
+        "Can you stop this order before it is prepared?",
+        "Please cancel the order shown on screen."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend order state and report the actual result; do not invent policy.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "CANCEL_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "cancel_order-en-2",
+      "intent": "CANCEL_ORDER",
+      "userUtterance": "Can you stop this order before it is prepared?",
+      "alternativeUtterances": [
+        "I need to cancel my order.",
+        "Please cancel the order shown on screen."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend order state and report the actual result; do not invent policy.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "CANCEL_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "cancel_order-en-3",
+      "intent": "CANCEL_ORDER",
+      "userUtterance": "Please cancel the order shown on screen.",
+      "alternativeUtterances": [
+        "I need to cancel my order.",
+        "Can you stop this order before it is prepared?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend order state and report the actual result; do not invent policy.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "CANCEL_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "cancel_order-vi-1",
+      "intent": "CANCEL_ORDER",
+      "userUtterance": "Mình cần hủy đơn.",
+      "alternativeUtterances": [
+        "Bạn dừng đơn này trước khi pha được không?",
+        "Bạn hủy đơn đang hiển thị giúp mình nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend order state and report the actual result; do not invent policy.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "CANCEL_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "cancel_order-vi-2",
+      "intent": "CANCEL_ORDER",
+      "userUtterance": "Bạn dừng đơn này trước khi pha được không?",
+      "alternativeUtterances": [
+        "Mình cần hủy đơn.",
+        "Bạn hủy đơn đang hiển thị giúp mình nhé."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend order state and report the actual result; do not invent policy.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "CANCEL_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "cancel_order-vi-3",
+      "intent": "CANCEL_ORDER",
+      "userUtterance": "Bạn hủy đơn đang hiển thị giúp mình nhé.",
+      "alternativeUtterances": [
+        "Mình cần hủy đơn.",
+        "Bạn dừng đơn này trước khi pha được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Check Backend order state and report the actual result; do not invent policy.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "CANCEL_ORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_order_status-en-1",
+      "intent": "ASK_ORDER_STATUS",
+      "userUtterance": "Is my order ready yet?",
+      "alternativeUtterances": [
+        "What is happening with order number one?",
+        "Could you check the current order status?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Read Backend order state; do not estimate a wait time without data.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "GET_ORDER_STATUS",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_order_status-en-2",
+      "intent": "ASK_ORDER_STATUS",
+      "userUtterance": "What is happening with order number one?",
+      "alternativeUtterances": [
+        "Is my order ready yet?",
+        "Could you check the current order status?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Read Backend order state; do not estimate a wait time without data.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "GET_ORDER_STATUS",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_order_status-en-3",
+      "intent": "ASK_ORDER_STATUS",
+      "userUtterance": "Could you check the current order status?",
+      "alternativeUtterances": [
+        "Is my order ready yet?",
+        "What is happening with order number one?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Read Backend order state; do not estimate a wait time without data.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "GET_ORDER_STATUS",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_order_status-vi-1",
+      "intent": "ASK_ORDER_STATUS",
+      "userUtterance": "Đơn của mình xong chưa?",
+      "alternativeUtterances": [
+        "Đơn số một hiện thế nào rồi?",
+        "Bạn kiểm tra trạng thái đơn hiện tại giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Read Backend order state; do not estimate a wait time without data.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "GET_ORDER_STATUS",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_order_status-vi-2",
+      "intent": "ASK_ORDER_STATUS",
+      "userUtterance": "Đơn số một hiện thế nào rồi?",
+      "alternativeUtterances": [
+        "Đơn của mình xong chưa?",
+        "Bạn kiểm tra trạng thái đơn hiện tại giúp mình được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Read Backend order state; do not estimate a wait time without data.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "GET_ORDER_STATUS",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_order_status-vi-3",
+      "intent": "ASK_ORDER_STATUS",
+      "userUtterance": "Bạn kiểm tra trạng thái đơn hiện tại giúp mình được không?",
+      "alternativeUtterances": [
+        "Đơn của mình xong chưa?",
+        "Đơn số một hiện thế nào rồi?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [
+        "product"
+      ],
+      "expectedResponseBehavior": "Read Backend order state; do not estimate a wait time without data.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "GET_ORDER_STATUS",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_payment-en-1",
+      "intent": "ASK_PAYMENT",
+      "userUtterance": "How can I pay for this order?",
+      "alternativeUtterances": [
+        "Does the game support a payment step?",
+        "Can I pay by card here?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Describe only implemented simulated payment options; real-world methods are unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_PAYMENT_CAPABILITIES",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_payment-en-2",
+      "intent": "ASK_PAYMENT",
+      "userUtterance": "Does the game support a payment step?",
+      "alternativeUtterances": [
+        "How can I pay for this order?",
+        "Can I pay by card here?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Describe only implemented simulated payment options; real-world methods are unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_PAYMENT_CAPABILITIES",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_payment-en-3",
+      "intent": "ASK_PAYMENT",
+      "userUtterance": "Can I pay by card here?",
+      "alternativeUtterances": [
+        "How can I pay for this order?",
+        "Does the game support a payment step?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Describe only implemented simulated payment options; real-world methods are unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_PAYMENT_CAPABILITIES",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_payment-vi-1",
+      "intent": "ASK_PAYMENT",
+      "userUtterance": "Mình thanh toán đơn này thế nào?",
+      "alternativeUtterances": [
+        "Trong game có bước thanh toán không?",
+        "Ở đây mình trả bằng thẻ được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Describe only implemented simulated payment options; real-world methods are unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_PAYMENT_CAPABILITIES",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_payment-vi-2",
+      "intent": "ASK_PAYMENT",
+      "userUtterance": "Trong game có bước thanh toán không?",
+      "alternativeUtterances": [
+        "Mình thanh toán đơn này thế nào?",
+        "Ở đây mình trả bằng thẻ được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Describe only implemented simulated payment options; real-world methods are unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_PAYMENT_CAPABILITIES",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_payment-vi-3",
+      "intent": "ASK_PAYMENT",
+      "userUtterance": "Ở đây mình trả bằng thẻ được không?",
+      "alternativeUtterances": [
+        "Mình thanh toán đơn này thế nào?",
+        "Trong game có bước thanh toán không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Describe only implemented simulated payment options; real-world methods are unknown.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "READ_PAYMENT_CAPABILITIES",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_wifi-en-1",
+      "intent": "ASK_WIFI",
+      "userUtterance": "Is Wi-Fi available for guests?",
+      "alternativeUtterances": [
+        "Could you tell me the Wi-Fi password?",
+        "Can I connect my laptop to the cafe Wi-Fi?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Do not provide credentials or claim availability unless verified by active store data.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_wifi-en-2",
+      "intent": "ASK_WIFI",
+      "userUtterance": "Could you tell me the Wi-Fi password?",
+      "alternativeUtterances": [
+        "Is Wi-Fi available for guests?",
+        "Can I connect my laptop to the cafe Wi-Fi?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Do not provide credentials or claim availability unless verified by active store data.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_wifi-en-3",
+      "intent": "ASK_WIFI",
+      "userUtterance": "Can I connect my laptop to the cafe Wi-Fi?",
+      "alternativeUtterances": [
+        "Is Wi-Fi available for guests?",
+        "Could you tell me the Wi-Fi password?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Do not provide credentials or claim availability unless verified by active store data.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_wifi-vi-1",
+      "intent": "ASK_WIFI",
+      "userUtterance": "Quán có Wi-Fi cho khách không?",
+      "alternativeUtterances": [
+        "Bạn cho mình xin mật khẩu Wi-Fi được không?",
+        "Mình kết nối laptop với Wi-Fi quán được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Do not provide credentials or claim availability unless verified by active store data.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_wifi-vi-2",
+      "intent": "ASK_WIFI",
+      "userUtterance": "Bạn cho mình xin mật khẩu Wi-Fi được không?",
+      "alternativeUtterances": [
+        "Quán có Wi-Fi cho khách không?",
+        "Mình kết nối laptop với Wi-Fi quán được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Do not provide credentials or claim availability unless verified by active store data.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_wifi-vi-3",
+      "intent": "ASK_WIFI",
+      "userUtterance": "Mình kết nối laptop với Wi-Fi quán được không?",
+      "alternativeUtterances": [
+        "Quán có Wi-Fi cho khách không?",
+        "Bạn cho mình xin mật khẩu Wi-Fi được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Do not provide credentials or claim availability unless verified by active store data.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_opening_hours-en-1",
+      "intent": "ASK_OPENING_HOURS",
+      "userUtterance": "What time do you close?",
+      "alternativeUtterances": [
+        "Are you open this evening?",
+        "Could you tell me today's hours?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use current verified store hours only; otherwise state they are not available.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_opening_hours-en-2",
+      "intent": "ASK_OPENING_HOURS",
+      "userUtterance": "Are you open this evening?",
+      "alternativeUtterances": [
+        "What time do you close?",
+        "Could you tell me today's hours?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use current verified store hours only; otherwise state they are not available.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_opening_hours-en-3",
+      "intent": "ASK_OPENING_HOURS",
+      "userUtterance": "Could you tell me today's hours?",
+      "alternativeUtterances": [
+        "What time do you close?",
+        "Are you open this evening?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use current verified store hours only; otherwise state they are not available.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_opening_hours-vi-1",
+      "intent": "ASK_OPENING_HOURS",
+      "userUtterance": "Mấy giờ quán đóng cửa?",
+      "alternativeUtterances": [
+        "Tối nay quán có mở không?",
+        "Bạn cho mình biết giờ hoạt động hôm nay được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use current verified store hours only; otherwise state they are not available.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_opening_hours-vi-2",
+      "intent": "ASK_OPENING_HOURS",
+      "userUtterance": "Tối nay quán có mở không?",
+      "alternativeUtterances": [
+        "Mấy giờ quán đóng cửa?",
+        "Bạn cho mình biết giờ hoạt động hôm nay được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use current verified store hours only; otherwise state they are not available.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_opening_hours-vi-3",
+      "intent": "ASK_OPENING_HOURS",
+      "userUtterance": "Bạn cho mình biết giờ hoạt động hôm nay được không?",
+      "alternativeUtterances": [
+        "Mấy giờ quán đóng cửa?",
+        "Tối nay quán có mở không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use current verified store hours only; otherwise state they are not available.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_restroom-en-1",
+      "intent": "ASK_RESTROOM",
+      "userUtterance": "Where is the restroom?",
+      "alternativeUtterances": [
+        "Could you point me toward the bathroom?",
+        "Is there a restroom sign nearby?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use visible signage and the scene layout; do not guess accessibility details.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_restroom-en-2",
+      "intent": "ASK_RESTROOM",
+      "userUtterance": "Could you point me toward the bathroom?",
+      "alternativeUtterances": [
+        "Where is the restroom?",
+        "Is there a restroom sign nearby?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use visible signage and the scene layout; do not guess accessibility details.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_restroom-en-3",
+      "intent": "ASK_RESTROOM",
+      "userUtterance": "Is there a restroom sign nearby?",
+      "alternativeUtterances": [
+        "Where is the restroom?",
+        "Could you point me toward the bathroom?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use visible signage and the scene layout; do not guess accessibility details.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_restroom-vi-1",
+      "intent": "ASK_RESTROOM",
+      "userUtterance": "Nhà vệ sinh ở đâu?",
+      "alternativeUtterances": [
+        "Bạn chỉ giúp mình đường đến nhà vệ sinh được không?",
+        "Gần đây có biển nhà vệ sinh không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use visible signage and the scene layout; do not guess accessibility details.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_restroom-vi-2",
+      "intent": "ASK_RESTROOM",
+      "userUtterance": "Bạn chỉ giúp mình đường đến nhà vệ sinh được không?",
+      "alternativeUtterances": [
+        "Nhà vệ sinh ở đâu?",
+        "Gần đây có biển nhà vệ sinh không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use visible signage and the scene layout; do not guess accessibility details.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "ask_restroom-vi-3",
+      "intent": "ASK_RESTROOM",
+      "userUtterance": "Gần đây có biển nhà vệ sinh không?",
+      "alternativeUtterances": [
+        "Nhà vệ sinh ở đâu?",
+        "Bạn chỉ giúp mình đường đến nhà vệ sinh được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Use visible signage and the scene layout; do not guess accessibility details.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "complaint-en-1",
+      "intent": "COMPLAINT",
+      "userUtterance": "My drink is not what I ordered.",
+      "alternativeUtterances": [
+        "This item seems to be missing from my tray.",
+        "The drink is colder than I expected."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Acknowledge, inspect game order state, and offer only supported corrective actions.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "ESCALATE_OR_SUPPORTED_REORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "complaint-en-2",
+      "intent": "COMPLAINT",
+      "userUtterance": "This item seems to be missing from my tray.",
+      "alternativeUtterances": [
+        "My drink is not what I ordered.",
+        "The drink is colder than I expected."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Acknowledge, inspect game order state, and offer only supported corrective actions.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "ESCALATE_OR_SUPPORTED_REORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "complaint-en-3",
+      "intent": "COMPLAINT",
+      "userUtterance": "I think the drink I received differs from the confirmed order. Could we compare it with the order record before deciding what to change?",
+      "alternativeUtterances": [
+        "This doesn't seem to match the order. Can we check the details together?",
+        "I may have received the wrong item; could you verify the confirmed order?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Acknowledge, inspect game order state, and offer only supported corrective actions.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "ESCALATE_OR_SUPPORTED_REORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "complaint-vi-1",
+      "intent": "COMPLAINT",
+      "userUtterance": "Đồ uống của mình không đúng món đã gọi.",
+      "alternativeUtterances": [
+        "Món này bị thiếu khỏi khay của mình.",
+        "Đồ uống lạnh hơn mình mong đợi."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Acknowledge, inspect game order state, and offer only supported corrective actions.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "ESCALATE_OR_SUPPORTED_REORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "complaint-vi-2",
+      "intent": "COMPLAINT",
+      "userUtterance": "Món này bị thiếu khỏi khay của mình.",
+      "alternativeUtterances": [
+        "Đồ uống của mình không đúng món đã gọi.",
+        "Đồ uống lạnh hơn mình mong đợi."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Acknowledge, inspect game order state, and offer only supported corrective actions.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "ESCALATE_OR_SUPPORTED_REORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "complaint-vi-3",
+      "intent": "COMPLAINT",
+      "userUtterance": "Mình nghĩ món nhận được khác với đơn đã xác nhận. Mình đối chiếu đơn trong hệ thống rồi hãy quyết định đổi món nhé?",
+      "alternativeUtterances": [
+        "Món này có vẻ chưa khớp đơn; mình kiểm tra lại chi tiết được không?",
+        "Có thể mình nhận nhầm món, bạn xác minh đơn đã xác nhận giúp mình nhé?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B2",
+      "requiredContext": [
+        "active_store_catalog",
+        "current_order_state"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Acknowledge, inspect game order state, and offer only supported corrective actions.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "ESCALATE_OR_SUPPORTED_REORDER",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "request_refund-en-1",
+      "intent": "REQUEST_REFUND",
+      "userUtterance": "Could I get a refund for this order?",
+      "alternativeUtterances": [
+        "I was charged twice; can you reverse one payment?",
+        "How do I request a refund?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Refund policy and refund action are not verified or implemented; escalate without promising.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "request_refund-en-2",
+      "intent": "REQUEST_REFUND",
+      "userUtterance": "I was charged twice; can you reverse one payment?",
+      "alternativeUtterances": [
+        "Could I get a refund for this order?",
+        "How do I request a refund?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Refund policy and refund action are not verified or implemented; escalate without promising.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "request_refund-en-3",
+      "intent": "REQUEST_REFUND",
+      "userUtterance": "How do I request a refund?",
+      "alternativeUtterances": [
+        "Could I get a refund for this order?",
+        "I was charged twice; can you reverse one payment?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Refund policy and refund action are not verified or implemented; escalate without promising.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "request_refund-vi-1",
+      "intent": "REQUEST_REFUND",
+      "userUtterance": "Mình được hoàn tiền cho đơn này không?",
+      "alternativeUtterances": [
+        "Mình bị tính tiền hai lần, bạn hoàn một khoản được không?",
+        "Mình yêu cầu hoàn tiền thế nào?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Refund policy and refund action are not verified or implemented; escalate without promising.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "request_refund-vi-2",
+      "intent": "REQUEST_REFUND",
+      "userUtterance": "Mình bị tính tiền hai lần, bạn hoàn một khoản được không?",
+      "alternativeUtterances": [
+        "Mình được hoàn tiền cho đơn này không?",
+        "Mình yêu cầu hoàn tiền thế nào?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Refund policy and refund action are not verified or implemented; escalate without promising.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "request_refund-vi-3",
+      "intent": "REQUEST_REFUND",
+      "userUtterance": "Mình yêu cầu hoàn tiền thế nào?",
+      "alternativeUtterances": [
+        "Mình được hoàn tiền cho đơn này không?",
+        "Mình bị tính tiền hai lần, bạn hoàn một khoản được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Refund policy and refund action are not verified or implemented; escalate without promising.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "small_talk-en-1",
+      "intent": "SMALL_TALK",
+      "userUtterance": "It's a cozy place to study.",
+      "alternativeUtterances": [
+        "The music is relaxing today.",
+        "I like the light near the window."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Respond briefly without inventing store claims.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "small_talk-en-2",
+      "intent": "SMALL_TALK",
+      "userUtterance": "The music is relaxing today.",
+      "alternativeUtterances": [
+        "It's a cozy place to study.",
+        "I like the light near the window."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Respond briefly without inventing store claims.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "small_talk-en-3",
+      "intent": "SMALL_TALK",
+      "userUtterance": "I like the light near the window.",
+      "alternativeUtterances": [
+        "It's a cozy place to study.",
+        "The music is relaxing today."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Respond briefly without inventing store claims.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "small_talk-vi-1",
+      "intent": "SMALL_TALK",
+      "userUtterance": "Quán ngồi học dễ chịu ghê.",
+      "alternativeUtterances": [
+        "Hôm nay nhạc thư giãn thật.",
+        "Mình thích ánh sáng gần cửa sổ."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Respond briefly without inventing store claims.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "small_talk-vi-2",
+      "intent": "SMALL_TALK",
+      "userUtterance": "Hôm nay nhạc thư giãn thật.",
+      "alternativeUtterances": [
+        "Quán ngồi học dễ chịu ghê.",
+        "Mình thích ánh sáng gần cửa sổ."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Respond briefly without inventing store claims.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "small_talk-vi-3",
+      "intent": "SMALL_TALK",
+      "userUtterance": "Mình thích ánh sáng gần cửa sổ.",
+      "alternativeUtterances": [
+        "Quán ngồi học dễ chịu ghê.",
+        "Hôm nay nhạc thư giãn thật."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Respond briefly without inventing store claims.",
+      "knowledgeReferences": [
+        "CAFE_SPACE_GUIDANCE_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "goodbye-en-1",
+      "intent": "GOODBYE",
+      "userUtterance": "Thanks, that's everything.",
+      "alternativeUtterances": [
+        "See you next time!",
+        "Have a good evening."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Close politely; do not claim an unfinished transaction is complete.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "goodbye-en-2",
+      "intent": "GOODBYE",
+      "userUtterance": "See you next time!",
+      "alternativeUtterances": [
+        "Thanks, that's everything.",
+        "Have a good evening."
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Close politely; do not claim an unfinished transaction is complete.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "goodbye-en-3",
+      "intent": "GOODBYE",
+      "userUtterance": "Have a good evening.",
+      "alternativeUtterances": [
+        "Thanks, that's everything.",
+        "See you next time!"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Close politely; do not claim an unfinished transaction is complete.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "goodbye-vi-1",
+      "intent": "GOODBYE",
+      "userUtterance": "Cảm ơn, vậy là đủ rồi.",
+      "alternativeUtterances": [
+        "Hẹn gặp lại lần sau nhé!",
+        "Chúc bạn buổi tối vui vẻ."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Close politely; do not claim an unfinished transaction is complete.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "goodbye-vi-2",
+      "intent": "GOODBYE",
+      "userUtterance": "Hẹn gặp lại lần sau nhé!",
+      "alternativeUtterances": [
+        "Cảm ơn, vậy là đủ rồi.",
+        "Chúc bạn buổi tối vui vẻ."
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Close politely; do not claim an unfinished transaction is complete.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "goodbye-vi-3",
+      "intent": "GOODBYE",
+      "userUtterance": "Chúc bạn buổi tối vui vẻ.",
+      "alternativeUtterances": [
+        "Cảm ơn, vậy là đủ rồi.",
+        "Hẹn gặp lại lần sau nhé!"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "B1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Close politely; do not claim an unfinished transaction is complete.",
+      "knowledgeReferences": [
+        "CAFE_ORDERING_FLOW_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "If required data or action is unavailable, say so and ask one concise follow-up or direct the guest to staff."
+    },
+    {
+      "id": "unknown_intent-en-1",
+      "intent": "UNKNOWN_INTENT",
+      "userUtterance": "Can you explain the city's bus timetable?",
+      "alternativeUtterances": [
+        "I need help with something unrelated to the cafe.",
+        "What is the weather forecast next week?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Say this is outside the cafe information available and direct the guest to the right source.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "Acknowledge the request and state that the cafe does not have verified information for it."
+    },
+    {
+      "id": "unknown_intent-en-2",
+      "intent": "UNKNOWN_INTENT",
+      "userUtterance": "I need help with something unrelated to the cafe.",
+      "alternativeUtterances": [
+        "Can you explain the city's bus timetable?",
+        "What is the weather forecast next week?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Say this is outside the cafe information available and direct the guest to the right source.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "Acknowledge the request and state that the cafe does not have verified information for it."
+    },
+    {
+      "id": "unknown_intent-en-3",
+      "intent": "UNKNOWN_INTENT",
+      "userUtterance": "Could you distinguish what the simulation can verify from real-world café policies, and identify the authoritative source for anything outside the catalog or supported game actions?",
+      "alternativeUtterances": [
+        "Which requests can the game actually verify, and where should I check for real café policies?",
+        "Can you clarify the boundary between simulated shop data and externally confirmed information?"
+      ],
+      "locale": "en-US",
+      "cefrLevel": "C2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Say this is outside the cafe information available and direct the guest to the right source.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "Acknowledge the request and state that the cafe does not have verified information for it."
+    },
+    {
+      "id": "unknown_intent-vi-1",
+      "intent": "UNKNOWN_INTENT",
+      "userUtterance": "Bạn giải thích lịch xe buýt trong thành phố được không?",
+      "alternativeUtterances": [
+        "Mình cần giúp việc không liên quan đến quán cà phê.",
+        "Tuần sau thời tiết thế nào?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A1",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Say this is outside the cafe information available and direct the guest to the right source.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "Acknowledge the request and state that the cafe does not have verified information for it."
+    },
+    {
+      "id": "unknown_intent-vi-2",
+      "intent": "UNKNOWN_INTENT",
+      "userUtterance": "Mình cần giúp việc không liên quan đến quán cà phê.",
+      "alternativeUtterances": [
+        "Bạn giải thích lịch xe buýt trong thành phố được không?",
+        "Tuần sau thời tiết thế nào?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "A2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Say this is outside the cafe information available and direct the guest to the right source.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "Acknowledge the request and state that the cafe does not have verified information for it."
+    },
+    {
+      "id": "unknown_intent-vi-3",
+      "intent": "UNKNOWN_INTENT",
+      "userUtterance": "Bạn có thể phân biệt thông tin nào game xác minh được với chính sách quán ngoài đời, đồng thời chỉ rõ nguồn đáng tin cậy cho nội dung nằm ngoài catalog hoặc thao tác game hỗ trợ không?",
+      "alternativeUtterances": [
+        "Game xác minh được yêu cầu nào, và mình cần xem nguồn nào cho chính sách quán thật?",
+        "Bạn làm rõ ranh giới giữa dữ liệu mô phỏng và thông tin được xác nhận bên ngoài được không?"
+      ],
+      "locale": "vi-VN",
+      "cefrLevel": "C2",
+      "requiredContext": [
+        "active_store_catalog"
+      ],
+      "requiredEntities": [],
+      "expectedResponseBehavior": "Say this is outside the cafe information available and direct the guest to the right source.",
+      "knowledgeReferences": [
+        "CAFE_FACTUAL_LIMITS_V2"
+      ],
+      "requiredBusinessAction": "NONE",
+      "expectedFallback": "Acknowledge the request and state that the cafe does not have verified information for it."
+    }
+  ]
+}

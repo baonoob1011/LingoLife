@@ -14,4 +14,6 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
   Optional<Store> lockActive(@Param("id") Long id);
 
   Optional<Store> findByCodeAndActiveTrue(String code);
+
+  Optional<Store> findByBuildingIdAndActiveTrue(Long buildingId);
 }

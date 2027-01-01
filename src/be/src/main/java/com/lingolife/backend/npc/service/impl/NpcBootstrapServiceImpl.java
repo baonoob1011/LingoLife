@@ -352,7 +352,16 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
             .topic(seed.topic())
             .content(seed.content())
             .language(seed.language())
+            .category(seed.category())
+            .tags(seed.tags())
             .priority(seed.priority())
+            .sourceType(seed.sourceType())
+            .sourceUrl(seed.sourceUrl())
+            .sourceMarket(seed.sourceMarket())
+            .verificationStatus(seed.verificationStatus())
+            .verifiedAt(seed.verifiedAt())
+            .effectiveFrom(seed.effectiveFrom())
+            .effectiveUntil(seed.effectiveUntil())
             .active(true)
             .build());
   }
@@ -369,7 +378,16 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
             .topic(seed.topic())
             .content(seed.content())
             .language(seed.language())
+            .category(seed.category())
+            .tags(seed.tags())
             .priority(seed.priority())
+            .sourceType(seed.sourceType())
+            .sourceUrl(seed.sourceUrl())
+            .sourceMarket(seed.sourceMarket())
+            .verificationStatus(seed.verificationStatus())
+            .verifiedAt(seed.verifiedAt())
+            .effectiveFrom(seed.effectiveFrom())
+            .effectiveUntil(seed.effectiveUntil())
             .active(true)
             .build());
   }
@@ -382,8 +400,16 @@ public class NpcBootstrapServiceImpl implements NpcBootstrapService {
         || seed.content().isBlank()
         || seed.language() == null
         || seed.language().isBlank()
-        || seed.language().length() > 10
-        || seed.priority() < 0) {
+        || seed.language().length() > 35
+        || seed.category() == null
+        || seed.category().isBlank()
+        || seed.sourceType() == null
+        || seed.sourceType().isBlank()
+        || seed.verificationStatus() == null
+        || seed.priority() < 0
+        || (seed.effectiveFrom() != null
+            && seed.effectiveUntil() != null
+            && seed.effectiveUntil().isBefore(seed.effectiveFrom()))) {
       throw new IllegalStateException("Invalid café NPC knowledge seed");
     }
   }

@@ -1,4 +1,5 @@
 import type { InteriorLayout } from "../contracts/interior";
+import type { CafeCatalogData } from "../contracts/cafeCatalog";
 import { interiorPlacements } from "./interior/layoutRuntime";
 import { InteriorBatches } from "./interior/InteriorObject";
 import { ProceduralFeature } from "./interior/ProceduralFeature";
@@ -236,7 +237,7 @@ function ArchitectureWindowSide({
           roughness={0.88}
         />
       </mesh>
-      {/* Lower Starbucks Siren-Green paneling & warm walnut chair rail */}
+      {/* Lower café-green paneling and warm walnut chair rail */}
       <mesh position={[side * 5.95, 0.48, -6]} receiveShadow>
         <boxGeometry args={[0.1, 0.96, 12.0]} />
         <meshStandardMaterial
@@ -255,7 +256,7 @@ function ArchitectureWindowSide({
         />
       </mesh>
 
-      {/* 3 Recessed 3D Starbucks Reserve Fluted-Glass Windows with Wooden Blinds & Sills */}
+      {/* Three recessed fluted-glass café windows with wooden blinds and sills */}
       {WINDOW_Z.map((z, wIdx) => (
         <group key={z} position={[side * 5.92, 2.15, z]}>
           {/* Deep walnut outer architectural casing */}
@@ -500,7 +501,7 @@ function RealArchitecture({
             </mesh>
           ))}
 
-          {/* Back Feature Wall: Starbucks Exposed Warm Brick + Center Siren Green Panel */}
+          {/* Back feature wall: exposed warm brick and centered green panel */}
           <mesh position={[0, 2.01, -12.0]} receiveShadow>
             <planeGeometry args={[12.2, 4.05]} />
             <meshStandardMaterial
@@ -511,7 +512,7 @@ function RealArchitecture({
               roughness={0.88}
             />
           </mesh>
-          {/* Signature Starbucks Siren-Green center architectural panel */}
+          {/* Centered green architectural panel */}
           <mesh position={[-0.2, 2.01, -11.96]} receiveShadow>
             <boxGeometry args={[6.1, 4.02, 0.05]} />
             <meshStandardMaterial
@@ -670,7 +671,7 @@ function CommercialEspressoMachine({
           roughness={0.24}
         />
       </mesh>
-      {/* Siren-green enamel side panels */}
+      {/* Green enamel side panels */}
       {[-0.65, 0.65].map((x) => (
         <mesh key={x} position={[x, 0.41, -0.02]}>
           <boxGeometry args={[0.036, 0.8, 0.58]} />
@@ -1093,9 +1094,35 @@ type CafeSignTextures = {
 
 // These textures are immutable and reused across café visits for the WebGL renderer lifetime.
 let sharedCafeSignTextures: CafeSignTextures | null = null;
+let sharedCafeMenuSignature = "";
 
-function getCafeSignTextures(): CafeSignTextures {
-  if (sharedCafeSignTextures) return sharedCafeSignTextures;
+function getCafeSignTextures(
+  catalog: CafeCatalogData | null,
+): CafeSignTextures {
+  const signature = catalog
+    ? JSON.stringify([
+        catalog.storeName,
+        catalog.locale,
+        catalog.currency,
+        catalog.items.map((item) => [
+          item.productCode,
+          item.name,
+          item.basePrice,
+          item.available,
+          item.variants.map((variant) => variant.name),
+        ]),
+      ])
+    : "unavailable";
+  if (sharedCafeSignTextures) {
+    if (signature !== sharedCafeMenuSignature) {
+      sharedCafeSignTextures.menu.dispose();
+      sharedCafeSignTextures.pos.dispose();
+      sharedCafeSignTextures.menu = createMenuTexture(catalog);
+      sharedCafeSignTextures.pos = createPosTexture(catalog);
+      sharedCafeMenuSignature = signature;
+    }
+    return sharedCafeSignTextures;
+  }
 
   sharedCafeSignTextures = {
     header: createSignTexture(
@@ -1117,8 +1144,8 @@ function getCafeSignTextures(): CafeSignTextures {
       512,
       128,
     ),
-    menu: createMenuTexture(),
-    pos: createPosTexture(),
+    menu: createMenuTexture(catalog),
+    pos: createPosTexture(catalog),
     chalkboard: createChalkboardTexture(),
     art0: createArtTexture(0),
     art1: createArtTexture(1),
@@ -1164,6 +1191,7 @@ function getCafeSignTextures(): CafeSignTextures {
     rugMap: createWovenRugTexture(),
     shadowMap: createContactShadowTexture(),
   };
+  sharedCafeMenuSignature = signature;
 
   return sharedCafeSignTextures;
 }
@@ -1172,11 +1200,13 @@ function RealCafeContent({
   time,
   npcs,
   layout,
+  catalog,
   onReady,
 }: {
   time: string;
   npcs: NpcDto[];
   layout: InteriorLayout | null;
+  catalog: CafeCatalogData | null;
   onReady?: () => void;
 }) {
   const mood = cafeMood(time);
@@ -1194,7 +1224,7 @@ function RealCafeContent({
     endContentCommitSpan.current = null;
   }, []);
 
-  const signs = useMemo(getCafeSignTextures, []);
+  const signs = useMemo(() => getCafeSignTextures(catalog), [catalog]);
 
   const patrons = useMemo(
     () =>
@@ -1358,7 +1388,7 @@ function RealCafeContent({
                 w={5.0}
                 d={1.4}
               />
-              {/* Deep Starbucks Siren-Green base body */}
+              {/* Deep green base body */}
               <mesh position={[0, 0.49, -8.0]} castShadow receiveShadow>
                 <boxGeometry args={[4.48, 0.98, 0.9]} />
                 <meshStandardMaterial color="#1e3932" roughness={0.72} />
@@ -1382,7 +1412,7 @@ function RealCafeContent({
                   roughness={0.2}
                 />
               </mesh>
-              {/* Circular Starbucks-style Reserve Medallion badges flanking PICK UP */}
+              {/* Circular medallion badges flanking PICK UP */}
               {[-1.42, 1.42].map((x) => (
                 <mesh key={x} position={[x, 0.62, -7.49]}>
                   <circleGeometry args={[0.21, 32]} />
@@ -1716,7 +1746,7 @@ function RealCafeContent({
         <>
           <group>
             <ProceduralFeature layout={layout} code="CAFE-POS">
-              {/* Dual-Screen Modern Starbucks POS Station: Barista Screen (-Z) + Customer Card Tap (+Z) */}
+              {/* Dual-screen POS station: staff screen (-Z) and customer terminal (+Z) */}
               <group position={[1.72, 1.045, -7.98]}>
                 {/* Compact brushed-aluminum POS base & angled neck */}
                 <mesh position={[0, 0.015, 0]}>
@@ -1832,7 +1862,7 @@ function RealCafeContent({
                 emissiveIntensity={1.7}
               />
             </mesh>
-            {/* Illuminated Starbucks-style circular medallion on left brick feature wall */}
+            {/* Illuminated circular medallion on the left brick feature wall */}
             <group position={[-4.55, 3.15, -11.86]}>
               <mesh rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.42, 0.42, 0.05, 32]} />
@@ -1910,7 +1940,7 @@ function RealCafeContent({
                   </mesh>
                 </group>
               ))}
-              {/* Upper shelf: Starbucks-style Retail Coffee Bean Bags & Green/Brass Tumblers */}
+              {/* Upper shelf: retail coffee bags and green/brass tumblers */}
               {[
                 [-0.95, "#006241", 0.29],
                 [-0.68, "#1e3932", 0.31],
@@ -1986,7 +2016,7 @@ function RealCafeContent({
 
       <CafeRenderStage id="seating-and-patrons" stage={11}>
         <>
-          {/* STARBUCKS SEATING MIX: Lounge Corner + Wingback Armchairs + Dining/Work Tables */}
+          {/* Café seating mix: lounge corner, wingback chairs and dining/work tables */}
           {layout &&
           (layout.zones.length > 0 || layout.instances.length > 0) ? (
             <CafeFurniture
@@ -1996,7 +2026,7 @@ function RealCafeContent({
             />
           ) : (
             TABLE_COORDS.map(([tx, tz], idx) => {
-              // Front-left corner (idx === 0): Iconic Starbucks Mid-Century Leather Lounge Group
+              // Front-left corner (idx === 0): mid-century leather lounge group
               if (idx === 0) {
                 return (
                   <group key={`${tx},${tz}`}>
@@ -2042,7 +2072,7 @@ function RealCafeContent({
                 );
               }
 
-              // Rear-right corner (idx === 5): Classic Starbucks Wingback Armchairs
+              // Rear-right corner (idx === 5): wingback armchairs
               const isWingbackZone = idx === 5;
               return (
                 <group key={`${tx},${tz}`}>
@@ -2104,6 +2134,7 @@ function RealCafeContent({
             croissant={models.croissant}
             cake={models.cake}
             npcs={npcs}
+            catalog={catalog}
           />
 
           {/* Seated Cafe Patrons with Laptop & Book */}
@@ -2162,7 +2193,7 @@ function RealCafeContent({
 
       <CafeRenderStage id="finishing-details" stage={12}>
         <>
-          {/* STARBUCKS LOUNGE SOFA SANCTUARY (sofa_02 + Lounge Area Rug + Brass Floor Lamp) */}
+          {/* Lounge sofa, area rug and brass floor lamp */}
           <group position={[-5.42, 0, -3.85]}>
             <mesh
               position={[0.42, 0.006, 0]}
@@ -2195,7 +2226,7 @@ function RealCafeContent({
               scale={[0.88, 1.05, 0.94]}
               castShadow
             />
-            {/* Sleek Starbucks walnut & brass lounge coffee table right in front of sofa */}
+            {/* Walnut and brass lounge coffee table in front of the sofa */}
             <group position={[0.77, 0, 0]}>
               <ContactShadow
                 map={signs.shadowMap}
@@ -2483,11 +2514,13 @@ export function CafeInterior({
   time,
   npcs,
   layout,
+  catalog,
   onReady,
 }: {
   time: string;
   npcs: NpcDto[];
   layout: InteriorLayout | null;
+  catalog: CafeCatalogData | null;
   onReady?: () => void;
 }) {
   return (
@@ -2500,6 +2533,7 @@ export function CafeInterior({
           time={time}
           npcs={npcs}
           layout={layout}
+          catalog={catalog}
           onReady={onReady}
         />
       </Suspense>

@@ -58,6 +58,26 @@ class VocabularySeedPostgresIntegrationTest {
     assertTrue(
         jdbc.queryForObject("select count(*) from stores where code = 'JUNIPER_COFFEE'", Long.class)
             >= 1);
+    assertEquals(
+        9,
+        jdbc.queryForObject(
+            "select count(*) from product_translations translation join products product on product.id = translation.product_id where left(product.code, 5) = 'CAFE_' and translation.locale = 'ja-JP'",
+            Long.class));
+    assertEquals(
+        9,
+        jdbc.queryForObject(
+            "select count(*) from product_translations translation join products product on product.id = translation.product_id where left(product.code, 5) = 'CAFE_' and translation.locale = 'zh-CN'",
+            Long.class));
+    assertEquals(
+        10,
+        jdbc.queryForObject(
+            "select count(*) from ingredient_translations translation join ingredients ingredient on ingredient.id = translation.ingredient_id where left(ingredient.code, 9) = 'CAFE_ING_' and translation.locale = 'ja-JP'",
+            Long.class));
+    assertEquals(
+        10,
+        jdbc.queryForObject(
+            "select count(*) from ingredient_translations translation join ingredients ingredient on ingredient.id = translation.ingredient_id where left(ingredient.code, 9) = 'CAFE_ING_' and translation.locale = 'zh-CN'",
+            Long.class));
     assertTrue(
         jdbc.queryForObject("select count(*) from products where code like 'CAFE_%'", Long.class)
             >= 9);
@@ -95,6 +115,44 @@ class VocabularySeedPostgresIntegrationTest {
                 product.code || '-LARGE')
             """,
             Long.class));
+    assertEquals(
+        18L,
+        jdbc.queryForObject(
+            "select count(*) from product_translations where locale in ('en-US', 'vi-VN')",
+            Long.class));
+    assertEquals(
+        10L,
+        jdbc.queryForObject(
+            "select count(*) from ingredients where code like 'CAFE_ING_%'", Long.class));
+    assertEquals(
+        20L,
+        jdbc.queryForObject(
+            "select count(*) from ingredient_translations where locale in ('en-US', 'vi-VN')",
+            Long.class));
+    assertEquals(
+        21L,
+        jdbc.queryForObject(
+            "select count(*) from product_ingredients relation join products p on p.id = relation.product_id where p.code like 'CAFE_%'",
+            Long.class));
+    assertEquals(
+        9L,
+        jdbc.queryForObject(
+            "select count(*) from shop_catalog_items item join stores store on store.id = item.store_id where store.code = 'JUNIPER_COFFEE' and item.price_verification_status = 'SIMULATED'",
+            Long.class));
+    assertEquals(
+        21L,
+        jdbc.queryForObject(
+            "select count(*) from product_variants where left(sku, 5) = 'CAFE_' and volume_ml is not null and verification_status = 'SIMULATED'",
+            Long.class));
+    assertEquals(
+        21L,
+        jdbc.queryForObject(
+            "select count(*) from product_ingredients where allergen_disclosure_status = 'UNKNOWN' and verification_status = 'SIMULATED'",
+            Long.class));
+    assertEquals(
+        "Juniper Coffee",
+        jdbc.queryForObject(
+            "select brand_name from stores where code = 'JUNIPER_COFFEE'", String.class));
   }
 
   @Test
@@ -132,11 +190,64 @@ class VocabularySeedPostgresIntegrationTest {
     }
   }
 
+  @Test
+  void seedPreservesOperatorEditedProductTranslation() {
+    var jdbc = new JdbcTemplate(dataSource);
+    runSeed();
+    Long translationId =
+        jdbc.queryForObject(
+            "select translation.id from product_translations translation join products product on product.id = translation.product_id where product.code = 'CAFE_LATTE' and translation.locale = 'vi-VN'",
+            Long.class);
+    String originalName =
+        jdbc.queryForObject(
+            "select name from product_translations where id = ?", String.class, translationId);
+    String operatorName = "Latte Juniper đã chỉnh tay";
+    try {
+      jdbc.update(
+          "update product_translations set name = ? where id = ?", operatorName, translationId);
+      runSeed();
+      assertEquals(
+          operatorName,
+          jdbc.queryForObject(
+              "select name from product_translations where id = ?", String.class, translationId));
+    } finally {
+      jdbc.update(
+          "update product_translations set name = ? where id = ?", originalName, translationId);
+    }
+  }
+
+  @Test
+  void seedPreservesOperatorEditedJapaneseProductTranslation() {
+    var jdbc = new JdbcTemplate(dataSource);
+    runSeed();
+    Long translationId =
+        jdbc.queryForObject(
+            "select translation.id from product_translations translation join products product on product.id = translation.product_id where product.code = 'CAFE_LATTE' and translation.locale = 'ja-JP'",
+            Long.class);
+    String originalName =
+        jdbc.queryForObject(
+            "select name from product_translations where id = ?", String.class, translationId);
+    String operatorName = "ラテ（運営編集）";
+    try {
+      jdbc.update(
+          "update product_translations set name = ? where id = ?", operatorName, translationId);
+      runSeed();
+      assertEquals(
+          operatorName,
+          jdbc.queryForObject(
+              "select name from product_translations where id = ?", String.class, translationId));
+    } finally {
+      jdbc.update(
+          "update product_translations set name = ? where id = ?", originalName, translationId);
+    }
+  }
+
   private void runSeed() {
     var populator =
         new ResourceDatabasePopulator(
             new ClassPathResource("db/vocabulary-schema-extras.sql"),
-            new ClassPathResource("db/seed/juniper-vocabulary-v2.sql"));
+            new ClassPathResource("db/seed/juniper-vocabulary-v2.sql"),
+            new ClassPathResource("db/seed/cafe/structured-catalog.sql"));
     populator.setSeparator("@@");
     DatabasePopulatorUtils.execute(populator, dataSource);
   }
@@ -147,6 +258,10 @@ class VocabularySeedPostgresIntegrationTest {
         count(jdbc, "shop_catalogs"),
         count(jdbc, "products"),
         count(jdbc, "product_variants"),
+        count(jdbc, "product_translations"),
+        count(jdbc, "ingredients"),
+        count(jdbc, "ingredient_translations"),
+        count(jdbc, "product_ingredients"),
         count(jdbc, "product_modifier_groups"),
         count(jdbc, "product_modifiers"),
         count(jdbc, "vocabulary_terms"),

@@ -18,6 +18,8 @@ export interface WorldVehicleDto {
 
   sortOrder: number;
 
+  scheduledPassengerCount: number;
+
   active: boolean;
 }
 

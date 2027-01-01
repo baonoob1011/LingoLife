@@ -16,6 +16,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_external_identity_unique
 CREATE INDEX IF NOT EXISTS auth_sessions_user_active
     ON auth_sessions (user_id, expires_at) WHERE revoked_at IS NULL@@
 
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'store_payments'::regclass
+          AND conname = 'chk_store_payments_payment_method'
+    ) THEN
+        ALTER TABLE store_payments
+            ADD CONSTRAINT chk_store_payments_payment_method
+            CHECK (payment_method IN ('GAME_WALLET', 'LEARNING_SIMULATION'));
+    END IF;
+END
+$$@@
+
 CREATE UNIQUE INDEX IF NOT EXISTS refresh_tokens_one_active
     ON refresh_tokens (session_id) WHERE consumed_at IS NULL AND revoked_at IS NULL@@
 

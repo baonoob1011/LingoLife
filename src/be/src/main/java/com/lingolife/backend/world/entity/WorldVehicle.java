@@ -14,6 +14,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(
@@ -61,6 +62,11 @@ public class WorldVehicle extends BaseEntity {
   @Builder.Default
   @Column(name = "sort_order", nullable = false)
   private int sortOrder = 0;
+
+  @Builder.Default
+  @Column(name = "scheduled_passenger_count", nullable = false)
+  @ColumnDefault("0")
+  private int scheduledPassengerCount = 0;
 
   @Builder.Default
   @Column(nullable = false)

@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, Vector3, type Group } from "three";
 import {
   emitLiveCaption,
-  NPC_ORDERS,
+  NPC_CUSTOMERS,
   showCafeNotice,
   simActors,
   useCafeSim,
@@ -11,6 +11,11 @@ import {
   type ServerPhase,
   type TableOrderFood,
 } from "./cafeSimulation";
+import type {
+  CafeCatalogData,
+  CafeCatalogDialogueScript,
+  CafeDialogueScriptStage,
+} from "../contracts/cafeCatalog";
 import { CAFE_SEATS, type CafeSeat } from "./cafeObjects";
 import { conversation, people, type Person } from "./people";
 import { Resident, type ResidentPose } from "./Residents";
@@ -19,7 +24,6 @@ import { npcToPerson } from "./npcPerson";
 import { ModelClone } from "./RealCafeAssets";
 import { doorChime } from "./sound";
 import { usePortal } from "./Portals";
-import { CAFE_BRAND } from "./cafeBrand";
 
 const DOOR_POS: [number, number] = [0.35, -0.78];
 const ORDER_POS: [number, number] = [1.55, -6.55];
@@ -31,6 +35,96 @@ const SEAT_CHAIR: [number, number] = [3.52, -2.27]; // renders at z = -2.80 when
 const TABLE_CUP_POS: [number, number, number] = [3.52, 0.802, -2.18];
 const CUSTOMER_PICKUP_CUP: [number, number, number] = [-0.14, 1.045, -7.64];
 const PLAYER_PICKUP_CUP: [number, number, number] = [0.22, 1.045, -7.64];
+
+type CafeCustomerOrder = {
+  customer: string;
+  drinkColor: string;
+  isIced: boolean;
+  orderRequest: CafeCatalogDialogueScript | null;
+  orderConfirmation: CafeCatalogDialogueScript | null;
+  pickupCallout: CafeCatalogDialogueScript | null;
+  customerThanks: CafeCatalogDialogueScript | null;
+};
+
+function dialogueScript(
+  catalog: CafeCatalogData | null,
+  stage: CafeDialogueScriptStage,
+  values: Record<string, string> = {},
+): CafeCatalogDialogueScript | null {
+  const script = catalog?.dialogueScripts.find(
+    (entry) => entry.stage === stage,
+  );
+  if (!script) return null;
+  const placeholders = script.content.match(/\{\w+\}/g) ?? [];
+  if (
+    placeholders.some((placeholder) => {
+      const key = placeholder.slice(1, -1);
+      return !values[key]?.trim();
+    })
+  ) {
+    return null;
+  }
+  return {
+    ...script,
+    content: script.content.replace(
+      /\{(\w+)\}/g,
+      (_match, key: string) => values[key] ?? "",
+    ),
+  };
+}
+
+function emitCafeDialogue(
+  speaker: string,
+  script: CafeCatalogDialogueScript | null,
+  gender: "male" | "female",
+  sourcePos: [number, number],
+) {
+  if (!script?.content.trim()) return;
+  const isVietnamese = script.language.toLowerCase().startsWith("vi");
+  emitLiveCaption(
+    speaker,
+    isVietnamese ? "" : script.content,
+    isVietnamese ? script.content : "",
+    gender,
+    sourcePos,
+  );
+}
+
+function createNpcOrders(catalog: CafeCatalogData | null): CafeCustomerOrder[] {
+  const menuItems =
+    catalog?.items.filter(
+      (item) => item.available && item.categoryCode !== "BAKERY",
+    ) ?? [];
+  return NPC_CUSTOMERS.map((customer, index) => {
+    const item = menuItems[index % Math.max(menuItems.length, 1)];
+    const name = item?.name;
+    const hasMenuItem = Boolean(name);
+    const drinkColor =
+      item?.categoryCode === "TEA"
+        ? "#c6a346"
+        : item?.categoryCode === "COLD_DRINKS"
+          ? "#bc8f65"
+          : "#5b3522";
+    return {
+      customer,
+      drinkColor,
+      isIced: item?.categoryCode === "COLD_DRINKS",
+      orderRequest: dialogueScript(catalog, "DIALOGUE_SCRIPT_ORDER_REQUEST", {
+        item: name ?? "",
+      }),
+      orderConfirmation: hasMenuItem
+        ? dialogueScript(catalog, "DIALOGUE_SCRIPT_ORDER_CONFIRMATION")
+        : null,
+      pickupCallout: dialogueScript(catalog, "DIALOGUE_SCRIPT_PICKUP_CALLOUT", {
+        item: name ?? "",
+        customer,
+      }),
+      customerThanks: hasMenuItem
+        ? dialogueScript(catalog, "DIALOGUE_SCRIPT_CUSTOMER_THANKS")
+        : null,
+    };
+  });
+}
 
 const MAYA_STAND: [number, number] = [2.25, -6.35];
 const MAYA_BAR_PASS: [number, number] = [0.85, -6.88];
@@ -174,7 +268,7 @@ function TakeawayCupMesh({
             <cylinderGeometry args={[0.046, 0.035, 0.17, 16]} />
             <meshStandardMaterial color="#fbf6ee" roughness={0.35} />
           </mesh>
-          {/* Kraft protective sleeve with Starbucks-style green medallion */}
+          {/* Kraft protective sleeve with a neutral green medallion */}
           <mesh position={[0, 0.082, 0]}>
             <cylinderGeometry args={[0.044, 0.039, 0.068, 16]} />
             <meshStandardMaterial color="#b27848" roughness={0.82} />
@@ -407,13 +501,16 @@ export function CafeActors({
   croissant,
   cake,
   npcs,
+  catalog,
 }: {
   croissant: Group;
   cake: Group;
   npcs: NpcDto[];
+  catalog: CafeCatalogData | null;
 }) {
   const customerPhase = useCafeSim((s) => s.customerPhase);
   const customerOrderIdx = useCafeSim((s) => s.customerOrderIdx);
+  const npcOrders = useMemo(() => createNpcOrders(catalog), [catalog]);
   const customerCupOnPickup = useCafeSim((s) => s.customerCupOnPickup);
   const customerCupHeld = useCafeSim((s) => s.customerCupHeld);
   const customerCupOnTable = useCafeSim((s) => s.customerCupOnTable);
@@ -454,7 +551,7 @@ export function CafeActors({
     [customerNpc],
   );
 
-  // Floor Server NPC: Maya (Starbucks Siren-Green staff uniform!)
+  // Floor Server NPC: Maya (Juniper green staff uniform)
   const mayaNpc = npcs.find((npc) => npc.npcCode === "CAFE_SERVER_MAYA_01");
   const maya = useMemo<Person>(
     () =>
@@ -570,7 +667,7 @@ export function CafeActors({
     const mState = mayaFsm.current;
     const sim = useCafeSim.getState();
     const portal = usePortal.getState();
-    const order = NPC_ORDERS[state.orderIdx % NPC_ORDERS.length];
+    const order = npcOrders[state.orderIdx % npcOrders.length];
 
     // Pulse glow ring on player's ready counter cup
     if (glowRef.current) {
@@ -733,10 +830,9 @@ export function CafeActors({
               mState.timer = 2.6;
               if (mState.targetSeat) {
                 mState.greetedSeatId = mState.targetSeat.id;
-                emitLiveCaption(
+                emitCafeDialogue(
                   "Maya (Server)",
-                  CAFE_BRAND.dialogue.serverGreetingEn,
-                  CAFE_BRAND.dialogue.serverGreetingVi,
+                  dialogueScript(catalog, "DIALOGUE_SCRIPT_SERVER_GREETING"),
                   "female",
                   [maya.x, maya.z],
                 );
@@ -836,10 +932,11 @@ export function CafeActors({
                 tableDrinkSips: ord?.drinkName ? 3 : 0,
                 tableFoodBites: ord && ord.foodKind !== "none" ? 3 : 0,
               });
-              emitLiveCaption(
+              emitCafeDialogue(
                 "Maya (Server)",
-                `Here's your ${itemDesc}! Enjoy, and press E if you'd like anything else.`,
-                `Món ${itemDesc} của bạn đây! Chúc ngon miệng, cần gọi thêm gì cứ bấm E nhé.`,
+                dialogueScript(catalog, "DIALOGUE_SCRIPT_SERVER_DELIVERY", {
+                  item: itemDesc,
+                }),
                 "female",
                 [maya.x, maya.z],
               );
@@ -972,20 +1069,18 @@ export function CafeActors({
         }
         if (!state.stepCaptionSent && state.timer < 4.3) {
           state.stepCaptionSent = true;
-          emitLiveCaption(
+          emitCafeDialogue(
             `${order.customer} (Customer)`,
-            order.orderEn,
-            order.orderVi,
+            order.orderRequest,
             "female",
             [ORDER_POS[0], ORDER_POS[1]],
           );
         }
         if (state.timer < 2.2 && state.wp === 0) {
           state.wp = 1;
-          emitLiveCaption(
+          emitCafeDialogue(
             "Leo (Barista)",
-            order.confirmEn,
-            order.confirmVi,
+            order.orderConfirmation,
             "male",
             [1.38, -8.5],
           );
@@ -1032,10 +1127,9 @@ export function CafeActors({
         state.timer -= dt;
         if (state.timer <= 0) {
           useCafeSim.setState({ customerCupOnPickup: true });
-          emitLiveCaption(
+          emitCafeDialogue(
             "Leo (Barista)",
-            order.calloutEn,
-            order.calloutVi,
+            order.pickupCallout,
             "male",
             [0, -7.8],
           );
@@ -1068,10 +1162,9 @@ export function CafeActors({
             customer.moving = false;
             customer.yaw = Math.PI;
             state.wp = 1;
-            emitLiveCaption(
+            emitCafeDialogue(
               `${order.customer} (Customer)`,
-              order.thanksEn,
-              order.thanksVi,
+              order.customerThanks,
               "female",
               [0, -7.0],
             );
@@ -1144,7 +1237,7 @@ export function CafeActors({
             state.wp += 1;
           } else {
             doorChime();
-            state.orderIdx = (state.orderIdx + 1) % NPC_ORDERS.length;
+            state.orderIdx = (state.orderIdx + 1) % npcOrders.length;
             useCafeSim.setState({ customerOrderIdx: state.orderIdx });
             transition("OUTSIDE_WAIT", 6.0);
           }
@@ -1155,11 +1248,11 @@ export function CafeActors({
   });
 
   const activeSeat = CAFE_SEATS.find((s) => s.id === tableSeatId);
-  const activeCustomerOrder = NPC_ORDERS[customerOrderIdx % NPC_ORDERS.length];
+  const activeCustomerOrder = npcOrders[customerOrderIdx % npcOrders.length];
 
   return (
     <group>
-      {/* Floor Server: Maya (Starbucks-green uniform, table service!) */}
+      {/* Floor Server: Maya (Juniper green uniform, table service) */}
       {mayaNpc && (
         <Resident
           p={maya}

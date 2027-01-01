@@ -1,7 +1,14 @@
-import { bikeBlocked, intersectsBike } from "./bikeCollision";
+import { bikeBlocked } from "./bikeCollision";
 import { create } from "zustand";
 import { grid, distance, road, meters, type Point } from "./city";
-import { lanes, lanePoint, patrolStreets, signalDistance } from "./lanes";
+import {
+  findNearestLaneForPose,
+  vehicleHalfLength,
+  lanes,
+  lanePoint,
+  patrolStreets,
+  signalDistance,
+} from "./lanes";
 import { fleet, stops } from "./traffic";
 import { people } from "./people";
 import { GRAB_BIKE_BRAND, calculateGrabBikeFare } from "./grabBikeBrand";
@@ -393,7 +400,11 @@ function obstacleAhead(bike: GrabBikeUnit, px: number, pz: number): number {
     const dz = other.z - bike.z;
     const fwd = dx * cx + dz * sz;
     const lat = Math.abs(-dx * sz + dz * cx);
-    if (fwd > 0 && lat < 1.35) minClear = Math.min(minClear, fwd - 2.6);
+    if (fwd > 0 && lat < 1.35)
+      minClear = Math.min(
+        minClear,
+        fwd - vehicleHalfLength(other.kind) - vehicleHalfLength(),
+      );
   }
   // Check against other GrabBikes
   for (const other of grabBikes) {
@@ -428,6 +439,95 @@ function obstacleAhead(bike: GrabBikeUnit, px: number, pz: number): number {
       minClear = Math.min(minClear, fwd - 1.6);
   }
   return minClear;
+}
+
+const reversePaths = new WeakMap<
+  GrabBikeUnit,
+  { x: number; z: number; yaw: number; shift: number; progress: number }
+>();
+const reverseProbe = { x: 0, z: 0, yaw: 0 };
+const reverseDistance = 5;
+const reverseSpeed = 1.25;
+
+function yieldToOncoming(
+  bike: GrabBikeUnit,
+  dt: number,
+  px: number,
+  pz: number,
+) {
+  let path = reversePaths.get(bike);
+  if (!path) {
+    if ((bike.stuckFor ?? 0) < 3.5 || bike.speed > 0.2) return false;
+    const c = Math.cos(bike.yaw),
+      s = Math.sin(bike.yaw);
+    const blocked = fleet.some((car) => {
+      const dx = car.x - bike.x,
+        dz = car.z - bike.z;
+      const forward = dx * c - dz * s;
+      return (
+        car.speed < 0.2 &&
+        Math.cos(car.yaw - bike.yaw) < -0.9 &&
+        forward > 0 &&
+        forward < vehicleHalfLength(car.kind) + 3 &&
+        Math.abs(dx * s + dz * c) < 1.7
+      );
+    });
+    if (!blocked) return false;
+    const lane = findNearestLaneForPose(bike.x, bike.z, bike.yaw);
+    const yaw = Math.atan2(lane.a.z - lane.b.z, lane.b.x - lane.a.x);
+    const dx = bike.x - lane.a.x,
+      dz = bike.z - lane.a.z;
+    const side = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    if (
+      Math.cos(yaw - bike.yaw) < 0.98 ||
+      side >= 0 ||
+      side < -grid.radius ||
+      dx * Math.cos(yaw) - dz * Math.sin(yaw) < reverseDistance + 1
+    )
+      return false;
+    path = {
+      x: bike.x,
+      z: bike.z,
+      yaw,
+      shift: grid.radius / 2 - side,
+      progress: 0,
+    };
+    reversePaths.set(bike, path);
+  }
+  const t = Math.min(1, path.progress + (dt * reverseSpeed) / reverseDistance);
+  const offset = path.shift * t * t * (3 - 2 * t);
+  const c = Math.cos(path.yaw),
+    s = Math.sin(path.yaw);
+  reverseProbe.x = path.x - c * t * reverseDistance + s * offset;
+  reverseProbe.z = path.z + s * t * reverseDistance + c * offset;
+  reverseProbe.yaw =
+    path.yaw + Math.atan((6 * path.shift * t * (1 - t)) / reverseDistance);
+  bike.speed = 0;
+  bike.brake = true;
+  if (
+    bikeBlocked(reverseProbe, fleet) ||
+    bikeBlocked(reverseProbe, grabBikes, bike) ||
+    (bike.rideState !== "IN_TRANSIT" &&
+      Math.hypot(px - reverseProbe.x, pz - reverseProbe.z) < 1.5) ||
+    people.some((p) => !p.riding && distance(p, reverseProbe) < 1.5)
+  )
+    return true;
+  bike.travel -= distance(bike, reverseProbe);
+  Object.assign(bike, reverseProbe);
+  path.progress = t;
+  if (t === 1) {
+    reversePaths.delete(bike);
+    bike.stuckFor = 0;
+    if (bike.patrol && bike.rideState === "AVAILABLE") {
+      bike.plan.length = 0;
+      patrolStreets(
+        findNearestLaneForPose(bike.x, bike.z, bike.yaw),
+        bike.laneIdx++,
+        bike.plan,
+      );
+    }
+  }
+  return true;
 }
 
 export function stepGrabBikes(
@@ -482,6 +582,7 @@ export function stepGrabBikes(
       continue;
     }
 
+    if (yieldToOncoming(bike, dt, px, pz)) continue;
     const goal = bike.plan[0];
     const dx = goal.x - bike.x;
     const dz = goal.z - bike.z;
@@ -546,26 +647,14 @@ export function stepGrabBikes(
       bike.brake = true;
     }
     const signalBlocked = Number.isFinite(signalGap) && signalGap < 0.35;
-    const isStuckCreep = (bike.stuckFor ?? 0) >= 3.5 && !signalBlocked;
     const candidate = {
-      x: bike.x + Math.cos(bike.yaw) * (isStuckCreep ? Math.max(stepDist, dt * 2.2) : stepDist),
-      z: bike.z - Math.sin(bike.yaw) * (isStuckCreep ? Math.max(stepDist, dt * 2.2) : stepDist),
+      x: bike.x + Math.cos(bike.yaw) * stepDist,
+      z: bike.z - Math.sin(bike.yaw) * stepDist,
       yaw: bike.yaw,
     };
-    const separatingFrom = (list: readonly { x: number; z: number; yaw: number; kind?: string }[], skip?: object) =>
-      list.some((other) => {
-        if (other === skip || !intersectsBike(candidate, other)) return false;
-        if (intersectsBike(bike, other)) {
-          const currDistSq = (bike.x - other.x) ** 2 + (bike.z - other.z) ** 2;
-          const nextDistSq =
-            (candidate.x - other.x) ** 2 + (candidate.z - other.z) ** 2;
-          if (nextDistSq > currDistSq + 1e-6) return false;
-        }
-        return true;
-      });
     if (
-      !isStuckCreep &&
-      (separatingFrom(fleet) || separatingFrom(grabBikes, bike))
+      bikeBlocked(candidate, fleet) ||
+      bikeBlocked(candidate, grabBikes, bike)
     ) {
       bike.yaw = previousYaw;
       bike.speed = 0;
@@ -575,14 +664,14 @@ export function stepGrabBikes(
       if (!signalBlocked) bike.stuckFor = (bike.stuckFor ?? 0) + dt;
       continue;
     }
-    if (stepDist < 0.01 && !signalBlocked) {
+    if (bike.speed < 0.2 && !signalBlocked) {
       bike.stuckFor = (bike.stuckFor ?? 0) + dt;
-    } else if (stepDist > 0.02 || signalBlocked) {
+    } else {
       bike.stuckFor = 0;
     }
     bike.x = candidate.x;
     bike.z = candidate.z;
-    bike.travel += isStuckCreep ? Math.max(stepDist, dt * 2.2) : stepDist;
+    bike.travel += stepDist;
 
     if (bike.rideState === "IN_TRANSIT") {
       const rem =

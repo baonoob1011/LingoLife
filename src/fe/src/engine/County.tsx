@@ -16,6 +16,7 @@ import {
   Mesh,
   BackSide,
   SRGBColorSpace,
+  Shape,
   Vector3,
   type Group,
 } from "three";
@@ -479,11 +480,64 @@ function SouthCathedralLoopRoad() {
   );
 }
 
+const PARK_WEST_SIDEWALK_START_X = 74.8;
+const PARK_WEST_SIDEWALK_WIDTH = 3.0;
+const PARK_CROSSWALK_CENTER_X = 76.16;
+const PARK_CROSSWALK_LENGTH = 1.55;
+const PARK_SIDEWALK_RAMP_DEPTH = 0.8;
+
+function createParkSidewalkRampShape(inwardSign: -1 | 1): Shape {
+  const shape = new Shape();
+  const crosswalkEdgeX = PARK_CROSSWALK_CENTER_X + PARK_CROSSWALK_LENGTH / 2;
+  const widthAtRoadEdge = crosswalkEdgeX - PARK_WEST_SIDEWALK_START_X;
+  const inwardShapeY = -inwardSign * PARK_SIDEWALK_RAMP_DEPTH;
+
+  shape.moveTo(0, 0);
+  if (inwardSign > 0) {
+    shape.lineTo(0, inwardShapeY);
+    shape.lineTo(PARK_WEST_SIDEWALK_WIDTH, inwardShapeY);
+    shape.lineTo(widthAtRoadEdge, 0);
+  } else {
+    shape.lineTo(widthAtRoadEdge, 0);
+    shape.lineTo(PARK_WEST_SIDEWALK_WIDTH, inwardShapeY);
+    shape.lineTo(0, inwardShapeY);
+  }
+  shape.closePath();
+
+  return shape;
+}
+
+function ParkSidewalkRamp({
+  edgeZ,
+  inwardSign,
+}: {
+  edgeZ: number;
+  inwardSign: -1 | 1;
+}) {
+  const shape = useMemo(
+    () => createParkSidewalkRampShape(inwardSign),
+    [inwardSign],
+  );
+
+  return (
+    <mesh
+      position={[PARK_WEST_SIDEWALK_START_X, 0, edgeZ]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      receiveShadow
+    >
+      <shapeGeometry args={[shape]} />
+      <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
+    </mesh>
+  );
+}
+
 function ParkPerimeterLoopRoad() {
   const northZ = PARK_NORTH_ROAD_Z;
   const southZ = PARK_SOUTH_ROAD_Z;
   const eastX = PARK_EAST_ROAD_X;
   const roadHalfW = 3.4;
+  const westSidewalkStartZ = northZ + roadHalfW;
+  const westSidewalkEndZ = southZ - roadHalfW;
   const asphaltY = -0.025;
   const paintY = -0.007;
   const lineOffsets = [-0.105, 0.105];
@@ -548,13 +602,26 @@ function ParkPerimeterLoopRoad() {
       {/* Inner sidewalks & kerbs framing Jardin Royal Park (x = 77.8..112.6, z = -40.4..8.0) */}
       {/* West inner sidewalk along East Avenue east side (x = 74.8..77.8, z = -42.8..10.4) */}
       <mesh
-        position={[76.3, 0.0, -16.2]}
+        position={[
+          PARK_WEST_SIDEWALK_START_X + PARK_WEST_SIDEWALK_WIDTH / 2,
+          0.0,
+          (westSidewalkStartZ + westSidewalkEndZ) / 2,
+        ]}
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
       >
-        <planeGeometry args={[3.0, 53.2]} />
+        <planeGeometry
+          args={[
+            PARK_WEST_SIDEWALK_WIDTH,
+            westSidewalkEndZ -
+              westSidewalkStartZ -
+              PARK_SIDEWALK_RAMP_DEPTH * 2,
+          ]}
+        />
         <meshStandardMaterial color="#d7bf9b" roughness={0.95} />
       </mesh>
+      <ParkSidewalkRamp edgeZ={westSidewalkStartZ} inwardSign={1} />
+      <ParkSidewalkRamp edgeZ={westSidewalkEndZ} inwardSign={-1} />
       <mesh
         position={[74.87, 0.012, -16.2]}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -704,7 +771,7 @@ function ParkPerimeterLoopRoad() {
         ewStripeOffsetsZ.map((dz) => (
           <mesh
             key={`park-xwalk-${rz}-${dz}`}
-            position={[76.16, paintY, rz + dz]}
+            position={[PARK_CROSSWALK_CENTER_X, paintY, rz + dz]}
             rotation={[-Math.PI / 2, 0, 0]}
             receiveShadow
           >

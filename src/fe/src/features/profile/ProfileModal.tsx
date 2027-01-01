@@ -236,6 +236,8 @@ export function ProfileModal({
               >
                 <option value="en-US">English (US)</option>
                 <option value="vi-VN">Tiếng Việt</option>
+                <option value="ja-JP">日本語</option>
+                <option value="zh-CN">简体中文</option>
               </select>
             </label>
           </div>

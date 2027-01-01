@@ -15,12 +15,18 @@ import com.lingolife.backend.store.dto.response.OrderQuoteResponse;
 import com.lingolife.backend.store.dto.response.OrderResponse;
 import com.lingolife.backend.store.dto.response.PaymentResponse;
 import com.lingolife.backend.store.dto.response.RestockResponse;
+import com.lingolife.backend.store.dto.response.StoreCatalogResponse;
 import com.lingolife.backend.store.dto.response.StorePageResponse;
 import com.lingolife.backend.store.dto.response.WorkResponse;
 import com.lingolife.backend.store.enums.NpcWorkStatus;
 import java.util.List;
+import java.util.Optional;
 
 public interface StoreBusinessService {
+  StoreCatalogResponse catalogByCode(String storeCode, String catalogCode, String locale);
+
+  Optional<StoreCatalogResponse> catalogByBuildingId(Long buildingId, String locale);
+
   List<CatalogResponse> catalogs(Long storeId);
 
   StorePageResponse<CatalogItemResponse> catalogItems(

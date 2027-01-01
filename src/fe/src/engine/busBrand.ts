@@ -15,7 +15,6 @@ export const BUS_BRAND = {
   },
   passengers: {
     roles: ["Student", "Shopper", "Visitor", "Commuter"],
-    count: 6,
     seats: [
       { x: -1.75, z: -0.64 },
       { x: -1.75, z: 0.64 },

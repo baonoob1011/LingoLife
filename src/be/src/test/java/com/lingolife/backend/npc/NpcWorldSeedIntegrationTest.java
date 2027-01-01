@@ -104,7 +104,7 @@ class NpcWorldSeedIntegrationTest {
     assertEquals(36, sceneRepository.count());
     assertEquals(53, roleRepository.count());
     assertEquals(80, npcRepository.count());
-    assertEquals(8, knowledgeRepository.count());
+    assertEquals(104, knowledgeRepository.count());
     assertEquals(2, jobAssignmentRepository.count());
     var jobAssignments = jobAssignmentRepository.findAll();
     assertTrue(
@@ -159,10 +159,9 @@ class NpcWorldSeedIntegrationTest {
     NpcKnowledge catalogKnowledge =
         knowledgeRepository
             .findByBuildingIdAndTopicAndLanguage(
-                cafeBuilding.getId(), "CAFE_VERIFIED_CATALOG", "en-US")
+                cafeBuilding.getId(), "CAFE_CATALOG_SOURCE_POLICY_V2", "en-US")
             .orElseThrow();
-    assertTrue(catalogKnowledge.getContent().contains("Chocolate muffin $3.95"));
-    assertTrue(catalogKnowledge.getContent().contains("Cappuccino $4.50"));
+    assertTrue(catalogKnowledge.getContent().contains("active Juniper catalog"));
     catalogKnowledge.setContent("Operator-maintained café catalog instructions.");
     knowledgeRepository.saveAndFlush(catalogKnowledge);
 
@@ -177,16 +176,51 @@ class NpcWorldSeedIntegrationTest {
         "Operator-maintained café catalog instructions.",
         knowledgeRepository
             .findByBuildingIdAndTopicAndLanguage(
-                cafeBuilding.getId(), "CAFE_VERIFIED_CATALOG", "en-US")
+                cafeBuilding.getId(), "CAFE_CATALOG_SOURCE_POLICY_V2", "en-US")
             .orElseThrow()
             .getContent());
     assertTrue(
         knowledgeRepository
             .findByBuildingIdAndTopicAndLanguage(
-                cafeBuilding.getId(), "CAFE_FACTUAL_LIMITS", "en-US")
+                cafeBuilding.getId(), "CAFE_FACTUAL_LIMITS_V2", "en-US")
             .orElseThrow()
             .getContent()
-            .contains("does not provide a verified allergen matrix"));
+            .contains("never give a safety guarantee"));
+    assertTrue(
+        knowledgeRepository
+            .findByBuildingIdAndTopicAndLanguage(
+                cafeBuilding.getId(), "CAFE_POLICY_BOUNDARY_V2", "ja-JP")
+            .isPresent());
+    assertTrue(
+        knowledgeRepository
+            .findByBuildingIdAndTopicAndLanguage(
+                cafeBuilding.getId(), "CAFE_POLICY_BOUNDARY_V2", "zh-CN")
+            .isPresent());
+    assertTrue(
+        knowledgeRepository
+            .findByBuildingIdAndTopicAndLanguage(
+                cafeBuilding.getId(), "CAFE_INGREDIENT_QUERY_V1", "ja-JP")
+            .isPresent());
+    var dialogueScripts =
+        npcCatalogService.findDialogueScriptsByBuilding(cafeBuilding.getId(), "vi");
+    assertEquals(7, dialogueScripts.size());
+    assertTrue(
+        dialogueScripts.stream()
+            .anyMatch(
+                script ->
+                    script.stage().equals("DIALOGUE_SCRIPT_ORDER_REQUEST")
+                        && script.content().contains("{item}")
+                        && script.language().equals("vi-VN")));
+    var japaneseDialogueScripts =
+        npcCatalogService.findDialogueScriptsByBuilding(cafeBuilding.getId(), "ja");
+    var chineseDialogueScripts =
+        npcCatalogService.findDialogueScriptsByBuilding(cafeBuilding.getId(), "zh-CN");
+    assertEquals(7, japaneseDialogueScripts.size());
+    assertEquals(7, chineseDialogueScripts.size());
+    assertTrue(
+        japaneseDialogueScripts.stream().allMatch(script -> script.language().equals("ja-JP")));
+    assertTrue(
+        chineseDialogueScripts.stream().allMatch(script -> script.language().equals("zh-CN")));
   }
 
   @Test

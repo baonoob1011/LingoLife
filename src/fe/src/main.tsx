@@ -65,56 +65,57 @@ function LoadedWorld({ worldEnter }: { worldEnter: WorldEnterDto }) {
             return list;
           }),
       import("./engine/buildingCatalog"),
-    ]).then(([buildingsResult, catalogResult]) => {
-      if (!active) return;
-      if (buildingsResult.status === "rejected") {
-        const error: unknown = buildingsResult.reason;
-        const expired = error instanceof ApiError && error.status === 401;
-        setSessionExpired(expired);
-        setErrorDetail(
-          expired
-            ? "Your session expired. Please sign in again."
-            : error instanceof ApiError
-              ? `Building request failed (${error.status}). Please retry.`
-              : "Could not connect to the building server. Please retry.",
-        );
-        setState("error");
-        return;
-      }
-      if (catalogResult.status === "rejected") {
-        setReloadRequired(true);
-        setErrorDetail("Game files failed to load. Please reload the page.");
-        setState("error");
-        return;
-      }
-      try {
-        catalogResult.value.applyBuildingCatalog(
-          WORLD_CODE,
-          worldEnter.worldId,
-          buildingsResult.value,
-        );
-        void Promise.all([
-          loadWorldVehicles(WORLD_CODE),
-          import("./engine/traffic"),
-        ])
-          .then(([vehicles, trafficMod]) => {
-            if (active && vehicles.length > 0) {
-              trafficMod.hydrateFleetFromCatalog(vehicles);
-            }
-          })
-          .catch(() => {
-            // Keep default local fleet if vehicle catalog endpoint is unavailable
-          });
-        setState("ready");
-      } catch (error) {
-        setErrorDetail(
-          error instanceof Error
-            ? error.message
-            : "Building data does not match the city collision map.",
-        );
-        setState("error");
-      }
-    });
+      loadWorldVehicles(WORLD_CODE),
+      import("./engine/traffic"),
+    ]).then(
+      ([buildingsResult, catalogResult, vehiclesResult, trafficResult]) => {
+        if (!active) return;
+        if (buildingsResult.status === "rejected") {
+          const error: unknown = buildingsResult.reason;
+          const expired = error instanceof ApiError && error.status === 401;
+          setSessionExpired(expired);
+          setErrorDetail(
+            expired
+              ? "Your session expired. Please sign in again."
+              : error instanceof ApiError
+                ? `Building request failed (${error.status}). Please retry.`
+                : "Could not connect to the building server. Please retry.",
+          );
+          setState("error");
+          return;
+        }
+        if (catalogResult.status === "rejected") {
+          setReloadRequired(true);
+          setErrorDetail("Game files failed to load. Please reload the page.");
+          setState("error");
+          return;
+        }
+        if (trafficResult.status === "rejected") {
+          setReloadRequired(true);
+          setErrorDetail("Game files failed to load. Please reload the page.");
+          setState("error");
+          return;
+        }
+        try {
+          catalogResult.value.applyBuildingCatalog(
+            WORLD_CODE,
+            worldEnter.worldId,
+            buildingsResult.value,
+          );
+          trafficResult.value.hydrateFleetFromCatalog(
+            vehiclesResult.status === "fulfilled" ? vehiclesResult.value : [],
+          );
+          setState("ready");
+        } catch (error) {
+          setErrorDetail(
+            error instanceof Error
+              ? error.message
+              : "Building data does not match the city collision map.",
+          );
+          setState("error");
+        }
+      },
+    );
     return () => {
       active = false;
     };

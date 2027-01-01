@@ -1,6 +1,7 @@
 package com.lingolife.backend.store.entity;
 
 import com.lingolife.backend.common.entity.BaseEntity;
+import com.lingolife.backend.store.enums.StorePaymentMethod;
 import com.lingolife.backend.store.enums.StorePaymentStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +20,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -45,6 +47,12 @@ public class StorePayment extends BaseEntity {
   @JdbcTypeCode(SqlTypes.CHAR)
   @Column(name = "currency", nullable = false, columnDefinition = "char(3)")
   private String currency;
+
+  @Builder.Default
+  @Enumerated(EnumType.STRING)
+  @Column(name = "payment_method", nullable = false, length = 32)
+  @ColumnDefault("'GAME_WALLET'")
+  private StorePaymentMethod paymentMethod = StorePaymentMethod.GAME_WALLET;
 
   @Enumerated(EnumType.STRING)
   @Column(name = "status", nullable = false, length = 24)

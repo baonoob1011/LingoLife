@@ -39,11 +39,11 @@ public class WorldVehicleBootstrapRunner implements ApplicationRunner {
 
     List<VehicleSeed> seeds =
         List.of(
-            new VehicleSeed("maple-taxi-01", "taxi", true, 6.5, -1.7, Math.PI, 0),
-            new VehicleSeed("maple-bus-01", "bus", false, 48.5, -34.03, Math.PI, 1),
-            new VehicleSeed("maple-sedan-01", "sedan", false, 37.8, 1.7, 0.0, 2),
-            new VehicleSeed("maple-suv-01", "suv", false, -9.8, 45.1, 0.0, 3),
-            new VehicleSeed("maple-hatchback-01", "hatchback", false, 91.4, -44.5, 0.0, 4));
+            new VehicleSeed("maple-taxi-01", "taxi", true, 6.5, -1.7, Math.PI, 0, 0),
+            new VehicleSeed("maple-bus-01", "bus", false, 48.5, -34.03, Math.PI, 1, 2),
+            new VehicleSeed("maple-sedan-01", "sedan", false, 37.8, 1.7, 0.0, 2, 0),
+            new VehicleSeed("maple-suv-01", "suv", false, -9.8, 45.1, 0.0, 3, 0),
+            new VehicleSeed("maple-hatchback-01", "hatchback", false, 91.4, -44.5, 0.0, 4, 0));
 
     int inserted = 0;
     for (VehicleSeed seed : seeds) {
@@ -52,8 +52,11 @@ public class WorldVehicleBootstrapRunner implements ApplicationRunner {
               .findByWorldIdAndVehicleCode(mapleWorld.getId(), seed.vehicleCode())
               .orElse(null);
       if (existing != null) {
-        if (existing.getSortOrder() != seed.sortOrder() || !existing.isActive()) {
+        if (existing.getSortOrder() != seed.sortOrder()
+            || existing.getScheduledPassengerCount() != seed.scheduledPassengerCount()
+            || !existing.isActive()) {
           existing.setSortOrder(seed.sortOrder());
+          existing.setScheduledPassengerCount(seed.scheduledPassengerCount());
           existing.setActive(true);
           worldVehicleRepository.save(existing);
         }
@@ -72,6 +75,7 @@ public class WorldVehicleBootstrapRunner implements ApplicationRunner {
               .currentZ(seed.spawnZ())
               .currentYaw(seed.spawnYaw())
               .sortOrder(seed.sortOrder())
+              .scheduledPassengerCount(seed.scheduledPassengerCount())
               .active(true)
               .build());
       inserted++;
@@ -98,5 +102,6 @@ public class WorldVehicleBootstrapRunner implements ApplicationRunner {
       double spawnX,
       double spawnZ,
       double spawnYaw,
-      int sortOrder) {}
+      int sortOrder,
+      int scheduledPassengerCount) {}
 }

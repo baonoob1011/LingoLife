@@ -1,8 +1,11 @@
 package com.lingolife.backend.store.entity;
 
 import com.lingolife.backend.common.entity.BaseEntity;
+import com.lingolife.backend.common.enums.DataVerificationStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -44,6 +47,11 @@ public class ShopCatalogItem extends BaseEntity {
 
   @Column(name = "unit_price", nullable = false, precision = 12, scale = 2)
   private BigDecimal unitPrice;
+
+  @Builder.Default
+  @Enumerated(EnumType.STRING)
+  @Column(name = "price_verification_status", length = 24)
+  private DataVerificationStatus priceVerificationStatus = DataVerificationStatus.SIMULATED;
 
   @Builder.Default
   @Column(name = "is_available", nullable = false)

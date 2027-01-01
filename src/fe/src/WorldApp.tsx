@@ -52,6 +52,8 @@ import {
   Guide,
   ObjectVocabCard,
   Practice,
+  StaffConversation,
+  loadJuniperCafeCatalog,
 } from "./features/city";
 import { current } from "./engine/city";
 import {
@@ -389,6 +391,7 @@ export default function WorldApp({
   const loading = usePortal((s) => s.loading);
   const error = usePortal((s) => s.error);
   const talking = usePortal((s) => s.talking);
+  const talkTarget = usePortal((s) => s.talkTarget);
   const inspectingId = usePortal((s) => s.inspectingId);
   const seated = usePortal((s) => s.seated);
   const cafeNotice = useCafeSim((s) => s.notice);
@@ -402,6 +405,9 @@ export default function WorldApp({
   const serverPhase = useCafeSim((s) => s.serverPhase);
   const { word, setWord } = useGame();
   const bootstrapSettings = useAuthStore((s) => s.bootstrap?.settings);
+  const bootstrapProfile = useAuthStore((s) => s.bootstrap?.profile);
+  const cafeLocale =
+    bootstrapProfile?.preferredLanguage || navigator.language || "en-US";
   const leaveWorld = useAuthStore((s) => s.leaveWorld);
   const logout = useAuthStore((s) => s.logout);
   const logoutStatus = useAuthStore((s) => s.logoutStatus);
@@ -576,6 +582,8 @@ export default function WorldApp({
               loadInterior={loadInteriorLayout}
               loadNpcs={loadSceneNpcs}
               loadNpcsByCode={loadSceneNpcsByCode}
+              loadCafeCatalog={loadJuniperCafeCatalog}
+              cafeLocale={cafeLocale}
             />
             <CarriedItemLayer />
             <WorldCullingController quality={quality} />
@@ -825,7 +833,7 @@ export default function WorldApp({
                   })
                 }
               >
-                🍽️ Order · E
+                Talk to Maya · E
               </button>
             )}
             {seated && tableServed && tableDrinkSips > 0 && (
@@ -849,6 +857,17 @@ export default function WorldApp({
         talking &&
         (visit.building.id === "gas-station" ? (
           <GasPanel />
+        ) : visit.building.id === "cafe" ? (
+          <StaffConversation
+            catalog={visit.cafeCatalog ?? null}
+            locale={cafeLocale}
+            npc={visit.npcs.find(
+              (npc) =>
+                npc.roleCode ===
+                (talkTarget === "server" ? "SERVER" : "BARISTA"),
+            )}
+            onClose={() => usePortal.setState({ talking: false })}
+          />
         ) : (
           <Practice building={visit.building} />
         ))}

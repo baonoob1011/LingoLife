@@ -38,7 +38,7 @@ VALUES ('COFFEE_SHOP', 'Coffee shop', 'Coffee and bakery retail', now(), now(), 
 ON CONFLICT (code) DO NOTHING@@
 
 INSERT INTO stores (code, name, brand_name, is_active, opening_hours, business_type_id, building_id, scene_id, created_at, updated_at, version)
-SELECT 'JUNIPER_COFFEE', 'Juniper Coffee', 'Starbucks Coffee', true, NULL, business_type.id, building.id, scene.id, now(), now(), 0
+SELECT 'JUNIPER_COFFEE', 'Juniper Coffee', 'Juniper Coffee', true, NULL, business_type.id, building.id, scene.id, now(), now(), 0
 FROM business_types business_type
 JOIN buildings building ON building.code = 'cafe'
 JOIN scenes scene ON scene.building_id = building.id AND scene.code = 'cafe'

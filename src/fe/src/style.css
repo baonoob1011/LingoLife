@@ -319,6 +319,175 @@ body:has(.streetTalk) .hail {
   inset: 0;
   z-index: 7;
 }
+.staff-conversation {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #07120e55;
+}
+.staff-chat {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-width: none;
+  max-height: min(680px, calc(100vh - 48px));
+  box-sizing: border-box;
+  gap: 10px;
+}
+.staff-chat-header,
+.store-order-header,
+.store-order-product-title,
+.store-order-summary li,
+.store-order-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.staff-chat-header h3,
+.store-order-header h3 {
+  margin: 4px 0 0;
+}
+.staff-chat-hint,
+.staff-chat-message p {
+  margin: 0;
+}
+.staff-chat-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  max-height: 42vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  border-radius: 12px;
+  background: #0d2924a8;
+}
+.staff-chat-message,
+.staff-chat-empty,
+.staff-chat-pending {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff12;
+}
+.staff-chat-message.customer {
+  align-self: flex-end;
+  max-width: 88%;
+  background: #f4dca8;
+  color: #14352e;
+}
+.staff-chat-message.staff {
+  align-self: flex-start;
+  max-width: 88%;
+}
+.staff-chat-message strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.staff-chat-error {
+  margin: 0;
+  color: #ffd0c8;
+}
+.staff-chat-notice {
+  opacity: 0.8;
+}
+.staff-chat-form {
+  display: flex;
+  gap: 8px;
+}
+.staff-chat-form input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+}
+.store-order-panel {
+  width: min(620px, 100%);
+  max-width: none;
+  max-height: min(760px, calc(100vh - 48px));
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.store-order-hint {
+  margin: 0 0 10px;
+}
+.store-order-products,
+.store-order-summary ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.store-order-product {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  background: #0d292455;
+}
+.store-order-product label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.store-order-product select {
+  max-width: 65%;
+  padding: 7px;
+  border: 0;
+  border-radius: 8px;
+}
+.store-order-summary {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #0d2924a8;
+}
+.store-order-summary h4,
+.store-order-summary p {
+  margin: 0;
+}
+.store-order-summary li {
+  justify-content: flex-start;
+}
+.store-order-summary li span {
+  flex: 1;
+}
+.store-order-total,
+.store-order-paid {
+  padding-top: 8px;
+  border-top: 1px solid #ffffff30;
+}
+.store-order-error {
+  color: #ffd0c8;
+}
+.store-order-notice,
+.store-order-error {
+  margin: 10px 0 0;
+}
+.store-order-actions {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+@media (max-width: 520px) {
+  .staff-conversation {
+    padding: 12px;
+  }
+  .staff-chat,
+  .store-order-panel {
+    max-height: calc(100vh - 24px);
+    padding: 14px;
+  }
+}
 
 /* ===== Rebuilt 3D Orthographic MiniMap & WorldMap ===== */
 .minimap-shell {

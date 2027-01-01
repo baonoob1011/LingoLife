@@ -444,7 +444,7 @@ export function advance(
   _probeBody.x = car.x + move * Math.cos(yaw);
   _probeBody.z = car.z - move * Math.sin(yaw);
   _probeBody.yaw = nextYaw;
-  if (recoverySpeedLimit === undefined && bikes.length) {
+  if (bikes.length) {
     const blockedByBike = bikes.some((bike) => {
       if (!intersectsBike(_probeBody, bike)) return false;
       if (intersectsBike(car, bike)) {
@@ -512,6 +512,15 @@ export function advance(
     car.speed = 0;
     car.brake = true;
     return trafficBlocker;
+  }
+  // Tail clearance and evasive steering can change the tested pose.
+  if (
+    appliedYaw !== nextYaw &&
+    bikes.some((bike) => intersectsBike(_probeBody, bike))
+  ) {
+    car.speed = 0;
+    car.brake = true;
+    return -2;
   }
   car.x = _probeBody.x;
   car.z = _probeBody.z;

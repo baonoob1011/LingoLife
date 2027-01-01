@@ -25,4 +25,9 @@ public interface ShopCatalogItemRepository extends JpaRepository<ShopCatalogItem
       "select i from ShopCatalogItem i join fetch i.product p where i.catalog.id = :catalogId and i.available = true and p.status = :status order by i.displayOrder, i.id")
   Page<ShopCatalogItem> findPage(
       @Param("catalogId") Long catalogId, @Param("status") ProductStatus status, Pageable pageable);
+
+  @Query(
+      "select i from ShopCatalogItem i join fetch i.product p where i.catalog.id = :catalogId and p.status = :status order by i.displayOrder, i.id")
+  Page<ShopCatalogItem> findCatalogPage(
+      @Param("catalogId") Long catalogId, @Param("status") ProductStatus status, Pageable pageable);
 }

@@ -18,7 +18,7 @@ import {
   lanes,
   patrolStreets,
 } from "./lanes";
-import { people, walk } from "./people";
+import { configureBusPassengerCount, people, walk } from "./people";
 import {
   busStopRuntime,
   syncBusPassengerPositions,
@@ -205,6 +205,7 @@ type ReverseTurn = {
 
 const laneReturns = new Map<(typeof drivers)[number], ReverseTurn>();
 const opposingWait = new Float64Array(fleet.length);
+const syncProbe = { x: 0, z: 0, yaw: 0, kind: "" };
 const returnProbe = { x: 0, z: 0, yaw: 0, kind: "" };
 const REVERSE_SPEED = 1.8;
 const REVERSE_ACCELERATION = 1.4;
@@ -218,11 +219,7 @@ function returnToLane(
 ) {
   let turn = laneReturns.get(driver);
   if (!turn) {
-    if (
-      opposingWait[fleetIndex] < DEADLOCK_WAIT_SECONDS ||
-      !isNearIntersection(driver)
-    )
-      return false;
+    if (opposingWait[fleetIndex] < DEADLOCK_WAIT_SECONDS) return false;
     const lane = findNearestLaneForPose(driver.x, driver.z, driver.yaw);
     const heading = Math.atan2(lane.a.z - lane.b.z, lane.b.x - lane.a.x);
     if (Math.cos(driver.yaw - heading) < 0.98) return false;
@@ -236,6 +233,15 @@ function returnToLane(
     );
     const width = radius - side;
     const length = Math.sqrt(6 * width * (driver.kind === "bus" ? 5 : 3.5));
+    // Never back beyond the road segment into an unverified junction.
+    const room =
+      (driver.x - lane.a.x) * Math.cos(heading) -
+      (driver.z - lane.a.z) * Math.sin(heading);
+    if (
+      room < length + vehicleHalfLength(driver.kind) &&
+      !isNearIntersection(driver)
+    )
+      return false;
     turn = {
       lane,
       x: driver.x,
@@ -791,32 +797,61 @@ export function step(
     target === null &&
     vehicleSyncRuntime.targets.size > 0
   ) {
-    const alpha = Math.min(1, dt * 10);
     for (let i = 0; i < fleet.length; i++) {
       const sample = vehicleSyncRuntime.targets.get(i);
       if (!sample) continue;
       const vehicle = fleet[i];
+      let blocked = false;
       const dx = sample.x - vehicle.x;
       const dz = sample.z - vehicle.z;
-      if (dx * dx + dz * dz > 225) {
-        vehicle.x = sample.x;
-        vehicle.z = sample.z;
-        vehicle.yaw = sample.yaw;
-      } else {
-        if (vehicle !== taxi) {
-          const forward =
-            dx * Math.cos(vehicle.yaw) - dz * Math.sin(vehicle.yaw);
-          const rolled = Math.abs(forward) * alpha;
-          vehicle.travel += rolled;
-          if (forward < 0) vehicle.reverseTravel += rolled;
-        }
-        vehicle.x += dx * alpha;
-        vehicle.z += dz * alpha;
+      const alpha = Math.min(
+        1,
+        dt * 10,
+        (dt * 12) / Math.max(0.01, Math.hypot(dx, dz)),
+      );
+      {
         const angleDiff = Math.atan2(
           Math.sin(sample.yaw - vehicle.yaw),
           Math.cos(sample.yaw - vehicle.yaw),
         );
-        vehicle.yaw += angleDiff * alpha;
+        // Check the swept interpolation too: a local scooter is not part of the fleet snapshot.
+        const steps = Math.max(
+          1,
+          Math.ceil(
+            (alpha *
+              (Math.hypot(dx, dz) +
+                Math.abs(angleDiff) * vehicleHalfLength(vehicle.kind))) /
+              0.15,
+          ),
+        );
+        syncProbe.kind = vehicle.kind;
+        for (let sub = 0; sub < steps; sub++) {
+          syncProbe.x = vehicle.x + (dx * alpha) / steps;
+          syncProbe.z = vehicle.z + (dz * alpha) / steps;
+          syncProbe.yaw = vehicle.yaw + (angleDiff * alpha) / steps;
+          if (
+            bikeBlocked(syncProbe, bikes) ||
+            vehicleObbBlockerIndex(syncProbe, vehicle) >= 0
+          ) {
+            blocked = true;
+            break;
+          }
+          if (vehicle !== taxi) {
+            const forward =
+              dx * Math.cos(vehicle.yaw) - dz * Math.sin(vehicle.yaw);
+            const rolled = (Math.abs(forward) * alpha) / steps;
+            vehicle.travel += rolled;
+            if (forward < 0) vehicle.reverseTravel += rolled;
+          }
+          vehicle.x = syncProbe.x;
+          vehicle.z = syncProbe.z;
+          vehicle.yaw = syncProbe.yaw;
+        }
+      }
+      if (blocked) {
+        vehicle.speed = 0;
+        vehicle.brake = true;
+        continue;
       }
       vehicle.speed = sample.speed;
       vehicle.brake = sample.brake;
@@ -966,6 +1001,21 @@ export function step(
       driver.junctionWaitSince = Infinity;
     }
 
+    if (driver.speed < 0.2 && !facingStoppedVehicle) {
+      for (const bike of bikes) {
+        if (
+          Math.cos(driver.yaw - bike.yaw) < -0.95 &&
+          fleetVehicleYieldGap(
+            driver,
+            bike,
+            driverHalf + vehicleHalfLength(bike.kind) + 0.9,
+          ) < 0.25
+        ) {
+          facingStoppedVehicle = true;
+          break;
+        }
+      }
+    }
     opposingWait[fleetIndex] =
       facingStoppedVehicle && !encountering && !driver.station
         ? opposingWait[fleetIndex] + dt
@@ -1335,6 +1385,8 @@ export interface FleetCatalogEntry {
   kind: string;
 
   playerTaxi: boolean;
+
+  scheduledPassengerCount: number;
 }
 
 /**
@@ -1344,6 +1396,8 @@ export interface FleetCatalogEntry {
 export function hydrateFleetFromCatalog(
   entries: readonly FleetCatalogEntry[],
 ): void {
+  const bus = entries.find((entry) => entry.kind === "bus");
+  configureBusPassengerCount(bus?.scheduledPassengerCount ?? 0);
   if (!entries.length) return;
   const nonPlayer = entries.filter((entry) => !entry.playerTaxi);
   for (let i = 0; i < drivers.length && i < nonPlayer.length; i++) {

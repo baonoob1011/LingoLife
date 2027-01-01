@@ -171,3 +171,30 @@ test("GrabBike collider accounts for heading, parallel traffic and taxi mirrors"
   assert.ok(!intersectsBike(taxi, { x: 0, z: 1.7, yaw: 0 }));
   assert.ok(intersectsBike(taxi, { x: 0, z: 1.7, yaw: Math.PI / 2 }));
 });
+
+test("a trapped scooter waits for rear clearance then backs into its own lane", async () => {
+  const sim = await import(
+    "data:text/javascript;base64," +
+      Buffer.from(output[0].code).toString("base64") +
+      "#head-on"
+  );
+  const bike = sim.grabBikes.find((unit) => unit.patrol);
+  const bus = sim.fleet.find((car) => car.kind === "bus");
+  Object.assign(bus, { x: 49, z: -1.7, yaw: Math.PI, speed: 0 });
+  Object.assign(bike, {
+    x: 45,
+    z: -1.7,
+    yaw: 0,
+    speed: 0,
+    stuckFor: 4,
+    plan: [{ x: 60, z: -1.7 }],
+  });
+  for (let i = 0; i < 220; i++) {
+    const { x, z } = bike;
+    sim.stepGrabBikes(0.025, i * 0.025, i < 40 ? 44 : 100, i < 40 ? -1.7 : 100);
+    if (i < 40) assert.equal(bike.x, 45);
+    assert.ok(Math.hypot(bike.x - x, bike.z - z) < 0.1);
+    assert.ok(!sim.intersectsBike(bike, bus));
+  }
+  assert.ok(bike.x < 41 && bike.z > 1);
+});
