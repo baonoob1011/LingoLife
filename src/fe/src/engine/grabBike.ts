@@ -1,4 +1,4 @@
-import { bikeBlocked } from "./bikeCollision";
+import { bikeBlocked, intersectsBike } from "./bikeCollision";
 import { create } from "zustand";
 import { grid, distance, road, meters, type Point } from "./city";
 import {
@@ -441,11 +441,10 @@ function obstacleAhead(bike: GrabBikeUnit, px: number, pz: number): number {
   return minClear;
 }
 
-const reversePaths = new WeakMap<
+const oncomingPaths = new WeakMap<
   GrabBikeUnit,
   { x: number; z: number; yaw: number; shift: number; progress: number }
 >();
-const reverseProbe = { x: 0, z: 0, yaw: 0 };
 const reverseDistance = 5;
 const reverseSpeed = 1.25;
 
@@ -455,14 +454,14 @@ function yieldToOncoming(
   px: number,
   pz: number,
 ) {
-  let path = reversePaths.get(bike);
+  let path = oncomingPaths.get(bike);
   if (!path) {
     if ((bike.stuckFor ?? 0) < 3.5 || bike.speed > 0.2) return false;
-    const c = Math.cos(bike.yaw),
-      s = Math.sin(bike.yaw);
+    const c = Math.cos(bike.yaw);
+    const s = Math.sin(bike.yaw);
     const blocked = fleet.some((car) => {
-      const dx = car.x - bike.x,
-        dz = car.z - bike.z;
+      const dx = car.x - bike.x;
+      const dz = car.z - bike.z;
       const forward = dx * c - dz * s;
       return (
         car.speed < 0.2 &&
@@ -475,16 +474,17 @@ function yieldToOncoming(
     if (!blocked) return false;
     const lane = findNearestLaneForPose(bike.x, bike.z, bike.yaw);
     const yaw = Math.atan2(lane.a.z - lane.b.z, lane.b.x - lane.a.x);
-    const dx = bike.x - lane.a.x,
-      dz = bike.z - lane.a.z;
+    const dx = bike.x - lane.a.x;
+    const dz = bike.z - lane.a.z;
     const side = dx * Math.sin(yaw) + dz * Math.cos(yaw);
     if (
       Math.cos(yaw - bike.yaw) < 0.98 ||
       side >= 0 ||
       side < -grid.radius ||
       dx * Math.cos(yaw) - dz * Math.sin(yaw) < reverseDistance + 1
-    )
+    ) {
       return false;
+    }
     path = {
       x: bike.x,
       z: bike.z,
@@ -492,30 +492,187 @@ function yieldToOncoming(
       shift: grid.radius / 2 - side,
       progress: 0,
     };
-    reversePaths.set(bike, path);
+    oncomingPaths.set(bike, path);
   }
   const t = Math.min(1, path.progress + (dt * reverseSpeed) / reverseDistance);
   const offset = path.shift * t * t * (3 - 2 * t);
-  const c = Math.cos(path.yaw),
-    s = Math.sin(path.yaw);
+  const c = Math.cos(path.yaw);
+  const s = Math.sin(path.yaw);
   reverseProbe.x = path.x - c * t * reverseDistance + s * offset;
   reverseProbe.z = path.z + s * t * reverseDistance + c * offset;
   reverseProbe.yaw =
     path.yaw + Math.atan((6 * path.shift * t * (1 - t)) / reverseDistance);
   bike.speed = 0;
   bike.brake = true;
-  if (
-    bikeBlocked(reverseProbe, fleet) ||
-    bikeBlocked(reverseProbe, grabBikes, bike) ||
-    (bike.rideState !== "IN_TRANSIT" &&
-      Math.hypot(px - reverseProbe.x, pz - reverseProbe.z) < 1.5) ||
-    people.some((p) => !p.riding && distance(p, reverseProbe) < 1.5)
-  )
-    return true;
+  if (!isPoseSafeForBike(reverseProbe, bike, px, pz)) return true;
   bike.travel -= distance(bike, reverseProbe);
   Object.assign(bike, reverseProbe);
   path.progress = t;
   if (t === 1) {
+    oncomingPaths.delete(bike);
+    bike.stuckFor = 0;
+    if (bike.patrol && bike.rideState === "AVAILABLE") {
+      bike.plan.length = 0;
+      patrolStreets(
+        findNearestLaneForPose(bike.x, bike.z, bike.yaw),
+        bike.laneIdx++,
+        bike.plan,
+      );
+    }
+  }
+  return true;
+}
+
+const reversePaths = new WeakMap<
+  GrabBikeUnit,
+  {
+    startX: number;
+    startZ: number;
+    endX: number;
+    endZ: number;
+    startYaw: number;
+    endYaw: number;
+    progress: number;
+    duration: number;
+  }
+>();
+const reverseProbe = { x: 0, z: 0, yaw: 0 };
+const BIKE_STUCK_YIELD_SECONDS = 2.4;
+const BIKE_STUCK_RELOCATE_SECONDS = 6.0;
+
+function isPoseSafeForBike(
+  candidate: { x: number; z: number; yaw: number },
+  bike: GrabBikeUnit,
+  px: number,
+  pz: number,
+): boolean {
+  if (bikeBlocked(candidate, fleet) || bikeBlocked(candidate, grabBikes, bike))
+    return false;
+  if (
+    bike.rideState !== "IN_TRANSIT" &&
+    Math.hypot(px - candidate.x, pz - candidate.z) < 1.5
+  )
+    return false;
+  if (people.some((p) => !p.riding && distance(p, candidate) < 1.4))
+    return false;
+  return true;
+}
+
+function yieldToDeadlock(
+  bike: GrabBikeUnit,
+  dt: number,
+  px: number,
+  pz: number,
+) {
+  let path = reversePaths.get(bike);
+  if (!path) {
+    const stuck = bike.stuckFor ?? 0;
+    if (stuck < BIKE_STUCK_YIELD_SECONDS || bike.speed > 0.2) return false;
+    const c = Math.cos(bike.yaw);
+    const s = Math.sin(bike.yaw);
+    const blockedByStoppedVehicle = fleet.some((car) => {
+      if (car.speed >= 0.25) return false;
+      const dx = car.x - bike.x;
+      const dz = car.z - bike.z;
+      const forward = dx * c - dz * s;
+      const lateral = Math.abs(dx * s + dz * c);
+      return (
+        forward > -1.2 &&
+        forward < vehicleHalfLength(car.kind) + 3.4 &&
+        lateral < 2.6
+      );
+    });
+    const blockedByStoppedBike = grabBikes.some((other) => {
+      if (other === bike || other.speed >= 0.25) return false;
+      return distance(bike, other) < 3.6;
+    });
+    if (!blockedByStoppedVehicle && !blockedByStoppedBike) return false;
+
+    // Try nimble motorcycle escape maneuvers: pull right to curb, back up + pull right,
+    // pull left, or back up straight out of the intersection box.
+    const maneuvers: Array<[number, number]> = [
+      [-1.8, 1.8],
+      [-3.2, 1.5],
+      [0.6, 2.0],
+      [-3.6, 0.0],
+      [-2.2, -1.8],
+      [-4.8, 1.2],
+      [-4.8, -1.2],
+    ];
+    for (const [backShift, rightShift] of maneuvers) {
+      // Forward vector is (c, -s); right-hand vector is (s, c).
+      const endX = bike.x + c * backShift + s * rightShift;
+      const endZ = bike.z - s * backShift + c * rightShift;
+      const endCandidate = { x: endX, z: endZ, yaw: bike.yaw };
+      const midCandidate = {
+        x: (bike.x + endX) * 0.5,
+        z: (bike.z + endZ) * 0.5,
+        yaw: bike.yaw,
+      };
+      if (
+        isPoseSafeForBike(endCandidate, bike, px, pz) &&
+        isPoseSafeForBike(midCandidate, bike, px, pz)
+      ) {
+        const travelLen = Math.hypot(endX - bike.x, endZ - bike.z);
+        path = {
+          startX: bike.x,
+          startZ: bike.z,
+          endX,
+          endZ,
+          startYaw: bike.yaw,
+          endYaw: bike.yaw,
+          progress: 0,
+          duration: Math.max(0.7, travelLen / 2.2),
+        };
+        reversePaths.set(bike, path);
+        break;
+      }
+    }
+
+    // Last-resort self-healing: if a patrolling unoccupied bike is completely boxed in
+    // for >6s, smoothly reassign it to the nearest clear street lane so intersections never lock.
+    if (
+      !path &&
+      stuck >= BIKE_STUCK_RELOCATE_SECONDS &&
+      bike.patrol &&
+      bike.rideState === "AVAILABLE"
+    ) {
+      const lane = findNearestLaneForPose(bike.x, bike.z, bike.yaw);
+      const laneYaw = Math.atan2(lane.a.z - lane.b.z, lane.b.x - lane.a.x);
+      const reloc = {
+        x: (lane.a.x + lane.b.x) * 0.5,
+        z: (lane.a.z + lane.b.z) * 0.5,
+        yaw: laneYaw,
+      };
+      if (isPoseSafeForBike(reloc, bike, px, pz)) {
+        bike.x = reloc.x;
+        bike.z = reloc.z;
+        bike.yaw = reloc.yaw;
+        bike.speed = 0;
+        bike.stuckFor = 0;
+        bike.plan.length = 0;
+        patrolStreets(lane, bike.laneIdx++, bike.plan);
+        return true;
+      }
+    }
+    if (!path) return false;
+  }
+
+  const nextProgress = Math.min(1, path.progress + dt / path.duration);
+  const eased = nextProgress * nextProgress * (3 - 2 * nextProgress);
+  reverseProbe.x = path.startX + (path.endX - path.startX) * eased;
+  reverseProbe.z = path.startZ + (path.endZ - path.startZ) * eased;
+  reverseProbe.yaw = path.startYaw;
+  bike.speed = 0;
+  bike.brake = true;
+  if (!isPoseSafeForBike(reverseProbe, bike, px, pz)) {
+    reversePaths.delete(bike);
+    return false;
+  }
+  bike.travel -= distance(bike, reverseProbe);
+  Object.assign(bike, reverseProbe);
+  path.progress = nextProgress;
+  if (nextProgress >= 1) {
     reversePaths.delete(bike);
     bike.stuckFor = 0;
     if (bike.patrol && bike.rideState === "AVAILABLE") {
@@ -530,6 +687,28 @@ function yieldToOncoming(
   return true;
 }
 
+function separateOverlappingBike(bike: (typeof grabBikes)[number]): void {
+  if (bike.rideState !== "AVAILABLE" || !bikeBlocked(bike, fleet)) return;
+  const cos = Math.cos(bike.yaw);
+  const sin = Math.sin(bike.yaw);
+  for (const shift of [3.8, -3.8, 5.6, -5.6]) {
+    const candidate = {
+      x: bike.x + cos * shift,
+      z: bike.z - sin * shift,
+      yaw: bike.yaw,
+    };
+    if (
+      !bikeBlocked(candidate, fleet) &&
+      !bikeBlocked(candidate, grabBikes, bike)
+    ) {
+      bike.x = candidate.x;
+      bike.z = candidate.z;
+      bike.speed = 0;
+      return;
+    }
+  }
+}
+
 export function stepGrabBikes(
   dt: number,
   time: number,
@@ -541,6 +720,7 @@ export function stepGrabBikes(
   const activeId = useGrabBike.getState().activeBikeId;
 
   for (const bike of grabBikes) {
+    separateOverlappingBike(bike);
     // Idle/waiting curb bike
     if (
       bike.rideState === "WAITING_FOR_PASSENGER" ||
@@ -583,6 +763,7 @@ export function stepGrabBikes(
     }
 
     if (yieldToOncoming(bike, dt, px, pz)) continue;
+    if (yieldToDeadlock(bike, dt, px, pz)) continue;
     const goal = bike.plan[0];
     const dx = goal.x - bike.x;
     const dz = goal.z - bike.z;
@@ -652,10 +833,17 @@ export function stepGrabBikes(
       z: bike.z - Math.sin(bike.yaw) * stepDist,
       yaw: bike.yaw,
     };
-    if (
-      bikeBlocked(candidate, fleet) ||
-      bikeBlocked(candidate, grabBikes, bike)
-    ) {
+    const blockedByFleet = fleet.some((car) => {
+      if (!intersectsBike(candidate, car)) return false;
+      if (intersectsBike(bike, car)) {
+        const currDistSq = (bike.x - car.x) ** 2 + (bike.z - car.z) ** 2;
+        const nextDistSq =
+          (candidate.x - car.x) ** 2 + (candidate.z - car.z) ** 2;
+        if (nextDistSq > currDistSq + 1e-6) return false;
+      }
+      return true;
+    });
+    if (blockedByFleet || bikeBlocked(candidate, grabBikes, bike)) {
       bike.yaw = previousYaw;
       bike.speed = 0;
       bike.turn = 0;

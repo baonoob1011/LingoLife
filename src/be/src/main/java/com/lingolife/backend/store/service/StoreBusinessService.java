@@ -25,6 +25,10 @@ import java.util.Optional;
 public interface StoreBusinessService {
   StoreCatalogResponse catalogByCode(String storeCode, String catalogCode, String locale);
 
+  boolean hasAccessibleStore(Long buildingId);
+
+  boolean hasActiveCatalogItems(Long buildingId);
+
   Optional<StoreCatalogResponse> catalogByBuildingId(Long buildingId, String locale);
 
   List<CatalogResponse> catalogs(Long storeId);

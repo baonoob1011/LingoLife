@@ -28,7 +28,8 @@ public class VocabularySeedRunner implements ApplicationRunner {
         new ResourceDatabasePopulator(
             new ClassPathResource("db/vocabulary-schema-extras.sql"),
             new ClassPathResource("db/seed/juniper-vocabulary-v2.sql"),
-            new ClassPathResource("db/seed/cafe/structured-catalog.sql"));
+            new ClassPathResource("db/seed/cafe/structured-catalog.sql"),
+            new ClassPathResource("db/seed/city-vocabulary-v1.sql"));
     populator.setSeparator("@@");
     DatabasePopulatorUtils.execute(populator, dataSource);
   }

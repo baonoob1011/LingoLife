@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AliasExistsException;
@@ -240,6 +242,18 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ApiResponse<Void>> handleConcurrencyConflict(Exception ex) {
     LOG.warn("Concurrent modification or integrity conflict: {}", ex.getMessage());
     return ApiResponse.<Void>error(ErrorCode.CONCURRENT_MODIFICATION).toResponseEntity();
+  }
+
+  @ExceptionHandler(ResponseStatusException.class)
+  public ResponseEntity<ApiResponse<Void>> handleResponseStatus(ResponseStatusException ex) {
+    HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+    HttpStatus resolved = status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
+    String message =
+        ex.getReason() != null && !ex.getReason().isBlank()
+            ? ex.getReason()
+            : resolved.getReasonPhrase();
+    LOG.warn("Request failed with {}: {}", resolved.value(), message);
+    return ApiResponse.<Void>error(resolved, resolved.name(), message).toResponseEntity();
   }
 
   @ExceptionHandler(Exception.class)

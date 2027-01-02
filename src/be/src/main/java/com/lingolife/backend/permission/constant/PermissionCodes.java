@@ -2,6 +2,8 @@ package com.lingolife.backend.permission.constant;
 
 public final class PermissionCodes {
 
+  public static final String SPEECH_USE = "SPEECH_USE";
+
   public static final String WORLD_ENTER = "WORLD_ENTER";
 
   public static final String PROFILE_READ = "PROFILE_READ";

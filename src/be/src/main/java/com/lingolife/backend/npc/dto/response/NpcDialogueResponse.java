@@ -9,4 +9,7 @@ public record NpcDialogueResponse(
     String reply,
     String mode,
     String provider,
-    List<String> groundedTopics) {}
+    List<String> groundedTopics,
+    String action,
+    String suggestedProductCode,
+    String suggestedVariantName) {}

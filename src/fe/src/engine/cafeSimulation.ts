@@ -11,28 +11,15 @@ export type CustomerPhase =
   | "DRINKING"
   | "WALK_TO_EXIT";
 
-export type ServerPhase =
-  | "IDLE_PATROL"
-  | "APPROACHING_PLAYER"
-  | "WAITING_AT_TABLE"
-  | "WALK_TO_BAR"
-  | "PICKING_UP_ORDER"
-  | "DELIVERING_TO_TABLE"
-  | "SERVED_STEP_BACK";
-
 export type PlayerOrderPhase =
   "NONE" | "BREWING" | "READY_AT_PICKUP" | "HOLDING" | "EMPTY_CUP";
 
-export type TableOrderFood =
-  "none" | "croissant" | "cake" | "muffin" | "sandwich" | "cookie";
-
-export type TableOrderItem = {
+export type CafeQueueTicket = {
+  pagerNumber: number;
   drinkName: string;
   drinkColor: string;
   isIced: boolean;
-  foodKind: TableOrderFood;
-  foodName: string;
-  totalPrice: string;
+  isPlayer: boolean;
 };
 
 export type LiveCaption = {
@@ -47,7 +34,7 @@ export type LiveCaption = {
 export const NPC_CUSTOMERS = ["Emma", "Chloe", "Hannah"] as const;
 
 export type CafeSimState = {
-  // Autonomous live customer ("Emma" / "Chloe" / "Hannah")
+  // Autonomous live customer state (retained for compatibility)
   customerPhase: CustomerPhase;
   customerOrderIdx: number;
   customerCupOnPickup: boolean;
@@ -55,26 +42,22 @@ export type CafeSimState = {
   customerCupOnTable: boolean;
   // Barista live task
   baristaTask: "IDLE" | "AT_POS" | "BREWING" | "SERVING";
-  // Floor Server ("Maya") & Player Table Service
-  serverPhase: ServerPhase;
-  serverCarryingTray: boolean;
-  tableSeatId: string | null;
-  tableOrder: TableOrderItem | null;
-  tableServed: boolean;
-  tableDrinkSips: number;
-  tableFoodBites: number;
-  tableSipPulse: number;
-  tableEatPulse: number;
+  // Consistent FIFO brewing queue & handheld pager state
+  brewQueue: CafeQueueTicket[];
+  pagerNumber: number | null;
+  queuePosition: number;
+  pagerRinging: boolean;
   // Player's real 3D counter drink order
   playerOrderPhase: PlayerOrderPhase;
   playerDrinkName: string;
   playerDrinkColor: string;
   playerDrinkIced: boolean;
   playerHasStraw: boolean;
+  playerLidOpen: boolean;
   playerSipsLeft: number;
   sipPulse: number;
   notice: string;
-  // Live speech caption from Barista/Customer/Server workflow
+  // Live speech caption from Barista workflow
   liveCaption: LiveCaption | null;
 };
 
@@ -85,20 +68,16 @@ export const useCafeSim = create<CafeSimState>(() => ({
   customerCupHeld: false,
   customerCupOnTable: false,
   baristaTask: "IDLE",
-  serverPhase: "IDLE_PATROL",
-  serverCarryingTray: false,
-  tableSeatId: null,
-  tableOrder: null,
-  tableServed: false,
-  tableDrinkSips: 0,
-  tableFoodBites: 0,
-  tableSipPulse: 0,
-  tableEatPulse: 0,
+  brewQueue: [],
+  pagerNumber: null,
+  queuePosition: 0,
+  pagerRinging: false,
   playerOrderPhase: "NONE",
   playerDrinkName: "",
   playerDrinkColor: "#bc8f65",
   playerDrinkIced: false,
   playerHasStraw: false,
+  playerLidOpen: false,
   playerSipsLeft: 0,
   sipPulse: 0,
   notice: "",
@@ -124,8 +103,61 @@ export const simActors = {
 };
 
 let captionSeq = 1;
+let localPagerSeq = 0;
 let brewTimer = 0;
 let noticeTimer = 0;
+let buzzerInterval = 0;
+let buzzerAudioCtx: AudioContext | null = null;
+
+function playPagerBeep() {
+  if (typeof window === "undefined") return;
+  const AudioCtor =
+    window.AudioContext ||
+    (window as Window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtor) return;
+  try {
+    if (!buzzerAudioCtx || buzzerAudioCtx.state === "closed") {
+      buzzerAudioCtx = new AudioCtor();
+    }
+    if (buzzerAudioCtx.state === "suspended") {
+      void buzzerAudioCtx.resume();
+    }
+    const now = buzzerAudioCtx.currentTime;
+    // Crisp dual-pulse "tích-tích!" cafe pager tone
+    for (const offset of [0, 0.14]) {
+      const osc = buzzerAudioCtx.createOscillator();
+      const gain = buzzerAudioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(2280, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(2560, now + offset + 0.08);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.09, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.095);
+      osc.connect(gain);
+      gain.connect(buzzerAudioCtx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.1);
+    }
+  } catch {
+    // Ignore autoplay-blocked audio in headless/restricted browsers.
+  }
+}
+
+function startPagerBuzzer() {
+  stopPagerBuzzer();
+  playPagerBeep();
+  if (typeof window !== "undefined") {
+    buzzerInterval = window.setInterval(playPagerBeep, 1800);
+  }
+}
+
+function stopPagerBuzzer() {
+  if (typeof window !== "undefined" && buzzerInterval) {
+    window.clearInterval(buzzerInterval);
+  }
+  buzzerInterval = 0;
+}
 
 export function emitLiveCaption(
   speaker: string,
@@ -147,20 +179,143 @@ export function showCafeNotice(text: string, durationMs = 4500) {
   }, durationMs);
 }
 
-export function placePlayerOrder(
-  drinkName: string,
-  readyDialogue?: { en: string; vi: string },
-) {
-  window.clearTimeout(brewTimer);
-  const isIced = /\b(iced|cold)\b/i.test(drinkName);
+function resolveDrinkVisuals(drinkName: string, category: string | null) {
+  const isIced =
+    /\b(iced|cold)\b/i.test(drinkName) || category === "COLD_DRINKS";
   const drinkColor = /\bmatcha\b/i.test(drinkName)
     ? "#5f9850"
     : /\bmocha\b/i.test(drinkName)
       ? "#5b3522"
-      : /\btea\b/i.test(drinkName)
+      : /\btea\b/i.test(drinkName) || category === "TEA"
         ? "#c6a346"
         : "#bc8f65";
+  return { isIced, drinkColor };
+}
+
+function processNextInQueue() {
+  const state = useCafeSim.getState();
+  if (state.brewQueue.length === 0) {
+    useCafeSim.setState({ baristaTask: "IDLE", queuePosition: 0 });
+    return;
+  }
+
+  const head = state.brewQueue[0];
+  const playerIdx = state.brewQueue.findIndex((t) => t.isPlayer);
   useCafeSim.setState({
+    baristaTask: "BREWING",
+    queuePosition: playerIdx >= 0 ? playerIdx + 1 : 0,
+  });
+
+  window.clearTimeout(brewTimer);
+  brewTimer = window.setTimeout(() => {
+    const current = useCafeSim.getState();
+    const remaining = current.brewQueue.slice(1);
+    const nextPlayerIdx = remaining.findIndex((t) => t.isPlayer);
+
+    if (head.isPlayer) {
+      useCafeSim.setState({
+        brewQueue: remaining,
+        queuePosition: 0,
+        playerOrderPhase: "READY_AT_PICKUP",
+        pagerRinging: true,
+        baristaTask: remaining.length > 0 ? "BREWING" : "SERVING",
+      });
+      startPagerBuzzer();
+      showCafeNotice(
+        `🔔 Pager #${head.pagerNumber} ringing! ${head.drinkName} is ready at PICK UP — press E.`,
+        8000,
+      );
+      if (remaining.length > 0) {
+        processNextInQueue();
+      } else {
+        window.setTimeout(() => {
+          if (useCafeSim.getState().baristaTask === "SERVING") {
+            useCafeSim.setState({ baristaTask: "IDLE" });
+          }
+        }, 2600);
+      }
+      return;
+    }
+
+    useCafeSim.setState({
+      brewQueue: remaining,
+      queuePosition: nextPlayerIdx >= 0 ? nextPlayerIdx + 1 : 0,
+    });
+    processNextInQueue();
+  }, 3800);
+}
+
+/**
+ * Enqueue a remote or ambient order ahead in the shared FIFO queue so
+ * multiplayer / concurrent queue positions stay consistent.
+ */
+export function enqueueOtherOrder(
+  drinkName: string,
+  orderNumber?: number,
+): number {
+  const pagerNumber =
+    orderNumber && orderNumber > 0 ? orderNumber : ++localPagerSeq;
+  const { isIced, drinkColor } = resolveDrinkVisuals(drinkName, null);
+  const ticket: CafeQueueTicket = {
+    pagerNumber,
+    drinkName,
+    drinkColor,
+    isIced,
+    isPlayer: false,
+  };
+  const state = useCafeSim.getState();
+  const nextQueue = [...state.brewQueue, ticket];
+  const playerIdx = nextQueue.findIndex((t) => t.isPlayer);
+  useCafeSim.setState({
+    brewQueue: nextQueue,
+    queuePosition: playerIdx >= 0 ? playerIdx + 1 : 0,
+  });
+  if (state.brewQueue.length === 0) {
+    processNextInQueue();
+  }
+  return pagerNumber;
+}
+
+export function servePracticeDrink(
+  _seatId: string | undefined,
+  drinkName: string,
+  category: string | null,
+  _totalPrice: string,
+  orderNumber?: number,
+): boolean {
+  const state = useCafeSim.getState();
+  if (state.playerOrderPhase !== "NONE") return false;
+  placePlayerOrder(drinkName, undefined, category, orderNumber);
+  return true;
+}
+
+export function placePlayerOrder(
+  drinkName: string,
+  readyDialogue?: { en: string; vi: string },
+  category: string | null = null,
+  orderNumber?: number,
+) {
+  const pagerNumber =
+    orderNumber && orderNumber > 0 ? orderNumber : ++localPagerSeq;
+  const { isIced, drinkColor } = resolveDrinkVisuals(drinkName, category);
+  const ticket: CafeQueueTicket = {
+    pagerNumber,
+    drinkName,
+    drinkColor,
+    isIced,
+    isPlayer: true,
+  };
+
+  const state = useCafeSim.getState();
+  const wasEmpty = state.brewQueue.length === 0;
+  const nextQueue = [...state.brewQueue, ticket];
+  const position = nextQueue.length;
+
+  useCafeSim.setState({
+    brewQueue: nextQueue,
+    pagerNumber,
+    queuePosition: position,
+    pagerRinging: false,
     playerOrderPhase: "BREWING",
     playerDrinkName: drinkName,
     playerDrinkColor: drinkColor,
@@ -169,128 +324,56 @@ export function placePlayerOrder(
     playerSipsLeft: 3,
     baristaTask: "BREWING",
   });
-  showCafeNotice(`☕ Leo is brewing your ${drinkName}…`, 5000);
 
-  brewTimer = window.setTimeout(() => {
-    useCafeSim.setState({
-      playerOrderPhase: "READY_AT_PICKUP",
-      baristaTask: "SERVING",
-    });
-    if (readyDialogue && (readyDialogue.en || readyDialogue.vi)) {
-      emitLiveCaption(
-        "Leo (Barista)",
-        readyDialogue.en,
-        readyDialogue.vi,
-        "male",
-        [0, -7.8],
-      );
-    }
-    showCafeNotice(
-      `✨ ${drinkName} ready! Walk to PICK UP counter and press E.`,
-      7000,
+  if (readyDialogue && (readyDialogue.en || readyDialogue.vi)) {
+    emitLiveCaption(
+      "Leo (Barista)",
+      readyDialogue.en,
+      readyDialogue.vi,
+      "male",
+      [0, -7.8],
     );
-    window.setTimeout(() => {
-      if (useCafeSim.getState().baristaTask === "SERVING") {
-        useCafeSim.setState({ baristaTask: "IDLE" });
-      }
-    }, 2600);
-  }, 3800);
-}
+  }
 
-export function placeTableOrder(seatId: string, item: TableOrderItem) {
-  const summary =
-    item.foodName && item.drinkName
-      ? `${item.drinkName} & ${item.foodName}`
-      : item.drinkName || item.foodName;
-  useCafeSim.setState({
-    tableSeatId: seatId,
-    tableOrder: item,
-    tableServed: false,
-    tableDrinkSips: 0,
-    tableFoodBites: 0,
-    serverPhase: "WALK_TO_BAR",
-    serverCarryingTray: false,
-    baristaTask: "BREWING",
-  });
   showCafeNotice(
-    `🍽️ Maya took your order (${summary}) · Heading to the bar now!`,
+    `📟 Pager #${pagerNumber} handed to you (Queue #${position}) · Leo is preparing your ${drinkName}…`,
     5500,
   );
-}
 
-export function sipTableDrink() {
-  const s = useCafeSim.getState();
-  if (!s.tableServed || s.tableDrinkSips <= 0 || !s.tableOrder) return false;
-  const remaining = s.tableDrinkSips - 1;
-  useCafeSim.setState({
-    tableDrinkSips: remaining,
-    tableSipPulse: Date.now(),
-  });
-  if (remaining === 0) {
-    showCafeNotice(
-      `☕ Finished your ${s.tableOrder.drinkName}! +10 XP · Press E to order more from Maya.`,
-      5000,
-    );
-  } else {
-    showCafeNotice(
-      `☕ Sipping ${s.tableOrder.drinkName} (${remaining} sips left)`,
-      2800,
-    );
-  }
-  return true;
-}
-
-export function eatTableFood() {
-  const s = useCafeSim.getState();
-  if (!s.tableServed || s.tableFoodBites <= 0 || !s.tableOrder) return false;
-  const remaining = s.tableFoodBites - 1;
-  useCafeSim.setState({
-    tableFoodBites: remaining,
-    tableEatPulse: Date.now(),
-  });
-  if (remaining === 0) {
-    showCafeNotice(
-      `🥐 Finished your ${s.tableOrder.foodName}! Delicious (+10 XP)`,
-      4500,
-    );
-  } else {
-    showCafeNotice(
-      `🥐 Enjoying ${s.tableOrder.foodName} (${remaining} bites left)`,
-      2800,
-    );
-  }
-  return true;
-}
-
-export function takeTableDrinkOnStandUp() {
-  const s = useCafeSim.getState();
-  if (s.tableServed && s.tableDrinkSips > 0 && s.tableOrder) {
-    useCafeSim.setState({
-      playerOrderPhase: "HOLDING",
-      playerDrinkName: s.tableOrder.drinkName,
-      playerDrinkColor: s.tableOrder.drinkColor,
-      playerDrinkIced: s.tableOrder.isIced,
-      playerHasStraw: s.tableOrder.isIced,
-      playerSipsLeft: s.tableDrinkSips,
-      tableDrinkSips: 0,
-    });
-    showCafeNotice(
-      `☕ Took your ${s.tableOrder.drinkName} to go! Press F to sip while walking.`,
-      4500,
-    );
+  if (wasEmpty) {
+    processNextInQueue();
   }
 }
 
 export function pickupPlayerDrink() {
   const s = useCafeSim.getState();
   if (s.playerOrderPhase !== "READY_AT_PICKUP") return false;
+  stopPagerBuzzer();
   useCafeSim.setState({
     playerOrderPhase: "HOLDING",
+    pagerRinging: false,
+    pagerNumber: null,
+    queuePosition: 0,
+    playerLidOpen: false,
     playerSipsLeft: 3,
   });
   showCafeNotice(
-    `☕ Holding ${s.playerDrinkName} · Press F to sip · Grab a straw at Condiments or sit at a table!`,
+    `☕ Picked up ${s.playerDrinkName}! Click Open lid (O) to drink.`,
     6500,
+  );
+  return true;
+}
+
+export function togglePlayerCupLid() {
+  const s = useCafeSim.getState();
+  if (s.playerOrderPhase !== "HOLDING") return false;
+  const nextOpen = !s.playerLidOpen;
+  useCafeSim.setState({ playerLidOpen: nextOpen });
+  showCafeNotice(
+    nextOpen
+      ? `🔓 Opened ${s.playerDrinkName}! Click Sip (F) to take a drink.`
+      : "🔒 Lid closed.",
+    3500,
   );
   return true;
 }
@@ -309,6 +392,10 @@ export function addStrawToPlayerDrink() {
 export function sipPlayerDrink() {
   const s = useCafeSim.getState();
   if (s.playerOrderPhase !== "HOLDING" || s.playerSipsLeft <= 0) return false;
+  if (!s.playerLidOpen) {
+    showCafeNotice("🔓 Open the lid first (press O or click Open lid)!", 3200);
+    return false;
+  }
   const remaining = s.playerSipsLeft - 1;
   useCafeSim.setState({
     playerSipsLeft: remaining,
@@ -338,6 +425,7 @@ export function disposePlayerCup() {
     playerOrderPhase: "NONE",
     playerDrinkName: "",
     playerHasStraw: false,
+    playerLidOpen: false,
     playerSipsLeft: 0,
   });
   showCafeNotice(
@@ -347,9 +435,15 @@ export function disposePlayerCup() {
   return true;
 }
 
+export function takeTableDrinkOnStandUp(seatId?: string) {
+  void seatId;
+  // No-op: counter-service pager flow keeps drinks directly in player hand.
+}
+
 export function resetCafeSimulation() {
   window.clearTimeout(brewTimer);
   window.clearTimeout(noticeTimer);
+  stopPagerBuzzer();
   simActors.baristaTargetX = 0;
   simActors.baristaTargetZ = -8.92;
   simActors.baristaTargetYaw = 0;
@@ -367,18 +461,14 @@ export function resetCafeSimulation() {
     customerCupHeld: false,
     customerCupOnTable: false,
     baristaTask: "IDLE",
-    serverPhase: "IDLE_PATROL",
-    serverCarryingTray: false,
-    tableSeatId: null,
-    tableOrder: null,
-    tableServed: false,
-    tableDrinkSips: 0,
-    tableFoodBites: 0,
-    tableSipPulse: 0,
-    tableEatPulse: 0,
+    brewQueue: [],
+    pagerNumber: null,
+    queuePosition: 0,
+    pagerRinging: false,
     playerOrderPhase: "NONE",
     playerDrinkName: "",
     playerHasStraw: false,
+    playerLidOpen: false,
     playerSipsLeft: 0,
     notice: "",
     liveCaption: null,

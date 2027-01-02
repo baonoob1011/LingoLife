@@ -12,6 +12,11 @@ const proxy = {
   "/api/avatars": backend,
   "/api/world": backend,
   "/api/npcs": backend,
+  "/api/speech": backend,
+  "/api/stores": backend,
+  "/api/store-orders": backend,
+  "/api/scenes": backend,
+  "/api/interior": backend,
   "/api/learning": backend,
   "/api/dialogue": backend,
   "/api/ws": {

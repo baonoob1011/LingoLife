@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Volume2, X } from "lucide-react";
+import { BookOpen, Globe, Sparkles, Volume2, X } from "lucide-react";
 import { useObjectVocabulary } from "./hooks/useObjectVocabulary";
 import {
   CAFE_MASTERY_CHANGED_EVENT,
@@ -99,8 +99,11 @@ export function VocabularyCard({
         tabIndex={-1}
       >
         <header className="vocabulary-card-header">
-          <div>
-            <span className="vocabulary-eyebrow">Object vocabulary</span>
+          <div className="vocabulary-header-left">
+            <span className="vocabulary-eyebrow">
+              <BookOpen size={12} aria-hidden="true" />
+              Object vocabulary
+            </span>
             <div className="vocabulary-badges">
               {primary?.partOfSpeech && (
                 <span className="posBadge">
@@ -108,7 +111,7 @@ export function VocabularyCard({
                 </span>
               )}
               {primary?.cefrLevel && (
-                <span className="stageBadge">{primary.cefrLevel}</span>
+                <span className="stageBadge cefr">{primary.cefrLevel}</span>
               )}
               <span
                 className={
@@ -125,27 +128,33 @@ export function VocabularyCard({
               </span>
             </div>
           </div>
-          <button
-            ref={closeRef}
-            type="button"
-            className="vocabulary-close-button"
-            aria-label="Close vocabulary card"
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+          <div className="vocabulary-header-actions">
+            <label
+              className="vocabulary-language-control"
+              aria-label="Meaning language"
+            >
+              <Globe size={13} aria-hidden="true" />
+              <select
+                aria-label="Meaning language"
+                value={nativeLanguage}
+                onChange={(event) => setNativeLanguage(event.target.value)}
+              >
+                <option value="vi">Tiếng Việt</option>
+                <option value="ja">日本語</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <button
+              ref={closeRef}
+              type="button"
+              className="vocabulary-close-button"
+              aria-label="Close vocabulary card"
+              onClick={onClose}
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+          </div>
         </header>
-        <label className="vocabulary-language-control">
-          Meaning language
-          <select
-            value={nativeLanguage}
-            onChange={(event) => setNativeLanguage(event.target.value)}
-          >
-            <option value="vi">Tiếng Việt</option>
-            <option value="ja">日本語</option>
-            <option value="en">English</option>
-          </select>
-        </label>
 
         {query.isPending ? (
           <div className="vocabulary-state" role="status">
@@ -153,7 +162,7 @@ export function VocabularyCard({
           </div>
         ) : query.isError ? (
           <div className="vocabulary-state" role="alert">
-            Vocabulary could not be loaded.
+            <span>Vocabulary could not be loaded.</span>
             <button type="button" onClick={() => void query.refetch()}>
               Try again
             </button>
@@ -164,22 +173,27 @@ export function VocabularyCard({
           </div>
         ) : (
           <>
-            <h2 id="vocabulary-card-title" className="vocabWord">
-              {primary.term}
-            </h2>
-            <p className="vocabMeaning">
-              {translation?.translatedText ?? "Translation is not available."}
-            </p>
-            <p className="vocabulary-definition">{primary.definitionEn}</p>
-            {primary.contextNote && (
-              <span className="vocabulary-context">{primary.contextNote}</span>
-            )}
+            <div className="vocabulary-hero">
+              <h2 id="vocabulary-card-title" className="vocabWord">
+                {primary.term}
+              </h2>
+              <p className="vocabMeaning">
+                {translation?.translatedText ?? "Translation is not available."}
+              </p>
+              <p className="vocabulary-definition">{primary.definitionEn}</p>
+              {primary.contextNote && (
+                <span className="vocabulary-context">
+                  <Sparkles size={11} aria-hidden="true" />
+                  {primary.contextNote}
+                </span>
+              )}
+            </div>
 
             <section
               className="vocabulary-pronunciation"
               aria-label="Pronunciation"
             >
-              <div>
+              <div className="vocabulary-pronunciation-info">
                 <span className="vocabulary-section-label">Pronunciation</span>
                 <p className="vocabIpa">
                   {pronunciation?.ipa || "IPA transcription is not available."}
@@ -188,54 +202,70 @@ export function VocabularyCard({
               {speechSupported ? (
                 <button
                   type="button"
-                  className="vocabulary-audio-button"
+                  className="vocabulary-audio-button primary"
                   onClick={() => listen(primary.term)}
                 >
-                  <Volume2 size={16} aria-hidden="true" />
-                  Hear word · browser voice
+                  <Volume2 size={15} aria-hidden="true" />
+                  <span>Hear word · browser voice</span>
                 </button>
               ) : (
-                <small>Recorded pronunciation audio is not available.</small>
+                <small className="vocabulary-audio-unavailable">
+                  Recorded pronunciation audio is not available.
+                </small>
               )}
               {speechSupported && !browserVoiceAvailable && (
-                <small>Browser speech is unavailable.</small>
+                <small className="vocabulary-audio-unavailable">
+                  Browser speech is unavailable.
+                </small>
               )}
+              <small className="vocabulary-audio-note">
+                Audio uses the browser voice when you press the button.
+              </small>
             </section>
-            <small className="vocabulary-audio-note">
-              Audio uses the browser voice when you press the button.
-            </small>
 
-            {examples.map((example, index) => {
-              const exampleTranslation = example.translations.find((item) =>
-                item.languageCode.toLowerCase().startsWith("vi"),
-              );
-              return (
-                <section
-                  className="vocabBlock vocabulary-example"
-                  key={`${example.languageCode}-${index}`}
-                >
-                  <div className="vocabBlockHead">
-                    <span className="vocabulary-section-label">Example</span>
-                    {speechSupported && (
-                      <button
-                        type="button"
-                        className="vocabulary-audio-button compact"
-                        onClick={() => listen(example.sentence, 0.94)}
-                      >
-                        <Volume2 size={15} aria-hidden="true" /> Listen ·
-                        browser voice
-                      </button>
-                    )}
-                  </div>
-                  <p className="vocabExample">“{example.sentence}”</p>
-                  {exampleTranslation && (
-                    <small className="vocabVi">
-                      {exampleTranslation.translatedSentence}
-                    </small>
-                  )}
-                </section>
-              );
-            })}
+            {examples.length > 0 && (
+              <div className="vocabulary-examples">
+                {examples.map((example, index) => {
+                  const exampleTranslation =
+                    example.translations.find((item) =>
+                      item.languageCode
+                        .toLowerCase()
+                        .startsWith(nativeLanguage),
+                    ) ??
+                    example.translations.find((item) =>
+                      item.languageCode.toLowerCase().startsWith("vi"),
+                    );
+                  return (
+                    <section
+                      className="vocabBlock vocabulary-example"
+                      key={`${example.languageCode}-${index}`}
+                    >
+                      <div className="vocabBlockHead">
+                        <span className="vocabulary-section-label">
+                          In context
+                        </span>
+                        {speechSupported && (
+                          <button
+                            type="button"
+                            className="vocabulary-audio-button compact"
+                            onClick={() => listen(example.sentence, 0.94)}
+                          >
+                            <Volume2 size={14} aria-hidden="true" />
+                            <span>Listen · browser voice</span>
+                          </button>
+                        )}
+                      </div>
+                      <p className="vocabExample">“{example.sentence}”</p>
+                      {exampleTranslation && (
+                        <small className="vocabVi">
+                          {exampleTranslation.translatedSentence}
+                        </small>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
 
             {senses.length > 1 && (
               <section className="vocabRelated">

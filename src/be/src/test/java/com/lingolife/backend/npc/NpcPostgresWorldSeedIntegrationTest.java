@@ -87,7 +87,7 @@ class NpcPostgresWorldSeedIntegrationTest {
     assertEquals(36, sceneRepository.count());
     assertEquals(53, roleRepository.count());
     assertEquals(80, npcRepository.count());
-    assertEquals(44, knowledgeRepository.count());
+    assertEquals(185, knowledgeRepository.count());
     assertEquals(2, jobAssignmentRepository.count());
     assertEquals(
         80,

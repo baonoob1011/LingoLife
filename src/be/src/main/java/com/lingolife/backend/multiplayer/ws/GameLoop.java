@@ -486,7 +486,8 @@ public class GameLoop {
     changedMsg.put("players", newScenePlayers);
     sessionManager.sendJson(playerId, changedMsg);
     sendNpcSnapshot(playerId, state.getSceneId(), serverTick.get(), System.currentTimeMillis());
-    sendVehicleSnapshot(playerId, state.getSceneCode(), serverTick.get(), System.currentTimeMillis());
+    sendVehicleSnapshot(
+        playerId, state.getSceneCode(), serverTick.get(), System.currentTimeMillis());
 
     for (Long otherId : newAoi.visible()) {
       PlayerRuntimeState other = players.get(otherId);

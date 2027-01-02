@@ -4,12 +4,14 @@ import com.lingolife.backend.npc.entity.Npc;
 import com.lingolife.backend.world.enums.WorldStatus;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface NpcRepository extends JpaRepository<Npc, Long> {
 
+  @EntityGraph(attributePaths = {"role", "building"})
   Optional<Npc> findByNpcCode(String npcCode);
 
   @Query(

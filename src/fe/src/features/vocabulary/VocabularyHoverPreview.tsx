@@ -30,9 +30,18 @@ export function VocabularyHoverPreview({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
-      <span className="vocabulary-eyebrow">Object vocabulary</span>
-      <strong>{sense?.term ?? data?.objectName ?? objectName}</strong>
-      {translation && <span>{translation.translatedText}</span>}
+      <div className="vocabulary-preview-top">
+        <span className="vocabulary-eyebrow">Object vocabulary</span>
+        <kbd className="vocabulary-key-hint">E</kbd>
+      </div>
+      <strong className="vocabulary-preview-term">
+        {sense?.term ?? data?.objectName ?? objectName}
+      </strong>
+      {translation && (
+        <span className="vocabulary-preview-meaning">
+          {translation.translatedText}
+        </span>
+      )}
       {query.isPending ? (
         <span className="vocabulary-preview-note">Loading vocabulary…</span>
       ) : query.isError ? (
@@ -45,8 +54,8 @@ export function VocabularyHoverPreview({
             className="vocabulary-open-button"
             onClick={onOpen}
           >
-            <BookOpen size={15} aria-hidden="true" />
-            Open vocabulary
+            <BookOpen size={14} aria-hidden="true" />
+            <span>Open vocabulary</span>
           </button>
         </>
       ) : (
@@ -55,8 +64,8 @@ export function VocabularyHoverPreview({
           className="vocabulary-open-button"
           onClick={onOpen}
         >
-          <BookOpen size={15} aria-hidden="true" />
-          Open vocabulary
+          <BookOpen size={14} aria-hidden="true" />
+          <span>Open vocabulary</span>
         </button>
       )}
     </aside>

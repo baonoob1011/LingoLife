@@ -40,6 +40,7 @@ import com.lingolife.backend.store.entity.ProductModifier;
 import com.lingolife.backend.store.entity.ProductModifierGroup;
 import com.lingolife.backend.store.entity.ProductTranslation;
 import com.lingolife.backend.store.entity.ServiceBooking;
+import com.lingolife.backend.store.entity.ShopCatalog;
 import com.lingolife.backend.store.entity.ShopCatalogItem;
 import com.lingolife.backend.store.entity.Store;
 import com.lingolife.backend.store.entity.StoreInventory;
@@ -154,9 +155,19 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
             .orElseThrow(this::missing);
 
     String requestedLocale = normalizeCatalogLocale(locale);
-    List<NpcDialogueScriptResponse> dialogueScripts =
+    return loadCatalog(
+        store,
+        catalog,
+        requestedLocale,
         npcCatalogService.findDialogueScriptsByBuilding(
-            store.getBuilding().getId(), requestedLocale);
+            store.getBuilding().getId(), requestedLocale));
+  }
+
+  private StoreCatalogResponse loadCatalog(
+      Store store,
+      ShopCatalog catalog,
+      String requestedLocale,
+      List<NpcDialogueScriptResponse> dialogueScripts) {
     var page =
         catalogItems.findCatalogPage(
             catalog.getId(), ProductStatus.ACTIVE, PageRequest.of(0, MAX_PAGE_SIZE));
@@ -265,16 +276,41 @@ public class StoreBusinessServiceImpl implements StoreBusinessService {
   @Override
   @Transactional(readOnly = true)
   public Optional<StoreCatalogResponse> catalogByBuildingId(Long buildingId, String locale) {
-    if (buildingId == null) {
-      return Optional.empty();
-    }
-    Optional<Store> store = stores.findByBuildingIdAndActiveTrue(buildingId);
-    if (store.isEmpty()) {
-      return Optional.empty();
-    }
-    return catalogs.findByStoreIdAndActiveTrueOrderByCodeAsc(store.get().getId()).stream()
-        .findFirst()
-        .map(catalog -> catalogByCode(store.get().getCode(), catalog.getCode(), locale));
+    return activeCatalogForBuilding(buildingId)
+        .map(
+            catalog ->
+                loadCatalog(
+                    catalog.getStore(), catalog, normalizeCatalogLocale(locale), List.of()));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean hasAccessibleStore(Long buildingId) {
+    return accessibleStore(buildingId).isPresent();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean hasActiveCatalogItems(Long buildingId) {
+    return activeCatalogForBuilding(buildingId)
+        .filter(
+            c -> catalogItems.existsByCatalogIdAndProductStatus(c.getId(), ProductStatus.ACTIVE))
+        .isPresent();
+  }
+
+  private Optional<ShopCatalog> activeCatalogForBuilding(Long buildingId) {
+    return accessibleStore(buildingId)
+        .flatMap(
+            store ->
+                catalogs.findByStoreIdAndActiveTrueOrderByCodeAsc(store.getId()).stream()
+                    .findFirst());
+  }
+
+  private Optional<Store> accessibleStore(Long buildingId) {
+    if (buildingId == null) return Optional.empty();
+    var store = stores.findByBuildingIdAndActiveTrue(buildingId);
+    store.ifPresent(value -> requireWorld(value, currentUser.requireCurrentUserId()));
+    return store;
   }
 
   private String normalizeCatalogLocale(String locale) {

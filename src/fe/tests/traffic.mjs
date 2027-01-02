@@ -91,6 +91,6 @@ test("idle taxi visits both streets and can take a call on a connector", async (
   for (let i = 0; i < 2400; i++) tick();
   assert.ok(sim.taxi.travel - departure > grid.width);
   const taxis = sim.fleet.filter((car) => car.kind === "taxi");
-  assert.equal(taxis.length, 3);
-  assert.ok(taxis.every((car) => car.travel > grid.width));
+  assert.deepEqual(taxis, [sim.taxi]);
+  assert.ok(sim.fleet.every((car) => car.travel > grid.width));
 });

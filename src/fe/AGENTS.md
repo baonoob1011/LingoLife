@@ -6,6 +6,9 @@ Leave one blank line between consecutive class or interface members and between 
 
 ## Core architecture & state
 
+- **Zero Frontend Mock Data (Backend-First Rule — mandatory)**: Never put mock, fake, stub, or static fallback domain data inside `src/fe/src/**` (no hardcoded shop menus, items, prices, sizes, greetings, quick-reply starters, NPC replies, vocabulary lists, or order histories). All domain and shop data MUST be fetched from Backend APIs via `src/infrastructure` + feature services + TanStack Query. When an API fails or returns no data, render a clean loading, empty, or retryable error state instead of falling back to hardcoded mock data. Keep test fixtures strictly inside `src/fe/tests/**` and never import them into `src/fe/src/**`.
+- **Backend-Only Business & Gameplay Logic (mandatory)**: Never implement authoritative business rules, state transitions, pricing/quote calculations, XP/scoring, NPC dialogue routing, or authoritative multiplayer/traffic/deadlock decisions in `src/fe/src/**`. Implement all domain and simulation logic in `src/be` and keep the Frontend limited to rendering, 3D interpolation, input capture, and calling Backend REST/WebSocket APIs.
+- Keep shop UI components (staff conversation, menu/order panel, vocabulary card) generic and data-driven so every shop reuses the same components purely from Backend payloads.
 - Keep pages and components focused on presentation. Put server state in TanStack Query, local UI state in React, and client game, dialogue, settings, and non-sensitive auth state in Zustand.
 - Only `src/infrastructure` may call Axios. Use typed, validated feature services. Coordinate API changes with the backend. Keep secrets and tokens out of persistent browser storage.
 - Import other features strictly through their public `index.ts`. Shared code (`src/components/ui`, `src/hooks`, `src/lib`) and `src/engine` must not depend on feature internals or pages. Avoid circular dependencies.

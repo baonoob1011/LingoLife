@@ -20,7 +20,10 @@ import { localPlayerRuntime } from "./multiplayerRuntime";
 import { isDynamicObjectVisible } from "./spatial/VisibilityRegistry";
 import { resolveNpcModel } from "./npcModelRegistry";
 
+import { staffGesture } from "../contracts/staffGesture";
+
 export type ResidentPose = {
+  npcCode?: string;
   carry?: "none" | "cup" | "tray" | "sip" | "brew" | "pos";
   sipAmount?: number;
   shirtColor?: string;
@@ -247,6 +250,17 @@ export function Resident({
     }
     const animDt = !rider && !talk && d > 14 ? dt * 2 : dt;
     head.rotation.x = Math.sin(t * (talk ? 10 : 3)) * (talk ? 0.12 : 0.035);
+    if (pose?.npcCode) {
+      const progress = (performance.now() - staffGesture.start) / 1100;
+      const angle =
+        staffGesture.code === pose.npcCode && progress >= 0 && progress < 1
+          ? Math.sin(progress * Math.PI * 4) *
+            Math.sin(progress * Math.PI) *
+            0.28
+          : 0;
+      head.rotation.y = staffGesture.action === "SHAKE" ? angle : 0;
+      if (staffGesture.action === "NOD") head.rotation.x += angle;
+    }
     const swing = p.moving
       ? Math.sin(p.phase) * (p.role === "Runner" ? 0.86 : 0.55)
       : 0;

@@ -7,7 +7,7 @@ export const BUS_BRAND = {
   vehicleId: "bus",
   displayName: "VinBus Electric Bus",
   shortName: "VINBUS",
-  vehicleAsset: "/assets/3d/vehicles/vinbus.glb",
+  vehicleAsset: "/assets/3d/vehicles/vinbus.glb?v=2",
   route: {
     number: "E02",
     destination: "CITY LOOP",
@@ -23,7 +23,8 @@ export const BUS_BRAND = {
       { x: -0.39, z: -0.64 },
       { x: 0.89, z: 0.64 },
     ],
-    door: { x: 0.44, z: 0.95 },
+    // Center of the middle Door_RR opening (blade spans X in [-0.44, +0.44], hinge at X = +0.44).
+    door: { x: 0.0, z: 0.95 },
     seatHeight: 0.35,
     floorHeight: 0.36,
     doorSeconds: 0.7,

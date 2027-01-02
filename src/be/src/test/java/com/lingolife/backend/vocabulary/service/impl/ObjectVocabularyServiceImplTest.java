@@ -83,9 +83,29 @@ class ObjectVocabularyServiceImplTest {
   }
 
   @Test
-  void rejectsOutdoorScenesBeforeReadingVocabulary() {
+  void supportsActiveOutdoorScenesForCityWideVocabulary() {
+    Long sceneId = 9L;
     Scene scene = activeInteriorScene();
     when(scene.getSceneType()).thenReturn(SceneType.OUTDOOR);
+    ObjectDefinition definition = mock(ObjectDefinition.class);
+    ObjectVocabularyResponse expected =
+        new ObjectVocabularyResponse(sceneId, 11L, "CITY_CATHEDRAL", "Cathedral", List.of());
+
+    when(scenes.findByIdWithWorld(sceneId)).thenReturn(Optional.of(scene));
+    when(objectDefinitions.findByCode("CITY_CATHEDRAL")).thenReturn(Optional.of(definition));
+    when(definition.getStatus()).thenReturn("ACTIVE");
+    when(objectVocabularies.findByObjectDefinition_CodeAndSense_ActiveTrueOrderByDisplayOrderAsc(
+            "CITY_CATHEDRAL"))
+        .thenReturn(List.of());
+    when(mapper.object(sceneId, definition, List.of())).thenReturn(expected);
+
+    assertSame(expected, service.findBySceneIdAndObjectCode(sceneId, "CITY_CATHEDRAL"));
+  }
+
+  @Test
+  void rejectsInactiveScenesBeforeReadingVocabulary() {
+    Scene scene = mock(Scene.class);
+    when(scene.getStatus()).thenReturn(WorldStatus.INACTIVE);
     when(scenes.findByIdWithWorld(9L)).thenReturn(Optional.of(scene));
 
     assertThrows(AppException.class, () -> service.findBySceneIdAndObjectCode(9L, "CAFE_ESPRESSO"));

@@ -42,9 +42,9 @@ import { gpuWarmupManager } from "./engine/streaming/GPUWarmupManager";
 import { distanceSqPointToAabbXZ } from "./engine/spatial/WorldSpatialIndex";
 import { isCafeLofiEnabled, setCafeLofiEnabled } from "./engine/lofi";
 import {
-  eatTableFood,
+  servePracticeDrink,
   sipPlayerDrink,
-  sipTableDrink,
+  togglePlayerCupLid,
   useCafeSim,
 } from "./engine/cafeSimulation";
 import {
@@ -96,7 +96,9 @@ import { RemotePlayers } from "./features/multiplayer/RemotePlayers";
 import { LocalPlayerSync } from "./features/multiplayer/LocalPlayerSync";
 import { localPlayerRuntime } from "./engine/multiplayerRuntime";
 import { worldSocket } from "./features/multiplayer/worldSocket";
+import { CityObjectHighlights } from "./engine/CityObjectHighlights";
 import { useAuthStore, type WorldEnterDto } from "./features/auth";
+import type { CefrLevel } from "./contracts/npcDialogue";
 import {
   loadInteriorLayout,
   loadSceneNpcs,
@@ -389,6 +391,7 @@ export default function WorldApp({
   const npcError = usePortal((s) => s.npcError);
   const prompt = usePortal((s) => s.prompt);
   const loading = usePortal((s) => s.loading);
+  const cafeReady = usePortal((s) => s.cafeReady);
   const error = usePortal((s) => s.error);
   const talking = usePortal((s) => s.talking);
   const talkTarget = usePortal((s) => s.talkTarget);
@@ -397,17 +400,20 @@ export default function WorldApp({
   const cafeNotice = useCafeSim((s) => s.notice);
   const playerOrderPhase = useCafeSim((s) => s.playerOrderPhase);
   const playerDrinkName = useCafeSim((s) => s.playerDrinkName);
+  const playerLidOpen = useCafeSim((s) => s.playerLidOpen);
   const playerSipsLeft = useCafeSim((s) => s.playerSipsLeft);
-  const tableServed = useCafeSim((s) => s.tableServed);
-  const tableOrder = useCafeSim((s) => s.tableOrder);
-  const tableDrinkSips = useCafeSim((s) => s.tableDrinkSips);
-  const tableFoodBites = useCafeSim((s) => s.tableFoodBites);
-  const serverPhase = useCafeSim((s) => s.serverPhase);
+  const pagerNumber = useCafeSim((s) => s.pagerNumber);
+  const queuePosition = useCafeSim((s) => s.queuePosition);
+  const pagerRinging = useCafeSim((s) => s.pagerRinging);
   const { word, setWord } = useGame();
   const bootstrapSettings = useAuthStore((s) => s.bootstrap?.settings);
   const bootstrapProfile = useAuthStore((s) => s.bootstrap?.profile);
+  const updateProfile = useAuthStore((s) => s.updateProfile);
   const cafeLocale =
     bootstrapProfile?.preferredLanguage || navigator.language || "en-US";
+  const [selectedCefrLevel, setSelectedCefrLevel] = useState<CefrLevel>(
+    bootstrapProfile?.englishLevel ?? "A1",
+  );
   const leaveWorld = useAuthStore((s) => s.leaveWorld);
   const logout = useAuthStore((s) => s.logout);
   const logoutStatus = useAuthStore((s) => s.logoutStatus);
@@ -424,6 +430,22 @@ export default function WorldApp({
   const [attemptKey, setAttemptKey] = useState(0);
   const syncServerWorldTime = useDayCycleStore((s) => s.syncServerWorldTime);
   const [lofiOn, setLofiOn] = useState(() => isCafeLofiEnabled());
+
+  useEffect(() => {
+    if (bootstrapProfile?.englishLevel) {
+      setSelectedCefrLevel(bootstrapProfile.englishLevel);
+    }
+  }, [bootstrapProfile?.englishLevel]);
+
+  const handleChangeCefrLevel = useCallback(
+    (level: CefrLevel) => {
+      setSelectedCefrLevel(level);
+      void updateProfile({ englishLevel: level }).catch(() => {
+        // Keep local CEFR selection active even if background profile sync fails.
+      });
+    },
+    [updateProfile],
+  );
   const [quality, setQuality] = useState(
     () => loadDeviceGraphicsSettings().quality,
   );
@@ -493,6 +515,19 @@ export default function WorldApp({
     }, WORLD_LOAD_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [ready, sceneError, attemptKey]);
+
+  useEffect(() => {
+    if (!ready || worldEntered || !visit) return;
+    const waitingForCafe = visit.building.id === "cafe" && !cafeReady;
+    if (loading || waitingForCafe) {
+      setLoadingStatus(`Entering ${visit.building.name}…`);
+      const timer = window.setTimeout(() => {
+        setWorldEntered(true);
+      }, WARMUP_HARD_CAP_MS);
+      return () => window.clearTimeout(timer);
+    }
+    setWorldEntered(true);
+  }, [ready, worldEntered, visit, loading, cafeReady]);
 
   useEffect(() => {
     const overview = getCapturedMap();
@@ -666,6 +701,7 @@ export default function WorldApp({
                     z={z}
                     range={range}
                   />
+                  {ready && <CityObjectHighlights />}
                 </Suspense>
               </OptionalAssetBoundary>
               {ready && (
@@ -799,57 +835,48 @@ export default function WorldApp({
         !loading &&
         !talking &&
         !inspectingId &&
-        (cafeNotice ||
-          playerOrderPhase !== "NONE" ||
-          Boolean(seated) ||
-          (tableServed && (tableDrinkSips > 0 || tableFoodBites > 0))) && (
-          <div className="orderHud" role="status" aria-live="polite">
+        (cafeNotice || playerOrderPhase !== "NONE" || Boolean(seated)) && (
+          <div
+            className={`orderHud${pagerRinging ? " pager-ringing" : ""}`}
+            role="status"
+            aria-live="polite"
+          >
             <span>
               {cafeNotice ||
-                (seated && serverPhase === "APPROACHING_PLAYER"
-                  ? "🚶‍♀️ Maya (Server) is walking to your table…"
-                  : seated && serverPhase === "DELIVERING_TO_TABLE"
-                    ? "🍽️ Maya is bringing your tray to the table…"
-                    : seated && tableServed && tableOrder
-                      ? `🍽️ ${tableOrder.drinkName || tableOrder.foodName}`
-                      : seated
-                        ? `🪑 Seated at ${seated.label}`
-                        : playerOrderPhase === "BREWING"
-                          ? `☕ Leo is making your ${playerDrinkName}…`
-                          : playerOrderPhase === "READY_AT_PICKUP"
-                            ? `✨ ${playerDrinkName} ready at PICK UP counter`
-                            : playerOrderPhase === "HOLDING"
-                              ? `☕ ${playerDrinkName} (${playerSipsLeft}/3 sips)`
-                              : "♻️ Empty cup · Toss at Trash Bin")}
+                (playerOrderPhase === "READY_AT_PICKUP"
+                  ? `🔔 Pager #${pagerNumber ?? 1} ringing! Walk to PICK UP & press E (${playerDrinkName})`
+                  : playerOrderPhase === "BREWING"
+                    ? `📟 Pager #${pagerNumber ?? 1} · Queue #${Math.max(1, queuePosition)} · Leo is preparing ${playerDrinkName}…`
+                    : playerOrderPhase === "HOLDING"
+                      ? `☕ ${playerDrinkName} (${playerSipsLeft}/3 sips)`
+                      : playerOrderPhase === "EMPTY_CUP"
+                        ? "♻️ Empty cup · Toss at Trash Bin"
+                        : seated
+                          ? `🪑 Seated at ${seated.label}`
+                          : "")}
             </span>
-            {seated && (
+            {playerOrderPhase === "HOLDING" && !playerLidOpen && (
               <button
                 type="button"
-                onClick={() =>
-                  usePortal.setState({
-                    talking: true,
-                    talkTarget: "server",
-                    greeting: false,
-                  })
-                }
+                className="orderHud-primary"
+                onClick={() => togglePlayerCupLid()}
               >
-                Talk to Maya · E
+                🔓 Open lid · O
               </button>
             )}
-            {seated && tableServed && tableDrinkSips > 0 && (
-              <button type="button" onClick={() => sipTableDrink()}>
-                ☕ Sip ({tableDrinkSips}) · F
-              </button>
-            )}
-            {seated && tableServed && tableFoodBites > 0 && (
-              <button type="button" onClick={() => eatTableFood()}>
-                🥐 Eat ({tableFoodBites}) · G
-              </button>
-            )}
-            {!seated && playerOrderPhase === "HOLDING" && (
-              <button type="button" onClick={() => sipPlayerDrink()}>
-                ☕ Sip · F
-              </button>
+            {playerOrderPhase === "HOLDING" && playerLidOpen && (
+              <>
+                <button
+                  type="button"
+                  className="orderHud-primary"
+                  onClick={() => sipPlayerDrink()}
+                >
+                  ☕ Sip ({playerSipsLeft}/3) · F
+                </button>
+                <button type="button" onClick={() => togglePlayerCupLid()}>
+                  🔒 Close · O
+                </button>
+              </>
             )}
           </div>
         )}
@@ -859,8 +886,22 @@ export default function WorldApp({
           <GasPanel />
         ) : visit.building.id === "cafe" ? (
           <StaffConversation
+            serveDrink={(item, size, total, orderNumber) => {
+              const current = usePortal.getState();
+              if (current.visit !== visit || !current.talking) return false;
+              const displayName = size ? `${size} ${item.name}` : item.name;
+              return servePracticeDrink(
+                undefined,
+                displayName,
+                item.categoryCode,
+                total,
+                orderNumber,
+              );
+            }}
             catalog={visit.cafeCatalog ?? null}
             locale={cafeLocale}
+            cefrLevel={selectedCefrLevel}
+            onChangeCefrLevel={handleChangeCefrLevel}
             npc={visit.npcs.find(
               (npc) =>
                 npc.roleCode ===
@@ -871,15 +912,19 @@ export default function WorldApp({
         ) : (
           <Practice building={visit.building} />
         ))}
-      {visit &&
-        inspectingId &&
-        (visit.building.id === "gas-station" ? (
+      {inspectingId &&
+        (visit?.building.id === "gas-station" ? (
           <GasObjectVocabCard objectId={inspectingId} />
         ) : (
-          <ObjectVocabCard objectId={inspectingId} sceneId={visit.sceneId} />
+          <ObjectVocabCard
+            objectId={inspectingId}
+            sceneId={visit ? visit.sceneId : worldEnter.sceneId}
+          />
         ))}
-      {visit?.building.id === "cafe" && !talking && !inspectingId && (
-        <CafeVocabularyHoverPreview sceneId={visit.sceneId} />
+      {((visit && !talking) || (!visit && worldEntered)) && !inspectingId && (
+        <CafeVocabularyHoverPreview
+          sceneId={visit ? visit.sceneId : worldEnter.sceneId}
+        />
       )}
       <GasHud
         location={
@@ -953,7 +998,7 @@ export default function WorldApp({
                 .join(" · ") ||
               (!visit && word) ||
               (seated
-                ? "[E] Order with Maya      Drag · Look      [Space / Esc] Stand Up"
+                ? "[E / Space / Esc] Stand Up      Drag · Look      [F] Sip"
                 : visit?.building.id === "cafe"
                   ? "W A S D · Walk    Drag · Look    [Q] Chỉ tay    [E] Inspect / Talk"
                   : visit?.building.id === "market"

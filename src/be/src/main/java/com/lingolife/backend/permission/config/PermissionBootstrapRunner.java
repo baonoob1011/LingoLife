@@ -26,6 +26,7 @@ public class PermissionBootstrapRunner implements ApplicationRunner {
   @Override
   @Transactional
   public void run(ApplicationArguments args) {
+    ensurePermission(PermissionCodes.SPEECH_USE, "Speech", "speech", "use", "Use voice chat");
     ensurePermission(
         PermissionCodes.WORLD_ENTER, "Enter World", "world", "enter", "Enter the 3D city");
     ensurePermission(

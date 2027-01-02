@@ -32,6 +32,7 @@ public class RbacBootstrapRunner implements ApplicationRunner {
   private static final List<String> PLAYER_PERMISSION_CODES =
       List.of(
           PermissionCodes.WORLD_ENTER,
+          PermissionCodes.SPEECH_USE,
           PermissionCodes.PROFILE_READ,
           PermissionCodes.PROFILE_UPDATE,
           PermissionCodes.SETTINGS_UPDATE,
@@ -41,6 +42,7 @@ public class RbacBootstrapRunner implements ApplicationRunner {
   private static final List<String> ADMIN_PERMISSION_CODES =
       List.of(
           PermissionCodes.WORLD_ENTER,
+          PermissionCodes.SPEECH_USE,
           PermissionCodes.PROFILE_READ,
           PermissionCodes.PROFILE_UPDATE,
           PermissionCodes.SETTINGS_UPDATE,

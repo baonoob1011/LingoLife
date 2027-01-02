@@ -25,7 +25,6 @@ import com.lingolife.backend.vocabulary.repository.VocabularyExampleTranslationR
 import com.lingolife.backend.vocabulary.repository.VocabularyPronunciationRepository;
 import com.lingolife.backend.vocabulary.repository.VocabularyTranslationRepository;
 import com.lingolife.backend.vocabulary.service.ObjectVocabularyService;
-import com.lingolife.backend.world.enums.SceneType;
 import com.lingolife.backend.world.enums.WorldStatus;
 import com.lingolife.backend.world.repository.BuildingRepository;
 import com.lingolife.backend.world.repository.SceneRepository;
@@ -73,8 +72,7 @@ public class ObjectVocabularyServiceImpl implements ObjectVocabularyService {
             .findByIdWithWorld(sceneId)
             .filter(
                 item ->
-                    item.getSceneType() != SceneType.OUTDOOR
-                        && item.getStatus() == WorldStatus.ACTIVE
+                    item.getStatus() == WorldStatus.ACTIVE
                         && item.getWorld().getStatus() == WorldStatus.ACTIVE)
             .orElseThrow(() -> new AppException(ErrorCode.SCENE_NOT_FOUND));
     if (scene.getBuildingId() != null

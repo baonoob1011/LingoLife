@@ -224,13 +224,17 @@ function Vehicle({ index }: { index: number }) {
       driverDoor.rotation.y = outwardSign(driverDoor) * maxEncounterAngle;
     }
     if (door) {
+      const busDoorOpen =
+        isBus && car.speed <= 0.15
+          ? Math.max(0, Math.min(1, busStopRuntime.doorOpenProgress))
+          : 0;
       door.rotation.y =
         doorOpenFactor > 0 && driverDoor === door
           ? outwardSign(door) * maxEncounterAngle
           : index === 0
             ? cab.door * 1.14
             : isBus
-              ? busStopRuntime.doorOpenProgress * 1.14
+              ? busDoorOpen * 1.14
               : 0;
     }
     lamps[0].emissiveIntensity = car.brake ? 3 : 0.12;

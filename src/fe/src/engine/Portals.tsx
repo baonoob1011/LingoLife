@@ -14,7 +14,13 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BufferGeometry, Group, Material, MathUtils, type Camera } from "three";
 import { create } from "zustand";
-import { entrance, portals, roomClear, type Building } from "./buildings";
+import {
+  entrance,
+  outside,
+  portals,
+  roomClear,
+  type Building,
+} from "./buildings";
 import { cab } from "./ride";
 import { motor, doorChime, enable } from "./sound";
 import { Resident, type ResidentPose } from "./Residents";
@@ -38,13 +44,12 @@ import { startCafeLofi, stopCafeLofi } from "./lofi";
 import {
   addStrawToPlayerDrink,
   disposePlayerCup,
-  eatTableFood,
   pickupPlayerDrink,
   resetCafeSimulation,
   simActors,
   sipPlayerDrink,
-  sipTableDrink,
   takeTableDrinkOnStandUp,
+  togglePlayerCupLid,
   useCafeSim,
 } from "./cafeSimulation";
 import {
@@ -252,9 +257,6 @@ function resolveAction(camera: Camera): ActionTarget {
       : { kind: "none", label: "" };
   }
   if (seated) {
-    if (visit.building.id === "cafe") {
-      return { kind: "order-table", label: "Talk to Maya (Server)" };
-    }
     return { kind: "stand", label: "Stand Up" };
   }
   if (visit.building.id === "cinema") {
@@ -295,7 +297,10 @@ function resolveAction(camera: Camera): ActionTarget {
     ) {
       return {
         kind: "pickup-drink",
-        label: `Pick up ${sim.playerDrinkName}`,
+        label:
+          sim.pagerNumber !== null
+            ? `Pick up #${sim.pagerNumber} · ${sim.playerDrinkName}`
+            : `Pick up ${sim.playerDrinkName}`,
       };
     }
     if (
@@ -342,6 +347,34 @@ function resolveAction(camera: Camera): ActionTarget {
   return { kind: "none", label: "" };
 }
 
+function safeExitPosition(
+  building: Building,
+  candidate?: [number, number],
+): [number, number] {
+  if (candidate && outside(candidate[0], candidate[1])) {
+    return candidate;
+  }
+  const ex = building.entrancePortal[0];
+  const ez = building.entrancePortal[1] - building.side * 0.75;
+  return [ex, ez];
+}
+
+async function loadCafeCatalogSafely(
+  loadCafeCatalog: (locale: string) => Promise<CafeCatalogData>,
+  locale: string,
+): Promise<CafeCatalogData | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await loadCafeCatalog(locale);
+    } catch {
+      if (attempt === 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+      }
+    }
+  }
+  return null;
+}
+
 export function Portals({
   worldEnter,
   loadNpcs,
@@ -359,6 +392,42 @@ export function Portals({
   cafeLocale: string;
 }) {
   const camera = useThree((s) => s.camera);
+  const activeVisit = usePortal((s) => s.visit);
+
+  useEffect(() => {
+    if (
+      !activeVisit ||
+      activeVisit.building.id !== "cafe" ||
+      activeVisit.cafeCatalog
+    ) {
+      return;
+    }
+    let cancelled = false;
+    const delays = [500, 1500, 3000];
+    void (async () => {
+      for (const delay of delays) {
+        await new Promise((resolve) => window.setTimeout(resolve, delay));
+        if (cancelled) return;
+        try {
+          const catalog = await loadCafeCatalog(cafeLocale);
+          if (cancelled) return;
+          update((state) =>
+            state.visit &&
+            state.visit.building.id === "cafe" &&
+            !state.visit.cafeCatalog
+              ? { visit: { ...state.visit, cafeCatalog: catalog } }
+              : state,
+          );
+          return;
+        } catch {
+          // Retry on next backoff step.
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVisit, loadCafeCatalog, cafeLocale]);
   useEffect(() => {
     let cancelled = false;
     const isOutdoor = worldEnter.sceneCode === OUTDOOR_SCENE_CODE;
@@ -395,7 +464,7 @@ export function Portals({
           loadInterior,
         );
         const cafeCatalog = isCafeScene
-          ? await loadCafeCatalog(cafeLocale).catch(() => null)
+          ? await loadCafeCatalogSafely(loadCafeCatalog, cafeLocale)
           : null;
         if (cancelled) return;
         applyInteriorLayout(building, interior);
@@ -413,8 +482,7 @@ export function Portals({
             interior,
             cafeCatalog,
             back: [
-              building.entrancePortal[0],
-              building.entrancePortal[1],
+              ...safeExitPosition(building),
               building.side === 1 ? Math.PI : 0,
             ],
           },
@@ -503,12 +571,25 @@ export function Portals({
           return;
         }
         if (seated) {
-          takeTableDrinkOnStandUp();
+          takeTableDrinkOnStandUp(seated.id);
           camera.position.set(seated.standPos[0], 1.62, seated.standPos[1]);
           camera.rotation.x = 0;
           update({ seated: null });
           return;
         }
+      }
+      if (
+        e.code === "KeyO" &&
+        !e.repeat &&
+        visit?.building.id === "cafe" &&
+        !talking &&
+        !inspectingId &&
+        !(e.target instanceof HTMLInputElement)
+      ) {
+        if (togglePlayerCupLid()) {
+          e.stopImmediatePropagation();
+        }
+        return;
       }
       if (
         e.code === "KeyF" &&
@@ -518,21 +599,9 @@ export function Portals({
         !inspectingId &&
         !(e.target instanceof HTMLInputElement)
       ) {
-        if (seated ? sipTableDrink() : sipPlayerDrink()) {
+        if (sipPlayerDrink()) {
           e.stopImmediatePropagation();
         }
-        return;
-      }
-      if (
-        e.code === "KeyG" &&
-        !e.repeat &&
-        visit?.building.id === "cafe" &&
-        seated &&
-        !talking &&
-        !inspectingId &&
-        !(e.target instanceof HTMLInputElement)
-      ) {
-        if (eatTableFood()) e.stopImmediatePropagation();
         return;
       }
       if (
@@ -590,7 +659,7 @@ export function Portals({
         return;
       }
       if (target.kind === "stand" && seated) {
-        takeTableDrinkOnStandUp();
+        takeTableDrinkOnStandUp(seated.id);
         camera.position.set(seated.standPos[0], 1.62, seated.standPos[1]);
         camera.rotation.x = 0;
         update({ seated: null });
@@ -645,7 +714,8 @@ export function Portals({
         if (!enteringCafe) await new Promise((r) => setTimeout(r, 190));
         if (visit) {
           applyInteriorLayout(visit.building, null);
-          const [a, b, yaw] = visit.back;
+          const [rawA, rawB, yaw] = visit.back;
+          const [a, b] = safeExitPosition(visit.building, [rawA, rawB]);
           const leavingGas = visit.building.id === "gas-station";
           camera.position.set(a, 1.62, b);
           camera.rotation.set(0, yaw, 0);
@@ -669,7 +739,7 @@ export function Portals({
               loadInterior(building.interiorSceneId),
             ),
             enteringCafe
-              ? loadCafeCatalog(cafeLocale).catch(() => null)
+              ? loadCafeCatalogSafely(loadCafeCatalog, cafeLocale)
               : Promise.resolve(null),
           ]);
           const { npcs, interior, warning } = resources;
@@ -761,6 +831,7 @@ export function Interior({
     [staffNpc],
   );
   const baristaPose = useRef<ResidentPose>({
+    npcCode: staffNpc?.npcCode,
     carry: "none",
     shirtColor: isCafe ? "#1b4d3e" : undefined,
   });
@@ -782,7 +853,11 @@ export function Interior({
   useFrame(({ camera }, rawDt) => {
     if (!staff) return;
     const dt = Math.min(rawDt, 0.05);
-    if (isCafe && !talkingToBarista && !greeting && simActors.baristaBusy) {
+    if (
+      isCafe &&
+      simActors.baristaBusy &&
+      (simActors.baristaAction === "brew" || (!talkingToBarista && !greeting))
+    ) {
       const dx = simActors.baristaTargetX - staff.x;
       const dz = simActors.baristaTargetZ - staff.z;
       const dist = Math.hypot(dx, dz);
@@ -821,6 +896,11 @@ export function Interior({
         }
       }
       return;
+    }
+
+    if (isCafe) {
+      if (talkingToBarista || greeting) conversation.person = staff;
+      else if (conversation.person === staff) conversation.person = null;
     }
 
     // Default / talking with player: return cleanly to center station & face player

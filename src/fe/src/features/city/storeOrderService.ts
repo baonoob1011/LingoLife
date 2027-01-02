@@ -23,6 +23,10 @@ export interface StoreOrderCatalogItem {
 
   name: string;
 
+  description?: string | null;
+
+  categoryName?: string | null;
+
   basePrice: number;
 
   available: boolean;
@@ -79,7 +83,7 @@ export function quoteStoreOrder(
   items: StoreOrderLineRequest[],
   signal?: AbortSignal,
 ): Promise<StoreOrderQuote> {
-  return apiFetch<StoreOrderQuote>(`/stores/${storeId}/quotes`, {
+  return apiFetch<StoreOrderQuote>(`/api/stores/${storeId}/quotes`, {
     method: "POST",
     body: JSON.stringify({ items }),
     signal,
@@ -92,7 +96,7 @@ export function createStoreOrder(
   requestKey: string,
   signal?: AbortSignal,
 ): Promise<StoreOrderResponse> {
-  return apiFetch<StoreOrderResponse>(`/stores/${storeId}/orders`, {
+  return apiFetch<StoreOrderResponse>(`/api/stores/${storeId}/orders`, {
     method: "POST",
     body: JSON.stringify({ requestKey, confirmed: true, items }),
     signal,
@@ -105,7 +109,7 @@ export function payStoreOrder(
   paymentMethod: StorePaymentMethod = "LEARNING_SIMULATION",
   signal?: AbortSignal,
 ): Promise<StorePaymentResponse> {
-  return apiFetch<StorePaymentResponse>(`/store-orders/${orderId}/pay`, {
+  return apiFetch<StorePaymentResponse>(`/api/store-orders/${orderId}/pay`, {
     method: "POST",
     body: JSON.stringify({ requestKey, confirmed: true, paymentMethod }),
     signal,

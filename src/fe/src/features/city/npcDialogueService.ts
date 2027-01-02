@@ -1,4 +1,5 @@
 import type {
+  CefrLevel,
   NpcDialogueRequest,
   NpcDialogueResponse,
 } from "../../contracts/npcDialogue";
@@ -33,14 +34,18 @@ export async function askNpc(
   message: string,
   locale: string,
   signal?: AbortSignal,
+  previousQuestion?: string,
+  cefrLevel?: CefrLevel,
 ): Promise<NpcDialogueResponse> {
   const request: NpcDialogueRequest = {
     message: message.trim(),
+    previousQuestion,
     mode: "FREE_TALK",
+    cefrLevel,
     locale: canonicalLocale(locale),
   };
   const response = await apiFetch<unknown>(
-    `/npcs/${encodeURIComponent(npcCode)}/dialogue`,
+    `/api/npcs/${encodeURIComponent(npcCode)}/dialogue`,
     {
       method: "POST",
       body: JSON.stringify(request),

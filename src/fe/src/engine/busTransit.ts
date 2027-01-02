@@ -108,10 +108,22 @@ export function updateBusTransit(dt: number, playerX: number, playerZ: number) {
   syncSeated();
   const runtime = busStopRuntime;
   if (!bus.station || bus.speed >= 0.05) {
-    if (runtime.phase === "Departing" && bus.speed > 0.05) {
+    if (runtime.doorOpenProgress > 0) {
+      runtime.doorOpenProgress = Math.max(
+        0,
+        runtime.doorOpenProgress - dt / config.doorSeconds,
+      );
+    }
+    if (runtime.phase !== "Driving" && bus.speed > 0.05) {
+      if (activePerson) {
+        activePerson.moving = false;
+        activePerson = null;
+        runtime.activePersonId = -1;
+      }
       runtime.phase = "Driving";
       runtime.stopId = "";
       runtime.elapsed = 0;
+      runtime.dwellElapsed = 0;
     }
     return;
   }

@@ -740,12 +740,16 @@
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(440px, calc(100vw - 32px));
-  background: rgba(12, 25, 42, 0.97);
-  color: #eef4fa;
-  border: 1.5px solid rgba(245, 184, 46, 0.5);
-  border-radius: 18px;
-  padding: 16px 18px;
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.62);
+  background: linear-gradient(
+    155deg,
+    var(--vocab-bg-top, #143630f7),
+    var(--vocab-bg-bottom, #0b201cf8)
+  );
+  color: var(--vocab-text, #fffaf0);
+  border: 1px solid var(--vocab-border, #f1c77d66);
+  border-radius: 22px;
+  padding: 18px 20px;
+  box-shadow: 0 24px 60px #020907bd;
   z-index: 40;
   font-family: "Segoe UI", system-ui, sans-serif;
 }
@@ -753,13 +757,13 @@
 .gasVocabWord {
   font-size: 20px;
   font-weight: 800;
-  color: #ffe285;
+  color: var(--vocab-accent-bright, #ffe3a8);
   margin: 0;
 }
 
 .gasVocabMeta {
   font-size: 12.5px;
-  color: #9ec0e6;
+  color: var(--vocab-text-muted, #b4d5ca);
   margin: 3px 0 10px;
 }
 
@@ -769,7 +773,8 @@
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(84, 245, 159, 0.18);
-  color: #76f2a8;
+  background: #1c533e;
+  color: #a6f2c4;
+  border: 1px solid #7ee3a855;
   margin-left: 8px;
 }

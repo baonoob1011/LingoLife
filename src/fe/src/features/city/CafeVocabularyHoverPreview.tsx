@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePortal } from "../../engine/Portals";
 import { VocabularyHoverPreview } from "../vocabulary/VocabularyHoverPreview";
 import { cafeVocabularyObjectCode } from "./cafeVocabulary";
+import { cityVocabularyObjectCode } from "./cityVocabulary";
 
 export function CafeVocabularyHoverPreview({ sceneId }: { sceneId: number }) {
   const hoveredObject = usePortal((state) => state.hoveredObject);
@@ -10,7 +11,9 @@ export function CafeVocabularyHoverPreview({ sceneId }: { sceneId: number }) {
   const timer = useRef<number | null>(null);
   const stableId =
     hoveredObject && hoveredObject.id !== visibleId ? null : visibleId;
-  const objectCode = stableId ? cafeVocabularyObjectCode(stableId) : null;
+  const objectCode = stableId
+    ? (cafeVocabularyObjectCode(stableId) ?? cityVocabularyObjectCode(stableId))
+    : null;
 
   useEffect(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);

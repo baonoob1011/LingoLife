@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ShopCatalogItemRepository extends JpaRepository<ShopCatalogItem, Long> {
+  boolean existsByCatalogIdAndProductStatus(Long catalogId, ProductStatus status);
+
   @Query(
       "select i from ShopCatalogItem i join fetch i.product join fetch i.catalog c where i.id in :ids and c.store.id = :storeId and c.active = true and i.available = true")
   List<ShopCatalogItem> findAvailableItems(

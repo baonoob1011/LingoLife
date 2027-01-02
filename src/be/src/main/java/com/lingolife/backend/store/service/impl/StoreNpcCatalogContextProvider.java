@@ -17,6 +17,16 @@ public class StoreNpcCatalogContextProvider implements NpcCatalogContextProvider
   private final StoreNpcCatalogContextMapper mapper;
 
   @Override
+  public boolean hasAccessibleStore(Long buildingId) {
+    return storeBusinessService.hasAccessibleStore(buildingId);
+  }
+
+  @Override
+  public boolean hasActiveCatalogItems(Long buildingId) {
+    return storeBusinessService.hasActiveCatalogItems(buildingId);
+  }
+
+  @Override
   public Optional<NpcCatalogContext> findActiveCatalogByBuildingId(Long buildingId, String locale) {
     return storeBusinessService.catalogByBuildingId(buildingId, locale).map(mapper::toContext);
   }

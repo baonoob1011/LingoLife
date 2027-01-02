@@ -61,8 +61,8 @@ test("all interactive cafe anchors map to vocabulary seeded for their object cod
 
   assert.equal(
     anchorIds.length,
-    14,
-    "the existing cafe interaction target count should remain stable",
+    32,
+    "the cafe interaction target count should match the 32 full-cafe anchors",
   );
   assert.equal(
     mappingById.size,

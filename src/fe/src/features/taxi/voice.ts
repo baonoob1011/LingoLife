@@ -15,10 +15,13 @@ const FEMALE_VOICE =
 const NATURAL_VOICE = /online.*natural|natural|neural|google (us|uk) english/i;
 const LEGACY_VOICE = /\b(zira|david|mark|hazel|george|susan|desktop)\b/i;
 
-function scoreVoice(voice: SpeechSynthesisVoice, options: SpeakOptions) {
+function scoreVoice(
+  voice: SpeechSynthesisVoice,
+  options: SpeakOptions,
+): number | null {
   const lang = options.lang ?? "en-US";
   const prefix = lang.split("-")[0].toLowerCase();
-  if (!voice.lang.toLowerCase().startsWith(prefix)) return -1;
+  if (!voice.lang.toLowerCase().startsWith(prefix)) return null;
 
   let score = voice.lang.toLowerCase() === lang.toLowerCase() ? 20 : 10;
   if (NATURAL_VOICE.test(voice.name)) score += 60;
@@ -35,13 +38,17 @@ function scoreVoice(voice: SpeechSynthesisVoice, options: SpeakOptions) {
   return score;
 }
 
-function pickVoice(options: SpeakOptions) {
-  const voices = window.speechSynthesis.getVoices();
+function findBestVoice(
+  voices: SpeechSynthesisVoice[],
+  options: SpeakOptions,
+  localOnly: boolean,
+) {
   let best: SpeechSynthesisVoice | undefined;
-  let bestScore = -1;
+  let bestScore = -Infinity;
   for (const voice of voices) {
+    if (localOnly && !voice.localService) continue;
     const score = scoreVoice(voice, options);
-    if (score > bestScore) {
+    if (score !== null && score > bestScore) {
       bestScore = score;
       best = voice;
     }
@@ -49,9 +56,49 @@ function pickVoice(options: SpeakOptions) {
   return best;
 }
 
+function pickVoice(options: SpeakOptions, localOnly = false) {
+  const voices = window.speechSynthesis.getVoices();
+  if (voices.length === 0) return undefined;
+
+  const exact = findBestVoice(voices, options, localOnly);
+  if (exact) return exact;
+
+  // Fall back to English or any available voice when the requested locale has
+  // no installed OS/browser voice (e.g. vi-VN on Windows Chrome).
+  if (!(options.lang ?? "en-US").toLowerCase().startsWith("en")) {
+    const english = findBestVoice(
+      voices,
+      { ...options, lang: "en-US" },
+      localOnly,
+    );
+    if (english) return english;
+  }
+
+  const pool = localOnly ? voices.filter((v) => v.localService) : voices;
+  return pool.find((v) => v.default) ?? pool[0] ?? voices[0];
+}
+
 let pendingVoicesHandler: (() => void) | null = null;
+let pendingVoicesTimer: number | null = null;
+let pendingSpeakTimer: number | null = null;
+let startWatchdogTimer: number | null = null;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let speakSessionId = 0;
+let remoteVoiceFailed = false;
 
 function clearPendingVoices() {
+  if (pendingVoicesTimer !== null) {
+    window.clearTimeout(pendingVoicesTimer);
+    pendingVoicesTimer = null;
+  }
+  if (pendingSpeakTimer !== null) {
+    window.clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+  if (startWatchdogTimer !== null) {
+    window.clearTimeout(startWatchdogTimer);
+    startWatchdogTimer = null;
+  }
   if (!pendingVoicesHandler || !window.speechSynthesis) return;
   window.speechSynthesis.removeEventListener(
     "voiceschanged",
@@ -61,44 +108,116 @@ function clearPendingVoices() {
 }
 
 export function stopSpeaking() {
+  speakSessionId += 1;
   clearPendingVoices();
+  if (activeUtterance) {
+    activeUtterance.onstart = null;
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
   window.speechSynthesis?.cancel();
   setCafeLofiDucked(false);
 }
 
 export function speak(text: string, options: SpeakOptions = {}) {
   if (!window.speechSynthesis || !text.trim()) return;
+  const session = ++speakSessionId;
   clearPendingVoices();
-  const run = () => {
+
+  const enqueue = (localOnly: boolean) => {
+    if (session !== speakSessionId) return;
+    const synth = window.speechSynthesis;
     const line = new SpeechSynthesisUtterance(text);
-    line.lang = options.lang ?? "en-US";
+    const voice = pickVoice(options, localOnly);
+    line.lang = voice?.lang ?? options.lang ?? "en-US";
     line.rate = options.rate ?? 0.96;
     line.volume = Math.max(0.05, Math.min(1, options.volume ?? 1));
-    const voice = pickVoice(options);
     if (voice) line.voice = voice;
-    line.onstart = () => setCafeLofiDucked(true);
+
+    let started = false;
+    const clearWatchdog = () => {
+      if (startWatchdogTimer !== null) {
+        window.clearTimeout(startWatchdogTimer);
+        startWatchdogTimer = null;
+      }
+    };
+
+    activeUtterance = line;
+    line.onstart = () => {
+      if (session !== speakSessionId) return;
+      started = true;
+      clearWatchdog();
+      setCafeLofiDucked(true);
+    };
     line.onend = () => {
+      if (session !== speakSessionId) return;
+      clearWatchdog();
+      if (activeUtterance === line) activeUtterance = null;
       setCafeLofiDucked(false);
       options.onEnd?.();
     };
-    line.onerror = () => setCafeLofiDucked(false);
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(line);
+    line.onerror = (event) => {
+      if (session !== speakSessionId) return;
+      clearWatchdog();
+      if (activeUtterance === line) activeUtterance = null;
+      setCafeLofiDucked(false);
+      if (
+        !localOnly &&
+        voice &&
+        !voice.localService &&
+        event.error !== "canceled" &&
+        event.error !== "interrupted"
+      ) {
+        remoteVoiceFailed = true;
+        enqueue(true);
+        return;
+      }
+      options.onEnd?.();
+    };
+
+    const startSpeech = () => {
+      if (session !== speakSessionId) return;
+      if (synth.paused) synth.resume();
+      synth.speak(line);
+      if (!localOnly && voice && !voice.localService) {
+        startWatchdogTimer = window.setTimeout(() => {
+          startWatchdogTimer = null;
+          if (session !== speakSessionId || started) return;
+          remoteVoiceFailed = true;
+          synth.cancel();
+          enqueue(true);
+        }, 1200);
+      }
+    };
+
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      pendingSpeakTimer = window.setTimeout(() => {
+        pendingSpeakTimer = null;
+        startSpeech();
+      }, 40);
+      return;
+    }
+    startSpeech();
   };
 
   if (window.speechSynthesis.getVoices().length > 0) {
-    run();
+    enqueue(remoteVoiceFailed);
     return;
   }
   pendingVoicesHandler = () => {
     clearPendingVoices();
-    run();
+    enqueue(remoteVoiceFailed);
   };
   window.speechSynthesis.addEventListener(
     "voiceschanged",
     pendingVoicesHandler,
   );
-  run();
+  pendingVoicesTimer = window.setTimeout(() => {
+    clearPendingVoices();
+    enqueue(remoteVoiceFailed);
+  }, 250);
 }
 
 type Recognizer = {

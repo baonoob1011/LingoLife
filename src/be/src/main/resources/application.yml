@@ -20,7 +20,7 @@ spring:
     open-in-view: false
     defer-datasource-initialization: true
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
   sql:
     init:
       mode: ${SPRING_SQL_INIT_MODE:never}
@@ -58,8 +58,47 @@ app:
       email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
       display-name: ${APP_BOOTSTRAP_ADMIN_DISPLAY_NAME:System Admin}
+  cognito:
+    email-template:
+      enabled: ${APP_COGNITO_EMAIL_TEMPLATE_ENABLED:true}
+      verification-subject: ${APP_COGNITO_VERIFICATION_SUBJECT:LingoLife — Mã xác thực email của bạn}
+      verification-template-path: ${APP_COGNITO_VERIFICATION_TEMPLATE_PATH:templates/cognito-verification-email.html}
+
+inference:
+  requests-per-minute: ${AI_ACCOUNT_RPM:60}
+  stt-url: ${STT_URL:${SPEECH_URL:}}
+  tts-url: ${TTS_URL:${SPEECH_URL:}}
+  stt-workers: ${STT_CONCURRENCY:1}
+  tts-workers: ${TTS_CONCURRENCY:1}
+  stt-capacity: ${STT_QUEUE_CAPACITY:8}
+  tts-capacity: ${TTS_QUEUE_CAPACITY:8}
+  speech-wait-ms: ${SPEECH_QUEUE_WAIT_MS:2500}
 
 npc:
+  dialogue:
+    queue-capacity: ${NPC_QUEUE_CAPACITY:12}
+    url: ${NPC_OLLAMA_URL:http://127.0.0.1:11434/api/chat}
+    model: ${NPC_OLLAMA_MODEL:qwen3:1.7b}
+    staff: ${NPC_OLLAMA_STAFF:CAFE_BARISTA_LEO_01,CAFE_SERVER_MAYA_01}
+    question-limit: ${NPC_QUESTION_LIMIT:240}
+    previous-limit: ${NPC_PREVIOUS_LIMIT:100}
+    product-limit: ${NPC_PRODUCT_LIMIT:16}
+    name-limit: ${NPC_PRODUCT_NAME_LIMIT:64}
+    max-tokens: ${NPC_MAX_TOKENS:48}
+    reply-max-tokens: ${NPC_REPLY_MAX_TOKENS:96}
+    cefr-phrasing-enabled: ${NPC_CEFR_PHRASING_ENABLED:true}
+    concurrency: ${NPC_CONCURRENCY:1}
+    queue-wait-ms: ${NPC_OLLAMA_QUEUE_WAIT_MS:2500}
+    timeout-ms: ${NPC_OLLAMA_TIMEOUT_MS:8000}
+    warm-up-enabled: ${NPC_OLLAMA_WARMUP_ENABLED:true}
+    menu-request: '.*\b(?:menu|thực đơn|thuc don)\b.*|.*(?:メニュー|菜单).*'
+    order-request: '.*(?:i d like|i would like|i want|i went to|i ll have|i ll take|i will have|i will take|i take|i meant|let s do|can i get|can i have|can i order|could i get|could i have|could i order|may i get|may i have|may i order|give me|get me|make me|make it|make that|bring me|switch to|change to|change it to|change that to|order a|order an|order one|one |a .+ please|an .+ please|cho toi|cho minh|cho em|minh goi|toi muon|minh muon|em muon|em lay|minh lay|toi lay|lay cho|dat mot|doi sang|doi thanh|ください|お願いします|我要|来一份|请给我).*'
+    gpu-layers: ${NPC_OLLAMA_GPU_LAYERS:-1}
+    threads: ${NPC_OLLAMA_THREADS:4}
+    context: ${NPC_OLLAMA_CONTEXT:768}
+    keep-alive: ${NPC_OLLAMA_KEEP_ALIVE:30m}
+    cache-size: ${NPC_CACHE_SIZE:256}
+    cache-seconds: ${NPC_CACHE_SECONDS:120}
   movement:
     walk-speed-mps: ${NPC_WALK_SPEED_MPS:1.2}
 
@@ -78,6 +117,7 @@ multiplayer:
   max-input-queue-size: ${MP_MAX_INPUT_QUEUE_SIZE:32}
   walk-speed-mps: ${MP_WALK_SPEED_MPS:3.6}
   sprint-speed-mps: ${MP_SPRINT_SPEED_MPS:7.2}
+  vehicle-deadlock-timeout-ms: ${MP_VEHICLE_DEADLOCK_TIMEOUT_MS:12000}
   jump-velocity-mps: ${MP_JUMP_VELOCITY_MPS:3.65}
   gravity-mps2: ${MP_GRAVITY_MPS2:9.81}
   allowed-origins: ${MP_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}

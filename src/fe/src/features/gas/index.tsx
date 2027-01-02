@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, Bookmark, Sparkles, Volume2, X } from "lucide-react";
 import { usePortal } from "../../engine/Portals";
 import { useDeliveryStore, useInventoryStore } from "../../engine/carriedState";
 import {
@@ -70,7 +71,7 @@ const PRODUCT_CARDS: {
   },
 ];
 
-/** Object Vocabulary Card for inspecting all 18 Gas Shop objects (FR-CGS-02). */
+/** Object Vocabulary Card for inspecting all 18 Gas Shop objects (FR-CGS-02) using the unified VocabularyCard layout & emerald-gold theme. */
 export function GasObjectVocabCard({ objectId }: { objectId: string }) {
   const entry = GAS_VOCAB[objectId];
   const stage = useGasSim((s) => s.vocabStages[objectId]);
@@ -82,85 +83,135 @@ export function GasObjectVocabCard({ objectId }: { objectId: string }) {
     if (!entry) return;
     markVocab(entry.id, "Encountered");
     speak(entry.word, { gender: "male", rate: 0.92 });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") usePortal.setState({ inspectingId: null });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      stopSpeaking();
+    };
   }, [entry, markVocab]);
 
   if (!entry) return null;
 
+  const isPracticed = stage === "Recognized" || stage === "Mastered";
+
   return (
-    <section
-      className="gasVocabModal"
-      role="dialog"
-      aria-label={`Vocabulary: ${entry.word}`}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: 8,
-        }}
+    <div className="practice vocabulary-overlay">
+      <section
+        className="desk vocabCard vocabulary-card"
+        role="dialog"
+        aria-modal="false"
+        aria-label={`Vocabulary: ${entry.word}`}
       >
-        <div>
-          <h3 className="gasVocabWord">
-            {entry.word}
-            <span className="gasStagePill">{stage ?? "Encountered"}</span>
-          </h3>
-          <p className="gasVocabMeta">
-            {entry.ipa} · <em>{entry.pos}</em>
-          </p>
+        <header className="vocabulary-card-header">
+          <div className="vocabulary-header-left">
+            <span className="vocabulary-eyebrow">
+              <BookOpen size={12} aria-hidden="true" />
+              Object vocabulary
+            </span>
+            <div className="vocabulary-badges">
+              {entry.pos && (
+                <span className="posBadge">{entry.pos.toLowerCase()}</span>
+              )}
+              <span
+                className={isPracticed ? "stageBadge practiced" : "stageBadge"}
+              >
+                {stage ?? "Encountered"}
+              </span>
+            </div>
+          </div>
+          <div className="vocabulary-header-actions">
+            <button
+              type="button"
+              className="vocabulary-audio-button compact"
+              onClick={() => {
+                markVocab(entry.id, "Recognized");
+                toggleSavedWord(entry.word);
+              }}
+            >
+              <Bookmark size={13} aria-hidden="true" />
+              <span>{saved ? "Saved" : "Save"}</span>
+            </button>
+            <button
+              type="button"
+              className="vocabulary-close-button"
+              aria-label="Close vocabulary card"
+              onClick={() => usePortal.setState({ inspectingId: null })}
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+
+        <div className="vocabulary-hero">
+          <h2 className="vocabWord">{entry.word}</h2>
+          <p className="vocabMeaning">{entry.meaningVi}</p>
+          {entry.expression && (
+            <span className="vocabulary-context">
+              <Sparkles size={11} aria-hidden="true" />
+              {entry.expression}
+            </span>
+          )}
         </div>
-        <button
-          type="button"
-          className="gasClose"
-          onClick={() => usePortal.setState({ inspectingId: null })}
-        >
-          Esc
-        </button>
-      </div>
 
-      <p style={{ margin: "4px 0 10px", fontSize: 15, fontWeight: 700 }}>
-        Nghĩa: {entry.meaningVi}
-      </p>
-      <div className="gasCard" style={{ marginBottom: 10 }}>
-        <p style={{ margin: "0 0 4px", fontSize: 13 }}>“{entry.exampleEn}”</p>
-        <p style={{ margin: 0, fontSize: 12, color: "#b7cae0" }}>
-          {entry.exampleVi}
-        </p>
-      </div>
-      <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#ffe285" }}>
-        Cụm hay dùng: <strong>{entry.expression}</strong>
-      </p>
-      <p style={{ margin: "0 0 12px", fontSize: 12, color: "#b7cae0" }}>
-        Liên quan: {entry.related.join(" · ")}
-      </p>
+        <section
+          className="vocabulary-pronunciation"
+          aria-label="Pronunciation"
+        >
+          <div className="vocabulary-pronunciation-info">
+            <span className="vocabulary-section-label">Pronunciation</span>
+            <p className="vocabIpa">{entry.ipa}</p>
+          </div>
+          <button
+            type="button"
+            className="vocabulary-audio-button primary"
+            onClick={() => {
+              markVocab(entry.id, "Recognized");
+              speak(entry.word, { gender: "male", rate: 0.92 });
+            }}
+          >
+            <Volume2 size={15} aria-hidden="true" />
+            <span>Hear word</span>
+          </button>
+        </section>
 
-      <div className="gasBtnRow">
-        <button
-          type="button"
-          className="gasPrimaryBtn"
-          style={{ flex: 1 }}
-          onClick={() => {
-            markVocab(entry.id, "Recognized");
-            speak(`${entry.word}. ${entry.exampleEn}`, {
-              gender: "male",
-              rate: 0.92,
-            });
-          }}
-        >
-          🔊 Nghe phát âm & Đánh dấu đã hiểu
-        </button>
-        <button
-          type="button"
-          className="gasSecondaryBtn"
-          onClick={() => {
-            markVocab(entry.id, "Recognized");
-            toggleSavedWord(entry.word);
-          }}
-        >
-          {saved ? "★ Đã lưu" : "☆ Lưu sổ từ"}
-        </button>
-      </div>
-    </section>
+        <div className="vocabulary-examples">
+          <section className="vocabBlock vocabulary-example">
+            <div className="vocabBlockHead">
+              <span className="vocabulary-section-label">In context</span>
+              <button
+                type="button"
+                className="vocabulary-audio-button compact"
+                onClick={() => {
+                  markVocab(entry.id, "Recognized");
+                  speak(entry.exampleEn, { gender: "male", rate: 0.94 });
+                }}
+              >
+                <Volume2 size={14} aria-hidden="true" />
+                <span>Listen</span>
+              </button>
+            </div>
+            <p className="vocabExample">“{entry.exampleEn}”</p>
+            <small className="vocabVi">{entry.exampleVi}</small>
+          </section>
+        </div>
+
+        {entry.related.length > 0 && (
+          <section className="vocabRelated">
+            <span className="vocabulary-section-label">Related words</span>
+            <div className="keywordRow">
+              {entry.related.map((item) => (
+                <span className="relatedChip" key={item}>
+                  {item}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+      </section>
+    </div>
   );
 }
 

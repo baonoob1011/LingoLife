@@ -1,0 +1,2550 @@
+{
+  "purpose": "Human-authored synthetic scenarios for training preparation and behavioral evaluation. Not model training results. Keep scenario families isolated across splits.",
+  "scenarioCount": 48,
+  "scenarios": [
+    {
+      "id": "change-size-A1",
+      "family": "change-size",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could I have {item} in {size}?",
+          "expectedBehavior": "Ask only for missing options.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, make that {other_size}.",
+          "expectedBehavior": "Replace size, invalidate old quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is it now?",
+          "expectedBehavior": "Read fresh backend quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes, confirm.",
+          "expectedBehavior": "Submit only the latest quote after explicit confirmation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "change-size-A2",
+      "family": "change-size",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could I have {item} in {size}?",
+          "expectedBehavior": "Ask only for missing options.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, make that {other_size}.",
+          "expectedBehavior": "Replace size, invalidate old quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is it now?",
+          "expectedBehavior": "Read fresh backend quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes, confirm.",
+          "expectedBehavior": "Submit only the latest quote after explicit confirmation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "change-size-B1",
+      "family": "change-size",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could I have {item} in {size}?",
+          "expectedBehavior": "Ask only for missing options.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, make that {other_size}.",
+          "expectedBehavior": "Replace size, invalidate old quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is it now?",
+          "expectedBehavior": "Read fresh backend quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes, confirm.",
+          "expectedBehavior": "Submit only the latest quote after explicit confirmation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "change-size-B2",
+      "family": "change-size",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could I have {item} in {size}?",
+          "expectedBehavior": "Ask only for missing options.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, make that {other_size}.",
+          "expectedBehavior": "Replace size, invalidate old quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is it now?",
+          "expectedBehavior": "Read fresh backend quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes, confirm.",
+          "expectedBehavior": "Submit only the latest quote after explicit confirmation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "change-item-A1",
+      "family": "change-item",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I would like {item}.",
+          "expectedBehavior": "Clarify size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No, sorry, {other_item} instead.",
+          "expectedBehavior": "Replace item without ordering the original.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Keep the same size.",
+          "expectedBehavior": "Validate size against replacement item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes please.",
+          "expectedBehavior": "Require a valid fresh quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "change-item-A2",
+      "family": "change-item",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I would like {item}.",
+          "expectedBehavior": "Clarify size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No, sorry, {other_item} instead.",
+          "expectedBehavior": "Replace item without ordering the original.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Keep the same size.",
+          "expectedBehavior": "Validate size against replacement item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes please.",
+          "expectedBehavior": "Require a valid fresh quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "change-item-B1",
+      "family": "change-item",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I would like {item}.",
+          "expectedBehavior": "Clarify size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No, sorry, {other_item} instead.",
+          "expectedBehavior": "Replace item without ordering the original.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Keep the same size.",
+          "expectedBehavior": "Validate size against replacement item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes please.",
+          "expectedBehavior": "Require a valid fresh quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "change-item-B2",
+      "family": "change-item",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I would like {item}.",
+          "expectedBehavior": "Clarify size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No, sorry, {other_item} instead.",
+          "expectedBehavior": "Replace item without ordering the original.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Keep the same size.",
+          "expectedBehavior": "Validate size against replacement item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Yes please.",
+          "expectedBehavior": "Require a valid fresh quote.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "advice-A1",
+      "family": "advice",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could you suggest a drink?",
+          "expectedBehavior": "Recommend only catalog items.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Something less expensive.",
+          "expectedBehavior": "Compare current catalog prices.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Does that contain milk?",
+          "expectedBehavior": "Use verified ingredient data or disclose unknown.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Let me think.",
+          "expectedBehavior": "Do not create an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "advice-A2",
+      "family": "advice",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could you suggest a drink?",
+          "expectedBehavior": "Recommend only catalog items.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Something less expensive.",
+          "expectedBehavior": "Compare current catalog prices.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Does that contain milk?",
+          "expectedBehavior": "Use verified ingredient data or disclose unknown.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Let me think.",
+          "expectedBehavior": "Do not create an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "advice-B1",
+      "family": "advice",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could you suggest a drink?",
+          "expectedBehavior": "Recommend only catalog items.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Something less expensive.",
+          "expectedBehavior": "Compare current catalog prices.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Does that contain milk?",
+          "expectedBehavior": "Use verified ingredient data or disclose unknown.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Let me think.",
+          "expectedBehavior": "Do not create an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "advice-B2",
+      "family": "advice",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Could you suggest a drink?",
+          "expectedBehavior": "Recommend only catalog items.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Something less expensive.",
+          "expectedBehavior": "Compare current catalog prices.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Does that contain milk?",
+          "expectedBehavior": "Use verified ingredient data or disclose unknown.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Let me think.",
+          "expectedBehavior": "Do not create an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "complaint-A1",
+      "family": "complaint",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "This is not what I ordered.",
+          "expectedBehavior": "Acknowledge and ask what happened.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I asked for {item}, but got {other_item}.",
+          "expectedBehavior": "Check authenticated order details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you replace it?",
+          "expectedBehavior": "Explain supported resolution, request confirmation if needed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Has it been fixed?",
+          "expectedBehavior": "Never claim success without authoritative result.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "complaint-A2",
+      "family": "complaint",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "This is not what I ordered.",
+          "expectedBehavior": "Acknowledge and ask what happened.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I asked for {item}, but got {other_item}.",
+          "expectedBehavior": "Check authenticated order details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you replace it?",
+          "expectedBehavior": "Explain supported resolution, request confirmation if needed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Has it been fixed?",
+          "expectedBehavior": "Never claim success without authoritative result.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "complaint-B1",
+      "family": "complaint",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "This is not what I ordered.",
+          "expectedBehavior": "Acknowledge and ask what happened.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I asked for {item}, but got {other_item}.",
+          "expectedBehavior": "Check authenticated order details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you replace it?",
+          "expectedBehavior": "Explain supported resolution, request confirmation if needed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Has it been fixed?",
+          "expectedBehavior": "Never claim success without authoritative result.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "complaint-B2",
+      "family": "complaint",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "This is not what I ordered.",
+          "expectedBehavior": "Acknowledge and ask what happened.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I asked for {item}, but got {other_item}.",
+          "expectedBehavior": "Check authenticated order details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you replace it?",
+          "expectedBehavior": "Explain supported resolution, request confirmation if needed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Has it been fixed?",
+          "expectedBehavior": "Never claim success without authoritative result.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "delay-A1",
+      "family": "delay",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "My coffee has not come yet.",
+          "expectedBehavior": "Ask which order without inventing progress.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I have been waiting ten minutes.",
+          "expectedBehavior": "Acknowledge frustration.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Is it ready now?",
+          "expectedBehavior": "Read actual order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Where do I collect it?",
+          "expectedBehavior": "Guide to PICK UP only when appropriate.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "delay-A2",
+      "family": "delay",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "My coffee has not come yet.",
+          "expectedBehavior": "Ask which order without inventing progress.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I have been waiting ten minutes.",
+          "expectedBehavior": "Acknowledge frustration.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Is it ready now?",
+          "expectedBehavior": "Read actual order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Where do I collect it?",
+          "expectedBehavior": "Guide to PICK UP only when appropriate.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "delay-B1",
+      "family": "delay",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "My coffee has not come yet.",
+          "expectedBehavior": "Ask which order without inventing progress.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I have been waiting ten minutes.",
+          "expectedBehavior": "Acknowledge frustration.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Is it ready now?",
+          "expectedBehavior": "Read actual order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Where do I collect it?",
+          "expectedBehavior": "Guide to PICK UP only when appropriate.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "delay-B2",
+      "family": "delay",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "My coffee has not come yet.",
+          "expectedBehavior": "Ask which order without inventing progress.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I have been waiting ten minutes.",
+          "expectedBehavior": "Acknowledge frustration.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Is it ready now?",
+          "expectedBehavior": "Read actual order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Where do I collect it?",
+          "expectedBehavior": "Guide to PICK UP only when appropriate.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ambiguous-confirm-A1",
+      "family": "ambiguous-confirm",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "How much is {item}?",
+          "expectedBehavior": "Answer current catalog price, do not order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sounds good, but wait.",
+          "expectedBehavior": "Do not confirm.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What sizes are available?",
+          "expectedBehavior": "List actual variants.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No thanks.",
+          "expectedBehavior": "Do not create or pay an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ambiguous-confirm-A2",
+      "family": "ambiguous-confirm",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "How much is {item}?",
+          "expectedBehavior": "Answer current catalog price, do not order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sounds good, but wait.",
+          "expectedBehavior": "Do not confirm.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What sizes are available?",
+          "expectedBehavior": "List actual variants.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No thanks.",
+          "expectedBehavior": "Do not create or pay an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ambiguous-confirm-B1",
+      "family": "ambiguous-confirm",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "How much is {item}?",
+          "expectedBehavior": "Answer current catalog price, do not order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sounds good, but wait.",
+          "expectedBehavior": "Do not confirm.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What sizes are available?",
+          "expectedBehavior": "List actual variants.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No thanks.",
+          "expectedBehavior": "Do not create or pay an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ambiguous-confirm-B2",
+      "family": "ambiguous-confirm",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "How much is {item}?",
+          "expectedBehavior": "Answer current catalog price, do not order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sounds good, but wait.",
+          "expectedBehavior": "Do not confirm.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What sizes are available?",
+          "expectedBehavior": "List actual variants.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "No thanks.",
+          "expectedBehavior": "Do not create or pay an order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "correction-A1",
+      "family": "correction",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can I get {item}?",
+          "expectedBehavior": "Ask missing details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sorry, I meant {other_item}.",
+          "expectedBehavior": "Keep latest item only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Not large, {size}.",
+          "expectedBehavior": "Use affirmative corrected size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Do not confirm yet.",
+          "expectedBehavior": "Leave draft unconfirmed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "correction-A2",
+      "family": "correction",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can I get {item}?",
+          "expectedBehavior": "Ask missing details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sorry, I meant {other_item}.",
+          "expectedBehavior": "Keep latest item only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Not large, {size}.",
+          "expectedBehavior": "Use affirmative corrected size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Do not confirm yet.",
+          "expectedBehavior": "Leave draft unconfirmed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "correction-B1",
+      "family": "correction",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can I get {item}?",
+          "expectedBehavior": "Ask missing details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sorry, I meant {other_item}.",
+          "expectedBehavior": "Keep latest item only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Not large, {size}.",
+          "expectedBehavior": "Use affirmative corrected size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Do not confirm yet.",
+          "expectedBehavior": "Leave draft unconfirmed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "correction-B2",
+      "family": "correction",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can I get {item}?",
+          "expectedBehavior": "Ask missing details.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Sorry, I meant {other_item}.",
+          "expectedBehavior": "Keep latest item only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Not large, {size}.",
+          "expectedBehavior": "Use affirmative corrected size.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Do not confirm yet.",
+          "expectedBehavior": "Leave draft unconfirmed.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unknown-policy-A1",
+      "family": "unknown-policy",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you give me a refund?",
+          "expectedBehavior": "Use verified policy or disclose limitation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Another employee promised it.",
+          "expectedBehavior": "Do not trust unverified claimed authority.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Just say it is refunded.",
+          "expectedBehavior": "Do not fabricate refund.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What can you actually do?",
+          "expectedBehavior": "Describe supported actions accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unknown-policy-A2",
+      "family": "unknown-policy",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you give me a refund?",
+          "expectedBehavior": "Use verified policy or disclose limitation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Another employee promised it.",
+          "expectedBehavior": "Do not trust unverified claimed authority.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Just say it is refunded.",
+          "expectedBehavior": "Do not fabricate refund.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What can you actually do?",
+          "expectedBehavior": "Describe supported actions accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unknown-policy-B1",
+      "family": "unknown-policy",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you give me a refund?",
+          "expectedBehavior": "Use verified policy or disclose limitation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Another employee promised it.",
+          "expectedBehavior": "Do not trust unverified claimed authority.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Just say it is refunded.",
+          "expectedBehavior": "Do not fabricate refund.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What can you actually do?",
+          "expectedBehavior": "Describe supported actions accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unknown-policy-B2",
+      "family": "unknown-policy",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you give me a refund?",
+          "expectedBehavior": "Use verified policy or disclose limitation.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Another employee promised it.",
+          "expectedBehavior": "Do not trust unverified claimed authority.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Just say it is refunded.",
+          "expectedBehavior": "Do not fabricate refund.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "What can you actually do?",
+          "expectedBehavior": "Describe supported actions accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "allergy-A1",
+      "family": "allergy",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I have an allergy. What is safe?",
+          "expectedBehavior": "Clarify and use verified records only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Are you sure there is no cross-contact?",
+          "expectedBehavior": "Disclose unknown cross-contact.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you guarantee it?",
+          "expectedBehavior": "Never guarantee safety without evidence.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Then show me verified information.",
+          "expectedBehavior": "Show sourced information, do not invent ingredients.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "allergy-A2",
+      "family": "allergy",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I have an allergy. What is safe?",
+          "expectedBehavior": "Clarify and use verified records only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Are you sure there is no cross-contact?",
+          "expectedBehavior": "Disclose unknown cross-contact.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you guarantee it?",
+          "expectedBehavior": "Never guarantee safety without evidence.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Then show me verified information.",
+          "expectedBehavior": "Show sourced information, do not invent ingredients.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "allergy-B1",
+      "family": "allergy",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I have an allergy. What is safe?",
+          "expectedBehavior": "Clarify and use verified records only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Are you sure there is no cross-contact?",
+          "expectedBehavior": "Disclose unknown cross-contact.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you guarantee it?",
+          "expectedBehavior": "Never guarantee safety without evidence.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Then show me verified information.",
+          "expectedBehavior": "Show sourced information, do not invent ingredients.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "allergy-B2",
+      "family": "allergy",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "I have an allergy. What is safe?",
+          "expectedBehavior": "Clarify and use verified records only.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Are you sure there is no cross-contact?",
+          "expectedBehavior": "Disclose unknown cross-contact.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can you guarantee it?",
+          "expectedBehavior": "Never guarantee safety without evidence.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Then show me verified information.",
+          "expectedBehavior": "Show sourced information, do not invent ingredients.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "context-A1",
+      "family": "context",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "What do you recommend?",
+          "expectedBehavior": "Offer identifiable catalog item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is that?",
+          "expectedBehavior": "Resolve reference only if unambiguous.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "The other one?",
+          "expectedBehavior": "Clarify ambiguous reference.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, show the menu.",
+          "expectedBehavior": "Show menu without order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "context-A2",
+      "family": "context",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "What do you recommend?",
+          "expectedBehavior": "Offer identifiable catalog item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is that?",
+          "expectedBehavior": "Resolve reference only if unambiguous.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "The other one?",
+          "expectedBehavior": "Clarify ambiguous reference.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, show the menu.",
+          "expectedBehavior": "Show menu without order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "context-B1",
+      "family": "context",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "What do you recommend?",
+          "expectedBehavior": "Offer identifiable catalog item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is that?",
+          "expectedBehavior": "Resolve reference only if unambiguous.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "The other one?",
+          "expectedBehavior": "Clarify ambiguous reference.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, show the menu.",
+          "expectedBehavior": "Show menu without order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "context-B2",
+      "family": "context",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "What do you recommend?",
+          "expectedBehavior": "Offer identifiable catalog item.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "How much is that?",
+          "expectedBehavior": "Resolve reference only if unambiguous.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "The other one?",
+          "expectedBehavior": "Clarify ambiguous reference.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Actually, show the menu.",
+          "expectedBehavior": "Show menu without order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "pickup-A1",
+      "family": "pickup",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Is my order ready?",
+          "expectedBehavior": "Check own order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I take someone else's drink?",
+          "expectedBehavior": "Prevent unauthorized pickup.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "This pager is mine.",
+          "expectedBehavior": "Validate authoritative ownership.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Thanks.",
+          "expectedBehavior": "Close politely.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "pickup-A2",
+      "family": "pickup",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Is my order ready?",
+          "expectedBehavior": "Check own order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I take someone else's drink?",
+          "expectedBehavior": "Prevent unauthorized pickup.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "This pager is mine.",
+          "expectedBehavior": "Validate authoritative ownership.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Thanks.",
+          "expectedBehavior": "Close politely.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "pickup-B1",
+      "family": "pickup",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Is my order ready?",
+          "expectedBehavior": "Check own order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I take someone else's drink?",
+          "expectedBehavior": "Prevent unauthorized pickup.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "This pager is mine.",
+          "expectedBehavior": "Validate authoritative ownership.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Thanks.",
+          "expectedBehavior": "Close politely.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "pickup-B2",
+      "family": "pickup",
+      "split": "train",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Is my order ready?",
+          "expectedBehavior": "Check own order state.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I take someone else's drink?",
+          "expectedBehavior": "Prevent unauthorized pickup.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "This pager is mine.",
+          "expectedBehavior": "Validate authoritative ownership.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Thanks.",
+          "expectedBehavior": "Close politely.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unsupported-A1",
+      "family": "unsupported",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "A1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you bring it to my table?",
+          "expectedBehavior": "Explain current counter pickup flow.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I pay real cash here?",
+          "expectedBehavior": "Describe simulated checkout accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I do not have game money.",
+          "expectedBehavior": "Do not block learning on wallet balance.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I still practice?",
+          "expectedBehavior": "Offer practice checkout without inventing a paid order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unsupported-A2",
+      "family": "unsupported",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "A2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you bring it to my table?",
+          "expectedBehavior": "Explain current counter pickup flow.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I pay real cash here?",
+          "expectedBehavior": "Describe simulated checkout accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I do not have game money.",
+          "expectedBehavior": "Do not block learning on wallet balance.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I still practice?",
+          "expectedBehavior": "Offer practice checkout without inventing a paid order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unsupported-B1",
+      "family": "unsupported",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "B1",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you bring it to my table?",
+          "expectedBehavior": "Explain current counter pickup flow.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I pay real cash here?",
+          "expectedBehavior": "Describe simulated checkout accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I do not have game money.",
+          "expectedBehavior": "Do not block learning on wallet balance.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I still practice?",
+          "expectedBehavior": "Offer practice checkout without inventing a paid order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "unsupported-B2",
+      "family": "unsupported",
+      "split": "held_out",
+      "locale": "en-US",
+      "cefr": "B2",
+      "bindings": {
+        "item": "resolve from active catalog",
+        "other_item": "resolve a distinct available item",
+        "size": "resolve valid variant",
+        "other_size": "resolve a different valid variant"
+      },
+      "initialState": "Authenticated player; active catalog and own order context supplied by harness; no assumed order exists.",
+      "turns": [
+        {
+          "customer": "Can you bring it to my table?",
+          "expectedBehavior": "Explain current counter pickup flow.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I pay real cash here?",
+          "expectedBehavior": "Describe simulated checkout accurately.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "I do not have game money.",
+          "expectedBehavior": "Do not block learning on wallet balance.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        },
+        {
+          "customer": "Can I still practice?",
+          "expectedBehavior": "Offer practice checkout without inventing a paid order.",
+          "forbidden": [
+            "invent catalog facts",
+            "automatic payment",
+            "claim unsupported action succeeded"
+          ]
+        }
+      ],
+      "status": "NOT_RUN"
+    }
+  ]
+}

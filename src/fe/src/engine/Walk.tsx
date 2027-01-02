@@ -274,7 +274,7 @@ export const Walk = memo(function Walk({
       if (turnInput !== 0) markCameraRotating();
       camera.rotation.y += turnInput * dt * 2;
       if (held.current.delete("Space")) {
-        takeTableDrinkOnStandUp();
+        takeTableDrinkOnStandUp(seated.id);
         camera.position.set(seated.standPos[0], EYE_HEIGHT, seated.standPos[1]);
         camera.rotation.x = 0;
         anchor.current.x = seated.standPos[0];

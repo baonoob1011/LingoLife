@@ -104,7 +104,7 @@ class NpcWorldSeedIntegrationTest {
     assertEquals(36, sceneRepository.count());
     assertEquals(53, roleRepository.count());
     assertEquals(80, npcRepository.count());
-    assertEquals(104, knowledgeRepository.count());
+    assertEquals(185, knowledgeRepository.count());
     assertEquals(2, jobAssignmentRepository.count());
     var jobAssignments = jobAssignmentRepository.findAll();
     assertTrue(
@@ -203,7 +203,7 @@ class NpcWorldSeedIntegrationTest {
             .isPresent());
     var dialogueScripts =
         npcCatalogService.findDialogueScriptsByBuilding(cafeBuilding.getId(), "vi");
-    assertEquals(7, dialogueScripts.size());
+    assertEquals(26, dialogueScripts.size());
     assertTrue(
         dialogueScripts.stream()
             .anyMatch(
@@ -211,12 +211,17 @@ class NpcWorldSeedIntegrationTest {
                     script.stage().equals("DIALOGUE_SCRIPT_ORDER_REQUEST")
                         && script.content().contains("{item}")
                         && script.language().equals("vi-VN")));
+    assertEquals(
+        3,
+        dialogueScripts.stream()
+            .filter(script -> script.stage().equals("DIALOGUE_SCRIPT_QUICK_STARTER"))
+            .count());
     var japaneseDialogueScripts =
         npcCatalogService.findDialogueScriptsByBuilding(cafeBuilding.getId(), "ja");
     var chineseDialogueScripts =
         npcCatalogService.findDialogueScriptsByBuilding(cafeBuilding.getId(), "zh-CN");
-    assertEquals(7, japaneseDialogueScripts.size());
-    assertEquals(7, chineseDialogueScripts.size());
+    assertEquals(20, japaneseDialogueScripts.size());
+    assertEquals(20, chineseDialogueScripts.size());
     assertTrue(
         japaneseDialogueScripts.stream().allMatch(script -> script.language().equals("ja-JP")));
     assertTrue(

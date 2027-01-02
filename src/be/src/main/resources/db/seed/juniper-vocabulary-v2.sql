@@ -28,7 +28,20 @@ FROM (VALUES
     ('CAFE_WORK_TABLE', 'Work table and laptop'),
     ('CAFE_RESTROOM_SIGN', 'Restroom sign'),
     ('CAFE_STAFF_SIGN', 'Employees only sign'),
-    ('CAFE_PICKUP_COUNTER', 'Pickup counter')
+    ('CAFE_PICKUP_COUNTER', 'Pickup counter'),
+    ('CAFE_BEAN_GRINDER', 'Coffee grinder'),
+    ('CAFE_SYRUP_BOTTLES', 'Syrup bottles'),
+    ('CAFE_TIP_JAR', 'Tip jar'),
+    ('CAFE_COFFEE_TABLE', 'Coffee table'),
+    ('CAFE_FLOOR_LAMP', 'Floor lamp'),
+    ('CAFE_DINING_TABLE', 'Dining table'),
+    ('CAFE_ARMCHAIR', 'Armchair'),
+    ('CAFE_POTTED_PLANT', 'Potted plant'),
+    ('CAFE_FRAMED_ART', 'Wall art'),
+    ('CAFE_AREA_RUG', 'Area rug'),
+    ('CAFE_ENTRANCE_DOOR', 'Entrance door'),
+    ('CAFE_QUEUE_SIGN', 'Queue sign'),
+    ('CAFE_MILK_CARAFE', 'Milk carafe')
 ) AS item(code, name)
 CROSS JOIN (SELECT id FROM object_categories WHERE code = 'INTERIOR_FURNITURE') category
 WHERE NOT EXISTS (SELECT 1 FROM object_definitions existing WHERE existing.code = item.code)@@
@@ -217,7 +230,20 @@ VALUES
     ('Matcha latte', 'matcha latte', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
     ('Black tea', 'black tea', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
     ('Croissant', 'croissant', 'en-US', 'WORD', 'NOUN', true, now(), now(), 0),
-    ('Chocolate muffin', 'chocolate muffin', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0)
+    ('Chocolate muffin', 'chocolate muffin', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Coffee grinder', 'coffee grinder', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Syrup bottles', 'syrup bottles', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Tip jar', 'tip jar', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Coffee table', 'coffee table', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Floor lamp', 'floor lamp', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Dining table', 'dining table', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Armchair', 'armchair', 'en-US', 'WORD', 'NOUN', true, now(), now(), 0),
+    ('Potted plant', 'potted plant', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Wall art', 'wall art', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Area rug', 'area rug', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Entrance door', 'entrance door', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Queue sign', 'queue sign', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0),
+    ('Milk carafe', 'milk carafe', 'en-US', 'PHRASE', 'NOUN_PHRASE', true, now(), now(), 0)
 ON CONFLICT (normalized_term, language_code, part_of_speech) DO NOTHING@@
 
 INSERT INTO vocabulary_senses (term_id, sense_code, definition_en, context_note, cefr_level, difficulty_score, is_active, created_at, updated_at, version)
@@ -255,7 +281,20 @@ FROM (VALUES
     ('matcha latte', 'A drink made with matcha green tea and milk.', 'Tea menu'),
     ('black tea', 'Tea made from fully oxidized leaves of the tea plant.', 'Tea menu'),
     ('croissant', 'A flaky, crescent-shaped pastry.', 'Bakery menu'),
-    ('chocolate muffin', 'A small baked cake containing chocolate.', 'Bakery menu')
+    ('chocolate muffin', 'A small baked cake containing chocolate.', 'Bakery menu'),
+    ('coffee grinder', 'A machine that grinds roasted coffee beans before brewing.', 'Barista equipment'),
+    ('syrup bottles', 'Bottles with pumps holding flavored syrups for drinks.', 'Barista workstation'),
+    ('tip jar', 'A container at the counter where customers may leave gratuities.', 'Payment counter'),
+    ('coffee table', 'A low table placed in front of a sofa for drinks and books.', 'Lounge area'),
+    ('floor lamp', 'A tall standing lamp that illuminates a seating area.', 'Cafe lighting'),
+    ('dining table', 'A table where guests sit to enjoy food and drinks.', 'Cafe furniture'),
+    ('armchair', 'A comfortable single seat with side rests for the arms.', 'Cafe seating'),
+    ('potted plant', 'An indoor plant grown in a decorative pot.', 'Cafe decor'),
+    ('wall art', 'Framed artwork hung on the wall to decorate the room.', 'Cafe decor'),
+    ('area rug', 'A woven rug covering part of the floor in a seating or walkway zone.', 'Cafe interior'),
+    ('entrance door', 'The main door customers use to enter and exit the cafe.', 'Cafe entrance'),
+    ('queue sign', 'A sign or floor marker showing where customers should wait in line.', 'Ordering area'),
+    ('milk carafe', 'An insulated pitcher used to serve cold milk at the condiment bar.', 'Condiment station')
 ) AS data(normalized_term, definition_en, context_note)
 JOIN vocabulary_terms term
   ON term.normalized_term = data.normalized_term
@@ -300,7 +339,20 @@ FROM (VALUES
     ('matcha latte', 'Trà xanh matcha pha sữa'),
     ('black tea', 'Trà đen'),
     ('croissant', 'Bánh sừng bò'),
-    ('chocolate muffin', 'Bánh muffin sô-cô-la')
+    ('chocolate muffin', 'Bánh muffin sô-cô-la'),
+    ('coffee grinder', 'Máy xay cà phê'),
+    ('syrup bottles', 'Chai si-rô'),
+    ('tip jar', 'Hũ tiền boa'),
+    ('coffee table', 'Bàn trà thấp'),
+    ('floor lamp', 'Đèn cây đứng'),
+    ('dining table', 'Bàn ăn'),
+    ('armchair', 'Ghế bành'),
+    ('potted plant', 'Cây cảnh trong chậu'),
+    ('wall art', 'Tranh treo tường'),
+    ('area rug', 'Thảm trải sàn'),
+    ('entrance door', 'Cửa ra vào'),
+    ('queue sign', 'Biển xếp hàng'),
+    ('milk carafe', 'Bình đựng sữa')
 ) AS data(normalized_term, translation)
 JOIN vocabulary_terms term
   ON term.normalized_term = data.normalized_term AND term.language_code = 'en-US'
@@ -342,7 +394,20 @@ FROM (VALUES
     ('matcha latte', 'Can I have a matcha latte?', 'Ordering'),
     ('black tea', 'I would like a cup of black tea.', 'Ordering'),
     ('croissant', 'Could I have a croissant, please?', 'Ordering'),
-    ('chocolate muffin', 'I would like a chocolate muffin.', 'Ordering')
+    ('chocolate muffin', 'I would like a chocolate muffin.', 'Ordering'),
+    ('coffee grinder', 'The barista uses the coffee grinder for fresh espresso.', 'Barista equipment'),
+    ('syrup bottles', 'Do you have vanilla or caramel in those syrup bottles?', 'Customizing a drink'),
+    ('tip jar', 'I left a dollar in the tip jar by the register.', 'Payment'),
+    ('coffee table', 'Set your latte down on the coffee table.', 'Lounge area'),
+    ('floor lamp', 'The warm floor lamp makes this corner cozy for reading.', 'Cafe lighting'),
+    ('dining table', 'Let’s grab that open dining table near the counter.', 'Cafe seating'),
+    ('armchair', 'This leather armchair is super comfortable.', 'Cafe seating'),
+    ('potted plant', 'The tall potted plant brightens up the corner.', 'Cafe decor'),
+    ('wall art', 'I love the framed coffee wall art between the windows.', 'Cafe decor'),
+    ('area rug', 'Follow the area rug straight to the counter.', 'Cafe interior'),
+    ('entrance door', 'Please pull the entrance door on your way out.', 'Cafe entrance'),
+    ('queue sign', 'The queue sign says please wait here to order.', 'Ordering'),
+    ('milk carafe', 'You can pour extra milk from the milk carafe.', 'Condiment station')
 ) AS data(normalized_term, sentence, context)
 JOIN vocabulary_terms term
   ON term.normalized_term = data.normalized_term AND term.language_code = 'en-US'
@@ -550,7 +615,20 @@ FROM (VALUES
     ('matcha latte', 'Cho mình một ly matcha latte.'),
     ('black tea', 'Cho mình một tách trà đen.'),
     ('croissant', 'Cho mình một cái bánh sừng bò.'),
-    ('chocolate muffin', 'Cho mình một cái muffin sô-cô-la.')
+    ('chocolate muffin', 'Cho mình một cái muffin sô-cô-la.'),
+    ('coffee grinder', 'Nhân viên pha chế dùng máy xay cà phê để xay hạt tươi.'),
+    ('syrup bottles', 'Trong mấy chai si-rô kia có vị vani hay caramel không?'),
+    ('tip jar', 'Mình bỏ một đô la vào hũ tiền boa cạnh máy tính tiền.'),
+    ('coffee table', 'Đặt ly latte của bạn xuống bàn trà thấp nhé.'),
+    ('floor lamp', 'Chiếc đèn cây đứng ánh vàng làm góc này thật ấm cúng để đọc sách.'),
+    ('dining table', 'Mình ngồi ở chiếc bàn ăn còn trống gần quầy nhé.'),
+    ('armchair', 'Chiếc ghế bành bọc da này ngồi rất êm.'),
+    ('potted plant', 'Chậu cây cảnh cao làm sáng bừng cả góc quán.'),
+    ('wall art', 'Mình rất thích bức tranh treo tường về cà phê giữa hai cửa sổ.'),
+    ('area rug', 'Đi dọc theo tấm thảm trải sàn là tới thẳng quầy gọi món.'),
+    ('entrance door', 'Vui lòng kéo cửa ra vào khi đi ra ngoài.'),
+    ('queue sign', 'Biển xếp hàng ghi vui lòng chờ ở đây để gọi món.'),
+    ('milk carafe', 'Bạn có thể rót thêm sữa từ bình đựng sữa.')
 ) AS data(normalized_term, translation)
 JOIN vocabulary_terms term
   ON term.normalized_term = data.normalized_term AND term.language_code = 'en-US'
@@ -598,7 +676,20 @@ FROM (VALUES
     ('CAFE_PENDANT_LIGHT', 'pendant light'),
     ('CAFE_REFRIGERATOR', 'refrigerator'),
     ('CAFE_MILK_CARTON', 'milk carton'),
-    ('CAFE_SUGAR_DISPENSER', 'sugar dispenser')
+    ('CAFE_SUGAR_DISPENSER', 'sugar dispenser'),
+    ('CAFE_BEAN_GRINDER', 'coffee grinder'),
+    ('CAFE_SYRUP_BOTTLES', 'syrup bottles'),
+    ('CAFE_TIP_JAR', 'tip jar'),
+    ('CAFE_COFFEE_TABLE', 'coffee table'),
+    ('CAFE_FLOOR_LAMP', 'floor lamp'),
+    ('CAFE_DINING_TABLE', 'dining table'),
+    ('CAFE_ARMCHAIR', 'armchair'),
+    ('CAFE_POTTED_PLANT', 'potted plant'),
+    ('CAFE_FRAMED_ART', 'wall art'),
+    ('CAFE_AREA_RUG', 'area rug'),
+    ('CAFE_ENTRANCE_DOOR', 'entrance door'),
+    ('CAFE_QUEUE_SIGN', 'queue sign'),
+    ('CAFE_MILK_CARAFE', 'milk carafe')
 ) AS mapping(object_code, normalized_term)
 JOIN object_definitions definition ON definition.code = mapping.object_code
 JOIN vocabulary_terms term ON term.normalized_term = mapping.normalized_term AND term.language_code = 'en-US'

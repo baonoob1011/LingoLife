@@ -8,6 +8,7 @@ import {
   advance,
   dynamicLaneEdgeCost,
   findNearestLaneForPose,
+  lanePoint,
   type Lane,
   type RouteContext,
   type RouteVehicleState,
@@ -126,11 +127,11 @@ const _taxiProbe: RoadBody = { x: 0, z: 0, yaw: 0, kind: "taxi" };
 waitForVehicle.fill(-1);
 stuckRecoveryBlocker.fill(-1);
 
-const DEADLOCK_PRIORITY_SECONDS = 3.5;
-const DEADLOCK_WAIT_SECONDS = 4.5;
-const OBB_RECOVERY_WAIT_SECONDS = 6;
-const OBB_RECOVERY_DURATION_SECONDS = 1.8;
-const OBB_RECOVERY_SPEED_LIMIT = 2.5;
+const DEADLOCK_PRIORITY_SECONDS = 4.0;
+const DEADLOCK_WAIT_SECONDS = 2.5;
+const OBB_RECOVERY_WAIT_SECONDS = 3.5;
+const OBB_RECOVERY_DURATION_SECONDS = 2.0;
+const OBB_RECOVERY_SPEED_LIMIT = 2.6;
 
 function syncRouteContext(time: number) {
   routeContext.time = time;
@@ -331,16 +332,22 @@ let route: Point[] | null = null;
 let routeDestination: string | null = null;
 let trip = 0;
 function cruise() {
-  const east = Math.cos(taxi.yaw) > 0;
-  const goal = lanes.find(
-    ({ a, b }) =>
-      a.z === b.z &&
-      Math.abs(a.z - taxi.z) < grid.radius &&
-      b.x > a.x === east &&
-      (taxi.x - a.x) * (taxi.x - b.x) < 0,
-  );
-  if (!goal) return;
+  // A restored taxi may already be turning or travelling north/south.
+  // Continue through the junction instead of targeting a stop line behind it.
+  const nearest = findNearestLaneForPose(taxi.x, taxi.z, taxi.yaw);
+  const dx = Math.sign(nearest.b.x - nearest.a.x);
+  const dz = Math.sign(nearest.b.z - nearest.a.z);
+  const remaining = (nearest.b.x - taxi.x) * dx + (nearest.b.z - taxi.z) * dz;
+  const goal =
+    remaining < grid.crossing + 1.2
+      ? (lanes.find(
+          (lane) =>
+            lane.a === nearest.b &&
+            (lane.b.x - lane.a.x) * dx + (lane.b.z - lane.a.z) * dz > 0,
+        ) ?? nearest)
+      : nearest;
   const next = patrolStreets(goal, trip++, taxi.plan, routeContext, taxi);
+  if (goal !== nearest) taxi.plan.unshift(lanePoint(goal, 1));
   taxi.goal = next.goal;
   taxi.laneRoute = next.route;
 }
@@ -562,6 +569,10 @@ function rerouteTaxi(time: number, points: Point[], forceDetour = false) {
   return false;
 }
 
+const TAXI_BACKOFF_METRES = 1;
+
+let taxiBackoff = 0;
+
 function driveCity(
   time: number,
   dt: number,
@@ -571,6 +582,31 @@ function driveCity(
   target: number | null,
   bikes: readonly RoadBody[],
 ) {
+  if (taxiBackoff > 0 && !passenger && !route && target === null) {
+    const move = Math.min(taxiBackoff, REVERSE_SPEED * dt);
+    const probe = {
+      ...taxi,
+      x: taxi.x - Math.cos(taxi.yaw) * move,
+      z: taxi.z + Math.sin(taxi.yaw) * move,
+    };
+    if (
+      vehicleObbBlockerIndex(probe, taxi) < 0 &&
+      !bikeBlocked(probe, bikes) &&
+      !overlaps(probe, x, z, 0.5) &&
+      !people.some((p) => !p.riding && overlaps(probe, p.x, p.z, 0.5))
+    ) {
+      taxi.x = probe.x;
+      taxi.z = probe.z;
+      taxiBackoff -= move;
+      taxi.reverseTravel += move;
+      taxi.travel += move;
+      taxi.blockedFor = 0;
+      taxi.speed = 0;
+      taxi.brake = true;
+      return;
+    }
+  }
+  taxiBackoff = 0;
   const points = route ?? taxi.plan;
   const recoveryActive = time < stuckRecoveryUntil[0];
   const recoveryBlocker = recoveryActive ? stuckRecoveryBlocker[0] : -1;
@@ -617,7 +653,7 @@ function driveCity(
     vehicleWaitCandidate[0] = 1;
     taxi.blockedFor += dt;
     rerouteTaxi(time, points);
-  } else if (taxi.speed > 0.25 || available > 0.5) {
+  } else if (taxi.speed > 0.25) {
     taxi.blockedFor = 0;
   }
   const desired = Math.min(
@@ -678,6 +714,15 @@ function driveCity(
       !isDriverOutside(vehicleBlocker) &&
       isNearIntersection(taxi);
     if (recoveryEligible) vehicleWaitCandidate[0] = 1;
+    if (
+      recoveryEligible &&
+      !passenger &&
+      !route &&
+      target === null &&
+      cab.phase === "CRUISING" &&
+      taxi.blockedFor >= DEADLOCK_WAIT_SECONDS
+    )
+      taxiBackoff = TAXI_BACKOFF_METRES;
     recordVehicleObbStall(0, vehicleBlocker, dt, time, recoveryEligible);
     rerouteTaxi(time, points);
     return;
@@ -739,6 +784,7 @@ const vehiclePublishBuffer: ServerVehicleMotion[] = fleet.map((v, index) => ({
 }));
 
 registerInitialVehicleApplier((vehicles) => {
+  taxiBackoff = 0;
   laneReturns.clear();
   opposingWait.fill(0);
   for (const sample of vehicles) {
@@ -959,6 +1005,13 @@ export function step(
         blockerIndex = otherIndex;
       }
     }
+    for (const bike of bikes) {
+      const spacing = driverHalf + vehicleHalfLength(bike.kind) + 0.9;
+      const bikeGap = fleetVehicleYieldGap(driver, bike, spacing);
+      if (bikeGap < gap) {
+        gap = bikeGap;
+      }
+    }
     // Only stopped vehicles participate in wait cycles. Recording a moving
     // vehicle's prospective blocker creates a false cycle and grants both
     // opposing turns the right of way at once.
@@ -973,9 +1026,10 @@ export function step(
       !encountering &&
       !playerBlocked &&
       !pedestrianBlocked &&
-      blockerIndex >= 0 &&
       driver.dwell <= 0 &&
-      isNearIntersection(driver)
+      (blockerIndex >= 0 || driver.blockedFor >= DEADLOCK_WAIT_SECONDS) &&
+      (isNearIntersection(driver) ||
+        driver.blockedFor >= DEADLOCK_WAIT_SECONDS * 1.5)
     ) {
       vehicleWaitCandidate[fleetIndex] = 1;
     }
@@ -1051,7 +1105,8 @@ export function step(
       !playerBlocked &&
       !pedestrianBlocked &&
       !isDriverOutside(fleetIndex) &&
-      isNearIntersection(driver);
+      (isNearIntersection(driver) ||
+        driver.blockedFor >= DEADLOCK_WAIT_SECONDS * 1.5);
     recordVehicleObbStall(
       fleetIndex,
       collisionBlocker,

@@ -12,7 +12,7 @@ const [{ output }] = await build({
         if (id.endsWith("/engine/grabBike.ts"))
           return (
             source +
-            '\nexport { step as stepTraffic, fleet } from "./traffic";export {intersectsBike} from "./bikeCollision";'
+            '\nexport {acceptVehicleSnapshot} from "./vehicleSyncRuntime";export { step as stepTraffic, fleet } from "./traffic";export {intersectsBike} from "./bikeCollision";'
           );
       },
     },
@@ -197,4 +197,59 @@ test("a trapped scooter waits for rear clearance then backs into its own lane", 
     assert.ok(!sim.intersectsBike(bike, bus));
   }
   assert.ok(bike.x < 41 && bike.z > 1);
+});
+
+test("restored junction traffic clears a trapped taxi without clipping", async () => {
+  const sim = await import(
+    "data:text/javascript;base64," +
+      Buffer.from(output[0].code).toString("base64") +
+      "#junction"
+  );
+  const poses = [
+    [22.765, -1.469, 11.471],
+    [41.797, -1.955, -53.387],
+    [32.161, -1.7, -229.336],
+    [25.006, 1.91, -199.169],
+    [36.361, -1.7, -216.77],
+  ];
+  sim.acceptVehicleSnapshot(
+    true,
+    poses.map(([x, z, yaw], index) => ({
+      index,
+      x,
+      z,
+      yaw,
+      speed: 0,
+      turn: 0,
+      station: false,
+      doorOpen: 0,
+      brake: true,
+    })),
+  );
+  const dt = 0.025;
+  for (let frame = 1; frame <= 2400; frame++) {
+    const time = frame * dt;
+    sim.stepTraffic(dt, time, 100, 100, false, null, sim.grabBikes);
+    sim.stepGrabBikes(dt, time, 100, 100);
+    for (const [i, v] of sim.fleet.entries()) {
+      for (const other of [...sim.fleet.slice(i + 1), ...sim.grabBikes])
+        assert.ok(
+          !sim.intersectsBike(v, other),
+          v.kind + " overlap at " + time,
+        );
+    }
+  }
+  for (const v of sim.fleet) assert.ok(v.travel > 20, v.kind + " stuck");
+});
+
+test("available GrabBike immediately separates if a fleet car spawns/teleports onto it", () => {
+  const bike = grabBikes[0];
+  const car = fleet[1];
+  bike.rideState = "AVAILABLE";
+  bike.x = car.x;
+  bike.z = car.z;
+  bike.yaw = car.yaw;
+  assert.equal(intersectsBike(car, bike), true);
+  stepGrabBikes(0.025, 1.0, 100, 100);
+  assert.equal(intersectsBike(car, bike), false);
 });

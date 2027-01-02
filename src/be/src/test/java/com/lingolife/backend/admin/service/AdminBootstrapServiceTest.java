@@ -29,6 +29,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminSetUserPasswordRequest;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersRequest;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserType;
 
@@ -63,6 +65,8 @@ class AdminBootstrapServiceTest {
 
     when(cognito.adminGetUser(any(AdminGetUserRequest.class)))
         .thenThrow(UserNotFoundException.builder().message("Not found").build());
+    when(cognito.listUsers(any(ListUsersRequest.class)))
+        .thenReturn(ListUsersResponse.builder().users(List.of()).build());
     when(cognito.adminCreateUser(any(AdminCreateUserRequest.class)))
         .thenReturn(
             AdminCreateUserResponse.builder()
@@ -150,6 +154,80 @@ class AdminBootstrapServiceTest {
     assertThat(existing.getRoles())
         .extracting(Role::getCode)
         .contains(RbacBootstrapRunner.ROLE_ADMIN);
+  }
+
+  @Test
+  void seedAdminAccountSyncsDeletedDbUserFromExistingCognitoEmailLookup() {
+    AdminBootstrapProperties props =
+        new AdminBootstrapProperties(true, "admin@lingolife.local", "", "System Admin");
+    AdminBootstrapServiceImpl service =
+        new AdminBootstrapServiceImpl(
+            cognito,
+            cognitoProperties,
+            props,
+            cognitoGroupService,
+            userRepository,
+            roleRepository,
+            userPermissionService);
+
+    when(cognito.adminGetUser(any(AdminGetUserRequest.class)))
+        .thenThrow(UserNotFoundException.builder().message("Not found").build());
+    when(cognito.listUsers(any(ListUsersRequest.class)))
+        .thenReturn(
+            ListUsersResponse.builder()
+                .users(
+                    List.of(
+                        UserType.builder()
+                            .username("cognito-uuid-admin")
+                            .enabled(true)
+                            .attributes(
+                                List.of(
+                                    AttributeType.builder()
+                                        .name("sub")
+                                        .value("sub-cognito-uuid")
+                                        .build(),
+                                    AttributeType.builder()
+                                        .name("email")
+                                        .value("Admin@LingoLife.local")
+                                        .build(),
+                                    AttributeType.builder()
+                                        .name("name")
+                                        .value("Cognito Admin")
+                                        .build()))
+                            .build()))
+                .build());
+
+    Role adminRole = Role.builder().code(RbacBootstrapRunner.ROLE_ADMIN).name("Admin").build();
+    Role playerRole = Role.builder().code(RbacBootstrapRunner.ROLE_PLAYER).name("Player").build();
+    when(roleRepository.findByCode(RbacBootstrapRunner.ROLE_ADMIN))
+        .thenReturn(Optional.of(adminRole));
+    when(roleRepository.findByCode(RbacBootstrapRunner.ROLE_PLAYER))
+        .thenReturn(Optional.of(playerRole));
+    when(userRepository.findByCognitoSub("sub-cognito-uuid")).thenReturn(Optional.empty());
+    when(userRepository.findByEmailIgnoreCase("admin@lingolife.local"))
+        .thenReturn(Optional.empty());
+    when(userRepository.saveAndFlush(any(User.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    service.seedAdminAccount();
+
+    verify(cognito, never()).adminCreateUser(any(AdminCreateUserRequest.class));
+    verify(cognito, never()).adminSetUserPassword(any(AdminSetUserPasswordRequest.class));
+    verify(cognitoGroupService)
+        .syncUserGroups(
+            "cognito-uuid-admin",
+            Set.of(RbacBootstrapRunner.ROLE_ADMIN, RbacBootstrapRunner.ROLE_PLAYER));
+
+    ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+    verify(userRepository).saveAndFlush(captor.capture());
+    User saved = captor.getValue();
+    assertThat(saved.getCognitoSub()).isEqualTo("sub-cognito-uuid");
+    assertThat(saved.getEmail()).isEqualTo("admin@lingolife.local");
+    assertThat(saved.getDisplayName()).isEqualTo("Cognito Admin");
+    assertThat(saved.getStatus()).isEqualTo(UserStatus.ACTIVE);
+    assertThat(saved.getRoles())
+        .extracting(Role::getCode)
+        .containsExactlyInAnyOrder(RbacBootstrapRunner.ROLE_ADMIN, RbacBootstrapRunner.ROLE_PLAYER);
   }
 
   @Test
